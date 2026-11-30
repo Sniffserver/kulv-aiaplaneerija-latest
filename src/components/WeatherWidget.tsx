@@ -295,13 +295,15 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({ weather, isLoading
                   </span>
                   <span
                     style={{
-                      fontSize: '9px',
+                      fontSize: '10px',
                       color: isFreezing
                         ? 'var(--kulv-danger-text, #8C1D18)'
                         : hasFrostRisk
                           ? 'var(--kulv-accent-strong, #8F3E14)'
-                          : 'var(--kulv-text-muted, #5F675A)',
-                      fontWeight: hasFrostRisk ? 700 : 500
+                          : isSelected
+                            ? 'var(--kulv-text, #2A2E24)'
+                            : 'var(--kulv-text-muted, #5F675A)',
+                      fontWeight: hasFrostRisk || isSelected ? 700 : 500
                     }}
                   >
                     öö {day.tempMin}° {isFreezing ? '❄️' : hasFrostRisk ? '⚠️' : ''}

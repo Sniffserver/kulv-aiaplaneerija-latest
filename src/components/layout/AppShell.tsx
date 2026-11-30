@@ -129,6 +129,7 @@ export const AppShell: React.FC = () => {
     lng: number;
     springFrost: string;
     autumnFrost: string;
+    advancedMode?: boolean;
   }) => {
     updateSettings(
       newSettings.location,
@@ -136,7 +137,10 @@ export const AppShell: React.FC = () => {
       newSettings.lng,
       newSettings.springFrost,
       newSettings.autumnFrost,
-      newSettings.palette
+      newSettings.palette,
+      undefined,
+      undefined,
+      newSettings.advancedMode
     );
     applyPaletteToDOM(newSettings.palette);
   };
@@ -548,6 +552,7 @@ export const AppShell: React.FC = () => {
             locationName={settings.locationName}
             springFrostDate={settings.springFrostDate}
             autumnFrostDate={settings.autumnFrostDate}
+            advancedMode={Boolean(settings.advancedMode)}
             onSaveSettings={handleSaveSettings}
           />
         )}

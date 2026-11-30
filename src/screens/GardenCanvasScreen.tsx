@@ -1,5 +1,6 @@
-import React, { useState, Suspense, lazy } from 'react';
+import React, { useState, useMemo, Suspense, lazy } from 'react';
 import { useGarden } from '../context/GardenContext';
+import { useYardStore } from '../stores/yardStore';
 import { YardObjectDock } from '../components/garden/YardObjectDock';
 import { YardMasterPlanCanvas } from '../components/garden/YardMasterPlanCanvas';
 import { ConfirmDeleteDialog } from '../components/dialogs/ConfirmDeleteDialog';
@@ -20,7 +21,9 @@ interface GardenCanvasScreenProps {
 }
 
 export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAddBed }) => {
-  const { beds, plants, deleteBed, plantInBed, removePlantFromBed, addYardEntity, yardPlan, language } = useGarden();
+  const { beds, plants, deleteBed, plantInBed, removePlantFromBed, addYardEntity, yardPlan, language, settings } =
+    useGarden();
+  const canvasSelectedEntityId = useYardStore((s) => s.selectedEntityId);
 
   // Primary modes: 'yard' (2D master layout) vs 'timeline' (multi-year crop rotation)
   const [plannerMode, setPlannerMode] = useState<'yard' | 'timeline'>('yard');
@@ -30,6 +33,10 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAd
 
   // Keep selected bed valid
   const currentBed = beds.find((b) => b.id === selectedBedId) || beds[0] || null;
+  const activeCanvasBed = useMemo(
+    () => beds.find((b) => b.id === canvasSelectedEntityId) || null,
+    [beds, canvasSelectedEntityId]
+  );
 
   const handleAddPreset = (preset: EntityPreset) => {
     addYardEntity(preset);
@@ -158,6 +165,11 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAd
             onDragStartPreset={(e, preset) => {
               e.dataTransfer.setData('application/json', JSON.stringify(preset));
             }}
+            advancedMode={Boolean(settings?.advancedMode)}
+            selectedBed={activeCanvasBed}
+            beds={beds}
+            plants={plants}
+            language={language}
           />
 
           <YardMasterPlanCanvas onSelectBedDetail={handleOpenBedDetail} onDropPreset={handleDropPreset} />

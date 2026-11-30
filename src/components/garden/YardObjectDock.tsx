@@ -1,240 +1,627 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { GARDEN_ENTITY_PRESETS, EntityPreset } from '../../data/gardenEntityPresets';
-import { Plus, Home, Trees, Shovel, Box, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
+import { GardenBed, Plant } from '../../types';
+import { CompanionEngine, CompanionRecommendation } from '../../logic/companionEngine';
+import {
+  Plus,
+  Home,
+  Sprout,
+  Shovel,
+  Sparkles,
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  Search,
+  X,
+  Sun,
+  Info,
+  SlidersHorizontal
+} from 'lucide-react';
 
-interface YardObjectDockProps {
+export interface YardObjectDockProps {
   onAddPreset: (preset: EntityPreset) => void;
   onDragStartPreset?: (e: React.DragEvent, preset: EntityPreset) => void;
+  advancedMode?: boolean;
+  selectedBed?: GardenBed | null;
+  beds?: GardenBed[];
+  plants?: Plant[];
+  language?: 'et' | 'en';
 }
 
-type TabKey = 'structures' | 'plants' | 'infrastructure' | 'beds';
+type TabKey = 'growing' | 'structures' | 'infrastructure';
+type GrowingFilterKey = 'all' | 'beds' | 'trees_shrubs' | 'herbs_flowers';
 
-export const YardObjectDock: React.FC<YardObjectDockProps> = ({ onAddPreset, onDragStartPreset }) => {
-  const [activeTab, setActiveTab] = useState<TabKey>('structures');
+interface PresetCompanionFeedback {
+  status: 'beneficial' | 'incompatible' | 'neutral';
+  label: string;
+  detail?: string;
+  source?: string;
+}
+
+function getPresetTitle(preset: EntityPreset, language: 'et' | 'en'): string {
+  return language === 'en' && preset.nameEn ? preset.nameEn : preset.name;
+}
+
+function getPresetDescription(preset: EntityPreset, language: 'et' | 'en'): string {
+  return language === 'en' && preset.descriptionEn ? preset.descriptionEn : preset.description;
+}
+
+function getSunLabel(sunNeed: EntityPreset['sunNeed'], language: 'et' | 'en'): string | null {
+  if (!sunNeed) return null;
+  if (sunNeed === 'full') return language === 'en' ? 'Full sun' : 'Täispäike';
+  if (sunNeed === 'partial') return language === 'en' ? 'Part shade' : 'Poolvari';
+  return language === 'en' ? 'Shade' : 'Vari';
+}
+
+function evaluatePresetCompanions(
+  preset: EntityPreset,
+  targetCrops: { plantId: string; plantName: string }[],
+  allPlants: Plant[],
+  contextLabel: string,
+  language: 'et' | 'en'
+): PresetCompanionFeedback | null {
+  const candidateIds = preset.companionPlantIds || [];
+  if (candidateIds.length === 0 || targetCrops.length === 0) return null;
+
+  const beneficial: CompanionRecommendation[] = [];
+  const incompatible: CompanionRecommendation[] = [];
+
+  for (const candId of candidateIds) {
+    for (const crop of targetCrops) {
+      const rec = CompanionEngine.evaluatePair(candId, crop.plantId, allPlants, language);
+      if (rec.classification === 'beneficial') {
+        beneficial.push(rec);
+      } else if (rec.classification === 'incompatible') {
+        incompatible.push(rec);
+      }
+    }
+  }
+
+  if (incompatible.length > 0) {
+    const first = incompatible[0];
+    return {
+      status: 'incompatible',
+      label:
+        language === 'en'
+          ? `Caution with ${first.plantB} (${contextLabel})`
+          : `Ettevaatust: ${first.plantB} (${contextLabel})`,
+      detail: first.explanation,
+      source: first.source
+    };
+  }
+
+  if (beneficial.length > 0) {
+    const first = beneficial[0];
+    return {
+      status: 'beneficial',
+      label:
+        language === 'en'
+          ? `Good companion for ${first.plantB}`
+          : `Soodne kaaslane: ${first.plantB}`,
+      detail: first.explanation,
+      source: first.source
+    };
+  }
+
+  return null;
+}
+
+export const YardObjectDock: React.FC<YardObjectDockProps> = ({
+  onAddPreset,
+  onDragStartPreset,
+  advancedMode = false,
+  selectedBed = null,
+  beds = [],
+  plants = [],
+  language = 'et'
+}) => {
+  const [activeTab, setActiveTab] = useState<TabKey>('growing');
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [growingFilter, setGrowingFilter] = useState<GrowingFilterKey>('all');
+  const [onlyGoodCompanions, setOnlyGoodCompanions] = useState<boolean>(false);
+  const [expandedPresetId, setExpandedPresetId] = useState<string | null>(null);
 
-  const tabs: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-    { key: 'structures', label: 'Ehitised', icon: <Home size={16} /> },
-    { key: 'plants', label: 'Taimestik', icon: <Trees size={16} /> },
-    { key: 'infrastructure', label: 'Taristu & Vesi', icon: <Shovel size={16} /> },
-    { key: 'beds', label: 'Peenrad', icon: <Box size={16} /> }
+  // Reset back to unified Plants & Beds tab whenever Advanced Mode is turned off
+  useEffect(() => {
+    if (!advancedMode && activeTab !== 'growing') {
+      setActiveTab('growing');
+    }
+  }, [advancedMode, activeTab]);
+
+  // Distinct active crops in selected bed (preferred) or across all garden beds
+  const { targetCrops, contextLabel } = useMemo(() => {
+    const map = new Map<string, { plantId: string; plantName: string }>();
+    if (selectedBed && selectedBed.plantings && selectedBed.plantings.length > 0) {
+      for (const cell of selectedBed.plantings) {
+        if (!map.has(cell.plantId)) {
+          map.set(cell.plantId, { plantId: cell.plantId, plantName: cell.plantName });
+        }
+      }
+      return {
+        targetCrops: Array.from(map.values()),
+        contextLabel: selectedBed.name
+      };
+    }
+
+    for (const bed of beds) {
+      for (const cell of bed.plantings || []) {
+        if (!map.has(cell.plantId)) {
+          map.set(cell.plantId, { plantId: cell.plantId, plantName: cell.plantName });
+        }
+      }
+    }
+    return {
+      targetCrops: Array.from(map.values()),
+      contextLabel: language === 'en' ? 'garden beds' : 'aia peenrad'
+    };
+  }, [selectedBed, beds, language]);
+
+  const unifiedGrowingPresets = useMemo(
+    () => [...(GARDEN_ENTITY_PRESETS.beds || []), ...(GARDEN_ENTITY_PRESETS.plants || [])],
+    []
+  );
+
+  const companionFeedbackById = useMemo(() => {
+    const map = new Map<string, PresetCompanionFeedback | null>();
+    for (const preset of unifiedGrowingPresets) {
+      map.set(preset.id, evaluatePresetCompanions(preset, targetCrops, plants, contextLabel, language));
+    }
+    return map;
+  }, [unifiedGrowingPresets, targetCrops, plants, contextLabel, language]);
+
+  const tabs = useMemo(() => {
+    const base: { key: TabKey; label: string; icon: React.ReactNode }[] = [
+      {
+        key: 'growing',
+        label: language === 'en' ? 'Plants & Beds' : 'Taimestik & Peenrad',
+        icon: <Sprout size={16} aria-hidden="true" />
+      }
+    ];
+
+    if (advancedMode) {
+      base.push(
+        {
+          key: 'structures',
+          label: language === 'en' ? 'Buildings' : 'Ehitised',
+          icon: <Home size={16} aria-hidden="true" />
+        },
+        {
+          key: 'infrastructure',
+          label: language === 'en' ? 'Infrastructure & Water' : 'Taristu & Vesi',
+          icon: <Shovel size={16} aria-hidden="true" />
+        }
+      );
+    }
+
+    return base;
+  }, [advancedMode, language]);
+
+  const rawTabPresets: EntityPreset[] = useMemo(() => {
+    if (activeTab === 'growing') return unifiedGrowingPresets;
+    return GARDEN_ENTITY_PRESETS[activeTab] || [];
+  }, [activeTab, unifiedGrowingPresets]);
+
+  const filteredPresets = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    return rawTabPresets.filter((preset) => {
+      if (activeTab === 'growing' && growingFilter !== 'all') {
+        const group = preset.subGroup || (preset.category === 'bed' ? 'beds' : 'trees_shrubs');
+        if (group !== growingFilter) return false;
+      }
+
+      if (activeTab === 'growing' && onlyGoodCompanions && targetCrops.length > 0) {
+        const fb = companionFeedbackById.get(preset.id);
+        if (!fb || fb.status !== 'beneficial') return false;
+      }
+
+      if (!q) return true;
+      const haystack = [
+        preset.name,
+        preset.nameEn || '',
+        preset.description,
+        preset.descriptionEn || '',
+        preset.companionSummaryEt || '',
+        preset.companionSummaryEn || '',
+        ...(preset.companionPlantIds || [])
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [rawTabPresets, activeTab, growingFilter, onlyGoodCompanions, targetCrops.length, companionFeedbackById, searchQuery]);
+
+  const isGroupedGrowingView =
+    activeTab === 'growing' && growingFilter === 'all' && !searchQuery.trim() && !onlyGoodCompanions;
+
+  const bedPresetsSection = useMemo(
+    () => (isGroupedGrowingView ? filteredPresets.filter((p) => p.category === 'bed') : []),
+    [isGroupedGrowingView, filteredPresets]
+  );
+
+  const plantPresetsSection = useMemo(
+    () => (isGroupedGrowingView ? filteredPresets.filter((p) => p.category !== 'bed') : []),
+    [isGroupedGrowingView, filteredPresets]
+  );
+
+  const subFilterOptions: { key: GrowingFilterKey; label: string }[] = [
+    { key: 'all', label: language === 'en' ? 'All' : 'Kõik' },
+    { key: 'beds', label: language === 'en' ? 'Beds & Greenhouse' : 'Peenrad & Kasvuhoone' },
+    { key: 'trees_shrubs', label: language === 'en' ? 'Trees & Shrubs' : 'Puud & põõsad' },
+    { key: 'herbs_flowers', label: language === 'en' ? 'Herbs & Companions' : 'Ürdid & kaaslased' }
   ];
 
-  const currentPresets = GARDEN_ENTITY_PRESETS[activeTab] || [];
+  const renderPresetCard = (preset: EntityPreset) => {
+    const title = getPresetTitle(preset, language);
+    const description = getPresetDescription(preset, language);
+    const sunLabel = getSunLabel(preset.sunNeed, language);
+    const companionSummary =
+      language === 'en' ? preset.companionSummaryEn || preset.companionSummaryEt : preset.companionSummaryEt;
+    const liveFeedback = activeTab === 'growing' ? companionFeedbackById.get(preset.id) : null;
+    const isExpanded = expandedPresetId === preset.id;
+
+    return (
+      <div
+        key={preset.id}
+        draggable
+        onDragStart={(e) => onDragStartPreset && onDragStartPreset(e, preset)}
+        data-testid={`preset_card_${preset.id}`}
+        className="flex flex-col rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] transition-colors duration-150 hover:border-[var(--kulv-border-hover,#8FA47E)]"
+      >
+        <div className="flex items-center justify-between gap-2 p-2.5">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 cursor-grab active:cursor-grabbing">
+            <div
+              className="w-9 h-9 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)] flex items-center justify-center text-lg shrink-0"
+              aria-hidden="true"
+            >
+              {preset.icon}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] font-bold text-[var(--kulv-text,#2A2E24)] truncate">{title}</div>
+              <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] tabular-nums truncate mt-0.5">
+                {preset.defaultWidth} × {preset.defaultLength} m · {language === 'en' ? 'H' : 'K'} {preset.defaultHeight} m
+                {sunLabel ? ` · ${sunLabel}` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            {(description || companionSummary || liveFeedback?.detail) && (
+              <button
+                type="button"
+                onClick={() => setExpandedPresetId((prev) => (prev === preset.id ? null : preset.id))}
+                data-testid={`preset_info_toggle_${preset.id}`}
+                aria-expanded={isExpanded}
+                aria-label={
+                  language === 'en' ? `Companion and size details for ${title}` : `Üksikasjad ja kaaslased: ${title}`
+                }
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150"
+              >
+                <Info size={16} aria-hidden="true" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => onAddPreset(preset)}
+              data-testid={`preset_add_${preset.id}`}
+              title={language === 'en' ? `Add to garden: ${title}` : `Lisa aeda: ${title}`}
+              aria-label={language === 'en' ? `Add ${title}` : `Lisa ${title}`}
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-button-text,#FFFFFF)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150"
+            >
+              <Plus size={18} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Concise inline companion signal (always icon + text, never color alone) */}
+        {liveFeedback && (
+          <div
+            data-testid={`preset_companion_hint_${preset.id}`}
+            className="mx-2.5 mb-2 pl-2 border-l-2 flex items-center gap-1.5 text-[11px] font-semibold leading-snug"
+            style={{
+              borderColor:
+                liveFeedback.status === 'incompatible'
+                  ? 'var(--kulv-danger, #B85C33)'
+                  : 'var(--kulv-primary, #4F6B45)',
+              color:
+                liveFeedback.status === 'incompatible'
+                  ? 'var(--kulv-danger-text, #8C1D18)'
+                  : 'var(--kulv-primary-strong, var(--kulv-primary, #243D2B))'
+            }}
+          >
+            {liveFeedback.status === 'incompatible' ? (
+              <AlertTriangle size={12} className="shrink-0" aria-hidden="true" />
+            ) : (
+              <Sparkles size={12} className="shrink-0" aria-hidden="true" />
+            )}
+            <span className="truncate">{liveFeedback.label}</span>
+          </div>
+        )}
+
+        {/* Expandable agronomic description & companion guidance */}
+        {isExpanded && (
+          <div
+            data-testid={`preset_details_${preset.id}`}
+            className="mx-2.5 mb-2.5 pt-2 border-t border-[var(--kulv-border,#C9BFA9)] text-[11px] leading-relaxed text-[var(--kulv-text-muted,#5F675A)] flex flex-col gap-1.5"
+          >
+            <p className="m-0 text-[var(--kulv-text,#2A2E24)]">{description}</p>
+            {preset.sunNeed && (
+              <div className="flex items-center gap-1.5">
+                <Sun size={12} className="shrink-0 text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                <span>
+                  {language === 'en' ? 'Light:' : 'Valgus:'} {sunLabel}
+                </span>
+              </div>
+            )}
+            {companionSummary && (
+              <div className="flex items-start gap-1.5 text-[var(--kulv-text,#2A2E24)]">
+                <Sprout size={12} className="shrink-0 mt-0.5 text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                <span>{companionSummary}</span>
+              </div>
+            )}
+            {liveFeedback?.detail && (
+              <div
+                className="p-2 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]"
+              >
+                <div className="font-semibold mb-0.5">{liveFeedback.label}</div>
+                <div>{liveFeedback.detail}</div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
-    <div
+    <section
       data-testid="yard_object_dock"
-      style={{
-        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-        border: '1px solid var(--kulv-border, #C9BFA9)',
-        borderRadius: '12px',
-        display: 'flex',
-        flexDirection: 'column',
-        boxShadow: 'var(--kulv-shadow-card, 0 1px 3px rgba(0,0,0,0.06))',
-        overflow: 'hidden',
-        transition: 'all 0.2s ease'
-      }}
+      aria-label={language === 'en' ? 'Yard object dock' : 'Aiaobjektide dokk'}
+      className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col overflow-hidden"
     >
-      {/* Dock Header & Collapse Toggle */}
+      {/* Header Row */}
       <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '6px 12px',
-          borderBottom: isCollapsed ? 'none' : '1px solid var(--kulv-border, #C9BFA9)',
-          backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)'
-        }}
+        className={`flex items-center justify-between gap-2 px-3 py-1 bg-[var(--kulv-surface-muted,#EFE6D4)] ${
+          isCollapsed ? '' : 'border-b border-[var(--kulv-border,#C9BFA9)]'
+        }`}
       >
-        <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-          Aiaobjektide dokk ({currentPresets.length} näidist)
-        </span>
+        <div className="flex items-center gap-2 min-w-0">
+          <Sprout size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+          <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+            {activeTab === 'growing'
+              ? language === 'en'
+                ? `Plants & Beds (${filteredPresets.length})`
+                : `Taimestik & Peenrad (${filteredPresets.length})`
+              : activeTab === 'structures'
+                ? language === 'en'
+                  ? `Buildings (${filteredPresets.length})`
+                  : `Ehitised (${filteredPresets.length})`
+                : language === 'en'
+                  ? `Infrastructure & Water (${filteredPresets.length})`
+                  : `Taristu & Vesi (${filteredPresets.length})`}
+          </span>
+        </div>
+
         <button
           type="button"
           onClick={() => setIsCollapsed((prev) => !prev)}
           data-testid="dock_collapse_toggle"
           aria-expanded={!isCollapsed}
           aria-label={isCollapsed ? 'Laienda objektide dokk' : 'Ahenda objektide dokk'}
-          className="touch-target"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px',
-            border: 'none',
-            background: 'none',
-            color: 'var(--kulv-primary, #4F6B45)',
-            fontSize: '11px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            minHeight: '44px',
-            padding: '4px 8px'
-          }}
+          className="inline-flex items-center gap-1 min-h-[44px] px-2.5 text-xs font-bold text-[var(--kulv-primary,#4F6B45)] bg-transparent border-0 cursor-pointer whitespace-nowrap shrink-0"
         >
-          <span>{isCollapsed ? 'Ava dokk' : 'Peida'}</span>
+          <span>{isCollapsed ? (language === 'en' ? 'Open dock' : 'Ava dokk') : language === 'en' ? 'Hide' : 'Peida'}</span>
           {isCollapsed ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
         </button>
       </div>
 
       {!isCollapsed && (
         <>
-          {/* Category Tabs with 44px thumb target height */}
-          <div
-            role="tablist"
-            aria-label="Aiaobjektide kategooriad"
-            style={{
-              display: 'flex',
-              borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-              overflowX: 'auto'
-            }}
-          >
-            {tabs.map((tab) => {
-              const isActive = activeTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveTab(tab.key)}
-                  data-testid={`dock_tab_${tab.key}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '8px 14px',
-                    minHeight: '44px',
-                    border: 'none',
-                    borderBottom: isActive ? '2px solid var(--kulv-primary, #4F6B45)' : '2px solid transparent',
-                    backgroundColor: isActive ? 'var(--kulv-surface-muted, #EFE6D4)' : 'transparent',
-                    color: isActive ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text-muted, #5F675A)',
-                    fontSize: '12px',
-                    fontWeight: isActive ? 700 : 600,
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <span aria-hidden="true">{tab.icon}</span>
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Category Tabs (shown only in Advanced Mode where Buildings / Infrastructure are unlocked) */}
+          {advancedMode && (
+            <div
+              role="tablist"
+              aria-label={language === 'en' ? 'Yard object categories' : 'Aiaobjektide kategooriad'}
+              className="flex items-center border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-x-auto"
+            >
+              {tabs.map((tab) => {
+                const isActive = activeTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveTab(tab.key)}
+                    data-testid={`dock_tab_${tab.key}`}
+                    className={`inline-flex items-center gap-1.5 px-3.5 min-h-[44px] text-xs whitespace-nowrap shrink-0 border-0 border-b-2 cursor-pointer transition-colors duration-150 ${
+                      isActive
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-primary,#4F6B45)] font-bold'
+                        : 'border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
+                    }`}
+                  >
+                    {tab.icon}
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-      {/* Preset Cards List */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
-          gap: '8px',
-          padding: '10px 12px',
-          maxHeight: '260px',
-          overflowY: 'auto'
-        }}
-      >
-        {currentPresets.map((preset) => (
-          <div
-            key={preset.id}
-            draggable
-            onDragStart={(e) => onDragStartPreset && onDragStartPreset(e, preset)}
-            data-testid={`preset_card_${preset.id}`}
-            style={{
-              backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              borderRadius: '8px',
-              padding: '8px 10px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '8px',
-              cursor: 'grab',
-              transition: 'transform 0.1s ease, border-color 0.15s ease'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-              <div
-                style={{
-                  width: '34px',
-                  height: '34px',
-                  borderRadius: '6px',
-                  backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '18px',
-                  flexShrink: 0
-                }}
-              >
-                {preset.icon}
+          {/* Unified Taimestik & Peenrad Search + Sub-Filters */}
+          {activeTab === 'growing' && (
+            <div className="flex flex-col gap-2 px-3 pt-2.5 pb-2 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[180px]">
+                  <Search
+                    size={15}
+                    aria-hidden="true"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--kulv-text-muted,#5F675A)] pointer-events-none"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    data-testid="dock_search_input"
+                    aria-label={
+                      language === 'en'
+                        ? 'Search beds, greenhouse, trees, or companions'
+                        : 'Otsi peenraid, kasvuhoonet, puid või kaaslasi'
+                    }
+                    placeholder={
+                      language === 'en'
+                        ? 'Search beds, greenhouse, herbs, or crops...'
+                        : 'Otsi peenart, kasvuhoonet, ürte või kaaslast...'
+                    }
+                    className="w-full min-h-[44px] pl-9 pr-10 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[13px] text-[var(--kulv-text,#2A2E24)] placeholder:text-[var(--kulv-text-subtle,#79806F)] focus:outline-2 focus:outline-[var(--kulv-focus,#4F6B45)]"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label={language === 'en' ? 'Clear search' : 'Tühjenda otsing'}
+                      className="absolute right-0 top-0 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-0 cursor-pointer"
+                    >
+                      <X size={15} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+
+                {targetCrops.length > 0 && (
+                  <button
+                    type="button"
+                    aria-pressed={onlyGoodCompanions}
+                    onClick={() => setOnlyGoodCompanions((prev) => !prev)}
+                    data-testid="dock_companion_filter_btn"
+                    className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                      onlyGoodCompanions
+                        ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-[var(--kulv-primary,#4F6B45)]'
+                        : 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-border-hover,#8FA47E)]'
+                    }`}
+                  >
+                    <Sparkles size={14} aria-hidden="true" />
+                    <span>
+                      {language === 'en'
+                        ? `Companion matches (${contextLabel})`
+                        : `Soodsad kaaslased (${contextLabel})`}
+                    </span>
+                  </button>
+                )}
               </div>
 
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div
-                  style={{
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: 'var(--kulv-text, #2A2E24)',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
-                  }}
-                >
-                  {preset.name}
-                </div>
-                <div style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)', marginTop: '1px' }}>
-                  {preset.defaultWidth} × {preset.defaultLength} m · K {preset.defaultHeight} m
-                </div>
+              {/* Segmented sub-filters */}
+              <div
+                role="group"
+                aria-label={language === 'en' ? 'Filter plants and beds' : 'Filtreeri taimestikku ja peenraid'}
+                className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+              >
+                {subFilterOptions.map((opt) => {
+                  const selected = growingFilter === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setGrowingFilter(opt.key)}
+                      data-testid={`dock_subfilter_${opt.key}`}
+                      className={`inline-flex items-center min-h-[44px] px-3 rounded-lg border text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                        selected
+                          ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
+                          : 'bg-transparent border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
+          )}
 
-            <button
-              type="button"
-              onClick={() => onAddPreset(preset)}
-              title={`Lisa aeda: ${preset.name}`}
-              aria-label={`Lisa ${preset.name}`}
-              className="touch-target"
-              style={{
-                width: '44px',
-                height: '44px',
-                minWidth: '44px',
-                minHeight: '44px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                color: 'var(--kulv-primary, #4F6B45)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                flexShrink: 0
-              }}
-            >
-              <Plus size={18} aria-hidden="true" />
-            </button>
+          {/* Presets Body */}
+          <div className="p-3 max-h-[300px] overflow-y-auto flex flex-col gap-3">
+            {filteredPresets.length === 0 ? (
+              <div
+                data-testid="dock_empty_state"
+                className="py-5 px-4 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] text-center flex flex-col items-center gap-2"
+              >
+                <p className="m-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                  {language === 'en'
+                    ? 'No matching beds or plants found.'
+                    : 'Sobivaid peenraid ega taimi ei leitud.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setGrowingFilter('all');
+                    setOnlyGoodCompanions(false);
+                  }}
+                  className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  {language === 'en' ? 'Reset filters' : 'Lähtesta filtrid'}
+                </button>
+              </div>
+            ) : isGroupedGrowingView ? (
+              <>
+                {bedPresetsSection.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
+                      <span>{language === 'en' ? 'Beds & Greenhouse' : 'Peenrad ja kasvuhooned'}</span>
+                      <span className="tabular-nums">{bedPresetsSection.length}</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {bedPresetsSection.map(renderPresetCard)}
+                    </div>
+                  </div>
+                )}
+
+                {plantPresetsSection.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
+                      <span>{language === 'en' ? 'Plants, Trees & Companions' : 'Taimestik, puud ja kaaslased'}</span>
+                      <span className="tabular-nums">{plantPresetsSection.length}</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {plantPresetsSection.map(renderPresetCard)}
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {filteredPresets.map(renderPresetCard)}
+              </div>
+            )}
           </div>
-        ))}
-      </div>
 
-      {/* Helper text */}
-      <div
-        style={{
-          borderTop: '1px solid var(--kulv-border, #C9BFA9)',
-          backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-          padding: '8px 12px',
-          fontSize: '11px',
-          color: 'var(--kulv-text-muted, #5F675A)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px'
-        }}
-      >
-        <Sparkles size={12} color="var(--kulv-primary, #4F6B45)" />
-        <span>Klõpsa "+" või lohista objekt otse krundiplaanile. Kõik mõõtmed on reaalsetes meetrites.</span>
-      </div>
+          {/* Footer Guidance */}
+          <div className="border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] px-3 py-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <Sparkles size={12} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              <span>
+                {language === 'en'
+                  ? 'Click "+" or drag onto the 2D yard plan. Dimensions are in meters.'
+                  : 'Klõpsa "+" või lohista objekt otse krundiplaanile. Mõõtmed on meetrites.'}
+              </span>
+            </div>
+
+            {!advancedMode && (
+              <div data-testid="dock_advanced_mode_hint" className="flex items-center gap-1 text-[11px]">
+                <SlidersHorizontal size={12} className="shrink-0" aria-hidden="true" />
+                <span>
+                  {language === 'en'
+                    ? 'Buildings & Infrastructure: Settings → Advanced mode'
+                    : 'Ehitised ja Taristu: Seaded → Täiustatud režiim'}
+                </span>
+              </div>
+            )}
+          </div>
         </>
       )}
-    </div>
+    </section>
   );
 };

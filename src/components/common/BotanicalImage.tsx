@@ -99,7 +99,9 @@ export const BotanicalImage: React.FC<BotanicalImageProps> = ({
         height={height}
         loading={loading}
         decoding={decoding}
-        fetchPriority={fetchPriority}
+        {...(fetchPriority && fetchPriority !== 'auto'
+          ? ({ fetchpriority: fetchPriority } as Record<string, string>)
+          : {})}
         referrerPolicy="no-referrer"
         onLoad={() => setIsLoaded(true)}
         onError={() => setHasError(true)}

@@ -275,6 +275,7 @@ export interface AppSettings {
   microclimateOffset?: number; // e.g. -2.0 for frost pockets, +1.5 for warm slope
   language?: 'et' | 'en';
   nordicRegion?: 'north_coast' | 'central' | 'southeast' | 'islands';
+  advancedMode?: boolean;
 }
 
 export interface WeatherAlert {

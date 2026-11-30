@@ -59,13 +59,80 @@
     }
   });
 
-  // Ensure stale service workers from any past session do not intercept Vite dev modules
-  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations().then((registrations) => {
-      for (const reg of registrations) {
-        reg.unregister();
+  // Safely stub Vite HMR WebSocket connections using Object.defineProperty (avoids strict-mode
+  // TypeError on getter-only window.WebSocket in Firefox / iframe sandboxes)
+  try {
+    if (typeof window.WebSocket === 'function' && typeof Proxy === 'function') {
+      const OrigWS = window.WebSocket;
+      const wsDesc = Object.getOwnPropertyDescriptor(window, 'WebSocket');
+      if (!wsDesc || wsDesc.configurable) {
+        const WrappedWS = new Proxy(OrigWS, {
+          construct(target, args, newTarget) {
+            const urlStr = String(args[0] ?? '');
+            const protocols = args[1];
+            const isHmr =
+              protocols === 'vite-hmr' ||
+              (Array.isArray(protocols) && protocols.includes('vite-hmr')) ||
+              urlStr.includes('token=') ||
+              urlStr.includes('vite-hmr');
+            if (isHmr) {
+              const listeners: Record<string, Array<(ev: Event) => void>> = {};
+              const ws = {
+                readyState: 1,
+                OPEN: 1,
+                CLOSED: 3,
+                CLOSING: 2,
+                CONNECTING: 0,
+                url: urlStr,
+                protocol: 'vite-hmr',
+                addEventListener: (event: string, fn: (ev: Event) => void) => {
+                  listeners[event] = listeners[event] || [];
+                  listeners[event].push(fn);
+                  if (event === 'open') {
+                    setTimeout(() => fn(new Event('open')), 0);
+                  }
+                },
+                removeEventListener: (event: string, fn: (ev: Event) => void) => {
+                  if (listeners[event]) {
+                    listeners[event] = listeners[event].filter((f) => f !== fn);
+                  }
+                },
+                dispatchEvent: () => true,
+                send: () => {},
+                close: () => {
+                  ws.readyState = 3;
+                }
+              };
+              return ws as unknown as WebSocket;
+            }
+            return Reflect.construct(target, args, newTarget);
+          }
+        });
+        Object.defineProperty(window, 'WebSocket', {
+          value: WrappedWS,
+          writable: true,
+          configurable: true
+        });
       }
-    }).catch(() => {});
+    }
+  } catch {
+    // WebSocket may be non-configurable in restricted sandboxes; error listeners above still filter notices
+  }
+
+  // Ensure stale service workers from any past session do not intercept Vite dev modules
+  if (
+    import.meta.env?.DEV &&
+    typeof navigator !== 'undefined' &&
+    'serviceWorker' in navigator
+  ) {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) => {
+        for (const reg of registrations) {
+          reg.unregister();
+        }
+      })
+      .catch(() => {});
   }
 })();
 

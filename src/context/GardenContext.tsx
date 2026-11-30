@@ -108,7 +108,8 @@ interface GardenContextType {
     autumnFrostDate: string,
     themeMode?: string,
     soilType?: 'sandy' | 'loam' | 'clay',
-    microclimateOffset?: number
+    microclimateOffset?: number,
+    advancedMode?: boolean
   ) => void;
   addYardEntity: (preset: any, x?: number, y?: number) => string;
   updateYardEntity: (id: string, updates: Partial<GardenEntity>) => void;
@@ -620,10 +621,19 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       bedData:
         preset.category === 'bed'
           ? {
-              type: preset.subType === 'greenhouse' ? 'greenhouse' : preset.subType === 'pot' ? 'pot' : 'raisedBed',
-              coverType: preset.subType === 'greenhouse' ? 'greenhouse' : 'none',
+              type:
+                preset.bedData?.type ||
+                (preset.subType === 'greenhouse'
+                  ? 'greenhouse'
+                  : preset.subType === 'pot'
+                    ? 'pot'
+                    : preset.subType === 'inGroundBed'
+                      ? 'inGroundBed'
+                      : 'raisedBed'),
+              coverType:
+                preset.bedData?.coverType || (preset.subType === 'greenhouse' ? 'greenhouse' : 'none'),
               plantings: [],
-              calculatedSunHours: 8.0,
+              calculatedSunHours: preset.bedData?.calculatedSunHours ?? 8.0,
               notes: preset.description
             }
           : undefined,
@@ -868,7 +878,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     autumnFrostDate: string,
     themeMode?: string,
     newSoilType?: 'sandy' | 'loam' | 'clay',
-    newMicroclimateOffset?: number
+    newMicroclimateOffset?: number,
+    newAdvancedMode?: boolean
   ) => {
     if (newSoilType) setSoilTypeState(newSoilType);
     setSettings((prev) => ({
@@ -880,7 +891,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       autumnFrostDate,
       themeMode: themeMode || prev.themeMode,
       soilType: newSoilType || prev.soilType,
-      microclimateOffset: newMicroclimateOffset !== undefined ? newMicroclimateOffset : prev.microclimateOffset
+      microclimateOffset: newMicroclimateOffset !== undefined ? newMicroclimateOffset : prev.microclimateOffset,
+      advancedMode: newAdvancedMode !== undefined ? newAdvancedMode : prev.advancedMode
     }));
   };
 

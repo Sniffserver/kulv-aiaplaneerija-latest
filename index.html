@@ -3,6 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="csp-nonce" content="__KULV_CSP_NONCE__" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' https: data: blob:; script-src 'self' 'nonce-__KULV_CSP_NONCE__' blob: data:; style-src 'self' 'unsafe-inline' https: data:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss: ws: data: blob:; worker-src 'self' blob:;"
+    />
     <title>KÜLV – Aia- ja taimekasvatuse planeerija</title>
     <meta name="description" content="Põhjamaine aia- ja taimekasvatuse planeerija: päikese simulatsioon, peenarde paigutus, külvikalender ning aiapäevik." />
     <meta property="og:title" content="KÜLV – Aia- ja taimekasvatuse planeerija" />
@@ -14,14 +19,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="KÜLV" />
-    <script type="module" src="/src/boot-theme.ts"></script>
+    <script type="module" src="/src/boot-theme.ts" nonce="__KULV_CSP_NONCE__"></script>
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   </head>
   <body class="antialiased font-sans bg-[#F7F1E8] text-[#2A2E24]">
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script id="kulv-main-entry" type="module" src="/src/main.tsx" nonce="__KULV_CSP_NONCE__"></script>
   </body>
 </html>
 

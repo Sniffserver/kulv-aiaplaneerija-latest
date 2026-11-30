@@ -1,27 +1,179 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { App } from './App';
-import { GardenProvider } from './context/GardenContext';
-import { useYardStore } from './stores/yardStore';
-import { GardenEntity } from './types';
+import { z } from 'zod';
+import type { GardenEntity } from './types';
 import './index.css';
 
-if (typeof window !== 'undefined') {
-  window.addEventListener('vite:preloadError', (event: any) => {
-    console.warn('[KÜLV] Vite preload error intercepted:', event);
-    // Reload once to fetch updated bundles if a hash mismatch occurs across builds
-    const lastReloadKey = 'kulv_preload_error_reload';
-    const lastReload = sessionStorage.getItem(lastReloadKey);
-    const now = Date.now();
-    if (!lastReload || now - Number(lastReload) > 8000) {
-      sessionStorage.setItem(lastReloadKey, String(now));
-      window.location.reload();
+z.config({ jitless: true });
+
+const PRELOAD_RELOAD_KEY = 'kulv_preload_error_reload';
+const PRELOAD_RELOAD_COOLDOWN_MS = 8000;
+const CSP_NONCE_PLACEHOLDER = '__KULV_CSP_NONCE__';
+
+export interface EssentialModulesBundle {
+  App: React.ComponentType;
+  GardenProvider: React.ComponentType<{ children: React.ReactNode }>;
+  useYardStore: typeof import('./stores/yardStore').useYardStore;
+  cspNonce: string | null;
+}
+
+export function getRuntimeCspNonce(): string | null {
+  if (typeof document === 'undefined') return null;
+
+  const metaNonce =
+    document.querySelector('meta[name="csp-nonce"]')?.getAttribute('content')?.trim() || null;
+  const mainScript = document.getElementById('kulv-main-entry') as HTMLScriptElement | null;
+  const scriptNonce =
+    mainScript?.nonce?.trim() || mainScript?.getAttribute('nonce')?.trim() || null;
+
+  if (metaNonce === CSP_NONCE_PLACEHOLDER || scriptNonce === CSP_NONCE_PLACEHOLDER) {
+    throw new Error('Unreplaced CSP nonce placeholder detected in HTML entry');
+  }
+
+  if (metaNonce && scriptNonce && metaNonce !== scriptNonce) {
+    throw new Error('CSP nonce mismatch between csp-nonce meta tag and main script element');
+  }
+
+  return metaNonce || scriptNonce || null;
+}
+
+function applyCspNonceToPreloadLinks(nonce: string | null): void {
+  if (!nonce || typeof document === 'undefined') return;
+  const links = document.querySelectorAll('link[rel="modulepreload"], link[rel="preload"][as="script"]');
+  links.forEach((link) => {
+    if (!link.getAttribute('nonce')) {
+      link.setAttribute('nonce', nonce);
     }
   });
+}
+
+function attemptBoundedReload(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const lastReload = sessionStorage.getItem(PRELOAD_RELOAD_KEY);
+    const now = Date.now();
+    if (!lastReload || now - Number(lastReload) > PRELOAD_RELOAD_COOLDOWN_MS) {
+      sessionStorage.setItem(PRELOAD_RELOAD_KEY, String(now));
+      window.location.reload();
+      return true;
+    }
+  } catch {
+    // sessionStorage can throw in restricted privacy contexts
+  }
+  return false;
+}
+
+function renderPreloadRecoveryFallback(rootElement: HTMLElement | null, errorMessage: string): void {
+  if (!rootElement || typeof document === 'undefined') return;
+  rootElement.replaceChildren();
+
+  const wrapper = document.createElement('div');
+  wrapper.setAttribute('role', 'alert');
+  wrapper.className =
+    'min-h-screen flex items-center justify-center p-6 bg-[#F7F1E8] text-[#2A2E24] dark:bg-[#131914] dark:text-[#EDF0E8]';
+
+  const card = document.createElement('div');
+  card.className =
+    'max-w-md w-full rounded-2xl border border-[#C9BFA9] dark:border-[#303B32] bg-[#FAF6EE] dark:bg-[#1C241E] p-6 shadow-sm space-y-4';
+
+  const title = document.createElement('h1');
+  title.className = 'text-xl font-semibold';
+  title.textContent = 'Rakenduse moodulite laadimine ebaõnnestus';
+
+  const body = document.createElement('p');
+  body.className = 'text-sm opacity-80';
+  body.textContent =
+    'Üks vajalikest rakenduse moodulitest ei vastanud oodatud kujul. Palun värskenda lehte.';
+
+  const details = document.createElement('p');
+  details.className = 'text-xs font-mono opacity-60 break-words';
+  details.textContent = errorMessage;
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className =
+    'px-4 py-2 rounded-lg bg-[#2D5016] text-white text-sm font-medium cursor-pointer';
+  button.textContent = 'Laadi uuesti / Reload';
+  button.addEventListener('click', () => {
+    window.location.reload();
+  });
+
+  card.append(title, body, details, button);
+  wrapper.appendChild(card);
+  rootElement.appendChild(wrapper);
+}
+
+export async function validateEssentialModules(): Promise<EssentialModulesBundle> {
+  if (typeof document === 'undefined' || !document.getElementById('root')) {
+    throw new Error('Root mount element #root is unavailable');
+  }
+
+  const cspNonce = getRuntimeCspNonce();
+  applyCspNonceToPreloadLinks(cspNonce);
+
+  const [
+    typesMod,
+    translationsMod,
+    storageDbMod,
+    yardStoreMod,
+    gardenContextMod,
+    appMod
+  ] = await Promise.all([
+    import('./types'),
+    import('./i18n/translations'),
+    import('./logic/storageDb'),
+    import('./stores/yardStore'),
+    import('./context/GardenContext'),
+    import('./App')
+  ]);
+
+  if (!typesMod || typeof typesMod !== 'object') {
+    throw new Error('Essential module ./types failed validation');
+  }
+  if (!translationsMod?.TRANSLATIONS || typeof translationsMod.TRANSLATIONS !== 'object') {
+    throw new Error('Essential module ./i18n/translations missing TRANSLATIONS export');
+  }
+  if (
+    typeof storageDbMod?.getStoredItem !== 'function' ||
+    typeof storageDbMod?.setStoredItem !== 'function'
+  ) {
+    throw new Error('Essential module ./logic/storageDb missing storage exports');
+  }
+  if (typeof yardStoreMod?.useYardStore !== 'function') {
+    throw new Error('Essential module ./stores/yardStore missing useYardStore export');
+  }
+  if (typeof gardenContextMod?.GardenProvider !== 'function') {
+    throw new Error('Essential module ./context/GardenContext missing GardenProvider export');
+  }
+  if (typeof appMod?.App !== 'function') {
+    throw new Error('Essential module ./App missing App export');
+  }
+
+  return {
+    App: appMod.App,
+    GardenProvider: gardenContextMod.GardenProvider,
+    useYardStore: yardStoreMod.useYardStore,
+    cspNonce
+  };
+}
+
+function registerBenchmarkGlobals(
+  useYardStore: typeof import('./stores/yardStore').useYardStore
+): void {
+  if (typeof window === 'undefined') return;
 
   (window as any).__useYardStore = useYardStore;
   (window as any).__loadBenchmarkPlan = (count: number) => {
-    const categories: any[] = ['bed', 'structure', 'tree', 'shrub', 'hedge', 'path', 'water', 'furniture'];
+    const categories: any[] = [
+      'bed',
+      'structure',
+      'tree',
+      'shrub',
+      'hedge',
+      'path',
+      'water',
+      'furniture'
+    ];
     const entities: GardenEntity[] = [];
     for (let i = 0; i < count; i++) {
       const category = categories[i % categories.length];
@@ -59,10 +211,37 @@ if (typeof window !== 'undefined') {
   };
 }
 
-ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-  <React.StrictMode>
-    <GardenProvider>
-      <App />
-    </GardenProvider>
-  </React.StrictMode>
-);
+async function bootstrapApp(): Promise<void> {
+  if (typeof window !== 'undefined') {
+    window.addEventListener('vite:preloadError', (event: any) => {
+      console.warn('[KÜLV] Vite preload error intercepted:', event);
+      attemptBoundedReload();
+    });
+  }
+
+  const rootElement = typeof document !== 'undefined' ? document.getElementById('root') : null;
+  if (!rootElement) return;
+
+  try {
+    const { App, GardenProvider, useYardStore } = await validateEssentialModules();
+    registerBenchmarkGlobals(useYardStore);
+
+    ReactDOM.createRoot(rootElement).render(
+      <React.StrictMode>
+        <GardenProvider>
+          <App />
+        </GardenProvider>
+      </React.StrictMode>
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('[KÜLV] Pre-load module validation failed:', message);
+    if (!attemptBoundedReload()) {
+      renderPreloadRecoveryFallback(rootElement, message);
+    }
+  }
+}
+
+if (typeof document !== 'undefined' && document.getElementById('root')) {
+  void bootstrapApp();
+}

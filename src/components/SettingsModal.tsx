@@ -28,6 +28,7 @@ export interface SettingsModalProps {
   locationName?: string;
   springFrostDate?: string;
   autumnFrostDate?: string;
+  advancedMode?: boolean;
   onSaveSettings?: (settings: {
     palette: ColorPalette;
     location: string;
@@ -35,6 +36,7 @@ export interface SettingsModalProps {
     lng: number;
     springFrost: string;
     autumnFrost: string;
+    advancedMode: boolean;
   }) => void;
 }
 
@@ -60,9 +62,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   locationName = 'Tallinn',
   springFrostDate = '05-20',
   autumnFrostDate = '09-25',
+  advancedMode,
   onSaveSettings
 }) => {
-  const { exportBackup, importBackup, beds, journal, tasks, resetToDefaults, saveStatus, language, setLanguage, t } =
+  const { exportBackup, importBackup, beds, journal, tasks, resetToDefaults, saveStatus, language, setLanguage, settings, t } =
     useGarden();
 
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -86,6 +89,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [lng, setLng] = useState(() => PRESET_LOCATIONS.find((l) => l.name === locationName)?.lng || 24.754);
   const [springFrost, setSpringFrost] = useState(springFrostDate);
   const [autumnFrost, setAutumnFrost] = useState(autumnFrostDate);
+  const [isAdvancedMode, setIsAdvancedMode] = useState<boolean>(() =>
+    Boolean(advancedMode ?? settings?.advancedMode)
+  );
 
   const [backupStatus, setBackupStatus] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(
     null
@@ -118,6 +124,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setLng(preset.lng);
     }
   }, [locationName]);
+
+  useEffect(() => {
+    setIsAdvancedMode(Boolean(advancedMode ?? settings?.advancedMode));
+  }, [advancedMode, settings?.advancedMode, isOpen]);
 
   const handlePaletteSelect = (palette: ColorPalette) => {
     setSelectedPalette(palette);
@@ -591,6 +601,85 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
         </div>
 
+        {/* Planner Mode / Advanced Mode Toggle */}
+        <div
+          style={{
+            marginBottom: '18px',
+            padding: '12px 14px',
+            borderRadius: '12px',
+            border: '1px solid var(--kulv-border, #C9BFA9)',
+            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px'
+          }}
+        >
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div
+              id="settings-advanced-mode-label"
+              style={{
+                fontSize: '13px',
+                fontWeight: 700,
+                color: 'var(--kulv-text, #2A2E24)'
+              }}
+            >
+              {language === 'en' ? 'Advanced yard planning mode' : 'Täiustatud krundiplaneerimise režiim'}
+            </div>
+            <p
+              id="settings-advanced-mode-desc"
+              style={{
+                fontSize: '11px',
+                color: 'var(--kulv-text-muted, #5F675A)',
+                margin: '3px 0 0 0',
+                lineHeight: 1.4
+              }}
+            >
+              {language === 'en'
+                ? 'Unlocks Buildings (Ehitised) and Infrastructure & Water (Taristu & Vesi) in the 2D dock and layer panel. Standard mode keeps Taimestik & Peenrad + Kasvuhoone focused.'
+                : 'Lubab 2D dokis ja kihtide paneelis Ehitised ning Taristu & Vesi. Tavarežiim hoiab fookuses Taimestik & Peenrad koos Kasvuhoonega.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isAdvancedMode}
+            aria-labelledby="settings-advanced-mode-label"
+            aria-describedby="settings-advanced-mode-desc"
+            data-testid="settings_advanced_mode_toggle"
+            onClick={() => setIsAdvancedMode((prev) => !prev)}
+            style={{
+              minHeight: '44px',
+              minWidth: '92px',
+              padding: '0 12px',
+              borderRadius: '10px',
+              border: isAdvancedMode
+                ? '1.5px solid var(--kulv-primary, #4F6B45)'
+                : '1px solid var(--kulv-border, #C9BFA9)',
+              backgroundColor: isAdvancedMode
+                ? 'var(--kulv-primary, #4F6B45)'
+                : 'var(--kulv-surface, #FFFDF8)',
+              color: isAdvancedMode
+                ? 'var(--kulv-button-text, #FFFFFF)'
+                : 'var(--kulv-text, #2A2E24)',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              transition: 'background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease'
+            }}
+          >
+            {isAdvancedMode
+              ? language === 'en'
+                ? 'Enabled'
+                : 'Sees'
+              : language === 'en'
+                ? 'Standard'
+                : 'Tavarežiim'}
+          </button>
+        </div>
+
         {/* Backup & Export Section */}
         <div
           style={{
@@ -849,6 +938,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             Sulge
           </button>
           <button
+            type="button"
+            data-testid="settings_save_btn"
             onClick={() => {
               if (onSaveSettings) {
                 onSaveSettings({
@@ -857,7 +948,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   lat,
                   lng,
                   springFrost,
-                  autumnFrost
+                  autumnFrost,
+                  advancedMode: isAdvancedMode
                 });
               }
               onClose();

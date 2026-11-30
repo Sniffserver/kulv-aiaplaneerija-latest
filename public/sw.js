@@ -157,6 +157,24 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
+  // Never intercept Vite dev server modules, dependency pre-bundles, or HMR endpoints
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith('/src/') ||
+      url.pathname.startsWith('/node_modules/') ||
+      url.pathname.startsWith('/@vite/') ||
+      url.pathname.startsWith('/@fs/') ||
+      url.pathname.startsWith('/@id/') ||
+      url.pathname === '/__vite_ping' ||
+      url.pathname.endsWith('.ts') ||
+      url.pathname.endsWith('.tsx') ||
+      url.pathname.endsWith('.mts') ||
+      url.searchParams.has('v') ||
+      url.searchParams.has('t'))
+  ) {
+    return;
+  }
+
   // Strategy E: NetworkOnly for backend APIs and Home Assistant
   // Never cache API sync state, sensors, telemetry, or server endpoints
   if (

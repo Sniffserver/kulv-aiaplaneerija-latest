@@ -145,6 +145,12 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({ onSe
   const yardWidth = plan.widthM || 20;
   const yardLength = plan.lengthM || 30;
 
+  const setStoreSelectedEntityId = useYardStore((state) => state.setSelectedEntityId);
+
+  useEffect(() => {
+    setStoreSelectedEntityId(selectedEntityId);
+  }, [selectedEntityId, setStoreSelectedEntityId]);
+
   // Selected entity
   const selectedEntity = useMemo(() => {
     return activeEntities.find((e) => e.id === selectedEntityId) || null;
@@ -2461,7 +2467,13 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({ onSe
               <span>Krundi kihid:</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              {plan.layers.map((layer) => (
+              {plan.layers
+                .filter(
+                  (layer) =>
+                    Boolean(settings?.advancedMode) ||
+                    (layer.id !== 'structures' && layer.id !== 'infrastructure')
+                )
+                .map((layer) => (
                 <div
                   key={layer.id}
                   style={{

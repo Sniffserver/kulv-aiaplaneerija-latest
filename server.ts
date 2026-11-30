@@ -674,6 +674,41 @@ export function createApp(deps: AppDependencies = {}): Express {
   return app;
 }
 
+const NON_HTML_ASSET_EXTENSIONS = [
+  '.js',
+  '.mjs',
+  '.cjs',
+  '.ts',
+  '.tsx',
+  '.mts',
+  '.css',
+  '.map',
+  '.json',
+  '.webp',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.svg',
+  '.ico',
+  '.woff',
+  '.woff2'
+];
+
+export function isModuleOrAssetPath(pathname: string): boolean {
+  const lower = pathname.toLowerCase();
+  if (
+    lower.startsWith('/assets/') ||
+    lower.startsWith('/src/') ||
+    lower.startsWith('/node_modules/') ||
+    lower.startsWith('/@') ||
+    lower.startsWith('/fonts/') ||
+    lower.startsWith('/icons/')
+  ) {
+    return true;
+  }
+  return NON_HTML_ASSET_EXTENSIONS.some((ext) => lower.endsWith(ext));
+}
+
 export async function registerStaticServing(app: Express): Promise<void> {
   const distPath = path.resolve(process.cwd(), 'dist');
   const hasBuiltClient = fs.existsSync(path.join(distPath, 'index.html'));
@@ -694,9 +729,19 @@ export async function registerStaticServing(app: Express): Promise<void> {
       });
 
       app.use(vite.middlewares);
+
+      app.use((req: Request, res: Response, next: NextFunction) => {
+        if (req.path.startsWith('/api') || req.path === '/health' || req.path === '/readyz') {
+          return next();
+        }
+        if (isModuleOrAssetPath(req.path)) {
+          return res.status(404).type('text/plain').send('Module or asset not found');
+        }
+        next();
+      });
       return;
     } catch (error) {
-      if (!hasBuiltClient) {
+      if (!hasBuiltClient || process.env.NODE_ENV === 'development') {
         throw error;
       }
     }
@@ -705,7 +750,13 @@ export async function registerStaticServing(app: Express): Promise<void> {
   app.use(
     express.static(distPath, {
       setHeaders: (res, filePath) => {
-        if (filePath.endsWith('.html') || filePath.endsWith('sw.js') || filePath.endsWith('manifest.json') || filePath.endsWith('precache-manifest.json')) {
+        if (filePath.endsWith('.html')) {
+          res.setHeader('Cache-Control', 'no-store');
+        } else if (
+          filePath.endsWith('sw.js') ||
+          filePath.endsWith('manifest.json') ||
+          filePath.endsWith('precache-manifest.json')
+        ) {
           res.setHeader('Cache-Control', 'no-cache');
         } else if (filePath.includes(`${path.sep}assets${path.sep}`) && !filePath.includes(`${path.sep}aistudio${path.sep}`)) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -725,11 +776,12 @@ export async function registerStaticServing(app: Express): Promise<void> {
       return next();
     }
 
-    // Do NOT return index.html for missing /assets/* files (prevents syntax errors on stale chunk requests)
-    if (req.path.startsWith('/assets/')) {
-      return res.status(404).send('Asset not found');
+    // Do NOT return index.html for missing module/asset files (prevents disallowed MIME type text/html errors)
+    if (isModuleOrAssetPath(req.path)) {
+      return res.status(404).type('text/plain').send('Asset not found');
     }
 
+    res.setHeader('Cache-Control', 'no-store');
     res.sendFile(path.join(distPath, 'index.html'));
   });
 

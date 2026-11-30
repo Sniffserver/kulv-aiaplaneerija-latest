@@ -79,4 +79,33 @@ test.describe('KÜLV Critical Flows', () => {
     await page.getByTestId('close_bed_drawer_btn').click();
     await expect(page.getByTestId('bed_detail_drawer')).not.toBeVisible();
   });
+
+  test('5. Ehitised ja Taristu & Vesi on tavarežiimis peidetud ning avanevad Seadete Täiustatud režiimist', async ({
+    page
+  }) => {
+    await page.goto('/');
+    await page
+      .locator('[data-testid="desktop_nav_item_garden"]:visible, [data-testid="nav_item_garden"]:visible')
+      .first()
+      .click();
+
+    await expect(page.getByTestId('yard_object_dock')).toBeVisible();
+    await expect(page.getByTestId('dock_tab_structures')).toHaveCount(0);
+    await expect(page.getByTestId('dock_tab_infrastructure')).toHaveCount(0);
+    await expect(page.getByTestId('preset_card_preset_greenhouse')).toBeVisible();
+
+    // Open Settings and enable Advanced Mode
+    await page.getByTestId('action_settings').first().click();
+    const toggle = page.getByTestId('settings_advanced_mode_toggle');
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('settings_save_btn').click();
+
+    // Dock now unlocks Ehitised and Taristu & Vesi tabs
+    await expect(page.getByTestId('dock_tab_structures')).toBeVisible();
+    await expect(page.getByTestId('dock_tab_infrastructure')).toBeVisible();
+    await page.getByTestId('dock_tab_structures').click();
+    await expect(page.getByTestId('preset_card_preset_house')).toBeVisible();
+  });
 });

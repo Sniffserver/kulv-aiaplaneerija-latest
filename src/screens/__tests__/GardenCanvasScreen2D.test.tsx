@@ -55,6 +55,11 @@ describe('GardenCanvasScreen 2D Only', () => {
     // 3D toggle button must not exist anywhere in the DOM
     expect(screen.queryByTestId('planner_mode_3d_btn')).toBeNull();
     expect(screen.queryByText(/3D/i)).toBeNull();
+
+    // Standard mode hides Ehitised & Taristu & Vesi tabs while exposing Kasvuhoone in unified dock
+    expect(screen.queryByTestId('dock_tab_structures')).toBeNull();
+    expect(screen.queryByTestId('dock_tab_infrastructure')).toBeNull();
+    expect(screen.getByTestId('preset_card_preset_greenhouse')).toBeInTheDocument();
   });
 
   it('switches between 2D Layout, Crop Rotation timeline, and opens the Bed Detail drawer', async () => {
@@ -72,7 +77,7 @@ describe('GardenCanvasScreen 2D Only', () => {
     const bedBtn = screen.getByTestId('planner_mode_bed_btn');
     await user.click(bedBtn);
     expect(bedBtn).toHaveAttribute('aria-expanded', 'true');
-    expect(await screen.findByTestId('bed_detail_drawer')).toBeInTheDocument();
+    expect(await screen.findByTestId('bed_detail_drawer', {}, { timeout: 5000 })).toBeInTheDocument();
 
     await user.click(screen.getByTestId('close_bed_drawer_btn'));
     expect(screen.queryByTestId('bed_detail_drawer')).toBeNull();

@@ -1,63 +1,223 @@
+/// <reference types="vitest/config" />
+import type { ServerResponse } from 'node:http';
+import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import {
+  buildDevNonceCsp,
+  createRequestSessionNonceStore,
+  getModuleMimeType,
+  injectNonceIntoHtml,
+  isNonHtmlModuleOrAsset,
+  resolveSrcModulePath,
+  type RequestSessionNonceStore
+} from './vite.helpers';
 
-function viteHmrStubPlugin(): Plugin {
+export {
+  buildDevNonceCsp,
+  createRequestSessionNonceStore,
+  getModuleMimeType,
+  injectNonceIntoHtml,
+  isNonHtmlModuleOrAsset,
+  resolveSrcModulePath,
+  type RequestSessionNonceStore
+};
+
+function viteModuleMimePlugin(): Plugin {
+  let hmrDisabled = false;
+  const nonceStore = createRequestSessionNonceStore();
+  const wrappedHtmlResponses = new WeakSet<ServerResponse>();
+
   return {
-    name: 'vite-hmr-stub',
+    name: 'vite-module-mime-and-nonce-csp',
     apply: 'serve',
-    transformIndexHtml: {
-      order: 'pre',
-      handler() {
-        return [
-          {
-            tag: 'script',
-            attrs: { type: 'text/javascript' },
-            children: `
-              if (typeof window !== 'undefined' && window.WebSocket) {
-                const _OrigWS = window.WebSocket;
-                window.WebSocket = function (url, protocols) {
-                  const isHmr = protocols === 'vite-hmr' || (Array.isArray(protocols) && protocols.includes('vite-hmr')) || String(url).includes('token=') || String(url).includes('vite');
-                  if (isHmr) {
-                    const l = {};
-                    const ws = {
-                      readyState: 1,
-                      OPEN: 1, CLOSED: 3, CLOSING: 2, CONNECTING: 0,
-                      url: String(url),
-                      protocol: 'vite-hmr',
-                      addEventListener: (e, fn) => {
-                        l[e] = l[e] || [];
-                        l[e].push(fn);
-                        if (e === 'open') setTimeout(() => fn({ type: 'open' }), 0);
-                      },
-                      removeEventListener: (e, fn) => {
-                        if (l[e]) l[e] = l[e].filter((f) => f !== fn);
-                      },
-                      dispatchEvent: () => true,
-                      send: () => {},
-                      close: () => { ws.readyState = 3; }
-                    };
-                    return ws;
-                  }
-                  return new _OrigWS(url, protocols);
-                };
-                Object.assign(window.WebSocket, _OrigWS);
-              }
-            `,
-            injectTo: 'head-prepend'
+    configResolved(config) {
+      hmrDisabled = config.server.hmr === false;
+    },
+    transform(code, id) {
+      if (
+        hmrDisabled &&
+        id.includes('vite/dist/client/client.mjs') &&
+        code.includes('await wsTransport.connect(handlers);')
+      ) {
+        return {
+          code: code.replace('await wsTransport.connect(handlers);', 'return;'),
+          map: null
+        };
+      }
+      return null;
+    },
+    configureServer(server) {
+      const srcRoot = path.resolve(server.config.root, 'src');
+
+      server.middlewares.use((req, res, next) => {
+        const rawUrl = req.url || '/';
+        const queryIdx = rawUrl.indexOf('?');
+        let pathname = queryIdx === -1 ? rawUrl : rawUrl.slice(0, queryIdx);
+        const query = queryIdx === -1 ? '' : rawUrl.slice(queryIdx);
+
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+
+        if (pathname.startsWith('/src/')) {
+          const resolved = resolveSrcModulePath(srcRoot, pathname);
+          if (resolved.status === 'malformed') {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+            res.end('Malformed module path');
+            return;
           }
-        ];
+          if (resolved.status === 'missing') {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.end(`Module not found: ${pathname}`);
+            return;
+          }
+          if (resolved.resolvedPathname !== pathname) {
+            pathname = resolved.resolvedPathname;
+            req.url = `${pathname}${query}`;
+          }
+        }
+
+        const expectedMime = getModuleMimeType(pathname);
+        if (expectedMime) {
+          // Bind nested module request to the active navigation session nonce if present
+          nonceStore.getOrCreate(req, undefined, { isDocumentRequest: false });
+
+          // Vite compiles CSS imported inside JS modules into JS unless ?direct is requested
+          const isCssModuleImport =
+            pathname.toLowerCase().endsWith('.css') && !query.includes('direct');
+          if (!isCssModuleImport) {
+            res.setHeader('Content-Type', expectedMime);
+          }
+          if (pathname.startsWith('/node_modules/.vite/deps/')) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+          next();
+          return;
+        }
+
+        if (isNonHtmlModuleOrAsset(pathname)) {
+          nonceStore.getOrCreate(req, undefined, { isDocumentRequest: false });
+          next();
+          return;
+        }
+
+        // HTML entry / SPA route: cache nonce per request + navigation session and wrap stream once
+        if (req.method === 'GET' || req.method === 'HEAD') {
+          const requestNonce = nonceStore.getOrCreate(req, res, { isDocumentRequest: true });
+
+          if (!wrappedHtmlResponses.has(res)) {
+            wrappedHtmlResponses.add(res);
+            const chunks: Buffer[] = [];
+            const origEnd = res.end.bind(res);
+
+            res.write = ((
+              chunk: any,
+              encodingOrCb?: BufferEncoding | ((error: Error | null | undefined) => void),
+              cb?: (error: Error | null | undefined) => void
+            ) => {
+              if (chunk !== undefined && chunk !== null) {
+                const enc = typeof encodingOrCb === 'string' ? encodingOrCb : 'utf8';
+                chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), enc));
+              }
+              const callback = typeof encodingOrCb === 'function' ? encodingOrCb : cb;
+              if (callback) callback(null);
+              return true;
+            }) as typeof res.write;
+
+            res.end = ((
+              chunk?: any,
+              encodingOrCb?: BufferEncoding | (() => void),
+              cb?: () => void
+            ) => {
+              if (chunk !== undefined && chunk !== null && typeof chunk !== 'function') {
+                const enc = typeof encodingOrCb === 'string' ? encodingOrCb : 'utf8';
+                chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), enc));
+              }
+              const callback =
+                typeof chunk === 'function'
+                  ? chunk
+                  : typeof encodingOrCb === 'function'
+                    ? encodingOrCb
+                    : cb;
+
+              const bodyBuf = Buffer.concat(chunks);
+              const contentType = String(res.getHeader('content-type') || '');
+              if (contentType.includes('text/html')) {
+                const stampedHtml = injectNonceIntoHtml(bodyBuf.toString('utf8'), requestNonce);
+                const stampedBuf = Buffer.from(stampedHtml, 'utf8');
+                res.removeHeader('Content-Length');
+                res.setHeader('Content-Length', stampedBuf.length);
+                res.setHeader('Cache-Control', 'no-store');
+                res.setHeader('Content-Security-Policy', buildDevNonceCsp(requestNonce));
+                return origEnd(stampedBuf, callback);
+              }
+
+              if (chunks.length > 0) {
+                return origEnd(bodyBuf, callback);
+              }
+              return origEnd(callback);
+            }) as typeof res.end;
+          }
+        }
+
+        next();
+      });
+
+      // Post-middleware runs after Vite's module/static handlers and BEFORE viteHtmlFallbackMiddleware.
+      // Reject missing dev modules/assets with 404 instead of falling back to index.html (text/html).
+      return () => {
+        server.middlewares.use((req, res, next) => {
+          const rawUrl = req.url || '/';
+          const pathname = rawUrl.split('?')[0];
+          if (isNonHtmlModuleOrAsset(pathname)) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.end(`Module or asset not found: ${pathname}`);
+            return;
+          }
+          next();
+        });
+      };
+    }
+  };
+}
+
+function viteBuildCspSanitizePlugin(): Plugin {
+  return {
+    name: 'vite-build-csp-sanitize',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        return html
+          .replace(/\s*<meta\s+name="csp-nonce"\s+content="__KULV_CSP_NONCE__"\s*\/?>/gi, '')
+          .replace(/\s*'nonce-__KULV_CSP_NONCE__'/g, '')
+          .replace(/\s+nonce="__KULV_CSP_NONCE__"/g, '');
       }
     }
   };
 }
 
 export default defineConfig({
-  plugins: [react(), viteHmrStubPlugin()],
+  plugins: [react(), viteModuleMimePlugin(), viteBuildCspSanitizePlugin()],
   server: {
     host: '0.0.0.0',
     port: 3000,
     allowedHosts: true,
     hmr: false,
+    headers: {
+      'X-Content-Type-Options': 'nosniff'
+    }
+  },
+  preview: {
+    headers: {
+      'X-Content-Type-Options': 'nosniff'
+    }
   },
   resolve: {
     dedupe: ['react', 'react-dom']

@@ -5,6 +5,7 @@ import http from 'node:http';
 import {
   createApp,
   createWeatherLimiter,
+  isModuleOrAssetPath,
   setWeatherCache,
   setupGracefulShutdown,
   type CacheEntry
@@ -523,5 +524,18 @@ describe('KÜLV server', () => {
       .set('Forwarded', 'for=203.0.113.55;proto=https');
 
     expect(otherClient.status).toBe(200);
+  });
+
+  it('classifies dev modules, deps, and static assets so SPA fallback never returns text/html', () => {
+    expect(isModuleOrAssetPath('/src/logic/storageDb.ts')).toBe(true);
+    expect(isModuleOrAssetPath('/node_modules/.vite/deps/zustand.js')).toBe(true);
+    expect(isModuleOrAssetPath('/@vite/client')).toBe(true);
+    expect(isModuleOrAssetPath('/assets/index-abc123.js')).toBe(true);
+    expect(isModuleOrAssetPath('/icons/icon-192.png')).toBe(true);
+    expect(isModuleOrAssetPath('/manifest.json')).toBe(true);
+
+    expect(isModuleOrAssetPath('/')).toBe(false);
+    expect(isModuleOrAssetPath('/garden')).toBe(false);
+    expect(isModuleOrAssetPath('/plants')).toBe(false);
   });
 });

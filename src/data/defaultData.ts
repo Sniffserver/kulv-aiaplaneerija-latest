@@ -19,7 +19,8 @@ export const INITIAL_SETTINGS: AppSettings = {
   yardWidthM: 20,
   yardLengthM: 30,
   northAngle: 0,
-  themeMode: 'meadow'
+  themeMode: 'meadow',
+  advancedMode: false
 };
 
 export const INITIAL_BEDS: GardenBed[] = [
