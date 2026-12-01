@@ -4,7 +4,14 @@ import { WeatherWidget } from '../components/WeatherWidget';
 import { TaskCard } from '../components/TaskCard';
 import { HomeOverview } from '../components/home/HomeOverview';
 import { NordicClimatePanel } from '../components/home/NordicClimatePanel';
+import { HomeOnboardingChecklist } from '../components/onboarding/HomeOnboardingChecklist';
 import { BotanicalImage } from '../components/common/BotanicalImage';
+import {
+  computeOnboardingMilestones,
+  dismissOnboardingChecklist,
+  loadOnboardingPrefs,
+  OnboardingMilestone
+} from '../logic/onboardingPreferences';
 import {
   DEFAULT_GARDEN_TIMEZONE,
   daysUntilCalendarMMDD,
@@ -44,6 +51,11 @@ interface HomeScreenProps {
   onOpenAddJournal: () => void;
   onOpenSoilRecipes: () => void;
   onOpenGrowTent: () => void;
+  onOpenSettings?: () => void;
+  onStartTour?: () => void;
+  onboardingDismissed?: boolean;
+  tourCompleted?: boolean;
+  onDismissOnboarding?: () => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -54,7 +66,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenAddTask,
   onOpenAddJournal,
   onOpenSoilRecipes,
-  onOpenGrowTent
+  onOpenGrowTent,
+  onOpenSettings,
+  onStartTour,
+  onboardingDismissed,
+  tourCompleted = false,
+  onDismissOnboarding
 }) => {
   const {
     weather,
@@ -77,6 +94,42 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [feedbackToast, setFeedbackToast] = useState<{ title: string; subtitle: string } | null>(null);
   const [showPrintDialog, setShowPrintDialog] = useState<boolean>(false);
   const [showBinderDialog, setShowBinderDialog] = useState<boolean>(false);
+  const [localOnboardingDismissed, setLocalOnboardingDismissed] = useState<boolean>(
+    () => loadOnboardingPrefs().checklistDismissed
+  );
+
+  const isChecklistDismissed =
+    typeof onboardingDismissed === 'boolean' ? onboardingDismissed : localOnboardingDismissed;
+
+  const onboardingProgress = useMemo(
+    () => computeOnboardingMilestones({ settings, beds, tasks, journal }),
+    [settings, beds, tasks, journal]
+  );
+
+  const handleDismissChecklist = () => {
+    if (onDismissOnboarding) {
+      onDismissOnboarding();
+    } else {
+      dismissOnboardingChecklist();
+      setLocalOnboardingDismissed(true);
+    }
+  };
+
+  const handleMilestoneAction = (milestoneId: OnboardingMilestone['id']) => {
+    if (milestoneId === 'location') {
+      if (onOpenSettings) {
+        onOpenSettings();
+      } else {
+        onNavigateToCalendar();
+      }
+      return;
+    }
+    if (milestoneId === 'bed') {
+      onNavigateToGarden();
+      return;
+    }
+    onOpenAddTask();
+  };
 
   const isEn = language === 'en';
   const totalPlantings = beds.reduce((sum, b) => sum + b.plantings.length, 0);
@@ -253,6 +306,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </aside>
       )}
 
+      {/* Dismissible Getting Started Checklist */}
+      {!isChecklistDismissed && (
+        <HomeOnboardingChecklist
+          progress={onboardingProgress}
+          language={isEn ? 'en' : 'et'}
+          tourCompleted={tourCompleted}
+          onAction={handleMilestoneAction}
+          onStartTour={() => {
+            if (onStartTour) {
+              onStartTour();
+            } else {
+              onNavigateToGarden();
+            }
+          }}
+          onDismiss={handleDismissChecklist}
+        />
+      )}
+
       {/* Hero Visual Anchor: HomeOverview (3 Editorial Cards with Artwork Headers) */}
       <HomeOverview
         bedCount={beds.length}
@@ -426,6 +497,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <p className="font-medium text-sm text-[var(--kulv-text,#2A2E24)] m-0 font-serif">
                 {isEn ? 'All tasks complete! Enjoy the garden peace 🌿' : 'Kõik tööd tehtud! Naudi aiarahu 🌿'}
               </p>
+              <button
+                type="button"
+                onClick={onOpenAddTask}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold flex items-center gap-1.5 hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors cursor-pointer border-0"
+              >
+                <Plus size={14} aria-hidden="true" />
+                <span>{isEn ? 'Plan next garden task' : 'Lisa järgmine aiatöö'}</span>
+              </button>
             </div>
           ) : (
             <div className="flex flex-col gap-2">
@@ -533,6 +612,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     ? 'No journal entries logged yet. Record your first garden observation!'
                     : 'Päevikus pole veel märkmeid. Pane kirja esimene aiavaatlus!'}
                 </p>
+                <button
+                  type="button"
+                  onClick={onOpenAddJournal}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold flex items-center gap-1.5 hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors cursor-pointer border-0"
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  <span>{isEn ? 'Log first observation' : 'Kirjuta esimene märge'}</span>
+                </button>
               </div>
             ) : (
               <div className="flex flex-col gap-2.5">

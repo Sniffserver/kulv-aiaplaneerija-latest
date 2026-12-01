@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { YardPlan, GardenEntity, Point2D } from '../../types';
 import { SolarEngine } from '../../logic/solarEngine';
 import { SoilRecipesDialog } from '../dialogs/SoilRecipesDialog';
@@ -88,6 +88,18 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   const [showSunHeatmap, setShowSunHeatmap] = useState<boolean>(false);
   const [showCompanionOverlay, setShowCompanionOverlay] = useState<boolean>(false);
   const [companionFilter, setCompanionFilter] = useState<'all' | 'beneficial' | 'incompatible' | 'uncertain'>('all');
+
+  const isAdvancedMode = Boolean(settings?.advancedMode);
+
+  // Reset pro drawing/trash modes whenever Simple mode is active
+  useEffect(() => {
+    if (!isAdvancedMode) {
+      setToolMode('select');
+      setDrawPoints([]);
+      setDrawError(null);
+      setShowTrashDrawer(false);
+    }
+  }, [isAdvancedMode]);
 
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -453,6 +465,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
         solarNoonFormatted={solarDaylightProfile.solarNoonFormatted}
         solarSeasonId={solarSeasonId}
         onChangeSolarSeason={setSolarSeasonId}
+        advancedMode={isAdvancedMode}
       />
 
       {/* Drawing Helper, Error & Non-Blocking Overlap Banners */}

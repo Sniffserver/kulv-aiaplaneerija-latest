@@ -1,10 +1,32 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 import { useGarden } from '../../context/GardenContext';
 import { Plant, ColorPalette } from '../../types';
 import { HomeScreen } from '../../screens/HomeScreen';
 import { applyPaletteToDOM } from '../../lib/theme';
 import { PwaLifecycleBanner } from '../pwa/PwaLifecycleBanner';
+import { MobileMoreSheet } from './MobileMoreSheet';
+import { GuidedTourModal } from '../onboarding/GuidedTourModal';
+import {
+  dismissOnboardingChecklist,
+  loadOnboardingPrefs,
+  markGuidedTourCompleted,
+  OnboardingPreferences,
+  restoreOnboardingChecklist
+} from '../../logic/onboardingPreferences';
 import appIconUrl from '../../assets/images/kulv_app_icon.webp';
+import {
+  Home,
+  Grid,
+  Sprout,
+  Calendar,
+  BookOpen,
+  Settings,
+  FlaskConical,
+  Newspaper,
+  Printer,
+  MoreHorizontal,
+  Plus
+} from 'lucide-react';
 
 // Lazy-loaded secondary screens for bundle optimization
 const GardenCanvasScreen = lazy(() =>
@@ -63,24 +85,14 @@ const ScreenSkeletonFallback: React.FC<{ label?: string }> = ({ label }) => (
       className="w-10 h-10 rounded-full border-2 border-[var(--kulv-border,#C9BFA9)] border-t-[var(--kulv-primary,#4F6B45)] animate-spin mb-3"
       aria-hidden="true"
     />
-    <p className="text-sm font-medium m-0">
-      {label || 'Laadin aiavaadet...'}
-    </p>
+    <p className="text-sm font-medium m-0">{label || 'Laadin aiavaadet...'}</p>
   </div>
 );
-import {
-  Home,
-  Grid,
-  Sprout,
-  Calendar,
-  BookOpen,
-  Settings,
-  FlaskConical,
-  Newspaper,
-  Printer
-} from 'lucide-react';
 
 export type NavigationScreen = 'home' | 'garden' | 'plants' | 'calendar' | 'journal' | 'blog';
+
+const VALID_SCREENS: NavigationScreen[] = ['home', 'garden', 'plants', 'calendar', 'journal', 'blog'];
+const MOBILE_PRIMARY_SCREENS: NavigationScreen[] = ['home', 'garden', 'plants', 'calendar'];
 
 export const AppShell: React.FC = () => {
   const {
@@ -98,20 +110,29 @@ export const AppShell: React.FC = () => {
     t
   } = useGarden();
 
+  const isEn = language === 'en';
+
   const [currentScreen, setCurrentScreen] = useState<NavigationScreen>(() => {
     if (typeof window !== 'undefined') {
       const hash = window.location.hash.replace('#', '') as NavigationScreen;
-      if (['home', 'garden', 'plants', 'calendar', 'journal', 'blog'].includes(hash)) {
+      if (VALID_SCREENS.includes(hash)) {
         return hash;
       }
     }
     return 'home';
   });
 
+  const navigateTo = useCallback((screen: NavigationScreen) => {
+    setCurrentScreen(screen);
+    if (typeof window !== 'undefined') {
+      window.location.hash = `#${screen}`;
+    }
+  }, []);
+
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.replace('#', '') as NavigationScreen;
-      if (['home', 'garden', 'plants', 'calendar', 'journal', 'blog'].includes(hash)) {
+      if (VALID_SCREENS.includes(hash)) {
         setCurrentScreen(hash);
       }
     };
@@ -119,12 +140,31 @@ export const AppShell: React.FC = () => {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  const navigateTo = (screen: NavigationScreen) => {
-    setCurrentScreen(screen);
-    window.location.hash = `#${screen}`;
-  };
+  // Global Alt+1..6 keyboard screen shortcuts (disabled inside text fields)
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const idx = Number.parseInt(event.key, 10) - 1;
+      if (idx >= 0 && idx < VALID_SCREENS.length) {
+        event.preventDefault();
+        navigateTo(VALID_SCREENS[idx]);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [navigateTo]);
 
-  // Modals state
+  // Modals, mobile sheet & onboarding state
   const [showAddBed, setShowAddBed] = useState(false);
   const [showAddTask, setShowAddTask] = useState(false);
   const [showAddPlant, setShowAddPlant] = useState(false);
@@ -133,7 +173,15 @@ export const AppShell: React.FC = () => {
   const [showSoilRecipes, setShowSoilRecipes] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showBinderDialog, setShowBinderDialog] = useState(false);
+  const [showMoreSheet, setShowMoreSheet] = useState(false);
+  const [showGuidedTour, setShowGuidedTour] = useState(false);
   const [selectedPlantDetail, setSelectedPlantDetail] = useState<Plant | null>(null);
+  const [onboardingPrefs, setOnboardingPrefs] = useState<OnboardingPreferences>(() =>
+    loadOnboardingPrefs()
+  );
+
+  const desktopNavRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const mobileNavRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const handleSaveSettings = (newSettings: {
     palette: ColorPalette;
@@ -158,7 +206,7 @@ export const AppShell: React.FC = () => {
     applyPaletteToDOM(newSettings.palette);
   };
 
-  const navItems = [
+  const navItems: { id: NavigationScreen; label: string; icon: React.ReactNode }[] = [
     { id: 'home', label: t('nav_home'), icon: <Home size={18} aria-hidden="true" /> },
     { id: 'garden', label: t('nav_garden'), icon: <Grid size={18} aria-hidden="true" /> },
     { id: 'plants', label: t('nav_plants'), icon: <Sprout size={18} aria-hidden="true" /> },
@@ -166,6 +214,87 @@ export const AppShell: React.FC = () => {
     { id: 'journal', label: t('nav_journal'), icon: <BookOpen size={18} aria-hidden="true" /> },
     { id: 'blog', label: t('nav_blog'), icon: <Newspaper size={18} aria-hidden="true" /> }
   ];
+
+  const mobileTabs = navItems.filter((item) => MOBILE_PRIMARY_SCREENS.includes(item.id));
+  const currentNavItem = navItems.find((item) => item.id === currentScreen) || navItems[0];
+  const isMoreActive = showMoreSheet || currentScreen === 'journal' || currentScreen === 'blog';
+
+  // Screen-contextual primary action in the top bar
+  const contextualAction: { label: string; icon: React.ReactNode; onClick: () => void } = (() => {
+    switch (currentScreen) {
+      case 'garden':
+        return {
+          label: isEn ? 'Add Bed' : 'Lisa peenar',
+          icon: <Plus size={16} aria-hidden="true" />,
+          onClick: () => setShowAddBed(true)
+        };
+      case 'plants':
+        return {
+          label: isEn ? 'Add Plant' : 'Lisa taim',
+          icon: <Plus size={16} aria-hidden="true" />,
+          onClick: () => setShowAddPlant(true)
+        };
+      case 'calendar':
+        return {
+          label: isEn ? 'Print Binder' : 'Prindi vihik',
+          icon: <Printer size={16} aria-hidden="true" />,
+          onClick: () => setShowBinderDialog(true)
+        };
+      case 'journal':
+        return {
+          label: isEn ? 'New Note' : 'Uus märge',
+          icon: <Plus size={16} aria-hidden="true" />,
+          onClick: () => setShowAddJournal(true)
+        };
+      case 'blog':
+        return {
+          label: isEn ? 'Plant Library' : 'Taimekataloog',
+          icon: <Sprout size={16} aria-hidden="true" />,
+          onClick: () => navigateTo('plants')
+        };
+      case 'home':
+      default:
+        return {
+          label: isEn ? 'Add Task' : 'Lisa ülesanne',
+          icon: <Plus size={16} aria-hidden="true" />,
+          onClick: () => setShowAddTask(true)
+        };
+    }
+  })();
+
+  const handleDesktopNavKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const count = navItems.length;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      desktopNavRefs.current[(idx + 1) % count]?.focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      desktopNavRefs.current[(idx - 1 + count) % count]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      desktopNavRefs.current[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      desktopNavRefs.current[count - 1]?.focus();
+    }
+  };
+
+  const handleMobileNavKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const count = mobileTabs.length + 1; // 4 primary tabs + More tab
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      mobileNavRefs.current[(idx + 1) % count]?.focus();
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      mobileNavRefs.current[(idx - 1 + count) % count]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      mobileNavRefs.current[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      mobileNavRefs.current[count - 1]?.focus();
+    }
+  };
 
   return (
     <div
@@ -177,10 +306,15 @@ export const AppShell: React.FC = () => {
         color: 'var(--kulv-text, #2A2E24)'
       }}
     >
+      {/* Keyboard Skip-to-Content Link */}
+      <a href="#main-content" data-testid="skip_to_main_link" className="kulv-skip-link">
+        {isEn ? 'Skip to main content' : 'Liigu põhisisu juurde'}
+      </a>
+
       {/* Sidebar Navigation (Desktop) */}
       <aside
         data-testid="desktop_sidebar"
-        aria-label="Külgriba menüü"
+        aria-label={isEn ? 'Primary navigation' : 'Külgriba menüü'}
         className="hidden md:flex flex-col border-r shrink-0"
         style={{
           width: '240px',
@@ -218,18 +352,29 @@ export const AppShell: React.FC = () => {
             >
               KÜLV
             </span>
-            <p style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)', margin: 0 }}>Aiaplaneerija</p>
+            <p style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)', margin: 0 }}>
+              {isEn ? 'Nordic Garden Planner' : 'Aiaplaneerija'}
+            </p>
           </div>
         </div>
 
-        <nav style={{ flex: 1, padding: '0 8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          {navItems.map((tab) => {
+        <nav
+          aria-label={isEn ? 'Garden sections' : 'Aia vaated'}
+          style={{ flex: 1, padding: '0 8px', display: 'flex', flexDirection: 'column', gap: '4px' }}
+        >
+          {navItems.map((tab, idx) => {
             const active = currentScreen === tab.id;
             return (
               <button
                 key={tab.id}
-                onClick={() => navigateTo(tab.id as NavigationScreen)}
+                ref={(el) => {
+                  desktopNavRefs.current[idx] = el;
+                }}
+                type="button"
+                onClick={() => navigateTo(tab.id)}
+                onKeyDown={(e) => handleDesktopNavKeyDown(e, idx)}
                 data-testid={`desktop_nav_item_${tab.id}`}
+                title={`${tab.label} (Alt+${idx + 1})`}
                 aria-label={tab.label}
                 aria-current={active ? 'page' : undefined}
                 className={`kulv-nav-item ${active ? 'kulv-nav-item--active' : ''}`}
@@ -267,10 +412,10 @@ export const AppShell: React.FC = () => {
                         : 'var(--kulv-text-muted, #5F675A)'
                 }}
               >
-                {saveStatus === 'saved' && (language === 'en' ? 'Saved offline' : 'Salvestatud')}
-                {saveStatus === 'saving' && (language === 'en' ? 'Saving...' : 'Salvestan...')}
-                {saveStatus === 'degraded' && (language === 'en' ? 'Fallback storage' : 'Varumälu aktiivne')}
-                {saveStatus === 'error' && (language === 'en' ? 'Save failed' : 'Salvestusviga')}
+                {saveStatus === 'saved' && (isEn ? 'Saved offline' : 'Salvestatud')}
+                {saveStatus === 'saving' && (isEn ? 'Saving...' : 'Salvestan...')}
+                {saveStatus === 'degraded' && (isEn ? 'Fallback storage' : 'Varumälu aktiivne')}
+                {saveStatus === 'error' && (isEn ? 'Save failed' : 'Salvestusviga')}
               </span>
               {(saveStatus === 'error' || saveStatus === 'degraded') && (
                 <button
@@ -290,13 +435,14 @@ export const AppShell: React.FC = () => {
                     color: 'var(--kulv-text, #2A2E24)'
                   }}
                 >
-                  {language === 'en' ? 'Retry' : 'Proovi'}
+                  {isEn ? 'Retry' : 'Proovi'}
                 </button>
               )}
             </div>
 
             {/* Language toggle */}
             <button
+              type="button"
               onClick={() => setLanguage(language === 'et' ? 'en' : 'et')}
               aria-label="Keel / Language"
               style={{
@@ -318,20 +464,23 @@ export const AppShell: React.FC = () => {
 
       {/* Main View Area */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflowX: 'hidden' }}>
-        {/* Mobile Header */}
+        {/* Contextual Top Bar */}
         <header
+          data-testid="contextual_top_bar"
           className="app-header"
           style={{
-            height: '56px',
-            padding: '0 16px',
+            minHeight: '56px',
+            padding: '6px 14px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: '10px',
             borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
             backgroundColor: 'var(--kulv-surface, #FFFDF8)'
           }}
         >
-          <div className="flex md:hidden items-center gap-2">
+          {/* Left: Mobile Brand + Active Screen Context */}
+          <div className="flex md:hidden items-center gap-2 min-w-0">
             <img
               src={appIconUrl}
               alt="KÜLV"
@@ -342,40 +491,76 @@ export const AppShell: React.FC = () => {
                 width: '28px',
                 height: '28px',
                 borderRadius: '6px',
-                objectFit: 'cover'
+                objectFit: 'cover',
+                flexShrink: 0
               }}
               referrerPolicy="no-referrer"
             />
-            <span
-              className="font-serif-display"
-              style={{ fontSize: '18px', fontWeight: 700, color: 'var(--kulv-primary, #4F6B45)' }}
-            >
-              KÜLV
-            </span>
+            <div className="min-w-0">
+              <div
+                data-testid="mobile_contextual_screen_title"
+                className="font-serif-display truncate"
+                style={{
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  color: 'var(--kulv-text, #2A2E24)',
+                  lineHeight: 1.15
+                }}
+              >
+                {currentNavItem.label}
+              </div>
+              <div
+                className="truncate"
+                style={{ fontSize: '10.5px', color: 'var(--kulv-text-muted, #5F675A)' }}
+              >
+                {settings.locationName || 'Tallinn, Eesti'}
+              </div>
+            </div>
           </div>
 
-          <div className="hidden md:block">
-            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--kulv-text-muted, #5F675A)' }}>
+          {/* Left: Desktop Active Screen Title & Location Breadcrumb */}
+          <div className="hidden md:flex items-center gap-2.5 min-w-0">
+            <span
+              data-testid="desktop_contextual_screen_title"
+              className="font-serif-display"
+              style={{ fontSize: '17px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
+            >
+              {currentNavItem.label}
+            </span>
+            <span aria-hidden="true" style={{ color: 'var(--kulv-border, #C9BFA9)' }}>
+              /
+            </span>
+            <span
+              className="truncate"
+              style={{ fontSize: '13px', fontWeight: 500, color: 'var(--kulv-text-muted, #5F675A)' }}
+            >
               {settings.locationName || 'Tallinn, Eesti'}
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {/* Garden Binder Print Action */}
+          {/* Right: Screen-Contextual Primary Action + Desktop Secondary Tools */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
             <button
+              type="button"
+              onClick={contextualAction.onClick}
+              data-testid="contextual_primary_action"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors cursor-pointer border-0 whitespace-nowrap"
+            >
+              {contextualAction.icon}
+              <span>{contextualAction.label}</span>
+            </button>
+
+            {/* Desktop secondary actions (mobile accesses these via the More sheet to keep top bar calm) */}
+            <button
+              type="button"
               onClick={() => setShowBinderDialog(true)}
               data-testid="action_print_binder"
-              title={language === 'en' ? 'Print Garden Binder' : 'Prindi aia kaust & välipass'}
-              aria-label={language === 'en' ? 'Print Garden Binder' : 'Prindi aia kaust'}
-              className="touch-target"
+              title={isEn ? 'Print Garden Binder' : 'Prindi aia kaust & välipass'}
+              aria-label={isEn ? 'Print Garden Binder' : 'Prindi aia kaust'}
+              className="hidden md:inline-flex touch-target"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
                 width: '44px',
                 height: '44px',
-                minWidth: '44px',
-                minHeight: '44px',
                 borderRadius: '8px',
                 border: '1px solid var(--kulv-border, #C9BFA9)',
                 backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
@@ -387,21 +572,16 @@ export const AppShell: React.FC = () => {
               <Printer size={18} aria-hidden="true" />
             </button>
 
-            {/* Soil Recipes Dialog Trigger */}
             <button
+              type="button"
               onClick={() => setShowSoilRecipes(true)}
               data-testid="action_soil_recipes"
-              title={language === 'en' ? 'Soil Recipes' : 'Mullaretseptid'}
-              aria-label={language === 'en' ? 'Soil Recipes' : 'Mullaretseptid'}
-              className="touch-target"
+              title={isEn ? 'Soil Recipes' : 'Mullaretseptid'}
+              aria-label={isEn ? 'Soil Recipes' : 'Mullaretseptid'}
+              className="hidden md:inline-flex touch-target"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
                 width: '44px',
                 height: '44px',
-                minWidth: '44px',
-                minHeight: '44px',
                 borderRadius: '8px',
                 border: '1px solid var(--kulv-border, #C9BFA9)',
                 backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
@@ -413,21 +593,16 @@ export const AppShell: React.FC = () => {
               <FlaskConical size={18} aria-hidden="true" />
             </button>
 
-            {/* Settings Trigger */}
             <button
+              type="button"
               onClick={() => setShowSettings(true)}
               data-testid="action_settings"
               title={t('settings_title')}
               aria-label={t('settings_title')}
-              className="touch-target"
+              className="hidden md:inline-flex touch-target"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
                 width: '44px',
                 height: '44px',
-                minWidth: '44px',
-                minHeight: '44px',
                 borderRadius: '8px',
                 border: '1px solid var(--kulv-border, #C9BFA9)',
                 backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
@@ -443,9 +618,13 @@ export const AppShell: React.FC = () => {
 
         <PwaLifecycleBanner language={language} />
 
-        {/* Main Content Area with Suspense boundary */}
-        <main className="app-main-content" style={{ flex: 1 }}>
-          <Suspense fallback={<ScreenSkeletonFallback label={language === 'en' ? 'Loading view...' : 'Laadin vaadet...'} />}>
+        {/* Main Content Area with Skip-Link Target & Suspense boundary */}
+        <main id="main-content" tabIndex={-1} className="app-main-content" style={{ flex: 1 }}>
+          <Suspense
+            fallback={
+              <ScreenSkeletonFallback label={isEn ? 'Loading view...' : 'Laadin vaadet...'} />
+            }
+          >
             {currentScreen === 'home' && (
               <HomeScreen
                 onNavigateToGarden={() => navigateTo('garden')}
@@ -456,10 +635,19 @@ export const AppShell: React.FC = () => {
                 onOpenAddJournal={() => setShowAddJournal(true)}
                 onOpenSoilRecipes={() => setShowSoilRecipes(true)}
                 onOpenGrowTent={() => setShowGrowTent(true)}
+                onOpenSettings={() => setShowSettings(true)}
+                onStartTour={() => setShowGuidedTour(true)}
+                onboardingDismissed={onboardingPrefs.checklistDismissed}
+                tourCompleted={onboardingPrefs.tourCompleted}
+                onDismissOnboarding={() => {
+                  setOnboardingPrefs((prev) => dismissOnboardingChecklist(prev));
+                }}
               />
             )}
 
-            {currentScreen === 'garden' && <GardenCanvasScreen onOpenAddBed={() => setShowAddBed(true)} />}
+            {currentScreen === 'garden' && (
+              <GardenCanvasScreen onOpenAddBed={() => setShowAddBed(true)} />
+            )}
 
             {currentScreen === 'plants' && (
               <PlantsCatalogScreen
@@ -470,20 +658,34 @@ export const AppShell: React.FC = () => {
 
             {currentScreen === 'calendar' && <CalendarScreen />}
 
-            {currentScreen === 'journal' && <JournalScreen onOpenAddEntry={() => setShowAddJournal(true)} />}
+            {currentScreen === 'journal' && (
+              <JournalScreen onOpenAddEntry={() => setShowAddJournal(true)} />
+            )}
 
             {currentScreen === 'blog' && <BlogScreen />}
           </Suspense>
         </main>
 
-        {/* Bottom Navigation Bar (Mobile) */}
-        <nav data-testid="bottom_nav_bar" aria-label="Peamenüü" className="bottom-nav-bar">
-          {navItems.map((tab) => {
-            const active = currentScreen === tab.id;
+        {/* Mobile 5-Tab Bottom Navigation Bar (4 primary screens + More sheet) */}
+        <nav
+          data-testid="bottom_nav_bar"
+          aria-label={isEn ? 'Mobile navigation' : 'Peamenüü'}
+          className="bottom-nav-bar"
+        >
+          {mobileTabs.map((tab, idx) => {
+            const active = currentScreen === tab.id && !showMoreSheet;
             return (
               <button
                 key={tab.id}
-                onClick={() => navigateTo(tab.id as NavigationScreen)}
+                ref={(el) => {
+                  mobileNavRefs.current[idx] = el;
+                }}
+                type="button"
+                onClick={() => {
+                  setShowMoreSheet(false);
+                  navigateTo(tab.id);
+                }}
+                onKeyDown={(e) => handleMobileNavKeyDown(e, idx)}
                 data-testid={`nav_item_${tab.id}`}
                 aria-label={tab.label}
                 aria-current={active ? 'page' : undefined}
@@ -499,19 +701,87 @@ export const AppShell: React.FC = () => {
                   color: active ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text-muted, #5F675A)',
                   padding: '6px 8px',
                   minWidth: '44px',
-                  minHeight: '44px',
+                  minHeight: '48px',
                   flex: '1 1 0'
                 }}
               >
                 {tab.icon}
-                <span className="truncate max-w-[56px] text-center" style={{ fontSize: '10px', fontWeight: active ? 700 : 500 }}>
+                <span
+                  className="truncate max-w-[64px] text-center"
+                  style={{ fontSize: '10.5px', fontWeight: active ? 700 : 500 }}
+                >
                   {tab.label}
                 </span>
               </button>
             );
           })}
+
+          <button
+            ref={(el) => {
+              mobileNavRefs.current[mobileTabs.length] = el;
+            }}
+            type="button"
+            onClick={() => setShowMoreSheet((prev) => !prev)}
+            onKeyDown={(e) => handleMobileNavKeyDown(e, mobileTabs.length)}
+            data-testid="nav_item_more"
+            aria-label={isEn ? 'More options' : 'Rohkem'}
+            aria-expanded={showMoreSheet}
+            aria-haspopup="dialog"
+            style={{
+              background: 'none',
+              border: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '3px',
+              cursor: 'pointer',
+              color: isMoreActive
+                ? 'var(--kulv-primary, #4F6B45)'
+                : 'var(--kulv-text-muted, #5F675A)',
+              padding: '6px 8px',
+              minWidth: '44px',
+              minHeight: '48px',
+              flex: '1 1 0'
+            }}
+          >
+            <MoreHorizontal size={18} aria-hidden="true" />
+            <span
+              className="truncate max-w-[64px] text-center"
+              style={{ fontSize: '10.5px', fontWeight: isMoreActive ? 700 : 500 }}
+            >
+              {isEn ? 'More' : 'Rohkem'}
+            </span>
+          </button>
         </nav>
       </div>
+
+      {/* Mobile More Bottom Sheet */}
+      <MobileMoreSheet
+        isOpen={showMoreSheet}
+        currentScreen={currentScreen}
+        language={isEn ? 'en' : 'et'}
+        advancedMode={Boolean(settings.advancedMode)}
+        onClose={() => setShowMoreSheet(false)}
+        onNavigate={(screen) => navigateTo(screen)}
+        onOpenSoilRecipes={() => setShowSoilRecipes(true)}
+        onOpenGrowTent={() => setShowGrowTent(true)}
+        onOpenBinder={() => setShowBinderDialog(true)}
+        onOpenTour={() => setShowGuidedTour(true)}
+        onToggleLanguage={() => setLanguage(language === 'et' ? 'en' : 'et')}
+        onOpenSettings={() => setShowSettings(true)}
+      />
+
+      {/* Optional 3-Step Guided Botanical Tour Modal */}
+      <GuidedTourModal
+        isOpen={showGuidedTour}
+        language={isEn ? 'en' : 'et'}
+        onClose={() => setShowGuidedTour(false)}
+        onComplete={() => {
+          setOnboardingPrefs((prev) => markGuidedTourCompleted(prev));
+          setShowGuidedTour(false);
+        }}
+      />
 
       {/* Lazy Dialogs Boundary */}
       <Suspense fallback={null}>
@@ -583,8 +853,15 @@ export const AppShell: React.FC = () => {
           />
         )}
 
-        {showGrowTent && <GrowTentDialog isOpen={showGrowTent} onDismiss={() => setShowGrowTent(false)} />}
-        {showSoilRecipes && <SoilRecipesDialog isOpen={showSoilRecipes} onDismiss={() => setShowSoilRecipes(false)} />}
+        {showGrowTent && (
+          <GrowTentDialog isOpen={showGrowTent} onDismiss={() => setShowGrowTent(false)} />
+        )}
+        {showSoilRecipes && (
+          <SoilRecipesDialog
+            isOpen={showSoilRecipes}
+            onDismiss={() => setShowSoilRecipes(false)}
+          />
+        )}
         {showBinderDialog && (
           <GardenBinderPrintDialog
             isOpen={showBinderDialog}
@@ -594,7 +871,10 @@ export const AppShell: React.FC = () => {
         )}
 
         {selectedPlantDetail && (
-          <PlantDetailDialog plant={selectedPlantDetail} onDismiss={() => setSelectedPlantDetail(null)} />
+          <PlantDetailDialog
+            plant={selectedPlantDetail}
+            onDismiss={() => setSelectedPlantDetail(null)}
+          />
         )}
 
         {showSettings && (
@@ -605,6 +885,11 @@ export const AppShell: React.FC = () => {
             springFrostDate={settings.springFrostDate}
             autumnFrostDate={settings.autumnFrostDate}
             advancedMode={Boolean(settings.advancedMode)}
+            onLaunchTour={() => setShowGuidedTour(true)}
+            onboardingChecklistDismissed={onboardingPrefs.checklistDismissed}
+            onRestoreChecklist={() => {
+              setOnboardingPrefs((prev) => restoreOnboardingChecklist(prev));
+            }}
             onSaveSettings={handleSaveSettings}
           />
         )}

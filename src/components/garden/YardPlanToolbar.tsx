@@ -54,11 +54,14 @@ interface YardPlanToolbarProps {
   solarNoonFormatted?: string;
   solarSeasonId: SolarSeasonPresetId;
   onChangeSolarSeason: (seasonId: SolarSeasonPresetId) => void;
+  /** Controlled exclusively via SettingsModal: hides planner pro tools in Simple mode */
+  advancedMode?: boolean;
 }
 
 export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
   language,
   t,
+  advancedMode = true,
   canUndo,
   canRedo,
   onUndo,
@@ -179,29 +182,31 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
           <span>{t('action_templates')}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenCadastral}
-          data-testid="yard_open_cadastral_search_btn"
-          title={
-            language === 'en'
-              ? 'Find your parcel by cadastral ID and official boundaries'
-              : 'Leia oma krunt (katastritunnus ja ametlikud krundipiirid)'
-          }
-          aria-label={t('action_find_parcel')}
-          style={{
-            ...btnBase,
-            border: cadastralCode
-              ? '1px solid var(--kulv-primary, #4F6B45)'
-              : '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: cadastralCode ? 'rgba(79, 107, 69, 0.12)' : 'var(--kulv-surface-muted, #EFE6D4)',
-            color: cadastralCode ? 'var(--kulv-primary, #385A40)' : 'var(--kulv-text, #2A2E24)',
-            fontWeight: 700
-          }}
-        >
-          <MapPin size={14} />
-          <span>{cadastralCode ? `${cadastralCode}` : t('action_find_parcel')}</span>
-        </button>
+        {advancedMode && (
+          <button
+            type="button"
+            onClick={onOpenCadastral}
+            data-testid="yard_open_cadastral_search_btn"
+            title={
+              language === 'en'
+                ? 'Find your parcel by cadastral ID and official boundaries'
+                : 'Leia oma krunt (katastritunnus ja ametlikud krundipiirid)'
+            }
+            aria-label={t('action_find_parcel')}
+            style={{
+              ...btnBase,
+              border: cadastralCode
+                ? '1px solid var(--kulv-primary, #4F6B45)'
+                : '1px solid var(--kulv-border, #C9BFA9)',
+              backgroundColor: cadastralCode ? 'rgba(79, 107, 69, 0.12)' : 'var(--kulv-surface-muted, #EFE6D4)',
+              color: cadastralCode ? 'var(--kulv-primary, #385A40)' : 'var(--kulv-text, #2A2E24)',
+              fontWeight: 700
+            }}
+          >
+            <MapPin size={14} />
+            <span>{cadastralCode ? `${cadastralCode}` : t('action_find_parcel')}</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -328,47 +333,51 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
           <span>{t('action_select_tool')}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => onSelectTool('polygon')}
-          data-testid="tool_polygon_btn"
-          aria-pressed={toolMode === 'polygon'}
-          title={language === 'en' ? 'Draw custom polygon bed (P)' : 'Vabakujuline polügoon-peenar (P)'}
-          style={{
-            ...btnBase,
-            border:
-              toolMode === 'polygon'
-                ? '1px solid var(--kulv-accent-strong, #8F3E14)'
-                : '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: toolMode === 'polygon' ? 'var(--kulv-accent-soft, #F3D8C2)' : 'transparent',
-            color: toolMode === 'polygon' ? 'var(--kulv-accent-strong, #8F3E14)' : 'var(--kulv-text, #2A2E24)',
-            fontWeight: toolMode === 'polygon' ? 700 : 500
-          }}
-        >
-          <Pentagon size={14} aria-hidden="true" />
-          <span>{t('action_polygon_tool')}</span>
-        </button>
+        {advancedMode && (
+          <>
+            <button
+              type="button"
+              onClick={() => onSelectTool('polygon')}
+              data-testid="tool_polygon_btn"
+              aria-pressed={toolMode === 'polygon'}
+              title={language === 'en' ? 'Draw custom polygon bed (P)' : 'Vabakujuline polügoon-peenar (P)'}
+              style={{
+                ...btnBase,
+                border:
+                  toolMode === 'polygon'
+                    ? '1px solid var(--kulv-accent-strong, #8F3E14)'
+                    : '1px solid var(--kulv-border, #C9BFA9)',
+                backgroundColor: toolMode === 'polygon' ? 'var(--kulv-accent-soft, #F3D8C2)' : 'transparent',
+                color: toolMode === 'polygon' ? 'var(--kulv-accent-strong, #8F3E14)' : 'var(--kulv-text, #2A2E24)',
+                fontWeight: toolMode === 'polygon' ? 700 : 500
+              }}
+            >
+              <Pentagon size={14} aria-hidden="true" />
+              <span>{t('action_polygon_tool')}</span>
+            </button>
 
-        <button
-          type="button"
-          onClick={() => onSelectTool('polyline')}
-          data-testid="tool_polyline_btn"
-          aria-pressed={toolMode === 'polyline'}
-          title={language === 'en' ? 'Draw path or linear hedge' : 'Aiarada / jooneline hekk'}
-          style={{
-            ...btnBase,
-            border:
-              toolMode === 'polyline'
-                ? '1px solid var(--kulv-accent-strong, #8F3E14)'
-                : '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: toolMode === 'polyline' ? 'var(--kulv-accent-soft, #F3D8C2)' : 'transparent',
-            color: toolMode === 'polyline' ? 'var(--kulv-accent-strong, #8F3E14)' : 'var(--kulv-text, #2A2E24)',
-            fontWeight: toolMode === 'polyline' ? 700 : 500
-          }}
-        >
-          <Spline size={14} />
-          <span>{t('action_polyline_tool')}</span>
-        </button>
+            <button
+              type="button"
+              onClick={() => onSelectTool('polyline')}
+              data-testid="tool_polyline_btn"
+              aria-pressed={toolMode === 'polyline'}
+              title={language === 'en' ? 'Draw path or linear hedge' : 'Aiarada / jooneline hekk'}
+              style={{
+                ...btnBase,
+                border:
+                  toolMode === 'polyline'
+                    ? '1px solid var(--kulv-accent-strong, #8F3E14)'
+                    : '1px solid var(--kulv-border, #C9BFA9)',
+                backgroundColor: toolMode === 'polyline' ? 'var(--kulv-accent-soft, #F3D8C2)' : 'transparent',
+                color: toolMode === 'polyline' ? 'var(--kulv-accent-strong, #8F3E14)' : 'var(--kulv-text, #2A2E24)',
+                fontWeight: toolMode === 'polyline' ? 700 : 500
+              }}
+            >
+              <Spline size={14} />
+              <span>{t('action_polyline_tool')}</span>
+            </button>
+          </>
+        )}
 
         <div style={{ width: '1px', height: '20px', backgroundColor: 'var(--kulv-border, #C9BFA9)', margin: '0 2px' }} />
 
@@ -425,8 +434,8 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
           <span>{t('action_companions_overlay')}</span>
         </button>
 
-        {/* Soft-deleted Trash recovery button */}
-        {deletedCount > 0 && (
+        {/* Soft-deleted Trash recovery button (Advanced pro tool) */}
+        {advancedMode && deletedCount > 0 && (
           <button
             type="button"
             onClick={onToggleTrash}

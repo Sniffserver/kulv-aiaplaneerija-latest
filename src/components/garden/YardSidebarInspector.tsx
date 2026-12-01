@@ -485,6 +485,21 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
               </div>
             ))}
         </div>
+        {!advancedMode && (
+          <p
+            data-testid="inspector_simple_mode_hint"
+            style={{
+              margin: '8px 0 0 0',
+              fontSize: '10.5px',
+              lineHeight: 1.4,
+              color: 'var(--kulv-text-muted, #5F675A)'
+            }}
+          >
+            {language === 'en'
+              ? 'Simple mode active. Enable Advanced mode in Settings for building layers, polygon drawing, and cadastral tools.'
+              : 'Lihtne režiim on sees. Hoonete kihid, polügooni joonistamine ja katastriotsing avanevad Seadetes Täiustatud režiimiga.'}
+          </p>
+        )}
       </div>
     </div>
   );

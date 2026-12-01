@@ -299,10 +299,23 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
                 ? 'Clear search'
                 : 'Tühjenda otsing'
               : language === 'en'
-              ? 'New Journal Entry'
-              : 'Lisa esimene sissekanne'
+                ? 'New Journal Entry'
+                : 'Lisa esimene sissekanne'
           }
           onAction={searchQuery ? () => setSearchQuery('') : onOpenAddEntry}
+          secondaryActionLabel={
+            searchQuery
+              ? language === 'en'
+                ? 'New Journal Entry'
+                : 'Lisa uus sissekanne'
+              : undefined
+          }
+          onSecondaryAction={searchQuery ? onOpenAddEntry : undefined}
+          hint={
+            language === 'en'
+              ? 'Entries stay saved locally on your device and can be exported anytime from Settings.'
+              : 'Märkmed salvestuvad lokaalselt sinu seadmesse ja on Seadetest igal ajal JSON-failina varundatavad.'
+          }
           testId="journal-empty-state"
         />
       ) : (

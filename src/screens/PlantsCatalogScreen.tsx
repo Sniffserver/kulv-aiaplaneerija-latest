@@ -847,6 +847,13 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
           }
           actionLabel={language === 'en' ? 'Reset filters' : 'Tühjenda filtrid'}
           onAction={handleResetFilters}
+          secondaryActionLabel={language === 'en' ? 'Add custom plant' : 'Lisa oma taim'}
+          onSecondaryAction={onOpenAddCustomPlant}
+          hint={
+            language === 'en'
+              ? 'Tip: Search by Estonian, English, or Latin name, or add your own heirloom variety.'
+              : 'Vihje: Otsi eesti-, inglis- või ladinakeelse nime järgi või lisa oma pärandsort.'
+          }
           testId="plants-catalog-empty"
         />
       ) : (

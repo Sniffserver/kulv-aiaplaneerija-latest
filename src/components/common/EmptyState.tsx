@@ -6,6 +6,9 @@ type EmptyStateProps = {
   description: string;
   actionLabel?: string;
   onAction?: () => void;
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
+  hint?: string;
   testId?: string;
 };
 
@@ -15,8 +18,14 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
+  secondaryActionLabel,
+  onSecondaryAction,
+  hint,
   testId = 'empty-state'
 }: EmptyStateProps) {
+  const hasPrimary = Boolean(actionLabel && onAction);
+  const hasSecondary = Boolean(secondaryActionLabel && onSecondaryAction);
+
   return (
     <section
       className="kulv-empty-state"
@@ -36,15 +45,30 @@ export function EmptyState({
         {description}
       </p>
 
-      {actionLabel && onAction && (
-        <button
-          type="button"
-          className="kulv-button kulv-button--primary"
-          onClick={onAction}
-        >
-          {actionLabel}
-        </button>
+      {(hasPrimary || hasSecondary) && (
+        <div className="kulv-empty-state__actions">
+          {hasPrimary && (
+            <button
+              type="button"
+              className="kulv-button kulv-button--primary"
+              onClick={onAction}
+            >
+              {actionLabel}
+            </button>
+          )}
+          {hasSecondary && (
+            <button
+              type="button"
+              className="kulv-button kulv-button--secondary"
+              onClick={onSecondaryAction}
+            >
+              {secondaryActionLabel}
+            </button>
+          )}
+        </div>
       )}
+
+      {hint && <p className="kulv-empty-state__hint">{hint}</p>}
     </section>
   );
 }

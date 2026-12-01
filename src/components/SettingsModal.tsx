@@ -29,6 +29,9 @@ export interface SettingsModalProps {
   springFrostDate?: string;
   autumnFrostDate?: string;
   advancedMode?: boolean;
+  onLaunchTour?: () => void;
+  onboardingChecklistDismissed?: boolean;
+  onRestoreChecklist?: () => void;
   onSaveSettings?: (settings: {
     palette: ColorPalette;
     location: string;
@@ -63,6 +66,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   springFrostDate = '05-20',
   autumnFrostDate = '09-25',
   advancedMode,
+  onLaunchTour,
+  onboardingChecklistDismissed = false,
+  onRestoreChecklist,
   onSaveSettings
 }) => {
   const {
@@ -638,7 +644,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 color: 'var(--kulv-text, #2A2E24)'
               }}
             >
-              {language === 'en' ? 'Advanced yard planning mode' : 'Täiustatud krundiplaneerimise režiim'}
+              {language === 'en' ? 'Simple vs. Advanced Planner Mode' : 'Lihtne ja täiustatud planeerimisrežiim'}
             </div>
             <p
               id="settings-advanced-mode-desc"
@@ -650,8 +656,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               }}
             >
               {language === 'en'
-                ? 'Unlocks Buildings (Ehitised) and Infrastructure & Water (Taristu & Vesi) in the 2D dock and layer panel. Standard mode keeps Taimestik & Peenrad + Kasvuhoone focused.'
-                : 'Lubab 2D dokis ja kihtide paneelis Ehitised ning Taristu & Vesi. Tavarežiim hoiab fookuses Taimestik & Peenrad koos Kasvuhoonega.'}
+                ? 'Simple mode hides planner pro tools to keep everyday bed planning calm. Enable Advanced mode to unlock Polygon/Polyline drawing, Cadastral Parcel Search, Trash archive, and Buildings & Infrastructure layers.'
+                : 'Lihtne režiim peidab krundi profiriistad ja hoiab igapäevase peenraplaneerimise rahulikuna. Täiustatud režiim avab polügooni/joone joonistamise, katastriotsingu, prügikasti ning Ehitised ja Taristu kihid.'}
             </p>
           </div>
           <button
@@ -664,7 +670,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onClick={() => setIsAdvancedMode((prev) => !prev)}
             style={{
               minHeight: '44px',
-              minWidth: '92px',
+              minWidth: '96px',
               padding: '0 12px',
               borderRadius: '10px',
               border: isAdvancedMode
@@ -686,13 +692,95 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           >
             {isAdvancedMode
               ? language === 'en'
-                ? 'Enabled'
-                : 'Sees'
+                ? 'Advanced'
+                : 'Täiustatud'
               : language === 'en'
-                ? 'Standard'
-                : 'Tavarežiim'}
+                ? 'Simple'
+                : 'Lihtne'}
           </button>
         </div>
+
+        {/* Onboarding & Guided Tour Row */}
+        {(onLaunchTour || onRestoreChecklist) && (
+          <div
+            data-testid="settings_onboarding_section"
+            style={{
+              marginBottom: '18px',
+              padding: '12px 14px',
+              borderRadius: '12px',
+              border: '1px solid var(--kulv-border, #C9BFA9)',
+              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px'
+            }}
+          >
+            <div style={{ minWidth: '180px', flex: 1 }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
+                {language === 'en' ? 'Onboarding & 3-Step Tour' : 'Alustamine ja 3-sammuline tuur'}
+              </div>
+              <p
+                style={{
+                  fontSize: '11px',
+                  color: 'var(--kulv-text-muted, #5F675A)',
+                  margin: '2px 0 0 0',
+                  lineHeight: 1.4
+                }}
+              >
+                {language === 'en'
+                  ? 'Revisit the quick botanical tour or restore the Home getting-started checklist.'
+                  : 'Vaata uuesti 3-sammulist tutvustust või too Avalehe alustamise meelespea tagasi.'}
+              </p>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {onLaunchTour && (
+                <button
+                  type="button"
+                  data-testid="settings_launch_tour_btn"
+                  onClick={() => {
+                    onClose();
+                    onLaunchTour();
+                  }}
+                  style={{
+                    minHeight: '40px',
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--kulv-primary, #4F6B45)',
+                    backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                    color: 'var(--kulv-primary, #4F6B45)',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {language === 'en' ? 'Start 3-Step Tour' : 'Ava 3-sammuline tuur'}
+                </button>
+              )}
+              {onboardingChecklistDismissed && onRestoreChecklist && (
+                <button
+                  type="button"
+                  data-testid="settings_restore_checklist_btn"
+                  onClick={onRestoreChecklist}
+                  style={{
+                    minHeight: '40px',
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--kulv-border, #C9BFA9)',
+                    backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                    color: 'var(--kulv-text, #2A2E24)',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {language === 'en' ? 'Show Home Checklist' : 'Näita avalehe meelespead'}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Backup & Export Section */}
         <div
