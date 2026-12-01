@@ -260,11 +260,39 @@ export const SunHeatmapLegend: React.FC<SunHeatmapLegendProps> = ({
         </div>
       </div>
 
+      {/* Explicit Clear-Sky Model Provenance & Tallinn Solar Metadata */}
+      <div
+        data-testid="sun_heatmap_provenance"
+        style={{
+          borderTop: '1px solid var(--kulv-border, #C9BFA9)',
+          paddingTop: '6px',
+          fontSize: '10px',
+          lineHeight: 1.35,
+          color: 'var(--kulv-text-muted, #5F675A)'
+        }}
+      >
+        <div style={{ fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
+          {language === 'en'
+            ? `Modelled estimate · Clear-sky (${heatmap.zoneAbbr})`
+            : `Mudeldatud hinnang · Selge taevas (${heatmap.zoneAbbr})`}
+        </div>
+        <div className="font-mono tabular-nums">
+          {language === 'en'
+            ? `Noon ${heatmap.daylightProfile.solarNoonFormatted} · Daylight ${heatmap.daylightProfile.daylightHours.toFixed(1)}h · 00–24h grid`
+            : `Keskpäev ${heatmap.daylightProfile.solarNoonFormatted} · Päev ${heatmap.daylightProfile.daylightHours.toFixed(1)}h · 00–24h`}
+        </div>
+        <div>
+          {language === 'en'
+            ? 'Excludes cloud cover; geometric shadows only.'
+            : 'Ei sisalda pilvisust; ainult geomeetrilised varjud.'}
+        </div>
+      </div>
+
       {/* Live cursor readout */}
       {hoveredInfo && (
         <div
           data-testid="sun_heatmap_cursor_readout"
-          className="tabular-nums"
+          className="font-mono tabular-nums"
           style={{
             borderTop: '1px solid var(--kulv-border, #C9BFA9)',
             paddingTop: '6px',
@@ -279,7 +307,7 @@ export const SunHeatmapLegend: React.FC<SunHeatmapLegendProps> = ({
             {hoveredInfo.x.toFixed(1)}m, {hoveredInfo.y.toFixed(1)}m
           </span>
           <span>
-            {hoveredInfo.sunHours.toFixed(1)} h / {heatmap.maxPossibleHours.toFixed(1)} h
+            ~{hoveredInfo.sunHours.toFixed(1)} h / {heatmap.maxPossibleHours.toFixed(1)} h
           </span>
         </div>
       )}

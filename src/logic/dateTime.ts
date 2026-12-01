@@ -166,3 +166,188 @@ export function formatTimeInTimeZone(
   const minute = parts.find((p) => p.type === 'minute')?.value ?? '00';
   return `${hour === '24' ? '00' : hour}:${minute}`;
 }
+
+export function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+export function getDaysInYear(year: number): number {
+  return isLeapYear(year) ? 366 : 365;
+}
+
+/**
+ * Returns the day-of-month (1..31) for the last Sunday of a given 0-indexed month (0=Jan, 2=Mar, 9=Oct).
+ */
+export function getLastSundayOfMonth(year: number, monthIndex0: number): number {
+  const lastDay = new Date(Date.UTC(year, monthIndex0 + 1, 0));
+  const weekday = lastDay.getUTCDay(); // 0 = Sunday
+  return lastDay.getUTCDate() - weekday;
+}
+
+/**
+ * Deterministic EU Daylight Saving Time rule for Europe/Tallinn:
+ * EEST (UTC+3) runs from the last Sunday of March through the day before the last Sunday of October.
+ * EET (UTC+2) applies the rest of the year.
+ */
+export function isEuropeTallinnDstOnDate(year: number, month: number, day: number): boolean {
+  if (month < 3 || month > 10) return false;
+  if (month > 3 && month < 10) return true;
+  if (month === 3) {
+    return day >= getLastSundayOfMonth(year, 2);
+  }
+  return day < getLastSundayOfMonth(year, 9);
+}
+
+/**
+ * Resolves the UTC offset in hours (e.g. +2 for EET, +3 for EEST) for a given calendar date and IANA timezone.
+ * Uses Intl shortOffset when available, falling back to deterministic EU DST rules for Europe/Tallinn.
+ */
+export function getTimeZoneOffsetHours(
+  dateInput: Date | { year: number; month: number; day: number },
+  timeZone: string = DEFAULT_GARDEN_TIMEZONE
+): number {
+  const safeTz = resolveGardenTimeZone(timeZone);
+  const probeDate =
+    dateInput instanceof Date
+      ? dateInput
+      : new Date(Date.UTC(dateInput.year, dateInput.month - 1, dateInput.day, 12, 0, 0));
+
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: safeTz,
+      timeZoneName: 'shortOffset'
+    }).formatToParts(probeDate);
+    const tzPart = parts.find((p) => p.type === 'timeZoneName')?.value;
+    if (tzPart) {
+      const match = tzPart.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/i);
+      if (match) {
+        const sign = match[1] === '-' ? -1 : 1;
+        const hrs = parseInt(match[2], 10);
+        const mins = match[3] ? parseInt(match[3], 10) : 0;
+        return sign * (hrs + mins / 60);
+      }
+      if (/^(GMT|UTC)$/i.test(tzPart)) return 0;
+    }
+  } catch {
+    // Fallback below
+  }
+
+  const y = probeDate.getUTCFullYear();
+  const m = probeDate.getUTCMonth() + 1;
+  const d = probeDate.getUTCDate();
+  if (safeTz === 'Europe/Tallinn') {
+    return isEuropeTallinnDstOnDate(y, m, d) ? 3 : 2;
+  }
+  return 2;
+}
+
+export function getTallinnZoneAbbreviation(
+  year: number,
+  month: number,
+  day: number,
+  timeZone: string = DEFAULT_GARDEN_TIMEZONE
+): string {
+  const safeTz = resolveGardenTimeZone(timeZone);
+  const offset = getTimeZoneOffsetHours({ year, month, day }, safeTz);
+  if (safeTz === 'Europe/Tallinn') {
+    return offset >= 3 ? 'EEST' : 'EET';
+  }
+  const sign = offset >= 0 ? '+' : '-';
+  return `UTC${sign}${Math.abs(offset)}`;
+}
+
+export function getDayOfYearForDateParts(year: number, month: number, day: number): number {
+  const daysInMonths = [31, isLeapYear(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let doy = 0;
+  for (let i = 0; i < Math.max(0, Math.min(11, month - 1)); i++) {
+    doy += daysInMonths[i];
+  }
+  return Math.max(1, Math.min(getDaysInYear(year), doy + day));
+}
+
+export function getDatePartsFromDayOfYear(
+  dayOfYear: number,
+  year: number = 2026
+): { year: number; month: number; day: number } {
+  const maxDoy = getDaysInYear(year);
+  let remaining = Math.max(1, Math.min(maxDoy, Math.round(dayOfYear)));
+  const daysInMonths = [31, isLeapYear(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let month = 1;
+  for (let i = 0; i < 12; i++) {
+    if (remaining <= daysInMonths[i]) {
+      month = i + 1;
+      break;
+    }
+    remaining -= daysInMonths[i];
+  }
+  return { year, month, day: remaining };
+}
+
+export interface TallinnTodayParts {
+  isoDate: string;
+  year: number;
+  month: number;
+  day: number;
+  dayOfYear: number;
+  utcOffsetHours: number;
+  zoneAbbr: string;
+  timeZone: string;
+}
+
+export function getTodayPartsInTimeZone(
+  timeZone: string = DEFAULT_GARDEN_TIMEZONE,
+  now: Date = new Date()
+): TallinnTodayParts {
+  const safeTz = resolveGardenTimeZone(timeZone);
+  const isoDate = getTodayInTimeZone(safeTz, now);
+  const [yStr, mStr, dStr] = isoDate.split('-');
+  const year = Number(yStr) || now.getUTCFullYear();
+  const month = Number(mStr) || now.getUTCMonth() + 1;
+  const day = Number(dStr) || now.getUTCDate();
+  const dayOfYear = getDayOfYearForDateParts(year, month, day);
+  const utcOffsetHours = getTimeZoneOffsetHours({ year, month, day }, safeTz);
+  const zoneAbbr = getTallinnZoneAbbreviation(year, month, day, safeTz);
+  return {
+    isoDate,
+    year,
+    month,
+    day,
+    dayOfYear,
+    utcOffsetHours,
+    zoneAbbr,
+    timeZone: safeTz
+  };
+}
+
+/**
+ * Computes exact whole calendar days from "today in garden timezone" until a target MM-DD date in the same year.
+ * Negative when the date has already passed in the current year.
+ */
+export function daysUntilCalendarMMDD(
+  mmdd: string,
+  timeZone: string = DEFAULT_GARDEN_TIMEZONE,
+  now: Date = new Date()
+): number {
+  const today = getTodayPartsInTimeZone(timeZone, now);
+  const [mRaw, dRaw] = mmdd.split('-').map(Number);
+  const month = Number.isFinite(mRaw) ? mRaw : 5;
+  const day = Number.isFinite(dRaw) ? dRaw : 20;
+  const todayUtcMs = Date.UTC(today.year, today.month - 1, today.day);
+  const targetUtcMs = Date.UTC(today.year, month - 1, day);
+  return Math.round((targetUtcMs - todayUtcMs) / (1000 * 60 * 60 * 24));
+}
+
+/**
+ * Formats a decimal hour (e.g., 13.35) into HH:MM (e.g., "13:21").
+ */
+export function formatDecimalHour(hourDecimal: number): string {
+  const normalized = ((hourDecimal % 24) + 24) % 24;
+  let hours = Math.floor(normalized);
+  let minutes = Math.round((normalized - hours) * 60);
+  if (minutes >= 60) {
+    minutes = 0;
+    hours = (hours + 1) % 24;
+  }
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+

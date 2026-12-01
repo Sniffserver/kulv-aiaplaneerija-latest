@@ -2,7 +2,7 @@ import React from 'react';
 import { Sheet } from '../ui/Sheet';
 import { Button, PrimaryButton } from '../ui/Button';
 import { Badge } from '../ui/Badge';
-import { GardenEntity, GardenBed } from '../../types';
+import { GardenEntity, GardenBed, Plant } from '../../types';
 import {
   RotateCw,
   Lock,
@@ -11,16 +11,25 @@ import {
   Sprout,
   FlaskConical,
   Grid,
-  Droplets,
-  Layers
+  Sun
 } from 'lucide-react';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
+import {
+  SolarEngine,
+  SunExposureHeatmap,
+  SolarSeasonPresetId
+} from '../../logic/solarEngine';
+import { getProvenanceLabel } from '../../logic/nordicProvenance';
 
 export interface BedInspectorProps {
   isOpen: boolean;
   onClose: () => void;
   entity: GardenEntity | null;
   bed?: GardenBed | null;
+  plants?: Plant[];
+  sunHeatmap?: SunExposureHeatmap | null;
+  solarSeasonId?: SolarSeasonPresetId;
+  solarZoneAbbr?: string;
   onOpenBedDetail?: (bedId: string) => void;
   onOpenSoilRecipes?: (dims: { widthM: number; lengthM: number; heightM: number; label?: string }) => void;
   onRotate?: (id: string, deg: number) => void;
@@ -34,6 +43,10 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
   onClose,
   entity,
   bed,
+  plants = [],
+  sunHeatmap = null,
+  solarSeasonId = 'midsummer',
+  solarZoneAbbr = 'EEST',
   onOpenBedDetail,
   onOpenSoilRecipes,
   onRotate,
@@ -59,6 +72,33 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
   }[entity.category] || entity.category;
 
   const plantings = bed?.plantings || [];
+  const exposureSummary = sunHeatmap ? SolarEngine.getEntitySunExposure(entity, sunHeatmap) : null;
+  const estimatedSunHours =
+    exposureSummary?.averageHours ?? bed?.calculatedSunHours ?? entity.bedData?.calculatedSunHours ?? null;
+
+  const uniquePlantedCrops = Array.from(
+    new Map(
+      plantings
+        .map((p) => {
+          const catalogPlant = plants.find((item) => item.id === p.plantId);
+          return catalogPlant ? ([catalogPlant.id, catalogPlant] as const) : null;
+        })
+        .filter((entry): entry is readonly [string, Plant] => entry !== null)
+    ).values()
+  );
+
+  const lightEvaluations =
+    entity.category === 'bed' && estimatedSunHours !== null
+      ? uniquePlantedCrops.map((crop) =>
+          SolarEngine.evaluatePlantLightSuitability({
+            plant: crop,
+            estimatedSunHours,
+            seasonId: solarSeasonId,
+            language,
+            provenance: exposureSummary?.provenance
+          })
+        )
+      : [];
 
   return (
     <Sheet
@@ -113,6 +153,69 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
           <span className="font-mono font-bold text-[var(--kulv-text,#2A2E24)]">{entity.rotation}°</span>
         </div>
       </div>
+
+      {/* Seasonal Clear-Sky Light Suitability (Explicitly Modelled Estimate) */}
+      {entity.category === 'bed' && estimatedSunHours !== null && (
+        <div
+          data-testid="inspector_light_suitability"
+          className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+              <Sun size={14} className="text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />
+              <span>{language === 'en' ? 'Bed Light Estimate' : 'Peenra valgushinnang'}</span>
+            </div>
+            <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)]">
+              ~{estimatedSunHours.toFixed(1)} h
+            </span>
+          </div>
+
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-snug">
+            <span className="font-semibold text-[var(--kulv-text,#2A2E24)]/80">
+              {exposureSummary
+                ? getProvenanceLabel(exposureSummary.provenance, language)
+                : language === 'en'
+                  ? `Modelled estimate · Clear-sky (${solarZoneAbbr})`
+                  : `Mudeldatud hinnang · Selge taevas (${solarZoneAbbr})`}
+            </span>
+            {' · '}
+            {language === 'en'
+              ? 'Excludes cloud cover; enable Sun Heatmap to recompute with surrounding obstacles.'
+              : 'Pilvisuseta geomeetriline hinnang; täpseks varjuarvutuseks lülita sisse päikesekaart.'}
+          </div>
+
+          {lightEvaluations.length > 0 && (
+            <div className="flex flex-col gap-1 pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/60">
+              {lightEvaluations.map((ev) => (
+                <div key={ev.plantId} className="flex flex-col gap-0.5 text-[11px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">{ev.plantName}</span>
+                    <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                      {language === 'en' ? `Need ${ev.requiredHours}h+` : `Vajadus ${ev.requiredHours}h+`} ·{' '}
+                      {ev.status === 'optimal'
+                        ? language === 'en'
+                          ? 'Match'
+                          : 'Sobiv'
+                        : ev.status === 'borderline'
+                          ? language === 'en'
+                            ? 'Borderline'
+                            : 'Piiripealne'
+                          : ev.status === 'too_exposed'
+                            ? language === 'en'
+                              ? 'High sun'
+                              : 'Väga päikseline'
+                            : language === 'en'
+                              ? 'Too shaded'
+                              : 'Liiga varjuline'}
+                    </span>
+                  </div>
+                  <div className="text-[var(--kulv-text-muted,#5F675A)]">{ev.summary}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Bed Planting Inventory */}
       <div className="flex flex-col gap-2">

@@ -357,6 +357,15 @@ export interface CropRotationSnapshot {
   historyRecords: import('./rotation').BedYearHistoryRecord[];
 }
 
+export interface MicroclimateSampleSnapshot {
+  id: string;
+  date: string;
+  forecastMin: number;
+  measuredMin: number;
+  offset: number;
+  environment: 'open_bed' | 'greenhouse' | 'cold_frame';
+}
+
 export interface MicroclimateProfileSnapshot {
   name: string;
   averageNightOffset: number;
@@ -364,6 +373,10 @@ export interface MicroclimateProfileSnapshot {
   description: string;
   samplesCount: number;
   lastCalibratedDate?: string;
+  samples?: MicroclimateSampleSnapshot[];
+  dataProvenance?: 'uncalibrated_default' | 'user_measured';
+  greenhouseSamplesCount?: number;
+  greenhouseAverageNightOffset?: number | null;
 }
 
 export interface GardenBackup {

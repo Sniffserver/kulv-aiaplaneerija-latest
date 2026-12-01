@@ -3,7 +3,13 @@ import { useGarden } from '../context/GardenContext';
 import { WeatherWidget } from '../components/WeatherWidget';
 import { TaskCard } from '../components/TaskCard';
 import { HomeOverview } from '../components/home/HomeOverview';
+import { NordicClimatePanel } from '../components/home/NordicClimatePanel';
 import { BotanicalImage } from '../components/common/BotanicalImage';
+import {
+  DEFAULT_GARDEN_TIMEZONE,
+  daysUntilCalendarMMDD,
+  resolveGardenTimeZone
+} from '../logic/dateTime';
 import {
   Sprout,
   BookOpen,
@@ -58,6 +64,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     journal,
     language,
     settings,
+    microclimateProfile,
+    addMicroclimateSample,
+    removeMicroclimateSample,
     toggleTask,
     deleteTask,
     isWeatherLoading,
@@ -74,11 +83,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const activeTasks = tasks.filter((t) => !t.completed);
   const completedTasks = tasks.filter((t) => t.completed);
 
-  // Formatted current date
+  const gardenTimeZone = resolveGardenTimeZone(weather.timezone || DEFAULT_GARDEN_TIMEZONE);
+
+  // Formatted current date in garden timezone (Europe/Tallinn by default)
   const formattedDate = useMemo(() => {
     const now = new Date();
     if (isEn) {
       return now.toLocaleDateString('en-US', {
+        timeZone: gardenTimeZone,
         weekday: 'long',
         month: 'long',
         day: 'numeric',
@@ -86,25 +98,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       });
     }
     return now.toLocaleDateString('et-EE', {
+      timeZone: gardenTimeZone,
       weekday: 'long',
       day: 'numeric',
       month: 'long',
       year: 'numeric'
     });
-  }, [isEn]);
+  }, [isEn, gardenTimeZone]);
 
-  // Autumn frost days countdown estimation
+  // Climatological autumn frost countdown in garden timezone (not browser-local)
   const frostDays = useMemo(() => {
     if (!settings?.autumnFrostDate) return null;
-    const [month, day] = settings.autumnFrostDate.split('-').map(Number);
-    const now = new Date();
-    const frostDate = new Date(now.getFullYear(), month - 1, day);
-    if (frostDate.getTime() < now.getTime()) {
-      frostDate.setFullYear(now.getFullYear() + 1);
-    }
-    const diffDays = Math.ceil((frostDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-    return diffDays;
-  }, [settings?.autumnFrostDate]);
+    const diff = daysUntilCalendarMMDD(settings.autumnFrostDate, gardenTimeZone);
+    return diff >= 0 ? diff : diff + 365;
+  }, [settings?.autumnFrostDate, gardenTimeZone]);
 
   const recentNotes = journal || [];
 
@@ -265,6 +272,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           }
         }}
         language={language}
+      />
+
+      {/* Nordic Climate, Solar, Frost, GDD, Greenhouse & Microclimate Calibration Cockpit */}
+      <NordicClimatePanel
+        settings={settings}
+        weather={weather}
+        microclimateProfile={microclimateProfile}
+        onAddMicroclimateSample={addMicroclimateSample}
+        onRemoveMicroclimateSample={removeMicroclimateSample}
+        language={language === 'en' ? 'en' : 'et'}
       />
 
       {/* High-Productivity Quick Actions Toolstrip */}

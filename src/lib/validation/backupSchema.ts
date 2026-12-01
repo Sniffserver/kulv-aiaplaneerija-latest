@@ -105,13 +105,26 @@ export const cropRotationBackupSchema = z.object({
   historyRecords: z.array(z.any())
 });
 
+export const microclimateSampleSchema = z.object({
+  id: z.string(),
+  date: z.string(),
+  forecastMin: z.number().finite(),
+  measuredMin: z.number().finite(),
+  offset: z.number().finite(),
+  environment: z.enum(['open_bed', 'greenhouse', 'cold_frame'])
+});
+
 export const microclimateBackupSchema = z.object({
   name: z.string(),
   averageNightOffset: z.number().finite(),
   terrainClassification: z.enum(['frost_pocket', 'standard', 'sheltered', 'greenhouse']),
   description: z.string(),
   samplesCount: z.number().int().min(0),
-  lastCalibratedDate: z.string().optional()
+  lastCalibratedDate: z.string().optional(),
+  samples: z.array(microclimateSampleSchema).optional(),
+  dataProvenance: z.enum(['uncalibrated_default', 'user_measured']).optional(),
+  greenhouseSamplesCount: z.number().int().min(0).optional(),
+  greenhouseAverageNightOffset: z.number().finite().nullable().optional()
 });
 
 export const gardenBackupSchema = z.object({

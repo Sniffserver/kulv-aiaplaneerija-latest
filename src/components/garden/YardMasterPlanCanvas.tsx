@@ -45,7 +45,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   onSelectBedDetail,
   onDropPreset
 }) => {
-  const { settings, language, t, beds, plants } = useGarden();
+  const { settings, weather, language, t, beds, plants } = useGarden();
 
   // Dialog & drawer visibility state
   const [showSoilDialog, setShowSoilDialog] = useState<boolean>(false);
@@ -117,17 +117,37 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     snapToGrid
   });
 
-  // Solar angle & cumulative heatmap
-  const { solarAltitude, solarAzimuth } = useMemo(() => {
-    const lat = settings.lat || 59.437;
+  // True Tallinn civil-time solar ephemeris & daylight profile
+  const gardenLat = settings.lat || 59.437;
+  const gardenLng = settings.lng || 24.754;
+  const gardenTimeZone = weather?.timezone || 'Europe/Tallinn';
+
+  const solarDaylightProfile = useMemo(() => {
     const season = SolarEngine.getSeasonPreset(solarSeasonId);
-    const hourDelta = solarHour - 13.25;
-    const peakAltitude = SolarEngine.calculateSolarNoonAltitude(lat, season.dayOfYear);
+    return SolarEngine.calculateDaylightProfile({
+      lat: gardenLat,
+      lng: gardenLng,
+      dayOfYear: season.dayOfYear,
+      timeZone: gardenTimeZone
+    });
+  }, [gardenLat, gardenLng, solarSeasonId, gardenTimeZone]);
+
+  const { solarAltitude, solarAzimuth, isSunAboveHorizon } = useMemo(() => {
+    const season = SolarEngine.getSeasonPreset(solarSeasonId);
+    const pos = SolarEngine.calculateCivilSunPosition({
+      lat: gardenLat,
+      lng: gardenLng,
+      dayOfYear: season.dayOfYear,
+      civilHour: solarHour,
+      timeZone: gardenTimeZone,
+      utcOffsetHours: solarDaylightProfile.utcOffsetHours
+    });
     return {
-      solarAltitude: Math.max(5.0, peakAltitude - Math.pow(hourDelta, 2) * 1.05),
-      solarAzimuth: 180 + hourDelta * 15
+      solarAltitude: pos.altitudeDeg,
+      solarAzimuth: pos.azimuthDeg,
+      isSunAboveHorizon: pos.isAboveHorizon
     };
-  }, [settings.lat, solarHour, solarSeasonId]);
+  }, [gardenLat, gardenLng, solarHour, solarSeasonId, gardenTimeZone, solarDaylightProfile.utcOffsetHours]);
 
   const sunHeatmap = useMemo(() => {
     if (!showSunHeatmap) return null;
@@ -135,7 +155,9 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
       yardWidthM: yardWidth,
       yardLengthM: yardLength,
       northAngleDeg: plan.northAngleDeg || 0,
-      lat: settings.lat || 59.437,
+      lat: gardenLat,
+      lng: gardenLng,
+      timeZone: gardenTimeZone,
       seasonId: solarSeasonId,
       entities: activeEntities.filter((e) => isLayerVisible(e.layerId))
     });
@@ -144,7 +166,9 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     yardWidth,
     yardLength,
     plan.northAngleDeg,
-    settings.lat,
+    gardenLat,
+    gardenLng,
+    gardenTimeZone,
     solarSeasonId,
     activeEntities,
     isLayerVisible
@@ -327,9 +351,9 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   const effSolarAzimuth = (((solarAzimuth - (plan.northAngleDeg || 0)) % 360) + 360) % 360;
 
   const renderedShadows = useMemo<RenderedShadowItem[]>(() => {
-    if (!isSimulatingSun) return [];
+    if (!isSimulatingSun || !isSunAboveHorizon || solarAltitude <= 1.0) return [];
     const shadowAngleRad = ((effSolarAzimuth + 180) * Math.PI) / 180;
-    const tanAlt = Math.tan((Math.max(10, solarAltitude) * Math.PI) / 180);
+    const tanAlt = Math.tan((Math.max(5, solarAltitude) * Math.PI) / 180);
 
     return activeEntities
       .filter((entity) => entity.shadowCasting && isLayerVisible(entity.layerId))
@@ -357,6 +381,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
       });
   }, [
     isSimulatingSun,
+    isSunAboveHorizon,
     solarAltitude,
     effSolarAzimuth,
     activeEntities,
@@ -423,6 +448,9 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
         solarHour={solarHour}
         onChangeSolarHour={setSolarHour}
         solarAltitude={solarAltitude}
+        solarAzimuth={solarAzimuth}
+        solarZoneAbbr={solarDaylightProfile.zoneAbbr}
+        solarNoonFormatted={solarDaylightProfile.solarNoonFormatted}
         solarSeasonId={solarSeasonId}
         onChangeSolarSeason={setSolarSeasonId}
       />
@@ -708,6 +736,10 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
         onClose={() => selection.setSelectedEntityId(null)}
         entity={selection.selectedEntity}
         bed={beds.find((b) => b.id === selection.selectedEntity?.id)}
+        plants={plants || []}
+        sunHeatmap={sunHeatmap}
+        solarSeasonId={solarSeasonId}
+        solarZoneAbbr={solarDaylightProfile.zoneAbbr}
         onOpenBedDetail={onSelectBedDetail}
         onOpenSoilRecipes={(dims) => {
           setSoilDialogDims(dims);

@@ -1,62 +1,105 @@
-/**
- * Local Microclimate Calibration Engine for KÜLV.
- * Learns and adjusts regional Open-Meteo forecasts against local garden sensors (ESP32, BLE, Home Assistant, min/max thermometer).
- */
+import { DailyForecastItem, WeatherInfo } from '../types';
+import { SolarEngine, TALLINN_DEFAULT_LAT } from './solarEngine';
+import { DataProvenance, NORDIC_PROVENANCE } from './nordicProvenance';
 
 export interface MicroclimateSample {
   id: string;
-  date: string;
-  forecastMin: number;
-  measuredMin: number;
+  date: string; // YYYY-MM-DD
+  forecastMin: number; // What Open-Meteo predicted for the night (°C)
+  measuredMin: number; // What user's backyard thermometer measured (°C)
   offset: number; // measuredMin - forecastMin
   environment: 'open_bed' | 'greenhouse' | 'cold_frame';
 }
 
 export interface MicroclimateProfile {
   name: string;
-  averageNightOffset: number; // e.g. -2.0°C for cold pockets, +3.5°C for greenhouses
+  averageNightOffset: number; // e.g., -2.3°C for a frost pocket, +1.5°C for warm south slope
   terrainClassification: 'frost_pocket' | 'standard' | 'sheltered' | 'greenhouse';
   description: string;
   samplesCount: number;
   lastCalibratedDate?: string;
+  samples?: MicroclimateSample[];
+  dataProvenance?: 'uncalibrated_default' | 'user_measured';
+  greenhouseSamplesCount?: number;
+  greenhouseAverageNightOffset?: number | null;
+}
+
+export interface GreenhouseThermalAnalytics {
+  glazingType: 'polycarbonate' | 'glass';
+  outdoorTempMaxC: number;
+  outdoorTempMinC: number;
+  estimatedPeakDayC: number;
+  estimatedSolarGainC: number;
+  estimatedNightMinC: number;
+  nightRetentionOffsetC: number;
+  isNightCalibrated: boolean;
+  greenhouseSamplesCount: number;
+  solarNoonAltitudeDeg: number;
+  cloudTransmissionFactor: number;
+  ventilationStatus: 'critical_overheat' | 'ventilate' | 'optimal' | 'cool';
+  nightFrostStatus: 'frost_danger' | 'chilly_tender' | 'safe';
+  summaryEt: string;
+  summaryEn: string;
+  adviceEt: string;
+  adviceEn: string;
+  provenance: DataProvenance;
 }
 
 const STORAGE_KEY = 'kulv_microclimate_profile';
 
-export const MicroclimateEngine = {
+export class MicroclimateEngine {
   /**
-   * Evaluates the microclimate profile based on calibration samples.
+   * Computes a garden microclimate profile from user thermometer calibration samples.
+   * Explicitly tags whether the profile is uncalibrated default (0.0°C) or derived from user measurements.
    */
-  calculateProfile(samples: MicroclimateSample[]): MicroclimateProfile {
+  static calculateProfile(samples: MicroclimateSample[]): MicroclimateProfile {
     if (!samples || samples.length === 0) {
       return {
-        name: 'Kalibreerimata (avamaa standard)',
+        name: 'Kalibreerimata (Piirkondlik keskmine)',
         averageNightOffset: 0.0,
         terrainClassification: 'standard',
-        description: 'Kasutatakse piirkondlikku Open-Meteo mudelit ilma lokaalse nihketa.',
-        samplesCount: 0
+        description:
+          'Sisesta oma aia termomeetri öised mõõtmised, et arvutada kohalik öökülma nihe (vaikeväärtus on kalibreerimata 0.0°C).',
+        samplesCount: 0,
+        samples: [],
+        dataProvenance: 'uncalibrated_default',
+        greenhouseSamplesCount: 0,
+        greenhouseAverageNightOffset: null
       };
     }
 
-    const totalOffset = samples.reduce((sum, s) => sum + s.offset, 0);
-    const avgOffset = Math.round((totalOffset / samples.length) * 10) / 10;
+    const normalizedSamples = samples.map((s) => ({
+      ...s,
+      offset: Number((s.measuredMin - s.forecastMin).toFixed(1))
+    }));
+
+    const totalOffset = normalizedSamples.reduce((sum, s) => sum + s.offset, 0);
+    const avgOffset = Number((totalOffset / normalizedSamples.length).toFixed(1));
+
+    const greenhouseSamples = normalizedSamples.filter((s) => s.environment === 'greenhouse');
+    const greenhouseAverageNightOffset =
+      greenhouseSamples.length > 0
+        ? Number(
+            (greenhouseSamples.reduce((sum, s) => sum + s.offset, 0) / greenhouseSamples.length).toFixed(1)
+          )
+        : null;
 
     let terrainClassification: MicroclimateProfile['terrainClassification'] = 'standard';
-    let name = 'Tavapärane mikrokliima';
-    let description = 'Öised temperatuurid vastavad lähedalasuva ilmajaama prognoosile.';
+    let name = 'Tavapärane avamaa';
+    let description = 'Sinu aia öised mõõdetud temperatuurid vastavad lähedaselt ilmaprognoosile.';
 
     if (avgOffset <= -1.8) {
       terrainClassification = 'frost_pocket';
-      name = 'Külmalohk / Orupõhi';
-      description = `Lokaalne öine temperatuur on keskmiselt ${Math.abs(avgOffset)}°C jahedam kui piirkonna prognoosis (külma õhu kogunemine ja tugevam öökülmaoht).`;
+      name = 'Külmalohk (Kõrgendatud öökülmarisk)';
+      description = `Mõõdetud ööd on keskmiselt ${Math.abs(avgOffset)}°C külmemad kui piirkonna prognoos. Külmalohus koguneb jahe õhk maapinnale.`;
     } else if (avgOffset >= 3.0) {
       terrainClassification = 'greenhouse';
-      name = 'Kasvuhoone mikrokliima';
-      description = `Kaitstud sisekliima hoiab öösel soojust keskmiselt +${avgOffset}°C kõrgemal kui avamaal.`;
+      name = 'Soojapuhver / Kasvuhoone';
+      description = `Kaitstud mikrokliima: mõõdetud ööd püsivad keskmiselt +${avgOffset}°C soojemad kui avamaal.`;
     } else if (avgOffset >= 1.2) {
       terrainClassification = 'sheltered';
-      name = 'Tuulevarjuline / Soe nõlv';
-      description = `Lõunanõlv või hoonete tuulevari leevendab öist jahtumist umbes +${avgOffset}°C võrra.`;
+      name = 'Tuulevarjuline / Lõunanõlv';
+      description = `Soodne mikrokliima: mõõdetud ööd on keskmiselt +${avgOffset}°C soojemad kui prognoosis.`;
     }
 
     return {
@@ -64,39 +107,213 @@ export const MicroclimateEngine = {
       averageNightOffset: avgOffset,
       terrainClassification,
       description,
-      samplesCount: samples.length,
-      lastCalibratedDate: samples[samples.length - 1]?.date
+      samplesCount: normalizedSamples.length,
+      lastCalibratedDate: normalizedSamples[normalizedSamples.length - 1]?.date,
+      samples: normalizedSamples,
+      dataProvenance: 'user_measured',
+      greenhouseSamplesCount: greenhouseSamples.length,
+      greenhouseAverageNightOffset
     };
-  },
-
-  /**
-   * Adjusts a regional forecast temperature by applying the learned local microclimate offset.
-   */
-  adjustNightTemperature(forecastTemp: number, offset: number): number {
-    return Math.round((forecastTemp + offset) * 10) / 10;
-  },
-
-  /**
-   * Loads saved profile from local storage.
-   */
-  loadProfile(): MicroclimateProfile {
-    try {
-      if (typeof localStorage !== 'undefined') {
-        const item = localStorage.getItem(STORAGE_KEY);
-        if (item) return JSON.parse(item);
-      }
-    } catch {}
-    return this.calculateProfile([]);
-  },
-
-  /**
-   * Saves profile to local storage.
-   */
-  saveProfile(profile: MicroclimateProfile): void {
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-      }
-    } catch {}
   }
-};
+
+  /**
+   * Pure helper: appends a new user thermometer calibration sample and recalculates the profile.
+   */
+  static addCalibrationSample(
+    currentProfile: MicroclimateProfile,
+    input: {
+      id: string;
+      date: string;
+      forecastMin: number;
+      measuredMin: number;
+      environment: 'open_bed' | 'greenhouse' | 'cold_frame';
+    }
+  ): MicroclimateProfile {
+    const existingSamples = Array.isArray(currentProfile.samples) ? currentProfile.samples : [];
+    const newSample: MicroclimateSample = {
+      id: input.id,
+      date: input.date,
+      forecastMin: Number(input.forecastMin.toFixed(1)),
+      measuredMin: Number(input.measuredMin.toFixed(1)),
+      offset: Number((input.measuredMin - input.forecastMin).toFixed(1)),
+      environment: input.environment
+    };
+    // Keep up to 30 most recent calibration readings
+    const nextSamples = [...existingSamples, newSample].slice(-30);
+    return this.calculateProfile(nextSamples);
+  }
+
+  /**
+   * Pure helper: removes a calibration sample by ID and recalculates the profile.
+   */
+  static removeCalibrationSample(currentProfile: MicroclimateProfile, sampleId: string): MicroclimateProfile {
+    const existingSamples = Array.isArray(currentProfile.samples) ? currentProfile.samples : [];
+    const nextSamples = existingSamples.filter((s) => s.id !== sampleId);
+    return this.calculateProfile(nextSamples);
+  }
+
+  /**
+   * Adjusts an outdoor weather forecast temperature using the user's learned microclimate offset.
+   */
+  static adjustNightTemperature(forecastTemp: number, offset: number): number {
+    return Number((forecastTemp + offset).toFixed(1));
+  }
+
+  /**
+   * Estimates passive unheated greenhouse daytime overheating risk & overnight thermal floor.
+   * Uses outdoor forecast max/min, Nordic solar noon altitude, weather cloud proxy, and glazing type.
+   * If user-logged greenhouse thermometer samples exist, night retention uses the calibrated mean offset.
+   * All outputs carry explicit Modelled Estimate provenance so estimates are never mistaken for live sensors.
+   */
+  static evaluateGreenhouseClimate(params: {
+    dailyForecast?: DailyForecastItem[];
+    weather?: Pick<WeatherInfo, 'tempMax' | 'tempMin' | 'precipitation' | 'weatherCode'>;
+    lat?: number;
+    dayOfYear: number;
+    microclimateProfile?: MicroclimateProfile;
+    glazingType?: 'polycarbonate' | 'glass';
+  }): GreenhouseThermalAnalytics {
+    const {
+      dailyForecast = [],
+      weather,
+      lat = TALLINN_DEFAULT_LAT,
+      dayOfYear,
+      microclimateProfile,
+      glazingType = 'polycarbonate'
+    } = params;
+
+    const todayForecast = dailyForecast[0];
+    const outdoorTempMaxC = Number((todayForecast?.tempMax ?? weather?.tempMax ?? 16).toFixed(1));
+    const outdoorTempMinC = Number((todayForecast?.tempMin ?? weather?.tempMin ?? 6).toFixed(1));
+    const precipitation = todayForecast?.precipitationSum ?? weather?.precipitation ?? 0;
+    const weatherCode = todayForecast?.weatherCode ?? weather?.weatherCode ?? 2;
+
+    const solarNoonAltitudeDeg = Number(
+      Math.max(0, SolarEngine.calculateSolarNoonAltitude(lat, dayOfYear)).toFixed(1)
+    );
+    const solarLoadFactor = Math.sin((Math.min(60, Math.max(5, solarNoonAltitudeDeg)) * Math.PI) / 180.0);
+
+    // Deterministic cloud attenuation proxy from WMO weather code & precipitation (NOT a pyranometer measurement)
+    let cloudTransmissionFactor = 0.72; // Default partly cloudy Baltic day
+    if (weatherCode <= 1 && precipitation < 0.2) {
+      cloudTransmissionFactor = 1.0; // Clear / mostly clear
+    } else if (weatherCode <= 2 && precipitation < 1.0) {
+      cloudTransmissionFactor = 0.75; // Partly cloudy
+    } else if (weatherCode === 3 && precipitation < 1.5) {
+      cloudTransmissionFactor = 0.45; // Overcast
+    } else if (precipitation >= 1.5 || weatherCode >= 51) {
+      cloudTransmissionFactor = 0.3; // Rain / dense cloud
+    }
+
+    const glazingGainMultiplier = glazingType === 'glass' ? 1.08 : 1.0;
+    const estimatedSolarGainC = Number(
+      ((4.0 + 11.5 * solarLoadFactor) * cloudTransmissionFactor * glazingGainMultiplier).toFixed(1)
+    );
+    const estimatedPeakDayC = Number((outdoorTempMaxC + estimatedSolarGainC).toFixed(1));
+
+    // Overnight thermal buffer: prefer user-measured greenhouse calibration samples if available
+    const greenhouseSamples = (microclimateProfile?.samples || []).filter((s) => s.environment === 'greenhouse');
+    const greenhouseSamplesCount =
+      microclimateProfile?.greenhouseSamplesCount ?? greenhouseSamples.length;
+    const calibratedGhOffset =
+      microclimateProfile?.greenhouseAverageNightOffset !== undefined &&
+      microclimateProfile?.greenhouseAverageNightOffset !== null
+        ? microclimateProfile.greenhouseAverageNightOffset
+        : greenhouseSamples.length > 0
+          ? Number(
+              (greenhouseSamples.reduce((acc, s) => acc + s.offset, 0) / greenhouseSamples.length).toFixed(1)
+            )
+          : null;
+
+    const isNightCalibrated = calibratedGhOffset !== null && greenhouseSamplesCount > 0;
+    const defaultRetentionC = glazingType === 'polycarbonate' ? 2.5 : 2.0;
+    const nightRetentionOffsetC = isNightCalibrated ? calibratedGhOffset : defaultRetentionC;
+    const estimatedNightMinC = Number((outdoorTempMinC + nightRetentionOffsetC).toFixed(1));
+
+    let ventilationStatus: GreenhouseThermalAnalytics['ventilationStatus'] = 'optimal';
+    if (estimatedPeakDayC >= 30) ventilationStatus = 'critical_overheat';
+    else if (estimatedPeakDayC >= 26) ventilationStatus = 'ventilate';
+    else if (estimatedPeakDayC < 16) ventilationStatus = 'cool';
+
+    let nightFrostStatus: GreenhouseThermalAnalytics['nightFrostStatus'] = 'safe';
+    if (estimatedNightMinC <= 0.5) nightFrostStatus = 'frost_danger';
+    else if (estimatedNightMinC <= 4.0) nightFrostStatus = 'chilly_tender';
+
+    let summaryEt = `Päevane hinnang ~${estimatedPeakDayC}°C · Öine põhi ~${estimatedNightMinC}°C`;
+    let summaryEn = `Est. day peak ~${estimatedPeakDayC}°C · Est. night floor ~${estimatedNightMinC}°C`;
+    let adviceEt = 'Kasvuhoone temperatuur püsib taimedele soodsas vahemikus.';
+    let adviceEn = 'Estimated greenhouse temperatures stay within a comfortable crop range.';
+
+    if (ventilationStatus === 'critical_overheat') {
+      summaryEt = `Ülekuumenemise oht (~${estimatedPeakDayC}°C) · Ava mõlemad uksed/aknad`;
+      summaryEn = `Overheating risk (~${estimatedPeakDayC}°C) · Full ventilation needed`;
+      adviceEt =
+        'Üle +30°C halveneb tomati õietolmu viljastumine; taga tuuletõmbus ja kasta hommikul, mitte keskpäeval.';
+      adviceEn =
+        'Above +30°C tomato pollen viability drops sharply; open roof vents and doors early and water in the morning.';
+    } else if (ventilationStatus === 'ventilate') {
+      summaryEt = `Tuuluta päeval (~${estimatedPeakDayC}°C) · Öösel ~${estimatedNightMinC}°C`;
+      summaryEn = `Ventilate midday (~${estimatedPeakDayC}°C) · Night ~${estimatedNightMinC}°C`;
+      adviceEt = 'Ava katuseluugid ennelõunal enne päikese maksimumi (Tallinnas ~13:20 suveajal).';
+      adviceEn = 'Open vents late morning before Tallinn solar noon (~13:20 EEST in summer).';
+    }
+
+    if (nightFrostStatus === 'frost_danger') {
+      adviceEt += ' Öine hinnang langeb alla +0.5°C — sulge kasvuhoone varakult ja kasuta sisemist katteloori või küünla-/küttekaitset.';
+      adviceEn += ' Estimated night floor drops near freezing — close vents early and add internal fleece or frost heating.';
+    } else if (nightFrostStatus === 'chilly_tender') {
+      adviceEt += ' Öö jääb jahedaks (+0.5…+4°C) — sulge luugid 2h enne loojangut, et salvestada päevasoojust.';
+      adviceEn += ' Night remains chilly (+0.5–4°C) — close vents 2h before sunset to trap daytime warmth.';
+    }
+
+    return {
+      glazingType,
+      outdoorTempMaxC,
+      outdoorTempMinC,
+      estimatedPeakDayC,
+      estimatedSolarGainC,
+      estimatedNightMinC,
+      nightRetentionOffsetC,
+      isNightCalibrated,
+      greenhouseSamplesCount,
+      solarNoonAltitudeDeg,
+      cloudTransmissionFactor,
+      ventilationStatus,
+      nightFrostStatus,
+      summaryEt,
+      summaryEn,
+      adviceEt,
+      adviceEn,
+      provenance: NORDIC_PROVENANCE.greenhouseThermal(isNightCalibrated, greenhouseSamplesCount)
+    };
+  }
+
+  static saveProfile(profile: MicroclimateProfile): void {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  static loadProfile(): MicroclimateProfile {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as MicroclimateProfile;
+        if (parsed && typeof parsed.averageNightOffset === 'number') {
+          return {
+            ...parsed,
+            samples: Array.isArray(parsed.samples) ? parsed.samples : [],
+            dataProvenance:
+              parsed.dataProvenance ??
+              (parsed.samplesCount > 0 ? 'user_measured' : 'uncalibrated_default')
+          };
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return this.calculateProfile([]);
+  }
+}

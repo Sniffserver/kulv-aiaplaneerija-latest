@@ -134,6 +134,13 @@ interface GardenContextType {
   setSoilType: (soil: 'sandy' | 'loam' | 'clay') => void;
   microclimateProfile: MicroclimateProfile;
   updateMicroclimateOffset: (offset: number, name?: string) => void;
+  addMicroclimateSample: (input: {
+    forecastMin: number;
+    measuredMin: number;
+    environment: 'open_bed' | 'greenhouse' | 'cold_frame';
+    date?: string;
+  }) => void;
+  removeMicroclimateSample: (sampleId: string) => void;
   updateSettings: (
     locationName: string,
     lat: number,
@@ -607,6 +614,36 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setMicroclimateProfile(newProfile);
     setSettings((prev) => ({ ...prev, microclimateOffset: offset }));
   };
+
+  const addMicroclimateSample = useCallback(
+    (input: {
+      forecastMin: number;
+      measuredMin: number;
+      environment: 'open_bed' | 'greenhouse' | 'cold_frame';
+      date?: string;
+    }) => {
+      setMicroclimateProfile((prev) => {
+        const next = MicroclimateEngine.addCalibrationSample(prev, {
+          id: generateSafeId('mc'),
+          date: input.date || getTodayInTimeZone(weather.timezone),
+          forecastMin: input.forecastMin,
+          measuredMin: input.measuredMin,
+          environment: input.environment
+        });
+        setSettings((prevSettings) => ({ ...prevSettings, microclimateOffset: next.averageNightOffset }));
+        return next;
+      });
+    },
+    [weather.timezone]
+  );
+
+  const removeMicroclimateSample = useCallback((sampleId: string) => {
+    setMicroclimateProfile((prev) => {
+      const next = MicroclimateEngine.removeCalibrationSample(prev, sampleId);
+      setSettings((prevSettings) => ({ ...prevSettings, microclimateOffset: next.averageNightOffset }));
+      return next;
+    });
+  }, []);
 
   // Automatic actionable frost protection task when night frost or <= 3°C is forecast
   useEffect(() => {
@@ -1304,6 +1341,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setSoilType,
         microclimateProfile,
         updateMicroclimateOffset,
+        addMicroclimateSample,
+        removeMicroclimateSample,
         addBed,
         deleteBed,
         updateBedRotationPlan,

@@ -1,515 +1,881 @@
-export type SolarSeasonPresetId = 'midsummer' | 'late_summer' | 'spring_equinox' | 'autumn_equinox';
+import {
+  DEFAULT_GARDEN_TIMEZONE,
+  formatDecimalHour,
+  getDatePartsFromDayOfYear,
+  getTallinnZoneAbbreviation,
+  getTimeZoneOffsetHours
+} from './dateTime';
+import { DataProvenance, NORDIC_PROVENANCE } from './nordicProvenance';
+
+export interface ShadowVector {
+  dx: number; // Shadow x displacement (East-West axis)
+  dy: number; // Shadow y displacement (North-South axis)
+  length: number;
+}
+
+export interface SunPosition {
+  altitudeDeg: number; // Solar elevation angle above horizon (-90 to +90)
+  azimuthDeg: number; // Compass bearing clockwise from North (0=N, 90=E, 180=S, 270=W)
+  isAboveHorizon: boolean;
+  solarTimeHours?: number; // True local solar time (12.00 = solar noon)
+  civilTimeHours?: number; // Civil clock hour in target timezone (e.g. Europe/Tallinn)
+  utcOffsetHours?: number;
+  equationOfTimeMin?: number;
+}
+
+export interface DaylightProfile {
+  dayOfYear: number;
+  year: number;
+  lat: number;
+  lng: number;
+  timeZone: string;
+  zoneAbbr: string;
+  utcOffsetHours: number;
+  daylightHours: number;
+  civilTwilightHours: number;
+  sunriseCivilHour: number | null; // null during polar day/night
+  sunsetCivilHour: number | null;
+  sunriseFormatted: string;
+  sunsetFormatted: string;
+  solarNoonCivilHour: number;
+  solarNoonFormatted: string;
+  solarNoonAltitudeDeg: number;
+  midnightAltitudeDeg: number;
+  polarState: 'normal' | 'polar_day' | 'polar_night';
+  isWhiteNight: boolean; // Sun never dips below -12° (Nordic bright nights, May–July in Estonia)
+  isContinuousCivilTwilight: boolean; // Sun never dips below -6°
+  provenance: DataProvenance;
+}
+
+export type SolarSeasonPresetId = 'spring_equinox' | 'midsummer' | 'late_summer' | 'autumn_equinox';
 
 export interface SolarSeasonPreset {
   id: SolarSeasonPresetId;
   dayOfYear: number;
   labelEt: string;
   labelEn: string;
-  dateStr: string;
-  descriptionEt: string;
-  descriptionEn: string;
+  dateShort: string;
 }
 
 export const SOLAR_SEASON_PRESETS: SolarSeasonPreset[] = [
   {
+    id: 'spring_equinox',
+    dayOfYear: 80,
+    labelEt: 'Kevadine pööripäev (20.03)',
+    labelEn: 'Spring Equinox (Mar 20)',
+    dateShort: '20.03'
+  },
+  {
     id: 'midsummer',
     dayOfYear: 172,
-    labelEt: 'Jaanipäev / Suvine pööripäev (21. juuni)',
-    labelEn: 'Midsummer / Summer Solstice (June 21)',
-    dateStr: '06-21',
-    descriptionEt: 'Päike tõuseb Eestis kuni 54° kõrgusele, pikim päev (18.5h) ja lühimad varjud.',
-    descriptionEn: 'Peak solar altitude up to 54°, longest daylight (18.5h) and shortest shadows.'
+    labelEt: 'Jaanipäev / Suvine pööripäev (21.06)',
+    labelEn: 'Midsummer Solstice (Jun 21)',
+    dateShort: '21.06'
   },
   {
     id: 'late_summer',
     dayOfYear: 213,
-    labelEt: 'Südasuvi / Viljumisaeg (1. august)',
-    labelEn: 'Late Summer / Ripening (August 1)',
-    dateStr: '08-01',
-    descriptionEt: 'Köögiviljade peamine valmimisaeg, päevapikkus ~16h, soojenenud muld.',
-    descriptionEn: 'Prime vegetable growth & ripening season, ~16h daylight, warmed soil.'
-  },
-  {
-    id: 'spring_equinox',
-    dayOfYear: 79,
-    labelEt: 'Kevadine pööripäev (20. märts)',
-    labelEn: 'Spring Equinox (March 20)',
-    dateStr: '03-20',
-    descriptionEt: 'Ettekasvatuse ja kasvuhoone käivitamise aeg, päikese tipp 30°, pikad varjud.',
-    descriptionEn: 'Seed starting & greenhouse thawing season, sun peak at 30°, long shadows.'
+    labelEt: 'Hilissuvi (01.08)',
+    labelEn: 'Late Summer (Aug 1)',
+    dateShort: '01.08'
   },
   {
     id: 'autumn_equinox',
-    dayOfYear: 265,
-    labelEt: 'Sügisene pööripäev (22. september)',
-    labelEn: 'Autumn Equinox (September 22)',
-    dateStr: '09-22',
-    descriptionEt: 'Saagikoristus ja taliküüslaugu mahapanek, päikese tipp 30°, jahenevad ööd.',
-    descriptionEn: 'Harvest & garlic planting season, sun peak at 30°, cooling nights.'
+    dayOfYear: 266,
+    labelEt: 'Sügisene pööripäev (22.09)',
+    labelEn: 'Autumn Equinox (Sep 22)',
+    dateShort: '22.09'
   }
 ];
 
-export const SolarEngine = {
-  /**
-   * Calculates peak sun altitude in degrees at solar noon for a given latitude and day of year.
-   * Estonia latitude ~58.5°N - 59.5°N.
-   */
-  calculateSolarNoonAltitude(lat: number, dayOfYear: number): number {
-    const declination = 23.45 * Math.sin(((360.0 / 365.0) * (dayOfYear - 81) * Math.PI) / 180.0);
-    const altitude = 90.0 - lat + declination;
-    return Math.max(0.0, Math.min(90.0, altitude));
-  },
-
-  /**
-   * Calculates daylight hours for a given latitude and day of year.
-   * In Estonia: midsummer (day ~172) has ~18.5 hours daylight, midwinter has ~6 hours.
-   */
-  calculateDaylightHours(lat: number, dayOfYear: number): number {
-    const latRad = (lat * Math.PI) / 180.0;
-    const declinationRad = (23.45 * Math.sin(((360.0 / 365.0) * (dayOfYear - 81) * Math.PI) / 180.0) * Math.PI) / 180.0;
-    const cosHourAngle = -Math.tan(latRad) * Math.tan(declinationRad);
-    const clampedCos = Math.max(-1.0, Math.min(1.0, cosHourAngle));
-    const hourAngle = (Math.acos(clampedCos) * 180.0) / Math.PI;
-    return (2.0 * hourAngle) / 15.0;
-  },
-
-  /**
-   * Calculates exact sun altitude and azimuth for any time of day in Estonia.
-   * hourDecimal: e.g. 12.0 for 12:00, 14.5 for 14:30.
-   */
-  calculateSunPosition(
-    lat: number,
-    dayOfYear: number,
-    hourDecimal: number
-  ): { altitudeDeg: number; azimuthDeg: number; isAboveHorizon: boolean } {
-    const latRad = (lat * Math.PI) / 180.0;
-    const declination = 23.45 * Math.sin(((360.0 / 365.0) * (dayOfYear - 81) * Math.PI) / 180.0);
-    const declinationRad = (declination * Math.PI) / 180.0;
-
-    // Solar noon is roughly 12:00 solar time (or ~13:15 local daylight savings time in Tallinn)
-    const hourAngleDeg = (hourDecimal - 12.0) * 15.0;
-    const hourAngleRad = (hourAngleDeg * Math.PI) / 180.0;
-
-    const sinAltitude =
-      Math.sin(latRad) * Math.sin(declinationRad) +
-      Math.cos(latRad) * Math.cos(declinationRad) * Math.cos(hourAngleRad);
-    const clampedSin = Math.max(-1.0, Math.min(1.0, sinAltitude));
-    const altitudeRad = Math.asin(clampedSin);
-    const altitudeDeg = (altitudeRad * 180.0) / Math.PI;
-
-    if (altitudeDeg <= 0) {
-      return { altitudeDeg: 0, azimuthDeg: 180, isAboveHorizon: false };
-    }
-
-    const cosAzimuth =
-      (Math.sin(declinationRad) - Math.sin(latRad) * Math.sin(altitudeRad)) /
-      (Math.cos(latRad) * Math.cos(altitudeRad) || 0.0001);
-    const clampedCosAz = Math.max(-1.0, Math.min(1.0, cosAzimuth));
-    let azimuthDeg = (Math.acos(clampedCosAz) * 180.0) / Math.PI;
-
-    if (hourDecimal > 12.0) {
-      azimuthDeg = 360.0 - azimuthDeg;
-    }
-
-    return {
-      altitudeDeg: Math.round(altitudeDeg * 10) / 10,
-      azimuthDeg: Math.round(azimuthDeg * 10) / 10,
-      isAboveHorizon: true
-    };
-  },
-
-  /**
-   * Calculates shadow length (in metres) cast by an obstacle of a given height at solar noon.
-   */
-  calculateShadowLength(heightM: number, solarAltitudeDeg: number): number {
-    if (solarAltitudeDeg <= 5.0) return heightM * 10;
-    const altRad = (solarAltitudeDeg * Math.PI) / 180.0;
-    return heightM / Math.tan(altRad);
-  },
-
-  /**
-   * Evaluates whether a garden bed location receives sufficient sun based on nearby objects.
-   */
-  evaluateSunScore(bedSunHours: number, requiredHours: number, lang: 'et' | 'en' = 'et'): string {
-    if (lang === 'en') {
-      if (bedSunHours >= requiredHours) {
-        return `Excellent sunlight (${bedSunHours.toFixed(1)} h / needed ${requiredHours} h)`;
-      }
-      if (bedSunHours >= requiredHours - 1.5) {
-        return `Adequate sunlight (${bedSunHours.toFixed(1)} h / needed ${requiredHours} h)`;
-      }
-      return `Too shaded (${bedSunHours.toFixed(1)} h / needs at least ${requiredHours} h)`;
-    }
-
-    if (bedSunHours >= requiredHours) {
-      return `Suurepärane päikesevalgus (${bedSunHours.toFixed(1)} h / vajalik ${requiredHours} h)`;
-    }
-    if (bedSunHours >= requiredHours - 1.5) {
-      return `Rahuldav päikesevalgus (${bedSunHours.toFixed(1)} h / vajalik ${requiredHours} h)`;
-    }
-    return `Liiga varjuline (${bedSunHours.toFixed(1)} h / vajalik vähemalt ${requiredHours} h)`;
-  },
-
-  /**
-   * Calculates and caches shadow displacement vector for an obstacle given height, sun altitude, and sun azimuth.
-   * Uses memoization to prevent expensive trigonometry during 60 FPS canvas redraws.
-   */
-  getCachedShadowVector(
-    heightM: number,
-    solarAltitudeDeg: number,
-    solarAzimuthDeg = 180
-  ): { dx: number; dy: number; length: number } {
-    const roundedAlt = Math.round(solarAltitudeDeg * 2) / 2;
-    const roundedAz = Math.round(solarAzimuthDeg * 2) / 2;
-    const cacheKey = `${heightM.toFixed(1)}_${roundedAlt}_${roundedAz}`;
-
-    const cached = shadowCache.get(cacheKey);
-    if (cached) return cached;
-
-    const length = this.calculateShadowLength(heightM, solarAltitudeDeg);
-    // Shadow falls opposite to sun azimuth:
-    const shadowAngleRad = ((solarAzimuthDeg + 180) % 360) * (Math.PI / 180);
-    const dx = Math.sin(shadowAngleRad) * length;
-    const dy = -Math.cos(shadowAngleRad) * length;
-
-    const result = { dx, dy, length };
-    if (shadowCache.size > 500) {
-      shadowCache.clear();
-    }
-    shadowCache.set(cacheKey, result);
-    return result;
-  },
-
-  /**
-   * Resolves day-of-year and seasonal label metadata for a SolarSeasonPresetId.
-   */
-  getSeasonPreset(seasonId: SolarSeasonPresetId = 'midsummer'): SolarSeasonPreset {
-    return SOLAR_SEASON_PRESETS.find((s) => s.id === seasonId) || SOLAR_SEASON_PRESETS[0];
-  },
-
-  /**
-   * Classifies daily direct sunlight hours into horticultural exposure categories.
-   */
-  classifySunHours(sunHours: number): SunExposureCategory {
-    if (sunHours >= 6.5) return 'full_sun';
-    if (sunHours >= 4.5) return 'partial_sun';
-    if (sunHours >= 2.5) return 'partial_shade';
-    return 'deep_shade';
-  },
-
-  /**
-   * Computes a deterministic 2D grid sun-exposure heatmap across the yard for a seasonal preset.
-   * Integrates daylight hours at 30-minute intervals, accounting for north orientation,
-   * latitude, obstacle height, rotation, circle/polygon geometry, and tree foliage opacity.
-   */
-  calculateSunExposureHeatmap(params: {
-    yardWidthM: number;
-    yardLengthM: number;
-    northAngleDeg?: number;
-    lat?: number;
-    seasonId?: SolarSeasonPresetId;
-    entities: SunShadowObstacle[];
-    resolutionM?: number;
-  }): SunExposureHeatmap {
-    const yardWidthM = Math.max(2, params.yardWidthM || 20);
-    const yardLengthM = Math.max(2, params.yardLengthM || 30);
-    const northAngleDeg = params.northAngleDeg || 0;
-    const lat = params.lat || 59.437;
-    const season = this.getSeasonPreset(params.seasonId);
-
-    // Keep grid cell count bounded for smooth rendering on very large cadastral plots
-    let cellSizeM = params.resolutionM || 0.5;
-    const estimatedCells = (yardWidthM / cellSizeM) * (yardLengthM / cellSizeM);
-    if (estimatedCells > 3600) {
-      cellSizeM = Math.max(cellSizeM, Math.ceil(Math.sqrt((yardWidthM * yardLengthM) / 2800) * 2) / 2);
-    }
-
-    const cols = Math.max(1, Math.ceil(yardWidthM / cellSizeM));
-    const rows = Math.max(1, Math.ceil(yardLengthM / cellSizeM));
-
-    const stepHours = 0.5;
-    const activeSteps: Array<{
-      unitDx: number;
-      unitDy: number;
-    }> = [];
-
-    for (let hour = 3.5; hour <= 20.5; hour += stepHours) {
-      const sun = this.calculateSunPosition(lat, season.dayOfYear, hour);
-      if (!sun.isAboveHorizon || sun.altitudeDeg < 3.0) continue;
-
-      const effAzimuth = (((sun.azimuthDeg - northAngleDeg) % 360) + 360) % 360;
-      const shadowAngleRad = (((effAzimuth + 180) % 360) * Math.PI) / 180;
-      const lenPerMeterHeight = 1 / Math.tan((Math.max(8.0, sun.altitudeDeg) * Math.PI) / 180);
-
-      activeSteps.push({
-        unitDx: Math.sin(shadowAngleRad) * lenPerMeterHeight,
-        unitDy: -Math.cos(shadowAngleRad) * lenPerMeterHeight
-      });
-    }
-
-    const maxPossibleHours = Math.round(activeSteps.length * stepHours * 10) / 10;
-    const cellCount = cols * rows;
-    const shadeAccumulator = new Float32Array(cellCount);
-    const stepShade = new Float32Array(cellCount);
-
-    const obstacles = params.entities.filter(
-      (e) => !e.deletedAt && e.visible !== false && e.shadowCasting && (e.heightM || 0) > 0.1
-    );
-
-    for (const step of activeSteps) {
-      stepShade.fill(0);
-      for (const obs of obstacles) {
-        const h = obs.heightM;
-        const dx = step.unitDx * h;
-        const dy = step.unitDy * h;
-        const shadeFactor = obs.foliageOpacity !== undefined ? Math.max(0.25, Math.min(1, obs.foliageOpacity)) : 1.0;
-
-        // Compute conservative bounding box of obstacle + projected shadow
-        const pad = obs.rotation ? Math.hypot(obs.width, obs.length) * 0.25 : 0;
-        const minX = Math.max(0, Math.min(obs.x, obs.x + dx) - pad);
-        const maxX = Math.min(yardWidthM, Math.max(obs.x + obs.width, obs.x + obs.width + dx) + pad);
-        const minY = Math.max(0, Math.min(obs.y, obs.y + dy) - pad);
-        const maxY = Math.min(yardLengthM, Math.max(obs.y + obs.length, obs.y + obs.length + dy) + pad);
-
-        const cStart = Math.max(0, Math.floor(minX / cellSizeM));
-        const cEnd = Math.min(cols - 1, Math.floor(maxX / cellSizeM));
-        const rStart = Math.max(0, Math.floor(minY / cellSizeM));
-        const rEnd = Math.min(rows - 1, Math.floor(maxY / cellSizeM));
-
-        for (let r = rStart; r <= rEnd; r++) {
-          const py = Math.min(yardLengthM - 0.01, (r + 0.5) * cellSizeM);
-          for (let c = cStart; c <= cEnd; c++) {
-            const px = Math.min(yardWidthM - 0.01, (c + 0.5) * cellSizeM);
-            if (isPointInObstacleShadow(px, py, obs, dx, dy)) {
-              const idx = r * cols + c;
-              if (shadeFactor > stepShade[idx]) {
-                stepShade[idx] = shadeFactor;
-              }
-            }
-          }
-        }
-      }
-
-      for (let i = 0; i < cellCount; i++) {
-        if (stepShade[i] > 0) {
-          shadeAccumulator[i] += stepShade[i] * stepHours;
-        }
-      }
-    }
-
-    const cells: SunHeatmapCell[] = new Array(cellCount);
-    let totalSunSum = 0;
-
-    for (let r = 0; r < rows; r++) {
-      const y = r * cellSizeM;
-      const cellH = Math.min(cellSizeM, Math.max(0, yardLengthM - y));
-      for (let c = 0; c < cols; c++) {
-        const x = c * cellSizeM;
-        const cellW = Math.min(cellSizeM, Math.max(0, yardWidthM - x));
-        const idx = r * cols + c;
-        const shadedHours = Math.min(maxPossibleHours, shadeAccumulator[idx]);
-        const sunHours = Math.max(0, Math.round((maxPossibleHours - shadedHours) * 10) / 10);
-        totalSunSum += sunHours;
-
-        cells[idx] = {
-          col: c,
-          row: r,
-          x,
-          y,
-          width: cellW,
-          height: cellH,
-          sunHours,
-          category: this.classifySunHours(sunHours)
-        };
-      }
-    }
-
-    return {
-      seasonId: season.id,
-      dayOfYear: season.dayOfYear,
-      cols,
-      rows,
-      cellSizeM,
-      maxPossibleHours,
-      averageYardSunHours: cells.length > 0 ? Math.round((totalSunSum / cells.length) * 10) / 10 : maxPossibleHours,
-      cells
-    };
-  },
-
-  /**
-   * Calculates average daily sun hours across an entity's footprint from a precomputed heatmap.
-   */
-  getEntitySunExposure(
-    entity: { x: number; y: number; width: number; length: number },
-    heatmap: SunExposureHeatmap
-  ): { averageHours: number; minHours: number; maxHours: number; category: SunExposureCategory } {
-    const cStart = Math.max(0, Math.floor(entity.x / heatmap.cellSizeM));
-    const cEnd = Math.min(heatmap.cols - 1, Math.floor((entity.x + entity.width) / heatmap.cellSizeM));
-    const rStart = Math.max(0, Math.floor(entity.y / heatmap.cellSizeM));
-    const rEnd = Math.min(heatmap.rows - 1, Math.floor((entity.y + entity.length) / heatmap.cellSizeM));
-
-    let sum = 0;
-    let count = 0;
-    let minHours = Infinity;
-    let maxHours = -Infinity;
-
-    for (let r = rStart; r <= rEnd; r++) {
-      for (let c = cStart; c <= cEnd; c++) {
-        const cell = heatmap.cells[r * heatmap.cols + c];
-        if (!cell) continue;
-        sum += cell.sunHours;
-        minHours = Math.min(minHours, cell.sunHours);
-        maxHours = Math.max(maxHours, cell.sunHours);
-        count++;
-      }
-    }
-
-    const averageHours = count > 0 ? Math.round((sum / count) * 10) / 10 : heatmap.averageYardSunHours;
-    return {
-      averageHours,
-      minHours: count > 0 ? minHours : averageHours,
-      maxHours: count > 0 ? maxHours : averageHours,
-      category: this.classifySunHours(averageHours)
-    };
-  }
-};
-
-export type SunExposureCategory = 'full_sun' | 'partial_sun' | 'partial_shade' | 'deep_shade';
-
-export interface SunShadowObstacle {
+export interface SunHeatmapEntityInput {
+  id?: string;
   x: number;
   y: number;
   width: number;
   length: number;
   heightM: number;
-  rotation?: number;
   shapeType?: 'rectangle' | 'circle' | 'polygon' | 'polyline';
-  customPolygon?: { x: number; y: number }[];
   shadowCasting?: boolean;
   foliageOpacity?: number;
   visible?: boolean;
-  deletedAt?: string | null;
 }
 
 export interface SunHeatmapCell {
-  col: number;
-  row: number;
-  x: number;
-  y: number;
+  x: number; // world x (left edge in metres)
+  y: number; // world y (top edge in metres)
   width: number;
   height: number;
-  sunHours: number;
-  category: SunExposureCategory;
+  sunHours: number; // cumulative direct clear-sky sun hours (0..24)
 }
 
 export interface SunExposureHeatmap {
-  seasonId: SolarSeasonPresetId;
-  dayOfYear: number;
   cols: number;
   rows: number;
+  resolutionM: number;
   cellSizeM: number;
+  seasonId: SolarSeasonPresetId;
+  dayOfYear: number;
   maxPossibleHours: number;
   averageYardSunHours: number;
   cells: SunHeatmapCell[];
+  timeZone: string;
+  zoneAbbr: string;
+  daylightProfile: DaylightProfile;
+  provenance: DataProvenance;
 }
 
-function isPointInObstacleShadow(
-  px: number,
-  py: number,
-  obs: SunShadowObstacle,
-  dx: number,
-  dy: number
-): boolean {
-  // Trace reverse ray from ground point (px, py) back toward the obstacle footprint:
-  // A point is in shadow if segment (px, py) -> (px - dx, py - dy) intersects the obstacle's horizontal footprint,
-  // excluding points strictly inside the obstacle itself? Wait: an entity's own footprint is shaded or sunlit
-  // depending on whether we include t=0. For tall obstacles (houses/trees), t in [0, 1] shades the ground underneath & behind.
-  const cx = obs.x + obs.width / 2;
-  const cy = obs.y + obs.length / 2;
+export interface EntitySunExposureSummary {
+  averageHours: number;
+  minHours: number;
+  maxHours: number;
+  category: 'full_sun' | 'partial_sun' | 'partial_shade' | 'deep_shade';
+  provenance: DataProvenance;
+}
 
-  if (obs.shapeType === 'circle') {
-    const r = Math.min(obs.width, obs.length) / 2;
-    // Closest distance from circle center (cx, cy) to segment A(px, py) -> B(px - dx, py - dy)
-    const segDx = -dx;
-    const segDy = -dy;
-    const lenSq = segDx * segDx + segDy * segDy;
-    let t = 0;
-    if (lenSq > 1e-6) {
-      t = ((cx - px) * segDx + (cy - py) * segDy) / lenSq;
-      t = Math.max(0, Math.min(1, t));
-    }
-    const nearX = px + t * segDx;
-    const nearY = py + t * segDy;
-    const distSq = (nearX - cx) * (nearX - cx) + (nearY - cy) * (nearY - cy);
-    return distSq <= r * r;
+export interface PlantLightRequirementInput {
+  id: string;
+  name: string;
+  nameEn?: string;
+  sunNeed: 'full' | 'partial' | 'shade';
+  sunHoursMin: number;
+}
+
+export interface PlantLightSuitabilityResult {
+  plantId: string;
+  plantName: string;
+  status: 'optimal' | 'borderline' | 'insufficient' | 'too_exposed';
+  requiredHours: number;
+  estimatedHours: number;
+  deltaHours: number;
+  sunNeed: 'full' | 'partial' | 'shade';
+  summary: string;
+  assumption: string;
+  provenance: DataProvenance;
+}
+
+export const TALLINN_DEFAULT_LAT = 59.437;
+export const TALLINN_DEFAULT_LNG = 24.754;
+const STANDARD_REFRACTION_ALTITUDE_DEG = -0.833;
+const CIVIL_TWILIGHT_ALTITUDE_DEG = -6.0;
+const NAUTICAL_TWILIGHT_ALTITUDE_DEG = -12.0;
+
+export class SolarEngine {
+  private static shadowCache = new Map<string, ShadowVector>();
+
+  static getSeasonPreset(seasonId: SolarSeasonPresetId): SolarSeasonPreset {
+    return SOLAR_SEASON_PRESETS.find((p) => p.id === seasonId) || SOLAR_SEASON_PRESETS[1];
   }
 
-  // Transform segment into obstacle's local unrotated space centered at (0, 0)
-  const rotRad = -((obs.rotation || 0) * Math.PI) / 180;
-  const cosR = Math.cos(rotRad);
-  const sinR = Math.sin(rotRad);
+  /**
+   * Spencer (1971) / NOAA fractional-year solar declination (degrees) & Equation of Time (minutes).
+   */
+  static calculateSolarEphemeris(
+    dayOfYear: number,
+    hourApprox = 12.0
+  ): { declinationDeg: number; equationOfTimeMin: number } {
+    const gamma = ((2.0 * Math.PI) / 365.0) * (dayOfYear - 1 + (hourApprox - 12.0) / 24.0);
+    const equationOfTimeMin =
+      229.18 *
+      (0.000075 +
+        0.001868 * Math.cos(gamma) -
+        0.032077 * Math.sin(gamma) -
+        0.014615 * Math.cos(2 * gamma) -
+        0.040849 * Math.sin(2 * gamma));
 
-  const ax0 = px - cx;
-  const ay0 = py - cy;
-  const bx0 = px - dx - cx;
-  const by0 = py - dy - cy;
+    const declinationRad =
+      0.006918 -
+      0.399912 * Math.cos(gamma) +
+      0.070257 * Math.sin(gamma) -
+      0.006758 * Math.cos(2 * gamma) +
+      0.000907 * Math.sin(2 * gamma) -
+      0.002697 * Math.cos(3 * gamma) +
+      0.00148 * Math.sin(3 * gamma);
 
-  const ax = ax0 * cosR - ay0 * sinR;
-  const ay = ax0 * sinR + ay0 * cosR;
-  const bx = bx0 * cosR - by0 * sinR;
-  const by = bx0 * sinR + by0 * cosR;
+    return {
+      declinationDeg: (declinationRad * 180.0) / Math.PI,
+      equationOfTimeMin
+    };
+  }
 
-  const halfW = obs.width / 2;
-  const halfL = obs.length / 2;
+  /**
+   * Calculates solar declination in degrees for a given day of year (1..366).
+   */
+  static calculateDeclination(dayOfYear: number): number {
+    return this.calculateSolarEphemeris(dayOfYear, 12.0).declinationDeg;
+  }
 
-  // Liang-Barsky segment vs axis-aligned box [-halfW, halfW] x [-halfL, halfL]
-  let t0 = 0;
-  let t1 = 1;
-  const dSegX = bx - ax;
-  const dSegY = by - ay;
+  /**
+   * Calculates solar noon civil clock hour (e.g. ~13.37h = 13:22 EEST in Tallinn at Midsummer).
+   */
+  static calculateSolarNoonCivilHour(
+    lng: number,
+    dayOfYear: number,
+    utcOffsetHours: number
+  ): number {
+    const { equationOfTimeMin } = this.calculateSolarEphemeris(dayOfYear, 12.0);
+    const solarNoonMinutes = 720.0 - 4.0 * lng - equationOfTimeMin + 60.0 * utcOffsetHours;
+    return (((solarNoonMinutes / 60.0) % 24) + 24) % 24;
+  }
 
-  const p = [-dSegX, dSegX, -dSegY, dSegY];
-  const q = [ax + halfW, halfW - ax, ay + halfL, halfL - ay];
+  /**
+   * Helper: computes half-day duration (hours) above a target solar altitude threshold (e.g. -0.833° for sunrise/sunset, -6° for civil twilight).
+   * Returns { hours, state } cleanly handling polar day (24h) and polar night (0h).
+   */
+  private static calculateDurationAboveAltitude(
+    lat: number,
+    declinationDeg: number,
+    thresholdAltitudeDeg: number
+  ): { hours: number; state: 'normal' | 'always_above' | 'always_below' } {
+    const clampedLat = Math.max(-89.9, Math.min(89.9, lat));
+    const latRad = (clampedLat * Math.PI) / 180.0;
+    const declRad = (declinationDeg * Math.PI) / 180.0;
+    const altRad = (thresholdAltitudeDeg * Math.PI) / 180.0;
 
-  for (let i = 0; i < 4; i++) {
-    if (Math.abs(p[i]) < 1e-9) {
-      if (q[i] < 0) return false;
+    const denom = Math.cos(latRad) * Math.cos(declRad);
+    if (Math.abs(denom) < 1e-10) {
+      return clampedLat * declinationDeg >= 0
+        ? { hours: 24.0, state: 'always_above' }
+        : { hours: 0.0, state: 'always_below' };
+    }
+
+    const cosH = (Math.sin(altRad) - Math.sin(latRad) * Math.sin(declRad)) / denom;
+    if (cosH <= -1.0) {
+      return { hours: 24.0, state: 'always_above' };
+    }
+    if (cosH >= 1.0) {
+      return { hours: 0.0, state: 'always_below' };
+    }
+
+    const hourAngleDeg = (Math.acos(cosH) * 180.0) / Math.PI;
+    const totalHours = (2.0 * hourAngleDeg) / 15.0;
+    return {
+      hours: Number(totalHours.toFixed(2)),
+      state: 'normal'
+    };
+  }
+
+  /**
+   * High-latitude daylight hours accounting for standard -0.833° atmospheric refraction and solar disc radius.
+   * Handles polar day (24h) and polar night (0h) cleanly.
+   */
+  static calculateDaylightHours(lat: number, dayOfYear: number): number {
+    const declinationDeg = this.calculateDeclination(dayOfYear);
+    return this.calculateDurationAboveAltitude(lat, declinationDeg, STANDARD_REFRACTION_ALTITUDE_DEG).hours;
+  }
+
+  /**
+   * Computes a complete high-latitude Nordic daylight & twilight profile in true civil clock time (e.g. Europe/Tallinn EET/EEST).
+   */
+  static calculateDaylightProfile(params: {
+    lat?: number;
+    lng?: number;
+    dayOfYear: number;
+    year?: number;
+    timeZone?: string;
+    utcOffsetHours?: number;
+  }): DaylightProfile {
+    const lat = params.lat ?? TALLINN_DEFAULT_LAT;
+    const lng = params.lng ?? TALLINN_DEFAULT_LNG;
+    const year = params.year ?? 2026;
+    const timeZone = params.timeZone ?? DEFAULT_GARDEN_TIMEZONE;
+    const dateParts = getDatePartsFromDayOfYear(params.dayOfYear, year);
+    const utcOffsetHours =
+      params.utcOffsetHours ?? getTimeZoneOffsetHours(dateParts, timeZone);
+    const zoneAbbr =
+      params.utcOffsetHours !== undefined && timeZone === DEFAULT_GARDEN_TIMEZONE
+        ? params.utcOffsetHours >= 3
+          ? 'EEST'
+          : 'EET'
+        : getTallinnZoneAbbreviation(dateParts.year, dateParts.month, dateParts.day, timeZone);
+
+    const { declinationDeg } = this.calculateSolarEphemeris(params.dayOfYear, 12.0);
+    const solarNoonCivilHour = this.calculateSolarNoonCivilHour(lng, params.dayOfYear, utcOffsetHours);
+    const solarNoonAltitudeDeg = Number(this.calculateSolarNoonAltitude(lat, params.dayOfYear).toFixed(1));
+
+    // Exact solar midnight altitude (hour angle = 180°)
+    const latRad = (Math.max(-89.9, Math.min(89.9, lat)) * Math.PI) / 180.0;
+    const declRad = (declinationDeg * Math.PI) / 180.0;
+    const sinMidnight = Math.sin(latRad) * Math.sin(declRad) - Math.cos(latRad) * Math.cos(declRad);
+    const midnightAltitudeDeg = Number(
+      ((Math.asin(Math.max(-1, Math.min(1, sinMidnight))) * 180.0) / Math.PI).toFixed(1)
+    );
+
+    const daylight = this.calculateDurationAboveAltitude(
+      lat,
+      declinationDeg,
+      STANDARD_REFRACTION_ALTITUDE_DEG
+    );
+    const civilTwilight = this.calculateDurationAboveAltitude(
+      lat,
+      declinationDeg,
+      CIVIL_TWILIGHT_ALTITUDE_DEG
+    );
+
+    const polarState: DaylightProfile['polarState'] =
+      daylight.state === 'always_above'
+        ? 'polar_day'
+        : daylight.state === 'always_below'
+          ? 'polar_night'
+          : 'normal';
+
+    let sunriseCivilHour: number | null = null;
+    let sunsetCivilHour: number | null = null;
+    if (polarState === 'normal') {
+      const halfDay = daylight.hours / 2.0;
+      sunriseCivilHour = (((solarNoonCivilHour - halfDay) % 24) + 24) % 24;
+      sunsetCivilHour = (((solarNoonCivilHour + halfDay) % 24) + 24) % 24;
+    }
+
+    const sunriseFormatted =
+      polarState === 'polar_day'
+        ? '00:00'
+        : polarState === 'polar_night'
+          ? '—'
+          : formatDecimalHour(sunriseCivilHour!);
+    const sunsetFormatted =
+      polarState === 'polar_day'
+        ? '24:00'
+        : polarState === 'polar_night'
+          ? '—'
+          : formatDecimalHour(sunsetCivilHour!);
+
+    return {
+      dayOfYear: params.dayOfYear,
+      year,
+      lat,
+      lng,
+      timeZone,
+      zoneAbbr,
+      utcOffsetHours,
+      daylightHours: daylight.hours,
+      civilTwilightHours: civilTwilight.hours,
+      sunriseCivilHour,
+      sunsetCivilHour,
+      sunriseFormatted,
+      sunsetFormatted,
+      solarNoonCivilHour: Number(solarNoonCivilHour.toFixed(3)),
+      solarNoonFormatted: formatDecimalHour(solarNoonCivilHour),
+      solarNoonAltitudeDeg,
+      midnightAltitudeDeg,
+      polarState,
+      isWhiteNight: midnightAltitudeDeg > NAUTICAL_TWILIGHT_ALTITUDE_DEG,
+      isContinuousCivilTwilight: midnightAltitudeDeg > CIVIL_TWILIGHT_ALTITUDE_DEG,
+      provenance: NORDIC_PROVENANCE.astronomicalSolar(zoneAbbr, timeZone)
+    };
+  }
+
+  /**
+   * Calculates maximum solar altitude (degrees above horizon) at true solar noon.
+   */
+  static calculateSolarNoonAltitude(lat: number, dayOfYear: number): number {
+    const declinationDeg = this.calculateDeclination(dayOfYear);
+    return 90.0 - Math.abs(lat - declinationDeg);
+  }
+
+  /**
+   * Calculates exact solar altitude and compass azimuth.
+   * - Legacy 3-argument call `calculateSunPosition(lat, dayOfYear, solarHour)` operates in local solar time (12.0 = solar noon)
+   *   for full backward compatibility with existing callers/tests.
+   * - Civil-time call passes `options` (`lng`, `utcOffsetHours` or `timeZone`, `year`) to compute true civil clock sun position
+   *   using longitude + Equation of Time + EET/EEST DST offset.
+   */
+  static calculateSunPosition(
+    lat: number,
+    dayOfYear: number,
+    hourDecimal: number,
+    options?: {
+      lng?: number;
+      utcOffsetHours?: number;
+      timeZone?: string;
+      year?: number;
+    }
+  ): SunPosition {
+    const latRad = (Math.max(-89.9, Math.min(89.9, lat)) * Math.PI) / 180.0;
+    const { declinationDeg, equationOfTimeMin } = this.calculateSolarEphemeris(dayOfYear, hourDecimal);
+    const declRad = (declinationDeg * Math.PI) / 180.0;
+
+    let trueSolarTimeHours = hourDecimal;
+    let utcOffsetHours: number | undefined;
+
+    if (options) {
+      const lng = options.lng ?? TALLINN_DEFAULT_LNG;
+      const year = options.year ?? 2026;
+      const dateParts = getDatePartsFromDayOfYear(dayOfYear, year);
+      utcOffsetHours =
+        options.utcOffsetHours ??
+        getTimeZoneOffsetHours(dateParts, options.timeZone ?? DEFAULT_GARDEN_TIMEZONE);
+
+      // NOAA True Solar Time (minutes): civilMinutes + EoT + 4*lng - 60*tzOffset
+      const trueSolarMinutes =
+        hourDecimal * 60.0 + equationOfTimeMin + 4.0 * lng - 60.0 * utcOffsetHours;
+      trueSolarTimeHours = (((trueSolarMinutes / 60.0) % 24) + 24) % 24;
+    }
+
+    // Hour angle H: negative before solar noon (East), 0 at solar noon (South), positive after noon (West)
+    let hourAngleDeg = (trueSolarTimeHours - 12.0) * 15.0;
+    if (hourAngleDeg > 180) hourAngleDeg -= 360;
+    if (hourAngleDeg < -180) hourAngleDeg += 360;
+    const hourAngleRad = (hourAngleDeg * Math.PI) / 180.0;
+
+    const sinAlt =
+      Math.sin(latRad) * Math.sin(declRad) +
+      Math.cos(latRad) * Math.cos(declRad) * Math.cos(hourAngleRad);
+    const clampedSinAlt = Math.max(-1.0, Math.min(1.0, sinAlt));
+    const altRad = Math.asin(clampedSinAlt);
+    const altitudeDeg = (altRad * 180.0) / Math.PI;
+
+    // Exact compass azimuth (0° = North, 90° = East, 180° = South, 270° = West) using atan2 for quadrant stability
+    let azimuthDeg: number;
+    if (Math.abs(hourAngleDeg) < 1e-6) {
+      azimuthDeg = lat >= declinationDeg ? 180.0 : 0.0;
     } else {
-      const t = q[i] / p[i];
-      if (p[i] < 0) {
-        if (t > t1) return false;
-        if (t > t0) t0 = t;
-      } else {
-        if (t < t0) return false;
-        if (t < t1) t1 = t;
+      const sinAz = -Math.sin(hourAngleRad) * Math.cos(declRad);
+      const cosAz =
+        Math.sin(declRad) * Math.cos(latRad) -
+        Math.cos(declRad) * Math.sin(latRad) * Math.cos(hourAngleRad);
+      azimuthDeg = (((Math.atan2(sinAz, cosAz) * 180.0) / Math.PI) + 360.0) % 360.0;
+    }
+
+    return {
+      altitudeDeg: Number(altitudeDeg.toFixed(2)),
+      azimuthDeg: Number(azimuthDeg.toFixed(2)),
+      isAboveHorizon: altitudeDeg > STANDARD_REFRACTION_ALTITUDE_DEG,
+      solarTimeHours: Number(trueSolarTimeHours.toFixed(3)),
+      civilTimeHours: options ? Number(hourDecimal.toFixed(3)) : undefined,
+      utcOffsetHours,
+      equationOfTimeMin: Number(equationOfTimeMin.toFixed(2))
+    };
+  }
+
+  /**
+   * Convenience wrapper for true civil-clock solar position (defaults to Tallinn coordinates & Europe/Tallinn EET/EEST).
+   */
+  static calculateCivilSunPosition(params: {
+    lat?: number;
+    lng?: number;
+    dayOfYear: number;
+    civilHour: number;
+    year?: number;
+    timeZone?: string;
+    utcOffsetHours?: number;
+  }): SunPosition {
+    return this.calculateSunPosition(params.lat ?? TALLINN_DEFAULT_LAT, params.dayOfYear, params.civilHour, {
+      lng: params.lng ?? TALLINN_DEFAULT_LNG,
+      year: params.year ?? 2026,
+      timeZone: params.timeZone ?? DEFAULT_GARDEN_TIMEZONE,
+      utcOffsetHours: params.utcOffsetHours
+    });
+  }
+
+  /**
+   * Calculates shadow length of an object of given height (metres) at solar altitude (degrees).
+   */
+  static calculateShadowLength(objectHeightM: number, solarAltitudeDeg: number): number {
+    if (solarAltitudeDeg <= 1.0) return objectHeightM * 10.0;
+    const rad = (solarAltitudeDeg * Math.PI) / 180.0;
+    return Number((objectHeightM / Math.tan(rad)).toFixed(2));
+  }
+
+  /**
+   * Calculates and memoizes 2D shadow displacement vector (dx, dy) in metres.
+   * Azimuth: 0=North, 90=East, 180=South, 270=West.
+   * Shadow falls in the opposite direction of the sun.
+   */
+  static getCachedShadowVector(
+    heightM: number,
+    solarAltitudeDeg: number,
+    azimuthDeg: number
+  ): ShadowVector {
+    const cacheKey = `${heightM.toFixed(2)}_${solarAltitudeDeg.toFixed(1)}_${azimuthDeg.toFixed(1)}`;
+    const cached = this.shadowCache.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const length = this.calculateShadowLength(heightM, solarAltitudeDeg);
+    const shadowAzimuthRad = (((azimuthDeg + 180) % 360) * Math.PI) / 180.0;
+
+    // SVG / Canvas coordinates: +X is East, -Y is North, +Y is South
+    const dx = Math.sin(shadowAzimuthRad) * length;
+    const dy = -Math.cos(shadowAzimuthRad) * length;
+
+    const result: ShadowVector = {
+      dx: Number(dx.toFixed(3)),
+      dy: Number(dy.toFixed(3)),
+      length
+    };
+
+    if (this.shadowCache.size > 1500) {
+      const firstKey = this.shadowCache.keys().next().value;
+      if (firstKey) this.shadowCache.delete(firstKey);
+    }
+
+    this.shadowCache.set(cacheKey, result);
+    return result;
+  }
+
+  /**
+   * Evaluates whether a point (px, py) lies inside the shadow volume cast by a 3D entity
+   * onto the horizontal plane (z = 0) given a directional sun vector.
+   * Returns shadow opacity in [0, 1] (0 = fully lit, 1 = opaque shadow).
+   */
+  private static sampleEntityShadowOpacity(
+    px: number,
+    py: number,
+    entity: SunHeatmapEntityInput,
+    sunUx: number,
+    sunUy: number,
+    tanAlt: number
+  ): number {
+    const h = entity.heightM;
+    if (!h || h <= 0.05) return 0;
+
+    const opacity =
+      entity.foliageOpacity !== undefined ? Math.max(0.1, Math.min(1, entity.foliageOpacity)) : 1.0;
+
+    const maxDist = Math.min(h / tanAlt, 30.0);
+
+    if (entity.shapeType === 'circle') {
+      const cx = entity.x + entity.width / 2;
+      const cy = entity.y + entity.length / 2;
+      const r = Math.max(entity.width, entity.length) / 2;
+
+      const ox = cx - px;
+      const oy = cy - py;
+      const proj = ox * sunUx + oy * sunUy;
+
+      if (proj < -r || proj > maxDist + r) return 0;
+
+      const clampedProj = Math.max(0, Math.min(maxDist, proj));
+      const perpSq = (ox - clampedProj * sunUx) ** 2 + (oy - clampedProj * sunUy) ** 2;
+      if (perpSq <= r * r) {
+        return opacity;
+      }
+      return 0;
+    }
+
+    const minX = entity.x;
+    const maxX = entity.x + entity.width;
+    const minY = entity.y;
+    const maxY = entity.y + entity.length;
+
+    let tMin = 0;
+    let tMax = maxDist;
+
+    if (Math.abs(sunUx) < 1e-6) {
+      if (px < minX || px > maxX) return 0;
+    } else {
+      const tx1 = (minX - px) / sunUx;
+      const tx2 = (maxX - px) / sunUx;
+      tMin = Math.max(tMin, Math.min(tx1, tx2));
+      tMax = Math.min(tMax, Math.max(tx1, tx2));
+    }
+
+    if (Math.abs(sunUy) < 1e-6) {
+      if (py < minY || py > maxY) return 0;
+    } else {
+      const ty1 = (minY - py) / sunUy;
+      const ty2 = (maxY - py) / sunUy;
+      tMin = Math.max(tMin, Math.min(ty1, ty2));
+      tMax = Math.min(tMax, Math.max(ty1, ty2));
+    }
+
+    if (tMax >= tMin && tMax >= 0 && tMin <= maxDist) {
+      return opacity;
+    }
+
+    return 0;
+  }
+
+  /**
+   * Computes a cumulative daily clear-sky sun-exposure heatmap across the yard for a given Nordic season.
+   * Integrates across the FULL 24-hour civil clock (00:00–24:00 in 30-min steps in Europe/Tallinn EET/EEST),
+   * so Midsummer dawn (~04:03) and late evening (~22:42) or polar day are never silently truncated.
+   */
+  static calculateSunExposureHeatmap(params: {
+    yardWidthM: number;
+    yardLengthM: number;
+    northAngleDeg?: number;
+    lat?: number;
+    lng?: number;
+    year?: number;
+    timeZone?: string;
+    seasonId: SolarSeasonPresetId;
+    entities: SunHeatmapEntityInput[];
+    resolutionM?: number;
+  }): SunExposureHeatmap {
+    const {
+      yardWidthM,
+      yardLengthM,
+      northAngleDeg = 0,
+      lat = TALLINN_DEFAULT_LAT,
+      lng = TALLINN_DEFAULT_LNG,
+      year = 2026,
+      timeZone = DEFAULT_GARDEN_TIMEZONE,
+      seasonId,
+      entities
+    } = params;
+
+    const season = this.getSeasonPreset(seasonId);
+    const daylightProfile = this.calculateDaylightProfile({
+      lat,
+      lng,
+      dayOfYear: season.dayOfYear,
+      year,
+      timeZone
+    });
+
+    // Adaptive resolution so large yards stay snappy (< ~1800 grid cells)
+    const rawRes = params.resolutionM ?? (yardWidthM * yardLengthM > 700 ? 1.0 : 0.5);
+    const resolutionM = Math.max(0.5, rawRes);
+    const cols = Math.max(1, Math.ceil(yardWidthM / resolutionM));
+    const rows = Math.max(1, Math.ceil(yardLengthM / resolutionM));
+
+    const casters = entities.filter(
+      (e) =>
+        e.visible !== false &&
+        e.shadowCasting !== false &&
+        (e.heightM || 0) > 0.35 &&
+        e.shapeType !== 'polyline'
+    );
+
+    // Precompute sun direction vectors for every 30-min timestep across the FULL 24h civil day
+    const stepHours = 0.5;
+    const timesteps: Array<{ sunUx: number; sunUy: number; tanAlt: number }> = [];
+
+    for (let hour = 0.25; hour < 24.0; hour += stepHours) {
+      const pos = this.calculateCivilSunPosition({
+        lat,
+        lng,
+        dayOfYear: season.dayOfYear,
+        civilHour: hour,
+        year,
+        timeZone,
+        utcOffsetHours: daylightProfile.utcOffsetHours
+      });
+      if (!pos.isAboveHorizon || pos.altitudeDeg < 2.0) continue;
+
+      const effAzimuthDeg = (((pos.azimuthDeg - northAngleDeg) % 360) + 360) % 360;
+      const azRad = (effAzimuthDeg * Math.PI) / 180.0;
+      const sunUx = Math.sin(azRad);
+      const sunUy = -Math.cos(azRad);
+      const tanAlt = Math.tan((Math.max(5.0, pos.altitudeDeg) * Math.PI) / 180.0);
+
+      timesteps.push({ sunUx, sunUy, tanAlt });
+    }
+
+    const maxPossibleHours = Number((timesteps.length * stepHours).toFixed(1));
+    const cells: SunHeatmapCell[] = [];
+    let totalSunHours = 0;
+
+    for (let r = 0; r < rows; r++) {
+      const cellY = r * resolutionM;
+      const cellH = Math.min(resolutionM, yardLengthM - cellY);
+      const cy = cellY + cellH / 2;
+
+      for (let c = 0; c < cols; c++) {
+        const cellX = c * resolutionM;
+        const cellW = Math.min(resolutionM, yardWidthM - cellX);
+        const cx = cellX + cellW / 2;
+
+        let sunHours = 0;
+
+        if (casters.length === 0) {
+          sunHours = maxPossibleHours;
+        } else {
+          for (let t = 0; t < timesteps.length; t++) {
+            const { sunUx, sunUy, tanAlt } = timesteps[t];
+            let maxBlock = 0;
+
+            for (let i = 0; i < casters.length; i++) {
+              const block = this.sampleEntityShadowOpacity(cx, cy, casters[i], sunUx, sunUy, tanAlt);
+              if (block > maxBlock) {
+                maxBlock = block;
+                if (maxBlock >= 0.99) break;
+              }
+            }
+
+            sunHours += stepHours * (1.0 - maxBlock);
+          }
+        }
+
+        const rounded = Number(sunHours.toFixed(1));
+        totalSunHours += rounded;
+        cells.push({
+          x: Number(cellX.toFixed(2)),
+          y: Number(cellY.toFixed(2)),
+          width: Number(cellW.toFixed(2)),
+          height: Number(cellH.toFixed(2)),
+          sunHours: rounded
+        });
       }
     }
+
+    const averageYardSunHours = cells.length > 0 ? Number((totalSunHours / cells.length).toFixed(1)) : 0;
+
+    return {
+      cols,
+      rows,
+      resolutionM,
+      cellSizeM: resolutionM,
+      seasonId,
+      dayOfYear: season.dayOfYear,
+      maxPossibleHours,
+      averageYardSunHours,
+      cells,
+      timeZone,
+      zoneAbbr: daylightProfile.zoneAbbr,
+      daylightProfile,
+      provenance: NORDIC_PROVENANCE.clearSkyHeatmap(daylightProfile.zoneAbbr, timeZone)
+    };
   }
 
-  if (t0 > t1) return false;
+  /**
+   * Samples the average, min, and max direct sun hours over a specific entity's footprint.
+   */
+  static getEntitySunExposure(
+    entity: { x: number; y: number; width: number; length: number },
+    heatmap: SunExposureHeatmap
+  ): EntitySunExposureSummary {
+    let sum = 0;
+    let count = 0;
+    let minH = Infinity;
+    let maxH = -Infinity;
 
-  if (obs.shapeType === 'polygon' && obs.customPolygon && obs.customPolygon.length >= 3) {
-    // Check midpoint of clipped segment inside polygon (in obstacle local top-left coords)
-    const tMid = (t0 + t1) / 2;
-    const localX = ax + tMid * dSegX + halfW;
-    const localY = ay + tMid * dSegY + halfL;
-    return isPointInPolygon(localX, localY, obs.customPolygon);
+    const ex1 = entity.x;
+    const ex2 = entity.x + entity.width;
+    const ey1 = entity.y;
+    const ey2 = entity.y + entity.length;
+
+    for (let i = 0; i < heatmap.cells.length; i++) {
+      const cell = heatmap.cells[i];
+      const cx = cell.x + cell.width / 2;
+      const cy = cell.y + cell.height / 2;
+      if (cx >= ex1 && cx <= ex2 && cy >= ey1 && cy <= ey2) {
+        sum += cell.sunHours;
+        count++;
+        if (cell.sunHours < minH) minH = cell.sunHours;
+        if (cell.sunHours > maxH) maxH = cell.sunHours;
+      }
+    }
+
+    if (count === 0) {
+      const midX = entity.x + entity.width / 2;
+      const midY = entity.y + entity.length / 2;
+      const col = Math.max(0, Math.min(heatmap.cols - 1, Math.floor(midX / heatmap.resolutionM)));
+      const row = Math.max(0, Math.min(heatmap.rows - 1, Math.floor(midY / heatmap.resolutionM)));
+      const fallbackCell = heatmap.cells[row * heatmap.cols + col];
+      const hours = fallbackCell ? fallbackCell.sunHours : heatmap.averageYardSunHours;
+      sum = hours;
+      count = 1;
+      minH = hours;
+      maxH = hours;
+    }
+
+    const avg = Number((sum / count).toFixed(1));
+    let category: EntitySunExposureSummary['category'] = 'full_sun';
+    if (avg < 2.5) category = 'deep_shade';
+    else if (avg < 4.5) category = 'partial_shade';
+    else if (avg < 6.5) category = 'partial_sun';
+
+    return {
+      averageHours: avg,
+      minHours: Number(minH.toFixed(1)),
+      maxHours: Number(maxH.toFixed(1)),
+      category,
+      provenance: heatmap.provenance
+    };
   }
 
-  return true;
+  /**
+   * Evaluates how well a bed's modelled clear-sky sun exposure matches a plant's light requirements.
+   * Explicitly states clear-sky modeling assumptions so estimates are never confused with pyranometer readings.
+   */
+  static evaluatePlantLightSuitability(params: {
+    plant: PlantLightRequirementInput;
+    estimatedSunHours: number;
+    seasonId: SolarSeasonPresetId;
+    language?: 'et' | 'en';
+    provenance?: DataProvenance;
+  }): PlantLightSuitabilityResult {
+    const { plant, estimatedSunHours, seasonId, language = 'et' } = params;
+    const season = this.getSeasonPreset(seasonId);
+    const provenance = params.provenance ?? NORDIC_PROVENANCE.clearSkyHeatmap('EEST');
+    const requiredHours = Math.max(1, plant.sunHoursMin || (plant.sunNeed === 'full' ? 6 : plant.sunNeed === 'partial' ? 4 : 2));
+    const deltaHours = Number((estimatedSunHours - requiredHours).toFixed(1));
+    const plantName = language === 'en' ? plant.nameEn || plant.name : plant.name;
+
+    let status: PlantLightSuitabilityResult['status'] = 'optimal';
+    let summary: string;
+
+    if (plant.sunNeed === 'shade' && estimatedSunHours > 9.5) {
+      status = 'too_exposed';
+      summary =
+        language === 'en'
+          ? `${plantName} prefers shade/partial light (${requiredHours}h+); ~${estimatedSunHours.toFixed(1)}h clear-sky sun may cause bolting or scorch.`
+          : `${plantName} eelistab poolvarju (${requiredHours}h+); ~${estimatedSunHours.toFixed(1)}h selge taeva päikest võib põhjustada ennakõidumist.`;
+    } else if (deltaHours >= 0) {
+      status = 'optimal';
+      summary =
+        language === 'en'
+          ? `Meets ${requiredHours}h light need (~${estimatedSunHours.toFixed(1)}h clear-sky estimate on ${season.dateShort}).`
+          : `Katab ${requiredHours}h valgusnõude (~${estimatedSunHours.toFixed(1)}h selge taeva hinnang ${season.dateShort}).`;
+    } else if (deltaHours >= -1.5) {
+      status = 'borderline';
+      summary =
+        language === 'en'
+          ? `Borderline light: ${Math.abs(deltaHours).toFixed(1)}h below ${requiredHours}h target; yields may slow in cloudy weeks.`
+          : `Piiripealne valgus: ${Math.abs(deltaHours).toFixed(1)}h alla ${requiredHours}h normi; pilvise suvega kasv aeglustub.`;
+    } else {
+      status = 'insufficient';
+      summary =
+        language === 'en'
+          ? `Too shaded: ~${estimatedSunHours.toFixed(1)}h modelled vs ${requiredHours}h needed (${plant.sunNeed} sun crop).`
+          : `Liiga varjuline: mudel ~${estimatedSunHours.toFixed(1)}h vs vajadus ${requiredHours}h.`;
+    }
+
+    const assumption =
+      language === 'en'
+        ? 'Clear-sky geometric estimate (no cloud attenuation); actual PAR drops ~35–55% on overcast Baltic days.'
+        : 'Selge taeva geomeetriline hinnang (pilvisuseta); pilvise ilmaga on tegelik valgus ~35–55% väiksem.';
+
+    return {
+      plantId: plant.id,
+      plantName,
+      status,
+      requiredHours,
+      estimatedHours: Number(estimatedSunHours.toFixed(1)),
+      deltaHours,
+      sunNeed: plant.sunNeed,
+      summary,
+      assumption,
+      provenance
+    };
+  }
+
+  /**
+   * Legacy sun score helper retained for backward compatibility.
+   */
+  static evaluateSunScore(bedSunHours: number, requiredHours: number): { status: string; color: string; advice: string } {
+    if (bedSunHours >= requiredHours) {
+      return {
+        status: 'Hinnanguliselt sobiv valgus',
+        color: '#4F6B45',
+        advice: `Selge taeva mudel (${bedSunHours}h) katab taime vajaduse (${requiredHours}h).`
+      };
+    } else if (bedSunHours >= requiredHours - 1.5) {
+      return {
+        status: 'Piiripealne valgus (mudel)',
+        color: '#D97A3D',
+        advice: `Selge taeva hinnang on ${bedSunHours}h, kuid taim vajab ${requiredHours}h. Pilvise ilmaga võib saak väheneda.`
+      };
+    } else {
+      return {
+        status: 'Liiga varjuline (mudel)',
+        color: '#B85C33',
+        advice: `Mudeldatud ${bedSunHours}h jääb tugevalt alla ${requiredHours}h nõude — kaalu varjutaluvamat kultuuri.`
+      };
+    }
+  }
 }
-
-function isPointInPolygon(x: number, y: number, polygon: { x: number; y: number }[]): boolean {
-  let inside = false;
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const xi = polygon[i].x;
-    const yi = polygon[i].y;
-    const xj = polygon[j].x;
-    const yj = polygon[j].y;
-    const intersect = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi || 1e-9) + xi;
-    if (intersect) inside = !inside;
-  }
-  return inside;
-}
-
-const shadowCache = new Map<string, { dx: number; dy: number; length: number }>();

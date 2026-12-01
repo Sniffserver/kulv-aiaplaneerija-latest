@@ -4,6 +4,8 @@ import { PlantingCalendar, PlantTimeline } from '../logic/plantingCalendar';
 import { PlantDetailDialog } from '../components/dialogs/PlantDetailDialog';
 import { SeasonalSowingPrintDialog } from '../components/dialogs/SeasonalSowingPrintDialog';
 import { Plant } from '../types';
+import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateTime';
+import { getProvenanceAssumption, getProvenanceLabel, NORDIC_PROVENANCE } from '../logic/nordicProvenance';
 import {
   CalendarRange,
   LayoutGrid,
@@ -106,7 +108,7 @@ const isPlantWarmDemanding = (plant: Plant): boolean => {
 };
 
 export const CalendarScreen: React.FC = () => {
-  const { plants, beds, settings, weather, isWeatherLoading, refreshWeather, language } = useGarden();
+  const { plants, beds, settings, weather, microclimateProfile, isWeatherLoading, refreshWeather, language } = useGarden();
 
   const [viewMode, setViewMode] = useState<'gantt' | 'cards'>('gantt');
   const [searchQuery, setSearchQuery] = useState('');
@@ -125,18 +127,17 @@ export const CalendarScreen: React.FC = () => {
   const springFrostPct = dayToPercent(springFrostDay);
   const autumnFrostPct = dayToPercent(autumnFrostDay);
 
-  // Current date calculations for Gantt marker
-  const now = new Date();
-  const todayDayOfYear = useMemo(() => {
-    const start = new Date(now.getFullYear(), 0, 0);
-    const diff = now.getTime() - start.getTime();
-    return Math.floor(diff / (1000 * 60 * 60 * 24));
-  }, []);
+  // Current date calculations in garden timezone (Europe/Tallinn by default)
+  const tallinnToday = useMemo(
+    () => getTodayPartsInTimeZone(weather.timezone || DEFAULT_GARDEN_TIMEZONE),
+    [weather.timezone]
+  );
+  const todayDayOfYear = tallinnToday.dayOfYear;
   const todayPct = dayToPercent(todayDayOfYear);
   const forecast7DaysPct = dayToPercent(todayDayOfYear + 7);
 
-  // Current month (0-indexed)
-  const currentMonthIdx = new Date().getMonth();
+  // Current month (0-indexed in garden timezone)
+  const currentMonthIdx = tallinnToday.month - 1;
 
   // Forecast metrics
   const dailyForecast = weather.dailyForecast || [];
@@ -487,14 +488,13 @@ export const CalendarScreen: React.FC = () => {
           </div>
         )}
 
-        {/* GDD Thermal Energy Sum Strip */}
+        {/* GDD Thermal Energy Sum & Microclimate Provenance Strip */}
         <div
+          data-testid="calendar_gdd_strip"
           style={{
             display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '8px',
+            flexDirection: 'column',
+            gap: '6px',
             backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
             borderRadius: '10px',
             padding: '10px 12px',
@@ -502,29 +502,75 @@ export const CalendarScreen: React.FC = () => {
             fontSize: '11px'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span
-              style={{
-                fontWeight: 700,
-                color: 'var(--kulv-primary, #4F6B45)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
-            >
-              <Sparkles size={13} /> 7p soojussumma (GDD):
-            </span>
-            <span>
-              Külmakindlad (baas 5°C): <strong>+{gddEvaluation.gdd5} °d</strong>
-            </span>
-            <span aria-hidden="true" style={{ color: 'var(--kulv-border, #C9BFA9)' }}>
-              ·
-            </span>
-            <span>
-              Soojanõudlikud (baas 10°C): <strong>+{gddEvaluation.gdd10} °d</strong>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span
+                style={{
+                  fontWeight: 700,
+                  color: 'var(--kulv-primary, #4F6B45)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+              >
+                <Sparkles size={13} />{' '}
+                {language === 'en' ? '7d Forecast GDD (Modified):' : '7p prognoosi soojussumma (modif. GDD):'}
+              </span>
+              <span className="font-mono tabular-nums">
+                {language === 'en' ? 'Cool (base 5°C):' : 'Külmakindlad (baas 5°C):'}{' '}
+                <strong>+{gddEvaluation.modifiedGdd5} °d</strong>
+              </span>
+              <span aria-hidden="true" style={{ color: 'var(--kulv-border, #C9BFA9)' }}>
+                ·
+              </span>
+              <span className="font-mono tabular-nums">
+                {language === 'en' ? 'Warm (base 10°C):' : 'Soojanõudlikud (baas 10°C):'}{' '}
+                <strong>+{gddEvaluation.modifiedGdd10} °d</strong>
+              </span>
+              <span aria-hidden="true" style={{ color: 'var(--kulv-border, #C9BFA9)' }}>
+                ·
+              </span>
+              <span className="font-mono tabular-nums">
+                {language === 'en' ? 'Local night min:' : 'Kohandatud öömiinimum:'}{' '}
+                <strong>
+                  {lowestNightTemp + (microclimateProfile?.averageNightOffset ?? 0) > 0 ? '+' : ''}
+                  {(lowestNightTemp + (microclimateProfile?.averageNightOffset ?? 0)).toFixed(1)}°C
+                </strong>
+              </span>
+            </div>
+            <span style={{ color: 'var(--kulv-text-muted, #5F675A)', fontStyle: 'italic' }}>
+              {language === 'en' ? gddEvaluation.summaryEn : gddEvaluation.summary}
             </span>
           </div>
-          <span style={{ color: 'var(--kulv-text-muted, #5F675A)', fontStyle: 'italic' }}>{gddEvaluation.summary}</span>
+
+          <div
+            data-testid="calendar_climate_provenance"
+            style={{
+              fontSize: '10.5px',
+              color: 'var(--kulv-text-muted, #5F675A)',
+              borderTop: '1px solid var(--kulv-border, #C9BFA9)',
+              paddingTop: '5px',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '6px'
+            }}
+          >
+            <strong style={{ color: 'var(--kulv-text, #2A2E24)' }}>
+              {getProvenanceLabel(gddEvaluation.provenance, language === 'en' ? 'en' : 'et')}
+            </strong>
+            <span aria-hidden="true">·</span>
+            <span>
+              {getProvenanceLabel(
+                NORDIC_PROVENANCE.microclimateCalibration(
+                  microclimateProfile?.samplesCount ?? 0,
+                  microclimateProfile?.averageNightOffset ?? 0
+                ),
+                language === 'en' ? 'en' : 'et'
+              )}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{getProvenanceAssumption(gddEvaluation.provenance, language === 'en' ? 'en' : 'et')}</span>
+          </div>
         </div>
 
         {/* 7-DAY HORIZONTAL FORECAST STRIP */}

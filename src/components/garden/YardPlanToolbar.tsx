@@ -49,6 +49,9 @@ interface YardPlanToolbarProps {
   solarHour: number;
   onChangeSolarHour: (hour: number) => void;
   solarAltitude: number;
+  solarAzimuth?: number;
+  solarZoneAbbr?: string;
+  solarNoonFormatted?: string;
   solarSeasonId: SolarSeasonPresetId;
   onChangeSolarSeason: (seasonId: SolarSeasonPresetId) => void;
 }
@@ -84,6 +87,9 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
   solarHour,
   onChangeSolarHour,
   solarAltitude,
+  solarAzimuth,
+  solarZoneAbbr = 'EEST',
+  solarNoonFormatted,
   solarSeasonId,
   onChangeSolarSeason
 }) => {
@@ -483,19 +489,38 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
         </select>
         <input
           type="range"
-          min="7"
-          max="21"
+          min="4"
+          max="23"
           step="0.5"
           aria-label={t('solar_hour')}
           value={solarHour}
           onChange={(e) => onChangeSolarHour(parseFloat(e.target.value))}
           style={{ width: '86px', accentColor: 'var(--kulv-accent, #D97A3D)', cursor: 'pointer' }}
         />
-        <span className="tabular-nums" style={{ fontWeight: 800, color: 'var(--kulv-accent-strong, #8F3E14)' }}>
-          {Math.floor(solarHour)}:{solarHour % 1 !== 0 ? '30' : '00'}
+        <span
+          data-testid="toolbar_solar_clock"
+          className="font-mono tabular-nums"
+          title={
+            solarNoonFormatted
+              ? language === 'en'
+                ? `True Tallinn civil time (${solarZoneAbbr}) · Astronomical solar noon ${solarNoonFormatted}`
+                : `Tallinna vööndiaeg (${solarZoneAbbr}) · Astronoomiline keskpäev ${solarNoonFormatted}`
+              : undefined
+          }
+          style={{ fontWeight: 800, color: 'var(--kulv-accent-strong, #8F3E14)' }}
+        >
+          {String(Math.floor(solarHour)).padStart(2, '0')}:{solarHour % 1 !== 0 ? '30' : '00'} {solarZoneAbbr}
         </span>
-        <span className="tabular-nums" style={{ color: 'var(--kulv-text-muted, #5F675A)', fontSize: '10.5px' }}>
-          ({Math.round(solarAltitude)}°)
+        <span
+          data-testid="toolbar_solar_altitude"
+          className="font-mono tabular-nums"
+          style={{ color: 'var(--kulv-text-muted, #5F675A)', fontSize: '10.5px' }}
+        >
+          {solarAltitude > 0
+            ? `${Math.round(solarAltitude)}°${solarAzimuth !== undefined ? ` · ${Math.round(solarAzimuth)}°` : ''}`
+            : language === 'en'
+              ? 'Below horizon'
+              : 'Horisondi all'}
         </span>
       </div>
     </div>
