@@ -134,27 +134,47 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
         aria-labelledby="guided-tour-title"
         aria-describedby="guided-tour-body"
         data-testid="guided_tour_modal"
-        className="w-full max-w-lg rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-xl p-5 sm:p-6 flex flex-col gap-5"
+        style={{
+          width: '100%',
+          maxWidth: '520px',
+          borderRadius: '18px',
+          border: '1px solid var(--kulv-border, #C9BFA9)',
+          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+          boxShadow: '0 20px 44px rgba(0, 0, 0, 0.22)',
+          padding: '22px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '18px'
+        }}
       >
         {/* Top Row: Step Eyebrow & Close */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div
-              aria-hidden="true"
-              className="w-11 h-11 rounded-xl bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] flex items-center justify-center shrink-0"
-            >
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+            <div aria-hidden="true" className="kulv-icon-tile" style={{ width: '44px', height: '44px' }}>
               {step.icon}
             </div>
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div
                 data-testid="guided_tour_step_indicator"
-                className="text-xs font-semibold uppercase tracking-wider text-[var(--kulv-primary,#4F6B45)]"
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.06em',
+                  color: 'var(--kulv-primary, #4F6B45)'
+                }}
               >
                 {isEn ? step.eyebrowEn : step.eyebrowEt}
               </div>
               <h2
                 id="guided-tour-title"
-                className="font-serif-display text-xl font-bold text-[var(--kulv-text,#2A2E24)] m-0 mt-0.5"
+                className="font-serif-display"
+                style={{
+                  fontSize: '1.22rem',
+                  fontWeight: 700,
+                  color: 'var(--kulv-text, #2A2E24)',
+                  margin: '2px 0 0 0'
+                }}
               >
                 {isEn ? step.titleEn : step.titleEt}
               </h2>
@@ -167,28 +187,59 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
             onClick={onClose}
             data-testid="guided_tour_close_btn"
             aria-label={isEn ? 'Close guided tour' : 'Sulge tutvustus'}
-            className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] flex items-center justify-center cursor-pointer shrink-0"
+            style={{
+              minWidth: '44px',
+              minHeight: '44px',
+              borderRadius: '12px',
+              border: '1px solid var(--kulv-border, #C9BFA9)',
+              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
+              color: 'var(--kulv-text-muted, #5F675A)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              flexShrink: 0
+            }}
           >
             <X size={18} aria-hidden="true" />
           </button>
         </div>
 
         {/* Body & Calm Tip */}
-        <div className="flex flex-col gap-3">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <p
             id="guided-tour-body"
-            className="text-sm text-[var(--kulv-text,#2A2E24)] leading-relaxed m-0"
+            style={{
+              fontSize: '0.9rem',
+              color: 'var(--kulv-text, #2A2E24)',
+              lineHeight: 1.55,
+              margin: 0
+            }}
           >
             {isEn ? step.bodyEn : step.bodyEt}
           </p>
 
-          <div className="p-3.5 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)] text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+          <div
+            style={{
+              padding: '12px 14px',
+              borderRadius: '12px',
+              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
+              border: '1px solid var(--kulv-border, #C9BFA9)',
+              fontSize: '0.78rem',
+              color: 'var(--kulv-text-muted, #5F675A)',
+              lineHeight: 1.45
+            }}
+          >
             {isEn ? step.tipEn : step.tipEt}
           </div>
         </div>
 
-        {/* Step Dots Indicator (Interactive, accessible buttons) */}
-        <div className="flex items-center justify-center gap-2" role="tablist" aria-label={isEn ? 'Tour steps' : 'Tutvustuse sammud'}>
+        {/* Step Dots Indicator */}
+        <div
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+          role="tablist"
+          aria-label={isEn ? 'Tour steps' : 'Tutvustuse sammud'}
+        >
           {TOUR_STEPS.map((s, idx) => {
             const active = idx === stepIndex;
             return (
@@ -199,9 +250,14 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
                 aria-selected={active}
                 aria-label={isEn ? `Go to step ${idx + 1}` : `Mine sammule ${idx + 1}`}
                 onClick={() => setStepIndex(idx)}
-                className="h-2.5 rounded-full transition-all cursor-pointer border-0"
                 style={{
+                  height: '10px',
                   width: active ? '28px' : '10px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  padding: 0,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
                   backgroundColor: active
                     ? 'var(--kulv-primary, #4F6B45)'
                     : 'var(--kulv-border, #C9BFA9)'
@@ -212,13 +268,36 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
         </div>
 
         {/* Footer Controls */}
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px',
+            paddingTop: '12px',
+            borderTop: '1px solid var(--kulv-border, #C9BFA9)'
+          }}
+        >
           <button
             type="button"
             onClick={() => setStepIndex((prev) => Math.max(prev - 1, 0))}
             disabled={isFirst}
             data-testid="guided_tour_prev_btn"
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] disabled:opacity-45 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+            style={{
+              minHeight: '44px',
+              padding: '8px 16px',
+              borderRadius: '12px',
+              border: '1px solid var(--kulv-border, #C9BFA9)',
+              backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+              color: 'var(--kulv-text, #2A2E24)',
+              fontSize: '0.86rem',
+              fontWeight: 600,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              opacity: isFirst ? 0.45 : 1,
+              cursor: isFirst ? 'not-allowed' : 'pointer'
+            }}
           >
             <ArrowLeft size={15} aria-hidden="true" />
             <span>{isEn ? 'Back' : 'Tagasi'}</span>
@@ -229,7 +308,20 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
               type="button"
               onClick={() => setStepIndex((prev) => Math.min(prev + 1, TOUR_STEPS.length - 1))}
               data-testid="guided_tour_next_btn"
-              className="min-h-[44px] px-5 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold flex items-center gap-1.5 hover:bg-[var(--kulv-primary-hover,#3D5636)] cursor-pointer border-0"
+              style={{
+                minHeight: '44px',
+                padding: '8px 20px',
+                borderRadius: '12px',
+                border: 'none',
+                backgroundColor: 'var(--kulv-primary, #4F6B45)',
+                color: 'var(--kulv-button-text, #FFFFFF)',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                cursor: 'pointer'
+              }}
             >
               <span>{isEn ? 'Next' : 'Edasi'}</span>
               <ArrowRight size={15} aria-hidden="true" />
@@ -239,7 +331,20 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
               type="button"
               onClick={onComplete}
               data-testid="guided_tour_finish_btn"
-              className="min-h-[44px] px-5 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold flex items-center gap-1.5 hover:bg-[var(--kulv-primary-hover,#3D5636)] cursor-pointer border-0"
+              style={{
+                minHeight: '44px',
+                padding: '8px 20px',
+                borderRadius: '12px',
+                border: 'none',
+                backgroundColor: 'var(--kulv-primary, #4F6B45)',
+                color: 'var(--kulv-button-text, #FFFFFF)',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                cursor: 'pointer'
+              }}
             >
               <Check size={15} aria-hidden="true" />
               <span>{isEn ? 'Start Planning' : 'Alusta planeerimist'}</span>

@@ -510,10 +510,80 @@ body {
   outline-offset: 2px;
 }
 
+/* Genuine Responsive Breakpoints (<768px mobile vs >=768px desktop) */
+.kulv-desktop-only-flex {
+  display: none !important;
+}
+
+.kulv-desktop-only-inline-flex {
+  display: none !important;
+}
+
+.kulv-mobile-only-flex {
+  display: flex;
+}
+
 @media (min-width: 768px) {
+  .kulv-desktop-only-flex {
+    display: flex !important;
+  }
+
+  .kulv-desktop-only-inline-flex {
+    display: inline-flex !important;
+  }
+
+  .kulv-mobile-only-flex {
+    display: none !important;
+  }
+
   .bottom-nav-bar {
     display: none !important;
   }
+}
+
+/* Contextual Top Bar Primary Action */
+.kulv-contextual-cta {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: none;
+  background-color: var(--kulv-primary, #4f6b45);
+  color: var(--kulv-button-text, #ffffff);
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.kulv-contextual-cta:hover {
+  background-color: var(--kulv-primary-hover, #3e5637);
+}
+
+/* Phase 6 Onboarding Checklist Grid */
+.kulv-onboarding-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .kulv-onboarding-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Mobile More Sheet Tools Grid */
+.kulv-more-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 /* Main scrollable view area with responsive bottom clearance */

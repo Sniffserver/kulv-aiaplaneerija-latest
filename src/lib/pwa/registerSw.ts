@@ -31,6 +31,7 @@ export class PwaLifecycleController {
   private isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
   private initialized = false;
   private reloading = false;
+  private hadController = false;
   private lastUpdateCheckMs = 0;
   private updateTimer: ReturnType<typeof setInterval> | null = null;
   private listeners = new Set<Listener>();
@@ -169,14 +170,30 @@ export class PwaLifecycleController {
     }
   }
 
+  /**
+   * Handles service worker controller transitions.
+   * Ignores initial first-visit claims (no prior controller) so new visitors are never
+   * interrupted by an unexpected page reload, while still reloading on real SW updates.
+   */
+  public handleControllerChange(reloadFn: () => void = () => this.triggerSafeReload()): boolean {
+    if (!this.hadController && !this.isUpdating) {
+      this.hadController = true;
+      return false;
+    }
+    reloadFn();
+    return true;
+  }
+
   private async registerServiceWorker(): Promise<void> {
     try {
       const baseUrl = import.meta.env.BASE_URL || '/';
       const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
       const swUrl = `${normalizedBase}sw.js`;
 
+      this.hadController = Boolean(navigator.serviceWorker.controller);
+
       const handleControllerChange = () => {
-        this.triggerSafeReload();
+        this.handleControllerChange();
       };
       navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
       this.cleanupHandlers.push(() => {
@@ -206,6 +223,10 @@ export class PwaLifecycleController {
       typeof navigator !== 'undefined' &&
       'serviceWorker' in navigator &&
       Boolean(navigator.serviceWorker.controller);
+
+    if (hasController) {
+      this.hadController = true;
+    }
 
     if (registration.waiting && hasController) {
       this.markUpdateReady();

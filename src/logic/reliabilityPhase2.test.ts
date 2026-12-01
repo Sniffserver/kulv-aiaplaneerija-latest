@@ -511,4 +511,21 @@ describe('Phase 2 — Hardened Service Worker Lifecycle', () => {
     expect(swSource).toContain("event.data.type === 'GET_VERSION'");
     expect(swSource).toContain("type: 'SW_VERSION'");
   });
+
+  it('ignores initial first-visit controllerchange claim and reloads only on subsequent SW updates', () => {
+    const controller = new PwaLifecycleController();
+    const reloadSpy = vi.fn();
+
+    // First-ever controller claim (no prior controller): must NOT reload
+    const firstReloaded = controller.handleControllerChange(reloadSpy);
+    expect(firstReloaded).toBe(false);
+    expect(reloadSpy).not.toHaveBeenCalled();
+
+    // Subsequent controller replacement (SW update): MUST reload
+    const secondReloaded = controller.handleControllerChange(reloadSpy);
+    expect(secondReloaded).toBe(true);
+    expect(reloadSpy).toHaveBeenCalledTimes(1);
+
+    controller.dispose();
+  });
 });

@@ -1,5 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { navigateToScreen as navigateToTab } from './helpers';
 
 const MOCK_OPEN_METEO_RESPONSE = {
   current: {
@@ -86,13 +87,7 @@ async function assertAllVisibleImagesLoaded(page: Page, viewLabel: string) {
   expect(brokenImages, `Expected 0 broken images on "${viewLabel}"`).toHaveLength(0);
 }
 
-async function navigateToTab(page: Page, tabId: 'home' | 'garden' | 'plants' | 'calendar' | 'journal' | 'blog') {
-  const navBtn = page
-    .locator(`[data-testid="desktop_nav_item_${tabId}"]:visible, [data-testid="nav_item_${tabId}"]:visible`)
-    .first();
-  await expect(navBtn).toBeVisible();
-  await navBtn.click();
-}
+
 
 test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
   test.beforeEach(async ({ page }) => {

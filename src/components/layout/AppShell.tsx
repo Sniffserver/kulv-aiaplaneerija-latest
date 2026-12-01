@@ -315,11 +315,13 @@ export const AppShell: React.FC = () => {
       <aside
         data-testid="desktop_sidebar"
         aria-label={isEn ? 'Primary navigation' : 'Külgriba menüü'}
-        className="hidden md:flex flex-col border-r shrink-0"
+        className="kulv-desktop-only-flex"
         style={{
+          flexDirection: 'column',
+          flexShrink: 0,
           width: '240px',
           backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          borderColor: 'var(--kulv-border, #C9BFA9)'
+          borderRight: '1px solid var(--kulv-border, #C9BFA9)'
         }}
       >
         <div style={{ padding: '20px 16px', display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -480,7 +482,10 @@ export const AppShell: React.FC = () => {
           }}
         >
           {/* Left: Mobile Brand + Active Screen Context */}
-          <div className="flex md:hidden items-center gap-2 min-w-0">
+          <div
+            className="kulv-mobile-only-flex"
+            style={{ alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}
+          >
             <img
               src={appIconUrl}
               alt="KÜLV"
@@ -496,22 +501,30 @@ export const AppShell: React.FC = () => {
               }}
               referrerPolicy="no-referrer"
             />
-            <div className="min-w-0">
+            <div style={{ minWidth: 0 }}>
               <div
                 data-testid="mobile_contextual_screen_title"
-                className="font-serif-display truncate"
+                className="font-serif-display"
                 style={{
                   fontSize: '16px',
                   fontWeight: 700,
                   color: 'var(--kulv-text, #2A2E24)',
-                  lineHeight: 1.15
+                  lineHeight: 1.15,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
                 }}
               >
                 {currentNavItem.label}
               </div>
               <div
-                className="truncate"
-                style={{ fontSize: '10.5px', color: 'var(--kulv-text-muted, #5F675A)' }}
+                style={{
+                  fontSize: '10.5px',
+                  color: 'var(--kulv-text-muted, #5F675A)',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
+                }}
               >
                 {settings.locationName || 'Tallinn, Eesti'}
               </div>
@@ -519,7 +532,10 @@ export const AppShell: React.FC = () => {
           </div>
 
           {/* Left: Desktop Active Screen Title & Location Breadcrumb */}
-          <div className="hidden md:flex items-center gap-2.5 min-w-0">
+          <div
+            className="kulv-desktop-only-flex"
+            style={{ alignItems: 'center', gap: '10px', minWidth: 0 }}
+          >
             <span
               data-testid="desktop_contextual_screen_title"
               className="font-serif-display"
@@ -531,8 +547,14 @@ export const AppShell: React.FC = () => {
               /
             </span>
             <span
-              className="truncate"
-              style={{ fontSize: '13px', fontWeight: 500, color: 'var(--kulv-text-muted, #5F675A)' }}
+              style={{
+                fontSize: '13px',
+                fontWeight: 500,
+                color: 'var(--kulv-text-muted, #5F675A)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap'
+              }}
             >
               {settings.locationName || 'Tallinn, Eesti'}
             </span>
@@ -544,7 +566,7 @@ export const AppShell: React.FC = () => {
               type="button"
               onClick={contextualAction.onClick}
               data-testid="contextual_primary_action"
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors cursor-pointer border-0 whitespace-nowrap"
+              className="kulv-contextual-cta"
             >
               {contextualAction.icon}
               <span>{contextualAction.label}</span>
@@ -557,7 +579,7 @@ export const AppShell: React.FC = () => {
               data-testid="action_print_binder"
               title={isEn ? 'Print Garden Binder' : 'Prindi aia kaust & välipass'}
               aria-label={isEn ? 'Print Garden Binder' : 'Prindi aia kaust'}
-              className="hidden md:inline-flex touch-target"
+              className="kulv-desktop-only-inline-flex touch-target"
               style={{
                 width: '44px',
                 height: '44px',
@@ -578,7 +600,7 @@ export const AppShell: React.FC = () => {
               data-testid="action_soil_recipes"
               title={isEn ? 'Soil Recipes' : 'Mullaretseptid'}
               aria-label={isEn ? 'Soil Recipes' : 'Mullaretseptid'}
-              className="hidden md:inline-flex touch-target"
+              className="kulv-desktop-only-inline-flex touch-target"
               style={{
                 width: '44px',
                 height: '44px',
@@ -599,7 +621,7 @@ export const AppShell: React.FC = () => {
               data-testid="action_settings"
               title={t('settings_title')}
               aria-label={t('settings_title')}
-              className="hidden md:inline-flex touch-target"
+              className="kulv-desktop-only-inline-flex touch-target"
               style={{
                 width: '44px',
                 height: '44px',

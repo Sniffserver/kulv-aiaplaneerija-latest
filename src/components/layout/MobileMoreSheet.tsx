@@ -90,22 +90,60 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         aria-modal="true"
         aria-labelledby="mobile-more-sheet-title"
         data-testid="mobile_more_sheet"
-        className="w-full max-w-xl mx-auto rounded-t-2xl border-t border-x border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-2xl px-4 pt-3 pb-6 flex flex-col gap-4 max-h-[82vh] overflow-y-auto"
-        style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))' }}
+        style={{
+          width: '100%',
+          maxWidth: '560px',
+          margin: '0 auto',
+          borderTopLeftRadius: '20px',
+          borderTopRightRadius: '20px',
+          borderTop: '1px solid var(--kulv-border, #C9BFA9)',
+          borderLeft: '1px solid var(--kulv-border, #C9BFA9)',
+          borderRight: '1px solid var(--kulv-border, #C9BFA9)',
+          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+          boxShadow: '0 -12px 32px rgba(0, 0, 0, 0.2)',
+          padding: '12px 16px calc(24px + env(safe-area-inset-bottom, 0px))',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '16px',
+          maxHeight: '82vh',
+          overflowY: 'auto',
+          boxSizing: 'border-box'
+        }}
       >
         {/* Drag Handle Affordance */}
-        <div aria-hidden="true" className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)] mx-auto" />
+        <div
+          aria-hidden="true"
+          style={{
+            width: '40px',
+            height: '4px',
+            borderRadius: '999px',
+            backgroundColor: 'var(--kulv-border, #C9BFA9)',
+            margin: '0 auto'
+          }}
+        />
 
         {/* Header */}
-        <div className="flex items-center justify-between gap-2">
-          <div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+          <div style={{ minWidth: 0 }}>
             <h2
               id="mobile-more-sheet-title"
-              className="font-serif-display text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0"
+              className="font-serif-display"
+              style={{
+                fontSize: '1.1rem',
+                fontWeight: 700,
+                color: 'var(--kulv-text, #2A2E24)',
+                margin: 0
+              }}
             >
               {isEn ? 'More Garden Tools' : 'Rohkem vaateid ja tööriistu'}
             </h2>
-            <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-0.5">
+            <p
+              style={{
+                fontSize: '0.76rem',
+                color: 'var(--kulv-text-muted, #5F675A)',
+                margin: '2px 0 0 0'
+              }}
+            >
               {advancedMode
                 ? isEn
                   ? 'Advanced yard mode active (change in Settings)'
@@ -122,40 +160,70 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
             onClick={onClose}
             data-testid="mobile_more_sheet_close_btn"
             aria-label={isEn ? 'Close menu' : 'Sulge menüü'}
-            className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] flex items-center justify-center cursor-pointer"
+            style={{
+              minWidth: '44px',
+              minHeight: '44px',
+              borderRadius: '12px',
+              border: '1px solid var(--kulv-border, #C9BFA9)',
+              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
+              color: 'var(--kulv-text-muted, #5F675A)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              flexShrink: 0
+            }}
           >
             <X size={18} aria-hidden="true" />
           </button>
         </div>
 
         {/* Section 1: Secondary Screens */}
-        <div className="flex flex-col gap-1.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)] px-1">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <div
+            style={{
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.06em',
+              color: 'var(--kulv-text-muted, #5F675A)',
+              padding: '0 4px'
+            }}
+          >
             {isEn ? 'Notebook & Guides' : 'Märkmik ja juhendid'}
           </div>
-          <div className="grid grid-cols-1 gap-1.5">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <button
               type="button"
               onClick={() => runAndClose(() => onNavigate('journal'))}
               data-testid="more_nav_journal"
               aria-current={currentScreen === 'journal' ? 'page' : undefined}
-              className="min-h-[48px] px-3.5 py-2.5 rounded-xl border text-left flex items-center gap-3 transition-colors cursor-pointer"
               style={{
-                borderColor:
+                minHeight: '48px',
+                padding: '10px 14px',
+                borderRadius: '12px',
+                border:
                   currentScreen === 'journal'
-                    ? 'var(--kulv-primary, #4F6B45)'
-                    : 'var(--kulv-border, #C9BFA9)',
+                    ? '1px solid var(--kulv-primary, #4F6B45)'
+                    : '1px solid var(--kulv-border, #C9BFA9)',
                 backgroundColor:
                   currentScreen === 'journal'
                     ? 'var(--kulv-primary-soft, #E2ECE3)'
                     : 'var(--kulv-surface-muted, #EFE6D4)',
-                color: 'var(--kulv-text, #2A2E24)'
+                color: 'var(--kulv-text, #2A2E24)',
+                textAlign: 'left',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                cursor: 'pointer'
               }}
             >
-              <BookOpen size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-semibold">{isEn ? 'Garden Journal' : 'Aiapäevik'}</div>
-                <div className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+              <BookOpen size={18} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0 }} aria-hidden="true" />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: '0.88rem', fontWeight: 700 }}>
+                  {isEn ? 'Garden Journal' : 'Aiapäevik'}
+                </div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--kulv-text-muted, #5F675A)' }}>
                   {isEn ? 'Observations, photos & harvest logs' : 'Vaatlused, fotod ja saagiandmed'}
                 </div>
               </div>
@@ -166,23 +234,32 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
               onClick={() => runAndClose(() => onNavigate('blog'))}
               data-testid="more_nav_blog"
               aria-current={currentScreen === 'blog' ? 'page' : undefined}
-              className="min-h-[48px] px-3.5 py-2.5 rounded-xl border text-left flex items-center gap-3 transition-colors cursor-pointer"
               style={{
-                borderColor:
+                minHeight: '48px',
+                padding: '10px 14px',
+                borderRadius: '12px',
+                border:
                   currentScreen === 'blog'
-                    ? 'var(--kulv-primary, #4F6B45)'
-                    : 'var(--kulv-border, #C9BFA9)',
+                    ? '1px solid var(--kulv-primary, #4F6B45)'
+                    : '1px solid var(--kulv-border, #C9BFA9)',
                 backgroundColor:
                   currentScreen === 'blog'
                     ? 'var(--kulv-primary-soft, #E2ECE3)'
                     : 'var(--kulv-surface-muted, #EFE6D4)',
-                color: 'var(--kulv-text, #2A2E24)'
+                color: 'var(--kulv-text, #2A2E24)',
+                textAlign: 'left',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                cursor: 'pointer'
               }}
             >
-              <Newspaper size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-semibold">{isEn ? 'Guides & Articles' : 'Juhendid ja lood'}</div>
-                <div className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+              <Newspaper size={18} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0 }} aria-hidden="true" />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: '0.88rem', fontWeight: 700 }}>
+                  {isEn ? 'Guides & Articles' : 'Juhendid ja lood'}
+                </div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--kulv-text-muted, #5F675A)' }}>
                   {isEn ? 'Nordic growing advice & seasonal tips' : 'Põhjamaised kasvatusnipid ja artiklid'}
                 </div>
               </div>
@@ -191,18 +268,40 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         </div>
 
         {/* Section 2: Field Tools */}
-        <div className="flex flex-col gap-1.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)] px-1">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <div
+            style={{
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.06em',
+              color: 'var(--kulv-text-muted, #5F675A)',
+              padding: '0 4px'
+            }}
+          >
             {isEn ? 'Field Tools' : 'Aiatööriistad'}
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="kulv-more-tools-grid">
             <button
               type="button"
               onClick={() => runAndClose(onOpenSoilRecipes)}
               data-testid="more_action_soil_recipes"
-              className="min-h-[48px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] flex items-center gap-2 cursor-pointer"
+              style={{
+                minHeight: '48px',
+                padding: '10px 12px',
+                borderRadius: '12px',
+                border: '1px solid var(--kulv-border, #C9BFA9)',
+                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                color: 'var(--kulv-text, #2A2E24)',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                cursor: 'pointer'
+              }}
             >
-              <FlaskConical size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              <FlaskConical size={16} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0 }} aria-hidden="true" />
               <span>{isEn ? 'Soil Recipes' : 'Mullaretseptid'}</span>
             </button>
 
@@ -210,9 +309,22 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
               type="button"
               onClick={() => runAndClose(onOpenGrowTent)}
               data-testid="more_action_grow_tent"
-              className="min-h-[48px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] flex items-center gap-2 cursor-pointer"
+              style={{
+                minHeight: '48px',
+                padding: '10px 12px',
+                borderRadius: '12px',
+                border: '1px solid var(--kulv-border, #C9BFA9)',
+                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                color: 'var(--kulv-text, #2A2E24)',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                cursor: 'pointer'
+              }}
             >
-              <LampDesk size={16} className="text-[var(--kulv-accent-strong,#8F3E14)] shrink-0" aria-hidden="true" />
+              <LampDesk size={16} color="var(--kulv-accent-strong, #8F3E14)" style={{ flexShrink: 0 }} aria-hidden="true" />
               <span>{isEn ? 'Grow Tent' : 'Ettekasvatus'}</span>
             </button>
 
@@ -220,9 +332,22 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
               type="button"
               onClick={() => runAndClose(onOpenBinder)}
               data-testid="more_action_print_binder"
-              className="min-h-[48px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] flex items-center gap-2 cursor-pointer"
+              style={{
+                minHeight: '48px',
+                padding: '10px 12px',
+                borderRadius: '12px',
+                border: '1px solid var(--kulv-border, #C9BFA9)',
+                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                color: 'var(--kulv-text, #2A2E24)',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                cursor: 'pointer'
+              }}
             >
-              <Printer size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              <Printer size={16} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0 }} aria-hidden="true" />
               <span>{isEn ? 'Print Binder' : 'Prindi aiavihik'}</span>
             </button>
 
@@ -230,23 +355,57 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
               type="button"
               onClick={() => runAndClose(onOpenTour)}
               data-testid="more_action_guided_tour"
-              className="min-h-[48px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] flex items-center gap-2 cursor-pointer"
+              style={{
+                minHeight: '48px',
+                padding: '10px 12px',
+                borderRadius: '12px',
+                border: '1px solid var(--kulv-border, #C9BFA9)',
+                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                color: 'var(--kulv-text, #2A2E24)',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                cursor: 'pointer'
+              }}
             >
-              <Compass size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              <Compass size={16} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0 }} aria-hidden="true" />
               <span>{isEn ? '3-Step Tour' : '3-sammuline tuur'}</span>
             </button>
           </div>
         </div>
 
         {/* Section 3: Settings & Language */}
-        <div className="flex items-center gap-2 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            paddingTop: '12px',
+            borderTop: '1px solid var(--kulv-border, #C9BFA9)'
+          }}
+        >
           <button
             type="button"
             onClick={onToggleLanguage}
             data-testid="more_action_language"
-            className="min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] flex items-center gap-2 cursor-pointer"
+            style={{
+              minHeight: '48px',
+              padding: '10px 14px',
+              borderRadius: '12px',
+              border: '1px solid var(--kulv-border, #C9BFA9)',
+              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
+              color: 'var(--kulv-text, #2A2E24)',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              cursor: 'pointer'
+            }}
           >
-            <Globe size={16} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+            <Globe size={16} color="var(--kulv-primary, #4F6B45)" aria-hidden="true" />
             <span>{language === 'et' ? 'Keel: ET → EN' : 'Language: EN → ET'}</span>
           </button>
 
@@ -254,7 +413,22 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
             type="button"
             onClick={() => runAndClose(onOpenSettings)}
             data-testid="more_action_settings"
-            className="flex-1 min-h-[48px] px-4 py-2.5 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border-0"
+            style={{
+              flex: 1,
+              minHeight: '48px',
+              padding: '10px 16px',
+              borderRadius: '12px',
+              border: 'none',
+              backgroundColor: 'var(--kulv-primary, #4F6B45)',
+              color: 'var(--kulv-button-text, #FFFFFF)',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              cursor: 'pointer'
+            }}
           >
             <Settings size={16} aria-hidden="true" />
             <span>{isEn ? 'Settings & Modes' : 'Seaded ja režiimid'}</span>

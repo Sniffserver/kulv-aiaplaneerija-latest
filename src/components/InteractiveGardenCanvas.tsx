@@ -785,12 +785,35 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                                   size={26}
                                   ariaHidden
                                 />
-                                <span className="text-[10px] font-bold text-[#FFFDF8] mt-0.5 max-w-[92%] truncate relative z-[1] drop-shadow-xs">
+                                <span
+                                  style={{
+                                    fontSize: '10px',
+                                    fontWeight: 700,
+                                    color: '#FFFDF8',
+                                    marginTop: '2px',
+                                    maxWidth: '92%',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    position: 'relative',
+                                    zIndex: 1
+                                  }}
+                                >
                                   {planted.plantName}
                                 </span>
 
                                 {showSpacingRings && (
-                                  <span className="text-[8px] font-mono tabular-nums text-[#E2D8CA] relative z-[1]">
+                                  <span
+                                    className="kulv-tabular"
+                                    style={{
+                                      fontSize: '9px',
+                                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                      fontWeight: 600,
+                                      color: '#F5EFE6',
+                                      position: 'relative',
+                                      zIndex: 1
+                                    }}
+                                  >
                                     {perCellCount > 1 ? `×${perCellCount}` : `${nodeSpacing?.spacingCm || 30}cm`}
                                   </span>
                                 )}
@@ -819,10 +842,26 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                               </>
                             ) : (
                               <>
-                                <span className="text-[#F5EFE6] text-sm font-semibold">
+                                <span
+                                  style={{
+                                    color: '#FFFDF8',
+                                    fontSize: '13px',
+                                    fontWeight: 700,
+                                    lineHeight: 1.1
+                                  }}
+                                >
                                   {isHovered ? (language === 'en' ? 'Plant' : 'Istuta') : '+'}
                                 </span>
-                                <span className="text-[8px] font-mono text-[#E2D8CA]">50cm</span>
+                                <span
+                                  style={{
+                                    fontSize: '9px',
+                                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                    fontWeight: 600,
+                                    color: '#F5EFE6'
+                                  }}
+                                >
+                                  50cm
+                                </span>
                               </>
                             )}
                           </button>
