@@ -79,16 +79,18 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [journal, selectedCategory, searchQuery]);
 
+  const isEn = language === 'en';
+
   const categories: { id: string; label: string }[] = [
-    { id: 'all', label: 'Kõik sissekanded' },
-    { id: 'harvest', label: 'Saagikoristus' },
-    { id: 'observation', label: 'Vaatlused' },
-    { id: 'problem', label: 'Probleemid' },
-    { id: 'weather', label: 'Ilm' }
+    { id: 'all', label: isEn ? 'All Entries' : 'Kõik sissekanded' },
+    { id: 'harvest', label: isEn ? 'Harvest' : 'Saagikoristus' },
+    { id: 'observation', label: isEn ? 'Observations' : 'Vaatlused' },
+    { id: 'problem', label: isEn ? 'Problems' : 'Probleemid' },
+    { id: 'weather', label: isEn ? 'Weather' : 'Ilm' }
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '16px 20px' }}>
+    <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
       {/* Top Header & Primary Actions */}
       <div
         style={{
@@ -101,7 +103,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
       >
         <div>
           <h1
-            className="font-serif-display"
+            className="font-serif-display text-balance"
             style={{
               fontSize: '26px',
               fontWeight: 700,
@@ -110,25 +112,27 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
               letterSpacing: '-0.02em'
             }}
           >
-            Aiapäevik ja saagikuse ajatelg
+            {isEn ? 'Garden Journal & Harvest Timeline' : 'Aiapäevik ja saagikuse ajatelg'}
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--kulv-text-muted, #5F675A)', margin: '4px 0 0 0' }}>
-            Visualiseeri taimede kasvuprogressi, korjatud saaki kilogrammides ja fenoloogilisi vaatlusi.
+            {isEn
+              ? 'Track crop growth progress, logged harvest yields, and seasonal garden observations.'
+              : 'Visualiseeri taimede kasvuprogressi, korjatud saaki kilogrammides ja fenoloogilisi vaatlusi.'}
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button
             type="button"
             onClick={exportBackup}
-            title="Ekspordi aia ja päeviku varukoopia (JSON)"
-            aria-label="Ekspordi aia ja päeviku varukoopia"
+            title={isEn ? 'Export garden and journal backup (JSON)' : 'Ekspordi aia ja päeviku varukoopia (JSON)'}
+            aria-label={isEn ? 'Export garden and journal backup' : 'Ekspordi aia ja päeviku varukoopia'}
+            className="whitespace-nowrap rounded-xl transition-colors"
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
               padding: '10px 14px',
-              borderRadius: '8px',
               backgroundColor: 'var(--kulv-surface, #FFFDF8)',
               color: 'var(--kulv-text, #2A2E24)',
               border: '1px solid var(--kulv-border, #C9BFA9)',
@@ -139,21 +143,25 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
             }}
           >
             <Download size={15} aria-hidden="true" />
-            <span>Varukoopia</span>
+            <span>{isEn ? 'Backup' : 'Varukoopia'}</span>
           </button>
 
           <button
             type="button"
             onClick={exportHarvestCSV}
             data-testid="export_csv_btn"
-            title="Ekspordi saagikoristuse kirjed CSV formaadis tabelarvutusse (Excel/Google Sheets)"
-            aria-label="Ekspordi saagikus CSV-na"
+            title={
+              isEn
+                ? 'Export harvest logs as CSV spreadsheet'
+                : 'Ekspordi saagikoristuse kirjed CSV formaadis tabelarvutusse (Excel/Google Sheets)'
+            }
+            aria-label={isEn ? 'Export harvests as CSV' : 'Ekspordi saagikus CSV-na'}
+            className="whitespace-nowrap rounded-xl transition-colors"
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
               padding: '10px 14px',
-              borderRadius: '8px',
               backgroundColor: 'var(--kulv-surface, #FFFDF8)',
               color: 'var(--kulv-accent-strong, #8F3E14)',
               border: '1px solid var(--kulv-border, #C9BFA9)',
@@ -164,19 +172,19 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
             }}
           >
             <FileSpreadsheet size={15} aria-hidden="true" />
-            <span>Saagikus (CSV)</span>
+            <span>{isEn ? 'Harvests (CSV)' : 'Saagikus (CSV)'}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenAddEntry}
             data-testid="fab_add_journal"
+            className="whitespace-nowrap rounded-xl transition-colors"
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
               padding: '10px 16px',
-              borderRadius: '8px',
               backgroundColor: 'var(--kulv-primary, #4F6B45)',
               color: 'var(--kulv-button-text, #FFFFFF)',
               border: 'none',
@@ -188,7 +196,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
             }}
           >
             <Plus size={16} aria-hidden="true" />
-            <span>Uus sissekanne</span>
+            <span>{isEn ? 'New Entry' : 'Uus sissekanne'}</span>
           </button>
         </div>
       </div>
@@ -210,7 +218,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
         {/* Category Tabs */}
         <div
           role="tablist"
-          aria-label="Päevikukirjete filter"
+          aria-label={isEn ? 'Filter journal entries' : 'Päevikukirjete filter'}
           style={{
             display: 'flex',
             gap: '6px',
@@ -226,6 +234,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedCategory(cat.id)}
+                className="min-h-[40px] whitespace-nowrap"
                 style={{
                   padding: '7px 12px',
                   borderRadius: '8px',

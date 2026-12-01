@@ -492,6 +492,37 @@
   }
 }
 
+/* Sticky Translucent Contextual Top Bar */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: color-mix(in srgb, var(--kulv-surface, #fffdf8) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.kulv-topbar-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--kulv-border, #c9bfa9);
+  background-color: var(--kulv-surface-muted, #efe6d4);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.kulv-topbar-icon-btn:hover {
+  background-color: var(--kulv-surface, #fffdf8);
+  border-color: var(--kulv-primary, #4f6b45);
+}
+
+.kulv-topbar-icon-btn:active {
+  transform: scale(0.97);
+}
+
 /* Bottom navigation bar: strictly shown on mobile (< 768px), hidden on tablet/desktop */
 .bottom-nav-bar {
   display: flex;
@@ -501,16 +532,39 @@
   transform: translateX(-50%);
   width: 100%;
   max-width: 1440px;
-  background-color: var(--kulv-surface, #fffdf8);
+  background-color: color-mix(in srgb, var(--kulv-surface, #fffdf8) 94%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--kulv-border, #c9bfa9);
   border-left: 1px solid var(--kulv-border, #c9bfa9);
   border-right: 1px solid var(--kulv-border, #c9bfa9);
   justify-content: space-around;
   align-items: center;
-  height: calc(60px + env(safe-area-inset-bottom, 0px));
+  height: calc(58px + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   z-index: 100;
   box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.kulv-mobile-tab-btn {
+  position: relative;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.kulv-mobile-tab-btn:active {
+  transform: scale(0.96);
+}
+
+.kulv-mobile-tab-btn[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 2.5px;
+  border-radius: 999px;
+  background-color: var(--kulv-primary, #4f6b45);
 }
 
 .bottom-nav-bar button:focus-visible {
@@ -588,11 +642,15 @@
   gap: 6px;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .kulv-contextual-cta:hover {
   background-color: var(--kulv-primary-hover, #3e5637);
+}
+
+.kulv-contextual-cta:active {
+  transform: scale(0.98);
 }
 
 /* Phase 6 Onboarding Checklist Grid */

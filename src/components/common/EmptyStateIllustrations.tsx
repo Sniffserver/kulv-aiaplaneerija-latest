@@ -21,20 +21,18 @@ function BotanicalArtwork({ src, fallback, alt = '', className = '' }: Botanical
   }
 
   return (
-    <div className={`flex items-center justify-center p-2 ${className}`}>
-      <div className="relative overflow-hidden rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-2 shadow-xs transition-transform motion-reduce:transition-none hover:scale-[1.01]">
-        <img
-          src={src}
-          alt={alt}
-          width={512}
-          height={512}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setHasError(true)}
-          className="max-h-[160px] sm:max-h-[190px] w-auto max-w-[240px] sm:max-w-[280px] object-contain rounded-xl aspect-[4/3] dark:brightness-95"
-        />
-      </div>
+    <div className={`flex items-center justify-center p-2 bg-transparent ${className}`}>
+      <img
+        src={src}
+        alt={alt}
+        width={512}
+        height={512}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setHasError(true)}
+        className="max-h-[152px] sm:max-h-[176px] w-auto max-w-[220px] sm:max-w-[260px] object-contain bg-transparent dark:brightness-105 dark:drop-shadow-[0_4px_14px_rgba(0,0,0,0.35)] transition-transform duration-200 motion-reduce:transition-none hover:scale-[1.02]"
+      />
     </div>
   );
 }

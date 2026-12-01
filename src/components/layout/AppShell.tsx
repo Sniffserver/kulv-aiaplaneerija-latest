@@ -317,6 +317,9 @@ export const AppShell: React.FC = () => {
         aria-label={isEn ? 'Primary navigation' : 'Külgriba menüü'}
         className="kulv-desktop-only-flex"
         style={{
+          position: 'sticky',
+          top: 0,
+          height: '100vh',
           flexDirection: 'column',
           flexShrink: 0,
           width: '240px',
@@ -471,14 +474,13 @@ export const AppShell: React.FC = () => {
           data-testid="contextual_top_bar"
           className="app-header"
           style={{
-            minHeight: '56px',
+            minHeight: '54px',
             padding: '6px 14px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '10px',
-            borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)'
+            borderBottom: '1px solid var(--kulv-border, #C9BFA9)'
           }}
         >
           {/* Left: Mobile Brand + Active Screen Context */}
@@ -579,17 +581,8 @@ export const AppShell: React.FC = () => {
               data-testid="action_print_binder"
               title={isEn ? 'Print Garden Binder' : 'Prindi aia kaust & välipass'}
               aria-label={isEn ? 'Print Garden Binder' : 'Prindi aia kaust'}
-              className="kulv-desktop-only-inline-flex touch-target"
-              style={{
-                width: '44px',
-                height: '44px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                cursor: 'pointer',
-                color: 'var(--kulv-primary, #4F6B45)',
-                transition: 'all 0.15s ease'
-              }}
+              className="kulv-desktop-only-inline-flex touch-target kulv-topbar-icon-btn"
+              style={{ color: 'var(--kulv-primary, #4F6B45)' }}
             >
               <Printer size={18} aria-hidden="true" />
             </button>
@@ -600,17 +593,8 @@ export const AppShell: React.FC = () => {
               data-testid="action_soil_recipes"
               title={isEn ? 'Soil Recipes' : 'Mullaretseptid'}
               aria-label={isEn ? 'Soil Recipes' : 'Mullaretseptid'}
-              className="kulv-desktop-only-inline-flex touch-target"
-              style={{
-                width: '44px',
-                height: '44px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                cursor: 'pointer',
-                color: 'var(--kulv-primary, #4F6B45)',
-                transition: 'all 0.15s ease'
-              }}
+              className="kulv-desktop-only-inline-flex touch-target kulv-topbar-icon-btn"
+              style={{ color: 'var(--kulv-primary, #4F6B45)' }}
             >
               <FlaskConical size={18} aria-hidden="true" />
             </button>
@@ -621,17 +605,8 @@ export const AppShell: React.FC = () => {
               data-testid="action_settings"
               title={t('settings_title')}
               aria-label={t('settings_title')}
-              className="kulv-desktop-only-inline-flex touch-target"
-              style={{
-                width: '44px',
-                height: '44px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                cursor: 'pointer',
-                color: 'var(--kulv-text-muted, #5F675A)',
-                transition: 'all 0.15s ease'
-              }}
+              className="kulv-desktop-only-inline-flex touch-target kulv-topbar-icon-btn"
+              style={{ color: 'var(--kulv-text-muted, #5F675A)' }}
             >
               <Settings size={18} aria-hidden="true" />
             </button>
@@ -711,6 +686,7 @@ export const AppShell: React.FC = () => {
                 data-testid={`nav_item_${tab.id}`}
                 aria-label={tab.label}
                 aria-current={active ? 'page' : undefined}
+                className="kulv-mobile-tab-btn"
                 style={{
                   background: 'none',
                   border: 'none',
@@ -749,6 +725,7 @@ export const AppShell: React.FC = () => {
             aria-label={isEn ? 'More options' : 'Rohkem'}
             aria-expanded={showMoreSheet}
             aria-haspopup="dialog"
+            className="kulv-mobile-tab-btn"
             style={{
               background: 'none',
               border: 'none',

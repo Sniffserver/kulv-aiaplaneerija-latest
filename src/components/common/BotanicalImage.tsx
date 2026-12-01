@@ -83,12 +83,12 @@ export const BotanicalImage: React.FC<BotanicalImageProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`relative overflow-hidden ${aspectClass} ${className} ${onClick ? 'cursor-pointer' : ''}`}
+      className={`relative overflow-visible bg-transparent ${aspectClass} ${className} ${onClick ? 'cursor-pointer' : ''}`}
     >
-      {/* Loading shimmer placeholder */}
+      {/* Subtle loading placeholder only while image is fetching */}
       {!isLoaded && (
         <div
-          className="absolute inset-0 bg-[var(--kulv-surface-muted,#EFE6D4)] animate-pulse motion-reduce:animate-none"
+          className="absolute inset-2 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/40 animate-pulse motion-reduce:animate-none"
           aria-hidden="true"
         />
       )}
@@ -105,7 +105,7 @@ export const BotanicalImage: React.FC<BotanicalImageProps> = ({
         referrerPolicy="no-referrer"
         onLoad={() => setIsLoaded(true)}
         onError={() => setHasError(true)}
-        className={`w-full h-full ${fitClass} ${aspectClass} dark:brightness-95 transition-opacity duration-300 motion-reduce:transition-none ${
+        className={`w-full h-full bg-transparent ${fitClass} ${aspectClass} dark:brightness-105 dark:drop-shadow-[0_2px_10px_rgba(0,0,0,0.35)] transition-opacity duration-200 motion-reduce:transition-none ${
           isLoaded ? 'opacity-100' : 'opacity-0'
         } ${imageClassName}`}
       />

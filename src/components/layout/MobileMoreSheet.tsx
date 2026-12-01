@@ -46,6 +46,10 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const frame = window.requestAnimationFrame(() => {
       closeBtnRef.current?.focus();
     });
@@ -59,6 +63,10 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      if (previousFocus && typeof previousFocus.focus === 'function') {
+        previousFocus.focus();
+      }
     };
   }, [isOpen, onClose]);
 
@@ -72,6 +80,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   return (
     <div
       data-testid="mobile_more_sheet_backdrop"
+      className="kulv-sheet-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -80,6 +89,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         inset: 0,
         zIndex: 1100,
         backgroundColor: 'rgba(26, 30, 22, 0.5)',
+        backdropFilter: 'blur(3px)',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'flex-end'
@@ -90,12 +100,13 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         aria-modal="true"
         aria-labelledby="mobile-more-sheet-title"
         data-testid="mobile_more_sheet"
+        className="kulv-sheet-panel"
         style={{
           width: '100%',
           maxWidth: '560px',
           margin: '0 auto',
-          borderTopLeftRadius: '20px',
-          borderTopRightRadius: '20px',
+          borderTopLeftRadius: '22px',
+          borderTopRightRadius: '22px',
           borderTop: '1px solid var(--kulv-border, #C9BFA9)',
           borderLeft: '1px solid var(--kulv-border, #C9BFA9)',
           borderRight: '1px solid var(--kulv-border, #C9BFA9)',

@@ -1,6 +1,6 @@
 import React from 'react';
 import { WateringIcon } from '../icons/GardenIcons';
-import { Map } from 'lucide-react';
+import { CloudSun, Map } from 'lucide-react';
 import { BotanicalImage } from '../common/BotanicalImage';
 
 export type HomeOverviewProps = {
@@ -13,6 +13,7 @@ export type HomeOverviewProps = {
   frostRiskDays?: number | null;
   onOpenGarden: () => void;
   onOpenTasks: () => void;
+  onOpenForecast?: () => void;
   language?: 'et' | 'en';
 };
 
@@ -26,6 +27,7 @@ export function HomeOverview({
   frostRiskDays = null,
   onOpenGarden,
   onOpenTasks,
+  onOpenForecast,
   language = 'et'
 }: HomeOverviewProps) {
   const isEn = language === 'en';
@@ -34,12 +36,12 @@ export function HomeOverview({
     <div className="kulv-home-overview grid grid-cols-1 md:grid-cols-3 gap-5">
       {/* 1. Tänane fookus / Today's Focus */}
       <section
-        className="kulv-card kulv-card--focus rounded-2xl p-0 gap-0 flex flex-col justify-between border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] shadow-sm overflow-hidden group hover:shadow-md transition-shadow"
+        className="kulv-card kulv-card--focus rounded-2xl p-0 gap-0 flex flex-col justify-between border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] shadow-sm overflow-hidden group hover:shadow-md transition-shadow duration-200"
         aria-labelledby="home-focus-title"
       >
         <div>
-          {/* Compact Editorial Artwork Header */}
-          <div className="relative w-full h-20 sm:h-24 bg-[var(--kulv-surface-muted,#EFE6D4)] border-b border-[var(--kulv-border,#C9BFA9)] overflow-hidden flex items-center justify-center p-2">
+          {/* Airy Transparent Botanical Artwork Header */}
+          <div className="relative w-full h-24 sm:h-28 bg-gradient-to-b from-[var(--kulv-surface-muted,#EFE6D4)]/70 to-transparent border-b border-[var(--kulv-border,#C9BFA9)]/45 overflow-hidden flex items-center justify-center p-3">
             <BotanicalImage
               src="/assets/aistudio/kastmine-illustration_541cc1f3.webp"
               alt={isEn ? 'Garden watering illustration' : 'Peenarde kastmise illustratsioon'}
@@ -50,7 +52,7 @@ export function HomeOverview({
               loading="lazy"
               decoding="async"
               className="h-full w-auto aspect-square flex items-center justify-center"
-              imageClassName="object-contain aspect-square group-hover:scale-[1.03] transition-transform duration-200 motion-reduce:transition-none"
+              imageClassName="object-contain aspect-square group-hover:scale-[1.04] transition-transform duration-200 motion-reduce:transition-none"
             />
           </div>
 
@@ -65,24 +67,18 @@ export function HomeOverview({
               <span className="text-xs font-semibold tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
                 {taskCount > 0
                   ? isEn
-                    ? `${taskCount} to-do`
-                    : `${taskCount} ootel`
+                    ? `${taskCount} ${taskCount === 1 ? 'task' : 'tasks'}`
+                    : `${taskCount} ${taskCount === 1 ? 'ülesanne' : 'ülesannet'}`
                   : isEn
-                  ? 'Complete'
+                  ? 'All done'
                   : 'Tehtud'}
               </span>
             </div>
             <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-1">
-              {taskCount > 0
-                ? isEn
-                  ? `${taskCount} tasks awaiting attention`
-                  : `${taskCount} ülesannet ootab tegemist`
-                : isEn
-                ? 'All tasks completed'
-                : 'Kõik ülesanded tehtud'}
+              {isEn ? 'Daily care & watering priority' : 'Igapäevane hooldus ja kastmine'}
             </p>
 
-            <p className="kulv-card__description mt-3 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/60 text-sm text-[var(--kulv-text,#2A2E24)] leading-relaxed m-0">
+            <p className="kulv-card__description mt-3 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/55 text-sm text-[var(--kulv-text,#2A2E24)] leading-relaxed m-0">
               {taskCount > 0
                 ? isEn
                   ? 'Start with your highest-priority garden work and watering check.'
@@ -97,7 +93,7 @@ export function HomeOverview({
         <div className="p-4 sm:p-5 pt-3">
           <button
             type="button"
-            className="kulv-button kulv-button--primary min-h-[44px] w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold hover:bg-[var(--kulv-primary-hover,#3D5636)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] cursor-pointer transition-colors shadow-xs"
+            className="kulv-button kulv-button--primary min-h-[44px] w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold hover:bg-[var(--kulv-primary-hover,#3D5636)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] cursor-pointer transition-all duration-150 shadow-xs"
             onClick={onOpenTasks}
           >
             <WateringIcon size={18} />
@@ -108,12 +104,12 @@ export function HomeOverview({
 
       {/* 2. Aed / Garden Overview */}
       <section
-        className="kulv-card rounded-2xl p-0 gap-0 flex flex-col justify-between border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-sm overflow-hidden group hover:shadow-md transition-shadow"
+        className="kulv-card rounded-2xl p-0 gap-0 flex flex-col justify-between border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-sm overflow-hidden group hover:shadow-md transition-shadow duration-200"
         aria-labelledby="home-garden-title"
       >
         <div>
-          {/* Compact Editorial Artwork Header */}
-          <div className="relative w-full h-20 sm:h-24 bg-[var(--kulv-surface-muted,#EFE6D4)] border-b border-[var(--kulv-border,#C9BFA9)] overflow-hidden flex items-center justify-center p-2">
+          {/* Airy Transparent Botanical Artwork Header */}
+          <div className="relative w-full h-24 sm:h-28 bg-gradient-to-b from-[var(--kulv-surface-muted,#EFE6D4)]/70 to-transparent border-b border-[var(--kulv-border,#C9BFA9)]/45 overflow-hidden flex items-center justify-center p-3">
             <BotanicalImage
               src="/assets/aistudio/lisa-peenar-seemned_fcd909da.webp"
               alt={isEn ? 'Garden beds and seeds illustration' : 'Aiapeenarde ja seemnete illustratsioon'}
@@ -124,7 +120,7 @@ export function HomeOverview({
               loading="lazy"
               decoding="async"
               className="h-full w-auto aspect-square flex items-center justify-center"
-              imageClassName="object-contain aspect-square group-hover:scale-[1.03] transition-transform duration-200 motion-reduce:transition-none"
+              imageClassName="object-contain aspect-square group-hover:scale-[1.04] transition-transform duration-200 motion-reduce:transition-none"
             />
           </div>
 
@@ -144,7 +140,7 @@ export function HomeOverview({
               {isEn ? '2D yard layout & succession' : '2D krundiplaan ja peenrad'}
             </p>
 
-            <dl className="kulv-stat-grid grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/60 mb-3">
+            <dl className="kulv-stat-grid grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/55 mb-3">
               <div>
                 <dt className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
                   {isEn ? 'Beds' : 'Peenrad'}
@@ -163,21 +159,31 @@ export function HomeOverview({
               </div>
             </dl>
 
-            {/* Mini 2D SVG preview */}
+            {/* Theme-aware Mini 2D SVG preview */}
             <button
               type="button"
-              className="w-full h-14 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-dashed border-[var(--kulv-border,#C9BFA9)] flex items-center justify-center overflow-hidden cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] transition-colors p-0"
+              className="w-full h-14 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-dashed border-[var(--kulv-border,#C9BFA9)] flex items-center justify-center overflow-hidden cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] transition-colors duration-150 p-0"
               onClick={onOpenGarden}
               title={isEn ? 'Click to open 2D yard canvas' : 'Klõpsa krundiplaanile suumimiseks'}
               aria-label={isEn ? 'Open miniature 2D yard overview map' : 'Ava miniatuurne 2D aia ülevaatekaart'}
             >
               <svg viewBox="0 0 200 60" className="w-full h-full px-2" aria-hidden="true">
-                <rect x="10" y="8" width="50" height="20" rx="3" fill="#79634F" opacity="0.85" />
-                <rect x="70" y="8" width="50" height="20" rx="3" fill="#79634F" opacity="0.85" />
-                <rect x="130" y="8" width="60" height="42" rx="4" fill="#A9B89A" opacity="0.4" stroke="#4F6B45" strokeDasharray="2 2" />
-                <rect x="10" y="34" width="50" height="18" rx="3" fill="#79634F" opacity="0.85" />
-                <rect x="70" y="34" width="50" height="18" rx="3" fill="#79634F" opacity="0.85" />
-                <circle cx="160" cy="29" r="8" fill="#4F6B45" opacity="0.6" />
+                <rect x="10" y="8" width="50" height="20" rx="3" fill="var(--kulv-accent-strong,#8F3E14)" opacity="0.55" />
+                <rect x="70" y="8" width="50" height="20" rx="3" fill="var(--kulv-accent-strong,#8F3E14)" opacity="0.55" />
+                <rect
+                  x="130"
+                  y="8"
+                  width="60"
+                  height="42"
+                  rx="4"
+                  fill="var(--kulv-primary,#4F6B45)"
+                  fillOpacity="0.18"
+                  stroke="var(--kulv-primary,#4F6B45)"
+                  strokeDasharray="2 2"
+                />
+                <rect x="10" y="34" width="50" height="18" rx="3" fill="var(--kulv-accent-strong,#8F3E14)" opacity="0.55" />
+                <rect x="70" y="34" width="50" height="18" rx="3" fill="var(--kulv-accent-strong,#8F3E14)" opacity="0.55" />
+                <circle cx="160" cy="29" r="8" fill="var(--kulv-primary,#4F6B45)" opacity="0.65" />
               </svg>
             </button>
           </div>
@@ -186,7 +192,7 @@ export function HomeOverview({
         <div className="p-4 sm:p-5 pt-3">
           <button
             type="button"
-            className="kulv-button kulv-button--secondary min-h-[44px] w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] text-sm font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] cursor-pointer transition-colors"
+            className="kulv-button kulv-button--secondary min-h-[44px] w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] text-sm font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-border-hover,#8FA47E)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] cursor-pointer transition-all duration-150"
             onClick={onOpenGarden}
           >
             <Map size={16} aria-hidden="true" />
@@ -197,12 +203,12 @@ export function HomeOverview({
 
       {/* 3. Ilma / Weather & Microclimate */}
       <section
-        className="kulv-card rounded-2xl p-0 gap-0 flex flex-col justify-between border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-sm overflow-hidden group hover:shadow-md transition-shadow"
+        className="kulv-card rounded-2xl p-0 gap-0 flex flex-col justify-between border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-sm overflow-hidden group hover:shadow-md transition-shadow duration-200"
         aria-labelledby="home-weather-title"
       >
         <div>
-          {/* Compact Editorial Artwork Header */}
-          <div className="relative w-full h-20 sm:h-24 bg-[var(--kulv-surface-muted,#EFE6D4)] border-b border-[var(--kulv-border,#C9BFA9)] overflow-hidden flex items-center justify-center p-2">
+          {/* Airy Transparent Botanical Artwork Header */}
+          <div className="relative w-full h-24 sm:h-28 bg-gradient-to-b from-[var(--kulv-surface-muted,#EFE6D4)]/70 to-transparent border-b border-[var(--kulv-border,#C9BFA9)]/45 overflow-hidden flex items-center justify-center p-3">
             <BotanicalImage
               src="/assets/aistudio/ilmad_640480a6.webp"
               alt={isEn ? 'Weather and microclimate illustration' : 'Ilma ja mikrokliima illustratsioon'}
@@ -213,7 +219,7 @@ export function HomeOverview({
               loading="lazy"
               decoding="async"
               className="h-full w-auto aspect-square flex items-center justify-center"
-              imageClassName="object-contain aspect-square group-hover:scale-[1.03] transition-transform duration-200 motion-reduce:transition-none"
+              imageClassName="object-contain aspect-square group-hover:scale-[1.04] transition-transform duration-200 motion-reduce:transition-none"
             />
           </div>
 
@@ -239,7 +245,7 @@ export function HomeOverview({
               {isEn ? 'Nordic frost & rain tracking' : 'Öökülmaoht ja sademete seire'}
             </p>
 
-            <p className="kulv-card__description mt-3 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/60 text-sm font-semibold tabular-nums text-[var(--kulv-text,#2A2E24)] m-0 mb-3">
+            <p className="kulv-card__description mt-3 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/55 text-sm font-semibold tabular-nums text-[var(--kulv-text,#2A2E24)] m-0 mb-3">
               {temperature !== undefined
                 ? `${temperature}°C · ${weatherSummary ?? (isEn ? 'No weather data' : 'Ilmaandmed puuduvad')}`
                 : isEn
@@ -247,7 +253,7 @@ export function HomeOverview({
                 : 'Ilmaandmed pole veel saadaval.'}
             </p>
 
-            <div className="flex flex-col gap-2 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/60">
+            <div className="flex flex-col gap-2 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/55">
               <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
                 <span>{isEn ? 'Rain probability' : 'Sadude tõenäosus'}</span>
                 <span className="tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)]">
@@ -271,13 +277,24 @@ export function HomeOverview({
           </div>
         </div>
 
-        <div className="px-4 sm:px-5 pb-4 pt-2">
-          <div className="pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/50 flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
-            <span>{isEn ? 'Forecast window' : 'Prognoosiaken'}</span>
-            <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
-              {isEn ? '5 days · Nordic' : '5 päeva · Põhjamaine'}
-            </span>
-          </div>
+        <div className="p-4 sm:p-5 pt-3">
+          {onOpenForecast ? (
+            <button
+              type="button"
+              onClick={onOpenForecast}
+              className="kulv-button kulv-button--secondary min-h-[44px] w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] text-sm font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-border-hover,#8FA47E)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] cursor-pointer transition-all duration-150"
+            >
+              <CloudSun size={16} aria-hidden="true" />
+              <span>{isEn ? '5-Day Climate Outlook' : 'Vaata 5p kliimaprognoosi'}</span>
+            </button>
+          ) : (
+            <div className="pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/50 flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
+              <span>{isEn ? 'Forecast window' : 'Prognoosiaken'}</span>
+              <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                {isEn ? '5 days · Nordic' : '5 päeva · Põhjamaine'}
+              </span>
+            </div>
+          )}
         </div>
       </section>
     </div>

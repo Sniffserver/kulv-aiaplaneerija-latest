@@ -48,47 +48,24 @@ export const BlogScreen: React.FC = () => {
   }, [selectedCategory, searchQuery]);
 
   return (
-    <div
-      style={{
-        padding: '24px 20px',
-        maxWidth: '1200px',
-        margin: '0 auto',
-        width: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px'
-      }}
-    >
+    <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
       {/* If reading an article */}
       {activeArticle ? (
         <article
+          className="p-5 sm:p-8"
           style={{
             backgroundColor: 'var(--kulv-surface, #FFFDF8)',
             borderRadius: '16px',
             border: '1px solid var(--kulv-border, #C9BFA9)',
-            padding: '28px 32px',
             boxShadow: 'var(--kulv-shadow-card, 0 4px 20px rgba(0,0,0,0.06))'
           }}
         >
           <button
             type="button"
             onClick={() => setActiveArticle(null)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 12px',
-              borderRadius: '8px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-              color: 'var(--kulv-text, #2A2E24)',
-              cursor: 'pointer',
-              fontSize: '12px',
-              fontWeight: 600,
-              marginBottom: '20px'
-            }}
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface,#FFFDF8)] transition-colors cursor-pointer text-xs font-semibold mb-5"
           >
-            <ChevronLeft size={16} />
+            <ChevronLeft size={16} aria-hidden="true" />
             <span>{language === 'en' ? 'Back to all articles' : 'Tagasi artiklite juurde'}</span>
           </button>
 

@@ -179,21 +179,12 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({ isOpen, onDi
             <img
               src="/assets/aistudio/empty-state-p_evik_600dc83a.webp"
               alt=""
-              width={42}
-              height={42}
+              width={44}
+              height={44}
               loading="lazy"
               decoding="async"
               aria-hidden="true"
-              style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: '10px',
-                objectFit: 'contain',
-                backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                padding: '3px',
-                flexShrink: 0
-              }}
+              className="w-11 h-11 object-contain bg-transparent shrink-0 dark:brightness-105 dark:drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
             />
             <div>
               <h3

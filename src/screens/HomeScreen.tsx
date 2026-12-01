@@ -261,19 +261,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </div>
 
-        {/* Compact Editorial Artwork Container */}
+        {/* Airy Transparent Botanical Artwork */}
         <div className="flex items-center justify-center shrink-0">
-          <div className="relative w-24 h-24 sm:w-28 sm:h-28 p-2 rounded-2xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)] shadow-xs flex items-center justify-center">
+          <div className="relative w-20 h-20 sm:w-28 sm:h-28 lg:w-32 lg:h-32 flex items-center justify-center">
             <BotanicalImage
               src="/assets/aistudio/lisa-p_evik-kanne-m_rkmik-notebook-garden-aiaplaneerija_9c90ce5a.webp"
-              alt={isEn ? "Botanical field notebook" : "Aiaplaneerija ja märkmik"}
+              alt={isEn ? 'Botanical field notebook' : 'Aiaplaneerija ja märkmik'}
               aspectRatio="1/1"
               width={512}
               height={512}
               objectFit="contain"
               loading="lazy"
               decoding="async"
-              className="w-full h-full rounded-xl aspect-square"
+              className="w-full h-full aspect-square"
               imageClassName="object-contain aspect-square"
             />
           </div>
@@ -342,18 +342,28 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onOpenAddTask();
           }
         }}
+        onOpenForecast={() => {
+          const el = document.getElementById('nordic-climate-section');
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth' });
+          } else {
+            onNavigateToCalendar();
+          }
+        }}
         language={language}
       />
 
       {/* Nordic Climate, Solar, Frost, GDD, Greenhouse & Microclimate Calibration Cockpit */}
-      <NordicClimatePanel
-        settings={settings}
-        weather={weather}
-        microclimateProfile={microclimateProfile}
-        onAddMicroclimateSample={addMicroclimateSample}
-        onRemoveMicroclimateSample={removeMicroclimateSample}
-        language={language === 'en' ? 'en' : 'et'}
-      />
+      <div id="nordic-climate-section">
+        <NordicClimatePanel
+          settings={settings}
+          weather={weather}
+          microclimateProfile={microclimateProfile}
+          onAddMicroclimateSample={addMicroclimateSample}
+          onRemoveMicroclimateSample={removeMicroclimateSample}
+          language={language === 'en' ? 'en' : 'et'}
+        />
+      </div>
 
       {/* High-Productivity Quick Actions Toolstrip */}
       <section
@@ -471,7 +481,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               type="button"
               onClick={onOpenAddTask}
               aria-label={isEn ? 'Add new task' : 'Lisa uus aiatöö'}
-              className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Plus size={14} aria-hidden="true" />
               <span>{isEn ? 'Add task' : 'Lisa ülesanne'}</span>
@@ -479,23 +489,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
 
           {tasks.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-[var(--kulv-surface-muted,#EFE6D4)] text-center text-sm text-[var(--kulv-text-muted,#5F675A)] flex flex-col items-center justify-center gap-3">
-              <div className="w-36 h-28 rounded-xl overflow-hidden bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] shadow-xs flex items-center justify-center">
+            <div className="p-6 rounded-2xl bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-center text-sm text-[var(--kulv-text-muted,#5F675A)] flex flex-col items-center justify-center gap-3">
+              <div className="w-28 h-24 flex items-center justify-center">
                 <BotanicalImage
                   src="/assets/aistudio/sucess-illustration_364d8287.webp"
                   alt=""
-                  aspectRatio="4/3"
+                  aspectRatio="1/1"
                   width={512}
                   height={512}
                   objectFit="contain"
                   loading="lazy"
                   decoding="async"
-                  className="w-full h-full p-2 aspect-[4/3]"
-                  imageClassName="object-contain aspect-[4/3]"
+                  className="w-full h-full aspect-square"
+                  imageClassName="object-contain aspect-square"
                 />
               </div>
               <p className="font-medium text-sm text-[var(--kulv-text,#2A2E24)] m-0 font-serif">
-                {isEn ? 'All tasks complete! Enjoy the garden peace 🌿' : 'Kõik tööd tehtud! Naudi aiarahu 🌿'}
+                {isEn ? 'All tasks complete. Enjoy the calm of the garden.' : 'Kõik tööd on tehtud. Naudi aiarahu.'}
               </p>
               <button
                 type="button"
@@ -592,25 +602,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
 
             {recentNotes.length === 0 ? (
-              <div className="text-center py-6 text-xs text-[var(--kulv-text-muted,#5F675A)] bg-[var(--kulv-surface-muted,#EFE6D4)] rounded-xl p-4 flex flex-col items-center justify-center gap-3">
-                <div className="w-32 h-24 rounded-xl overflow-hidden bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] shadow-xs flex items-center justify-center">
+              <div className="text-center py-6 text-xs text-[var(--kulv-text-muted,#5F675A)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 rounded-xl p-4 flex flex-col items-center justify-center gap-3">
+                <div className="w-28 h-24 flex items-center justify-center">
                   <BotanicalImage
                     src="/assets/aistudio/empty-state-p_evik_600dc83a.webp"
                     alt=""
-                    aspectRatio="4/3"
+                    aspectRatio="1/1"
                     width={512}
                     height={512}
                     objectFit="contain"
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full p-2 aspect-[4/3]"
-                    imageClassName="object-contain aspect-[4/3]"
+                    className="w-full h-full aspect-square"
+                    imageClassName="object-contain aspect-square"
                   />
                 </div>
                 <p className="m-0 font-serif text-xs max-w-xs">
                   {isEn
-                    ? 'No journal entries logged yet. Record your first garden observation!'
-                    : 'Päevikus pole veel märkmeid. Pane kirja esimene aiavaatlus!'}
+                    ? 'No journal entries logged yet. Record your first garden observation.'
+                    : 'Päevikus pole veel märkmeid. Pane kirja esimene aiavaatlus.'}
                 </p>
                 <button
                   type="button"
@@ -626,11 +636,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 {recentNotes.slice(0, 3).map((entry) => (
                   <div
                     key={entry.id}
-                    className="p-3.5 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)] flex items-start justify-between gap-3 text-xs transition-colors hover:border-[var(--kulv-primary,#4F6B45)]"
+                    className="p-3.5 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-[var(--kulv-border,#C9BFA9)] flex items-start justify-between gap-3 text-xs transition-colors hover:border-[var(--kulv-primary,#4F6B45)]"
                   >
                     <div className="flex-1 min-w-0">
-                      <div className="font-serif font-bold text-sm text-[var(--kulv-text,#2A2E24)] leading-snug">
-                        {entry.title}
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div className="font-serif font-bold text-sm text-[var(--kulv-text,#2A2E24)] leading-snug truncate">
+                          {entry.title}
+                        </div>
+                        <span className="shrink-0 text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                          {entry.date}
+                        </span>
                       </div>
                       <div className="font-serif text-xs text-[var(--kulv-text-muted,#5F675A)] line-clamp-2 mt-1 leading-relaxed">
                         {entry.content}
@@ -650,9 +665,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         />
                       </div>
                     )}
-                    <span className="shrink-0 text-[10px] font-mono text-[var(--kulv-text-muted,#5F675A)] bg-[var(--kulv-surface,#FFFDF8)] px-2 py-0.5 rounded border border-[var(--kulv-border,#C9BFA9)]">
-                      {entry.date}
-                    </span>
                   </div>
                 ))}
               </div>
@@ -661,7 +673,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <button
               type="button"
               onClick={onOpenAddJournal}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Plus size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
               <span>{isEn ? 'Add Field Note' : 'Lisa uus aiamärge'}</span>
