@@ -34,7 +34,7 @@ export function HomeOverview({
     <div className="kulv-home-overview grid grid-cols-1 md:grid-cols-3 gap-5">
       {/* 1. Tänane fookus / Today's Focus */}
       <section
-        className="kulv-card kulv-card--focus rounded-2xl flex flex-col justify-between border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] shadow-sm overflow-hidden group hover:shadow-md transition-shadow"
+        className="kulv-card kulv-card--focus rounded-2xl p-0 gap-0 flex flex-col justify-between border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] shadow-sm overflow-hidden group hover:shadow-md transition-shadow"
         aria-labelledby="home-focus-title"
       >
         <div>
@@ -42,7 +42,7 @@ export function HomeOverview({
           <div className="relative w-full h-20 sm:h-24 bg-[var(--kulv-surface-muted,#EFE6D4)] border-b border-[var(--kulv-border,#C9BFA9)] overflow-hidden flex items-center justify-center p-2">
             <BotanicalImage
               src="/assets/aistudio/kastmine-illustration_541cc1f3.webp"
-              alt={isEn ? "Garden watering illustration" : "Peenarde kastmise illustratsioon"}
+              alt={isEn ? 'Garden watering illustration' : 'Peenarde kastmise illustratsioon'}
               aspectRatio="1/1"
               width={512}
               height={512}
@@ -50,26 +50,28 @@ export function HomeOverview({
               loading="lazy"
               decoding="async"
               className="h-full w-auto aspect-square flex items-center justify-center"
-              imageClassName="object-contain aspect-square group-hover:scale-[1.03] transition-transform duration-300 motion-reduce:transition-none"
+              imageClassName="object-contain aspect-square group-hover:scale-[1.03] transition-transform duration-200 motion-reduce:transition-none"
             />
-            <div className="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-[var(--kulv-surface,#FFFDF8)]/90 backdrop-blur-xs border border-[var(--kulv-border,#C9BFA9)] text-[10px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] shadow-xs">
-              {taskCount > 0
-                ? isEn
-                  ? `${taskCount} to-do`
-                  : `${taskCount} ootel`
-                : isEn
-                ? 'Complete'
-                : 'Tehtud'}
-            </div>
           </div>
 
           <div className="p-4 sm:p-5 pb-2">
-            <h2
-              id="home-focus-title"
-              className="text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0 font-serif-display leading-tight"
-            >
-              {isEn ? "Today's Focus" : 'Tänane fookus'}
-            </h2>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2
+                id="home-focus-title"
+                className="text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0 font-serif-display leading-tight"
+              >
+                {isEn ? "Today's Focus" : 'Tänane fookus'}
+              </h2>
+              <span className="text-xs font-semibold tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
+                {taskCount > 0
+                  ? isEn
+                    ? `${taskCount} to-do`
+                    : `${taskCount} ootel`
+                  : isEn
+                  ? 'Complete'
+                  : 'Tehtud'}
+              </span>
+            </div>
             <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-1">
               {taskCount > 0
                 ? isEn
@@ -80,17 +82,15 @@ export function HomeOverview({
                 : 'Kõik ülesanded tehtud'}
             </p>
 
-            <div className="mt-3 p-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)]">
-              <p className="kulv-card__description text-xs text-[var(--kulv-text,#2A2E24)] leading-relaxed m-0">
-                {taskCount > 0
-                  ? isEn
-                    ? 'Check high-priority tasks and watering advice for your beds.'
-                    : 'Alusta tähtsaimast aiatoimest ja peenarde kastmisest.'
-                  : isEn
-                  ? 'All daily garden tasks complete. Plan your next succession.'
-                  : 'Täna pole ühtegi ülesannet. Planeeri järgmist külvi.'}
-              </p>
-            </div>
+            <p className="kulv-card__description mt-3 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/60 text-sm text-[var(--kulv-text,#2A2E24)] leading-relaxed m-0">
+              {taskCount > 0
+                ? isEn
+                  ? 'Start with your highest-priority garden work and watering check.'
+                  : 'Alusta tähtsaimast aiatoimest ja peenarde kastmisest.'
+                : isEn
+                ? 'All daily garden tasks are done. Plan your next sowing window.'
+                : 'Täna pole ühtegi ülesannet. Planeeri järgmist külvi.'}
+            </p>
           </div>
         </div>
 
@@ -108,7 +108,7 @@ export function HomeOverview({
 
       {/* 2. Aed / Garden Overview */}
       <section
-        className="kulv-card rounded-2xl flex flex-col justify-between border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-sm overflow-hidden group hover:shadow-md transition-shadow"
+        className="kulv-card rounded-2xl p-0 gap-0 flex flex-col justify-between border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-sm overflow-hidden group hover:shadow-md transition-shadow"
         aria-labelledby="home-garden-title"
       >
         <div>
@@ -116,7 +116,7 @@ export function HomeOverview({
           <div className="relative w-full h-20 sm:h-24 bg-[var(--kulv-surface-muted,#EFE6D4)] border-b border-[var(--kulv-border,#C9BFA9)] overflow-hidden flex items-center justify-center p-2">
             <BotanicalImage
               src="/assets/aistudio/lisa-peenar-seemned_fcd909da.webp"
-              alt={isEn ? "Garden beds and seeds illustration" : "Aiapeenarde ja seemnete illustratsioon"}
+              alt={isEn ? 'Garden beds and seeds illustration' : 'Aiapeenarde ja seemnete illustratsioon'}
               aspectRatio="1/1"
               width={512}
               height={512}
@@ -124,38 +124,40 @@ export function HomeOverview({
               loading="lazy"
               decoding="async"
               className="h-full w-auto aspect-square flex items-center justify-center"
-              imageClassName="object-contain aspect-square group-hover:scale-[1.03] transition-transform duration-300 motion-reduce:transition-none"
+              imageClassName="object-contain aspect-square group-hover:scale-[1.03] transition-transform duration-200 motion-reduce:transition-none"
             />
-            <div className="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-[var(--kulv-surface,#FFFDF8)]/90 backdrop-blur-xs border border-[var(--kulv-border,#C9BFA9)] text-[10px] font-mono tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)] shadow-xs">
-              {bedCount} {isEn ? 'beds' : 'peenart'}
-            </div>
           </div>
 
           <div className="p-4 sm:p-5 pb-2">
-            <h2
-              id="home-garden-title"
-              className="text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0 font-serif-display leading-tight"
-            >
-              {isEn ? 'Garden Plan' : 'Aed'}
-            </h2>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2
+                id="home-garden-title"
+                className="text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0 font-serif-display leading-tight"
+              >
+                {isEn ? 'Garden Plan' : 'Aed'}
+              </h2>
+              <span className="text-xs font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)] shrink-0">
+                {bedCount} {isEn ? 'beds' : 'peenart'}
+              </span>
+            </div>
             <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-1">
               {isEn ? '2D yard layout & succession' : '2D krundiplaan ja peenrad'}
             </p>
 
-            <dl className="kulv-stat-grid grid grid-cols-2 gap-2 mt-3 mb-3">
-              <div className="p-2.5 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)] text-center">
-                <dt className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)] uppercase tracking-wider">
+            <dl className="kulv-stat-grid grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/60 mb-3">
+              <div>
+                <dt className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
                   {isEn ? 'Beds' : 'Peenrad'}
                 </dt>
-                <dd className="text-xl font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] m-0">
+                <dd className="text-xl font-bold tabular-nums text-[var(--kulv-text,#2A2E24)] m-0 mt-0.5">
                   {bedCount}
                 </dd>
               </div>
-              <div className="p-2.5 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)] text-center">
-                <dt className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)] uppercase tracking-wider">
+              <div>
+                <dt className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
                   {isEn ? 'Plants' : 'Taimed'}
                 </dt>
-                <dd className="text-xl font-bold font-mono tabular-nums text-[var(--kulv-primary,#4F6B45)] m-0">
+                <dd className="text-xl font-bold tabular-nums text-[var(--kulv-primary,#4F6B45)] m-0 mt-0.5">
                   {plantCount}
                 </dd>
               </div>
@@ -166,7 +168,7 @@ export function HomeOverview({
               type="button"
               className="w-full h-14 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-dashed border-[var(--kulv-border,#C9BFA9)] flex items-center justify-center overflow-hidden cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] transition-colors p-0"
               onClick={onOpenGarden}
-              title={isEn ? 'Click to zoom into 2D yard canvas' : 'Klõpsa krundiplaanile suumimiseks'}
+              title={isEn ? 'Click to open 2D yard canvas' : 'Klõpsa krundiplaanile suumimiseks'}
               aria-label={isEn ? 'Open miniature 2D yard overview map' : 'Ava miniatuurne 2D aia ülevaatekaart'}
             >
               <svg viewBox="0 0 200 60" className="w-full h-full px-2" aria-hidden="true">
@@ -195,7 +197,7 @@ export function HomeOverview({
 
       {/* 3. Ilma / Weather & Microclimate */}
       <section
-        className="kulv-card kulv-card--muted rounded-2xl flex flex-col justify-between border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-sm overflow-hidden group hover:shadow-md transition-shadow"
+        className="kulv-card rounded-2xl p-0 gap-0 flex flex-col justify-between border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-sm overflow-hidden group hover:shadow-md transition-shadow"
         aria-labelledby="home-weather-title"
       >
         <div>
@@ -203,7 +205,7 @@ export function HomeOverview({
           <div className="relative w-full h-20 sm:h-24 bg-[var(--kulv-surface-muted,#EFE6D4)] border-b border-[var(--kulv-border,#C9BFA9)] overflow-hidden flex items-center justify-center p-2">
             <BotanicalImage
               src="/assets/aistudio/ilmad_640480a6.webp"
-              alt={isEn ? "Weather and microclimate illustration" : "Ilma ja mikrokliima illustratsioon"}
+              alt={isEn ? 'Weather and microclimate illustration' : 'Ilma ja mikrokliima illustratsioon'}
               aspectRatio="1/1"
               width={512}
               height={512}
@@ -211,51 +213,51 @@ export function HomeOverview({
               loading="lazy"
               decoding="async"
               className="h-full w-auto aspect-square flex items-center justify-center"
-              imageClassName="object-contain aspect-square group-hover:scale-[1.03] transition-transform duration-300 motion-reduce:transition-none"
+              imageClassName="object-contain aspect-square group-hover:scale-[1.03] transition-transform duration-200 motion-reduce:transition-none"
             />
-            <div className="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-[var(--kulv-surface,#FFFDF8)]/90 backdrop-blur-xs border border-[var(--kulv-border,#C9BFA9)] text-[10px] font-mono tabular-nums font-semibold text-[var(--kulv-accent-strong,#9E4C1F)] shadow-xs">
-              {frostRiskDays !== null
-                ? isEn
-                  ? `Frost: ${frostRiskDays}d`
-                  : `Külmaoht: ${frostRiskDays}p`
-                : isEn
-                ? 'Frost: Low'
-                : 'Külm: Madal'}
-            </div>
           </div>
 
           <div className="p-4 sm:p-5 pb-2">
-            <h2
-              id="home-weather-title"
-              className="text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0 font-serif-display leading-tight"
-            >
-              {isEn ? 'Weather & Microclimate' : 'Ilma'}
-            </h2>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2
+                id="home-weather-title"
+                className="text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0 font-serif-display leading-tight"
+              >
+                {isEn ? 'Weather & Microclimate' : 'Ilma'}
+              </h2>
+              <span className="text-xs font-semibold tabular-nums text-[var(--kulv-accent-strong,#8F3E14)] shrink-0">
+                {frostRiskDays !== null
+                  ? isEn
+                    ? `Frost: ${frostRiskDays}d`
+                    : `Külm: ${frostRiskDays}p`
+                  : isEn
+                  ? 'Low frost risk'
+                  : 'Madal külmaoht'}
+              </span>
+            </div>
             <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-1">
               {isEn ? 'Nordic frost & rain tracking' : 'Öökülmaoht ja sademete seire'}
             </p>
 
-            <div className="mt-3 p-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)] mb-3">
-              <p className="kulv-card__description text-sm font-semibold text-[var(--kulv-text,#2A2E24)] m-0">
-                {temperature !== undefined
-                  ? `${temperature}°C · ${weatherSummary ?? (isEn ? 'No weather data' : 'Ilmaandmed puuduvad')}`
-                  : isEn
-                  ? 'Weather data currently unavailable.'
-                  : 'Ilmaandmed pole veel saadaval.'}
-              </p>
-            </div>
+            <p className="kulv-card__description mt-3 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/60 text-sm font-semibold tabular-nums text-[var(--kulv-text,#2A2E24)] m-0 mb-3">
+              {temperature !== undefined
+                ? `${temperature}°C · ${weatherSummary ?? (isEn ? 'No weather data' : 'Ilmaandmed puuduvad')}`
+                : isEn
+                ? 'Weather data currently unavailable.'
+                : 'Ilmaandmed pole veel saadaval.'}
+            </p>
 
-            <div className="flex flex-col gap-2 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]">
+            <div className="flex flex-col gap-2 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/60">
               <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
                 <span>{isEn ? 'Rain probability' : 'Sadude tõenäosus'}</span>
-                <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
+                <span className="tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)]">
                   {rainRiskPct}%
                 </span>
               </div>
 
               <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
                 <span>{isEn ? 'Autumn frost risk' : 'Öökülmaoht'}</span>
-                <span className="font-mono tabular-nums font-bold text-[var(--kulv-accent-strong,#9E4C1F)]">
+                <span className="tabular-nums font-semibold text-[var(--kulv-accent-strong,#8F3E14)]">
                   {frostRiskDays !== null
                     ? isEn
                       ? `In ${frostRiskDays} days`
@@ -269,13 +271,11 @@ export function HomeOverview({
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 pt-3">
-          <div className="p-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
-            <span className="italic">
-              {isEn ? 'Nordic window monitored' : 'Põhjamaine aken jälgimisel'}
-            </span>
-            <span className="font-mono font-semibold text-[var(--kulv-primary,#4F6B45)]">
-              {isEn ? 'Active' : 'Aktiivne'}
+        <div className="px-4 sm:px-5 pb-4 pt-2">
+          <div className="pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/50 flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
+            <span>{isEn ? 'Forecast window' : 'Prognoosiaken'}</span>
+            <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+              {isEn ? '5 days · Nordic' : '5 päeva · Põhjamaine'}
             </span>
           </div>
         </div>

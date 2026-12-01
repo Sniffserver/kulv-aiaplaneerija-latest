@@ -71,12 +71,14 @@ describe('PlantCard Component', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('renders luminous life cycle status badge and visual progress bar', () => {
-    render(<PlantCard plant={mockPlant} onClick={() => {}} />);
+  it('renders calm life cycle status label and visual progress bar without pulsing dot', () => {
+    const { container } = render(<PlantCard plant={mockPlant} onClick={() => {}} />);
 
     const badge = screen.getByTestId('plant_growth_badge_carrot');
     expect(badge).toBeInTheDocument();
-    expect(badge).toHaveClass('kulv-badge--luminous');
+    expect(badge).toHaveClass('tabular-nums');
+    expect(badge.textContent).toMatch(/%\)$/);
+    expect(container.querySelector('.animate-pulse')).toBeNull();
 
     const progress = screen.getByTestId('plant_growth_progress_carrot');
     expect(progress).toBeInTheDocument();

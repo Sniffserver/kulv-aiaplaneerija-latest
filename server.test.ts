@@ -39,12 +39,15 @@ describe('KÜLV server', () => {
     vi.unstubAllGlobals();
   });
 
-  it('returns health status', async () => {
+  it('returns health status with security headers', async () => {
     const response = await request(createApp()).get('/health');
 
     expect(response.status).toBe(200);
     expect(response.body.ok).toBe(true);
     expect(response.body.version).toBe('1.0.0');
+    expect(response.headers['permissions-policy']).toBe(
+      'camera=(), microphone=(), geolocation=(self)'
+    );
   });
 
   it('verifies /readyz status when configuration is valid', async () => {

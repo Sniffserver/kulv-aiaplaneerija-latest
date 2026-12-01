@@ -366,6 +366,11 @@ export function createApp(deps: AppDependencies = {}): Express {
     })
   );
 
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+    next();
+  });
+
   app.use(requestLogger);
 
   app.use((req: Request, res: Response, next: NextFunction) => {

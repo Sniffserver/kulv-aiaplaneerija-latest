@@ -22,23 +22,54 @@ export const Sheet: React.FC<SheetProps> = ({
 }) => {
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previousActiveRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
 
+    previousActiveRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         onClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && sheetRef.current) {
+        const focusable = Array.from(
+          sheetRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    // Focus close button on open
-    setTimeout(() => {
+    const focusTimer = window.setTimeout(() => {
       closeButtonRef.current?.focus();
-    }, 50);
+    }, 30);
 
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      previousActiveRef.current?.focus?.();
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -53,7 +84,7 @@ export const Sheet: React.FC<SheetProps> = ({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity animate-in fade-in"
+        className="kulv-sheet-backdrop fixed inset-0 bg-black/45 backdrop-blur-xs"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -61,14 +92,14 @@ export const Sheet: React.FC<SheetProps> = ({
       {/* Sheet panel */}
       <div
         ref={sheetRef}
-        className={`relative z-10 w-full ${width} bg-[var(--kulv-surface,#FFFDF8)] border-l border-[var(--kulv-border,#C9BFA9)] shadow-2xl flex flex-col h-full overflow-hidden animate-in slide-in-from-right duration-200`}
+        className={`kulv-sheet-panel relative z-10 w-full ${width} bg-[var(--kulv-surface,#FFFDF8)] border-l border-[var(--kulv-border,#C9BFA9)] shadow-2xl flex flex-col h-full overflow-hidden`}
       >
         {/* Header */}
-        <div className="flex items-start justify-between p-4 sm:p-5 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]">
-          <div>
+        <div className="flex items-start justify-between gap-3 p-4 sm:p-5 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]">
+          <div className="min-w-0">
             <h2
               id="sheet-title"
-              className="font-serif-display text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0"
+              className="font-serif-display text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0 truncate"
             >
               {title}
             </h2>
@@ -85,10 +116,10 @@ export const Sheet: React.FC<SheetProps> = ({
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Sulge / Close"
-            className="w-10 h-10 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            aria-label="Close panel"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 flex items-center justify-center rounded-xl text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 

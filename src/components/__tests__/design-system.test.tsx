@@ -67,8 +67,9 @@ import {
   DewIcon
 } from '../icons/WeatherIcons';
 import { HomeOverview } from '../home/HomeOverview';
-import { PlantCard } from '../plants/PlantCard';
-import { PlantsModule } from '../plants/PlantsModule';
+import { PlantCard } from '../PlantCard';
+import { Sheet } from '../ui/Sheet';
+import { GardenProvider } from '../../context/GardenContext';
 import type { Plant } from '../../types';
 
 describe('Design System - EmptyState & Illustrations', () => {
@@ -215,74 +216,60 @@ describe('Design System - HomeOverview', () => {
   });
 });
 
-describe('Design System - PlantsModule & PlantCard', () => {
-  const mockPlants: Plant[] = [
-    {
-      id: 'carrot',
-      name: 'Porgand',
-      scientificName: 'Daucus carota',
-      family: 'Sarikalised',
-      icon: '🥕',
-      varieties: ['Nantes'],
-      optimalSowDateStart: '04-15',
-      optimalPlantOutDate: '05-01',
-      optimalHarvestDate: '08-15',
-      spacingCm: 5,
-      rowSpacingCm: 20,
-      depthCm: 2,
-      daysToMaturity: 75,
-      daysToHarvest: 75,
-      sunNeed: 'full',
-      sunHoursMin: 6,
-      waterNeed: 'medium',
-      weeksBeforeFrostSowIndoors: null,
-      weeksAfterFrostPlantOut: null,
-      greenhouseShiftWeeks: null,
-      companionsGood: ['Sibul'],
-      companionsBad: ['Till'],
-      description: 'Maitsev juurvili',
-      isNordicSuitable: true
-    }
-  ];
+describe('Design System - Active PlantCard & Sheet', () => {
+  const mockPlant: Plant = {
+    id: 'carrot',
+    name: 'Porgand',
+    scientificName: 'Daucus carota',
+    family: 'Sarikalised',
+    icon: '🥕',
+    varieties: ['Nantes'],
+    optimalSowDateStart: '04-15',
+    optimalPlantOutDate: '05-01',
+    optimalHarvestDate: '08-15',
+    spacingCm: 5,
+    rowSpacingCm: 20,
+    depthCm: 2,
+    daysToMaturity: 75,
+    daysToHarvest: 75,
+    sunNeed: 'full',
+    sunHoursMin: 6,
+    waterNeed: 'medium',
+    weeksBeforeFrostSowIndoors: null,
+    weeksAfterFrostPlantOut: null,
+    greenhouseShiftWeeks: null,
+    companionsGood: ['Sibul'],
+    companionsBad: ['Till'],
+    description: 'Maitsev juurvili',
+    isNordicSuitable: true
+  };
 
-  it('renders PlantCard markup and metadata correctly', () => {
+  it('renders active PlantCard with clean metadata and no decorative pulsing dot', () => {
     const html = renderToString(
-      <PlantCard plant={mockPlants[0]} onSelect={() => {}} />
+      <GardenProvider>
+        <PlantCard plant={mockPlant} onClick={() => {}} />
+      </GardenProvider>
     );
 
-    expect(html).toContain('data-testid="plant-card-carrot"');
+    expect(html).toContain('data-testid="plant_card_carrot"');
     expect(html).toContain('Porgand');
     expect(html).toContain('Sarikalised');
     expect(html).toContain('75');
-    expect(html).toContain('päeva');
-    expect(html).toContain('class="kulv-plant-card"');
+    expect(html).toContain('kulv-plant-card');
+    expect(html).not.toContain('animate-pulse');
   });
 
-  it('renders PlantsModule with header, filter bar and plant cards', () => {
+  it('renders Sheet dialog markup with accessible role and close target when open', () => {
     const html = renderToString(
-      <PlantsModule
-        plants={mockPlants}
-        onSelectPlant={() => {}}
-        onOpenAddPlant={() => {}}
-      />
+      <Sheet isOpen={true} onClose={() => {}} title="Peenra inspektor" description="1.2m × 3m">
+        <div>Inspect content</div>
+      </Sheet>
     );
 
-    expect(html).toContain('id="plants-heading"');
-    expect(html).toContain('Taimed');
-    expect(html).toContain('Porgand');
-    expect(html).toContain('Lisa taim');
-  });
-
-  it('renders EmptyState in PlantsModule when no plants are present', () => {
-    const html = renderToString(
-      <PlantsModule
-        plants={[]}
-        onSelectPlant={() => {}}
-        onOpenAddPlant={() => {}}
-      />
-    );
-
-    expect(html).toContain('data-testid="plants-empty-state"');
-    expect(html).toContain('Taimede kataloog on tühi');
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('Peenra inspektor');
+    expect(html).toContain('min-w-[44px]');
+    expect(html).toContain('kulv-sheet-panel');
   });
 });

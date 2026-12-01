@@ -74,7 +74,11 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick }) => {
       onClick={onClick}
       data-testid={`plant_card_${plant.id}`}
       className="kulv-plant-card items-start"
-      aria-label={`${primaryName}. Ava taime üksikasjad.`}
+      aria-label={
+        language === 'en'
+          ? `${primaryName}. Open plant details.`
+          : `${primaryName}. Ava taime üksikasjad.`
+      }
     >
       <span className="kulv-plant-card__icon mt-0.5" aria-hidden="true">
         {plant.icon}
@@ -90,24 +94,23 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick }) => {
           </span>
           <span
             data-testid={`plant_growth_badge_${plant.id}`}
-            className="kulv-badge kulv-badge--luminous shrink-0 text-[11px] px-2 py-0.5 inline-flex items-center gap-1.5"
+            className="shrink-0 text-[11px] font-semibold tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
             title={`${growthInfo.stageName} (${growthInfo.pct}%)`}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--kulv-primary,#4F6B45)] animate-pulse" />
-            <span>{growthInfo.badgeLabel}</span>
+            {growthInfo.badgeLabel}
           </span>
         </span>
 
         <span className="kulv-plant-card__meta">
           {plant.family}
-          {plant.scientificName && ` (${plant.scientificName})`}
+          {plant.scientificName && ` · ${plant.scientificName}`}
         </span>
 
-        <span className="kulv-plant-card__meta">
-          {language === 'en' ? 'Maturity:' : 'Saak:'} ~{plant.daysToMaturity}
+        <span className="kulv-plant-card__meta tabular-nums">
+          {language === 'en' ? 'Maturity' : 'Saak'} ~{plant.daysToMaturity}
           {language === 'en' ? 'd' : 'p'}
           {' · '}
-          {language === 'en' ? 'Spacing:' : 'Vahe:'} {plant.spacingCm} cm
+          {language === 'en' ? 'Spacing' : 'Vahe'} {plant.spacingCm} cm
         </span>
 
         {/* Life cycle visual progress bar */}
@@ -116,13 +119,13 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick }) => {
           className="w-full mt-2"
           aria-hidden="true"
         >
-          <div className="flex items-center justify-between text-[10px] text-[var(--kulv-text-muted)] font-medium mb-1">
+          <div className="flex items-center justify-between text-[11px] text-[var(--kulv-text-muted)] font-medium mb-1">
             <span>{language === 'en' ? 'Life cycle' : 'Elutsükkel'}</span>
             <span className="tabular-nums font-semibold text-[var(--kulv-primary)]">{growthInfo.pct}%</span>
           </div>
           <div className="w-full h-1.5 rounded-full bg-[var(--kulv-border)]/50 overflow-hidden">
             <div
-              className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-all duration-300"
+              className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200"
               style={{ width: `${growthInfo.pct}%` }}
             />
           </div>

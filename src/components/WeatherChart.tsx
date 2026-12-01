@@ -1,13 +1,17 @@
 import React, { useState } from 'react';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from 'recharts';
 import { WeatherInfo } from '../types';
-import { TrendingUp, AlertTriangle, ShieldCheck, Thermometer } from 'lucide-react';
+import { TrendingUp, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { useGarden } from '../context/GardenContext';
 
 interface WeatherChartProps {
   weather: WeatherInfo;
+  language?: 'et' | 'en';
 }
 
-export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
+export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: languageProp }) => {
+  const garden = useGarden();
+  const isEn = (languageProp ?? garden?.language ?? 'et') === 'en';
   const [chartMode, setChartMode] = useState<'daily' | 'hourly'>('daily');
 
   // Format 5-day daily forecast data for Recharts
@@ -53,11 +57,15 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
               {data.name} ({data.date})
             </span>
           </div>
-          <div style={{ color: 'var(--kulv-accent-strong, #8F3E14)', fontWeight: 600 }}>Päevane maks: {data.maks}°C</div>
-          <div style={{ color: 'var(--kulv-primary-strong, #243D2B)', fontWeight: 600 }}>Öine miinimum: {data.min}°C</div>
+          <div className="tabular-nums" style={{ color: 'var(--kulv-accent-strong, #8F3E14)', fontWeight: 600 }}>
+            {isEn ? 'Day high' : 'Päevane maks'}: {data.maks}°C
+          </div>
+          <div className="tabular-nums" style={{ color: 'var(--kulv-primary-strong, #243D2B)', fontWeight: 600 }}>
+            {isEn ? 'Night low' : 'Öine miinimum'}: {data.min}°C
+          </div>
           {data.sademed > 0 && (
-            <div style={{ color: 'var(--kulv-info-text, #0F556D)', fontSize: '11px', marginTop: '2px' }}>
-              Sademed: {data.sademed} mm
+            <div className="tabular-nums" style={{ color: 'var(--kulv-info-text, #0F556D)', fontSize: '11px', marginTop: '2px' }}>
+              {isEn ? 'Precipitation' : 'Sademed'}: {data.sademed} mm
             </div>
           )}
           <div style={{ color: 'var(--kulv-text-muted, #5F675A)', fontSize: '11px', marginTop: '2px' }}>
@@ -75,7 +83,7 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
                 gap: '3px'
               }}
             >
-              <AlertTriangle size={12} aria-hidden="true" /> Öökülmaoht!
+              <AlertTriangle size={12} aria-hidden="true" /> {isEn ? 'Frost risk!' : 'Öökülmaoht!'}
             </div>
           )}
         </div>
@@ -99,8 +107,8 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
           }}
         >
           <div style={{ fontWeight: 600 }}>{data.name}</div>
-          <div style={{ color: 'var(--kulv-primary-strong, #243D2B)', fontWeight: 700, marginTop: '2px' }}>
-            Temperatuur: {data.temp}°C
+          <div className="tabular-nums" style={{ color: 'var(--kulv-primary-strong, #243D2B)', fontWeight: 700, marginTop: '2px' }}>
+            {isEn ? 'Temperature' : 'Temperatuur'}: {data.temp}°C
           </div>
         </div>
       );
@@ -130,14 +138,14 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
           gap: '8px'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <TrendingUp size={18} color="var(--kulv-primary, #4F6B45)" aria-hidden="true" />
           <div>
             <h2 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)', margin: 0 }}>
-              5 päeva temperatuurikõver
+              {isEn ? '5-Day Temperature Forecast' : '5 päeva temperatuurikõver'}
             </h2>
             <div className="tabular-nums" style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-              Asukoht: {weather.locationName} ({weather.lat.toFixed(2)}°N, {weather.lng.toFixed(2)}°E)
+              {isEn ? 'Location' : 'Asukoht'}: {weather.locationName} ({weather.lat.toFixed(2)}°N, {weather.lng.toFixed(2)}°E)
             </div>
           </div>
         </div>
@@ -156,7 +164,7 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
             aria-pressed={chartMode === 'daily'}
             onClick={() => setChartMode('daily')}
             style={{
-              padding: '4px 10px',
+              padding: '5px 10px',
               borderRadius: '6px',
               border: 'none',
               fontSize: '11px',
@@ -167,14 +175,14 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
               boxShadow: chartMode === 'daily' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none'
             }}
           >
-            Max / Min
+            {isEn ? 'High / Low' : 'Max / Min'}
           </button>
           <button
             type="button"
             aria-pressed={chartMode === 'hourly'}
             onClick={() => setChartMode('hourly')}
             style={{
-              padding: '4px 10px',
+              padding: '5px 10px',
               borderRadius: '6px',
               border: 'none',
               fontSize: '11px',
@@ -185,7 +193,7 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
               boxShadow: chartMode === 'hourly' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none'
             }}
           >
-            24h-48h kõver
+            {isEn ? '24h–48h curve' : '24h–48h kõver'}
           </button>
         </div>
       </div>
@@ -219,7 +227,7 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
                 stroke="#B4233A"
                 strokeDasharray="4 4"
                 label={{
-                  value: '+4°C Öökülmapiir',
+                  value: isEn ? '+4°C Frost threshold' : '+4°C Öökülmapiir',
                   position: 'insideTopRight',
                   fill: '#B4233A',
                   fontSize: 10,
@@ -229,7 +237,7 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
               <Area
                 type="monotone"
                 dataKey="maks"
-                name="Päevane max"
+                name={isEn ? 'Day high' : 'Päevane max'}
                 stroke="var(--kulv-accent, #D97A3D)"
                 strokeWidth={2.5}
                 fillOpacity={1}
@@ -238,7 +246,7 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
               <Area
                 type="monotone"
                 dataKey="min"
-                name="Öine min"
+                name={isEn ? 'Night low' : 'Öine min'}
                 stroke="var(--kulv-primary, #4F6B45)"
                 strokeWidth={2}
                 fillOpacity={1}
@@ -266,7 +274,7 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
                 stroke="#B4233A"
                 strokeDasharray="4 4"
                 label={{
-                  value: '+4°C Külm',
+                  value: isEn ? '+4°C Frost' : '+4°C Külm',
                   position: 'insideTopRight',
                   fill: '#B4233A',
                   fontSize: 10,
@@ -286,7 +294,7 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
         </ResponsiveContainer>
       </div>
 
-      {/* Legend & Agricultural Summary Badges */}
+      {/* Legend & Agricultural Summary */}
       <div
         style={{
           display: 'flex',
@@ -294,36 +302,37 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '8px',
-          paddingTop: '8px',
+          paddingTop: '10px',
+          marginTop: '6px',
           borderTop: '1px solid var(--kulv-surface-muted, #EFE6D4)',
           fontSize: '11px'
         }}
       >
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             <div
               style={{
-                width: '10px',
-                height: '10px',
+                width: '8px',
+                height: '8px',
                 borderRadius: '50%',
                 backgroundColor: 'var(--kulv-accent, #D97A3D)'
               }}
             />
             <span className="tabular-nums" style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>
-              Päevane tipp ({max5DayTemp}°C)
+              {isEn ? `Day high (${max5DayTemp}°C)` : `Päevane tipp (${max5DayTemp}°C)`}
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             <div
               style={{
-                width: '10px',
-                height: '10px',
+                width: '8px',
+                height: '8px',
                 borderRadius: '50%',
                 backgroundColor: 'var(--kulv-primary, #4F6B45)'
               }}
             />
             <span className="tabular-nums" style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>
-              Öine miinimum ({min5DayTemp}°C)
+              {isEn ? `Night low (${min5DayTemp}°C)` : `Öine miinimum (${min5DayTemp}°C)`}
             </span>
           </div>
         </div>
@@ -334,38 +343,41 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather }) => {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '4px',
-            padding: '3px 8px',
-            borderRadius: '6px',
             fontWeight: 700,
-            fontSize: '10px',
-            backgroundColor: hasFrostRisk ? 'var(--kulv-accent-soft, #F3D8C2)' : 'rgba(79, 107, 69, 0.12)',
+            fontSize: '11px',
             color: hasFrostRisk ? 'var(--kulv-danger-text, #8C1D18)' : 'var(--kulv-primary-strong, #243D2B)'
           }}
         >
           {hasFrostRisk ? (
             <>
-              <AlertTriangle size={12} aria-hidden="true" />
-              <span>Öökülmaoht lähiajal (min {min5DayTemp}°C)</span>
+              <AlertTriangle size={13} aria-hidden="true" />
+              <span>
+                {isEn
+                  ? `Frost alert ahead (min ${min5DayTemp}°C)`
+                  : `Öökülmaoht lähiajal (min ${min5DayTemp}°C)`}
+              </span>
             </>
           ) : (
             <>
-              <ShieldCheck size={12} aria-hidden="true" />
-              <span>Öökülma pole oodata</span>
+              <ShieldCheck size={13} aria-hidden="true" />
+              <span>{isEn ? 'No frost expected in 5 days' : 'Öökülma pole oodata'}</span>
             </>
           )}
         </div>
       </div>
 
-      {/* Actionable 2026 Nordic Garden Advice */}
-      <div
-        className="mt-1 p-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-start gap-2.5 text-xs text-[var(--kulv-text,#2A2E24)]"
-      >
-        <span className="font-bold text-[var(--kulv-primary,#4F6B45)] shrink-0">
-          {hasFrostRisk ? '🌱 Aiasoovitus:' : '✨ Aiasoovitus:'}
+      {/* Actionable Nordic Garden Advice */}
+      <div className="mt-2.5 pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/50 flex items-start gap-2 text-xs text-[var(--kulv-text,#2A2E24)]">
+        <span className="font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
+          {isEn ? 'Garden tip:' : 'Aiasoovitus:'}
         </span>
-        <span className="leading-relaxed">
+        <span className="leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
           {hasFrostRisk
-            ? 'Öökülmaoht! Kata soojanõudlikud taimed kattelooriga ja lükka avamaale külvamine edasi kuni öised temperatuurid püsivad üle +5°C.'
+            ? isEn
+              ? 'Frost risk ahead. Cover tender crops with fleece and hold outdoor sowing until night lows stay above +5°C.'
+              : 'Öökülmaoht! Kata soojanõudlikud taimed kattelooriga ja lükka avamaale külvamine edasi kuni öised temperatuurid püsivad üle +5°C.'
+            : isEn
+            ? 'Conditions are mild for Nordic beds: a good window for transplanting hardened seedlings, mulching, and watering.'
             : 'Põhjamaine ilmastik on soodne: hea aeg karastatud taimede istutamiseks, multšimiseks ja leotistega väetamiseks.'}
         </span>
       </div>

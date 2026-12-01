@@ -163,11 +163,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setLng(preset.lng);
   };
 
+  const MAX_BACKUP_BYTES = 5 * 1024 * 1024; // 5 MB safety limit
+  const isEn = language === 'en';
+
   const handleExport = () => {
     exportBackup();
     setBackupStatus({
       type: 'success',
-      message: `Varukoopia edukalt alla laaditud! Salvestatud ${beds.length} peenart ja ${journal.length} päeviku sissekannet.`
+      message: isEn
+        ? `Backup downloaded! Saved ${beds.length} beds and ${journal.length} journal entries.`
+        : `Varukoopia edukalt alla laaditud! Salvestatud ${beds.length} peenart ja ${journal.length} päeviku sissekannet.`
     });
   };
 
@@ -175,10 +180,40 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const resetInput = () => {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    };
+
+    const isJsonFile =
+      file.name.toLowerCase().endsWith('.json') ||
+      file.type === 'application/json' ||
+      file.type === 'text/json';
+    if (!isJsonFile) {
+      setBackupStatus({
+        type: 'error',
+        message: isEn
+          ? 'Please select a valid .json backup file.'
+          : 'Palun vali kehtiv .json varukoopia fail.'
+      });
+      resetInput();
+      return;
+    }
+
+    if (file.size > MAX_BACKUP_BYTES) {
+      setBackupStatus({
+        type: 'error',
+        message: isEn
+          ? 'Backup file exceeds the 5 MB safety limit.'
+          : 'Varukoopia fail ületab 5 MB turvalimiidi.'
+      });
+      resetInput();
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = async (event) => {
-      const content = event.target?.result as string;
-      if (content) {
+      const content = event.target?.result;
+      if (typeof content === 'string' && content.trim().length > 0) {
         try {
           const result = await importBackup(content);
           if (result.success) {
@@ -186,18 +221,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           } else {
             setBackupStatus({ type: 'error', message: result.message });
           }
-        } catch (err: any) {
-          setBackupStatus({ type: 'error', message: err?.message || 'Varukoopia import ebaõnnestus.' });
+        } catch (err: unknown) {
+          const message =
+            err instanceof Error
+              ? err.message
+              : isEn
+                ? 'Backup import failed.'
+                : 'Varukoopia import ebaõnnestus.';
+          setBackupStatus({ type: 'error', message });
         }
+      } else {
+        setBackupStatus({
+          type: 'error',
+          message: isEn ? 'The selected backup file is empty.' : 'Valitud varukoopia fail on tühi.'
+        });
       }
     };
 
     reader.onerror = () => {
-      setBackupStatus({ type: 'error', message: 'Faili lugemine ebaõnnestus.' });
+      setBackupStatus({
+        type: 'error',
+        message: isEn ? 'Failed to read the selected file.' : 'Faili lugemine ebaõnnestus.'
+      });
     };
     reader.readAsText(file);
-    // Reset file input
-    if (fileInputRef.current) fileInputRef.current.value = '';
+    resetInput();
   };
 
   if (!isOpen) return null;
@@ -241,11 +289,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             className="font-serif-display"
             style={{ fontSize: '21px', fontWeight: 700, margin: 0, color: 'var(--kulv-text, #2A2E24)' }}
           >
-            Seaded ja andmehaldus
+            {isEn ? 'Settings & Data' : 'Seaded ja andmehaldus'}
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            aria-label="Sulge aken"
+            aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
             className="touch-target"
             style={{
               background: 'none',
@@ -255,7 +304,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               borderRadius: '8px'
             }}
           >
-            <X size={20} />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 

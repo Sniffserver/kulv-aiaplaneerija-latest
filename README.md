@@ -88,25 +88,15 @@ Vaata ka näidisfaili `.env.example`.
 
 ## Tootmisjuurutuse mudel (Production Deployment Model)
 
-KÜLV toetab kahte tootmisjuurutuse strateegiat:
+KÜLV töötab ühtse Node.js 22 tootmisserverina (`Dockerfile` + `server.ts`), mis serveerib nii ehitatud PWA-d kui ka turvatud API otspunkte:
 
-### 1. Minimalistlik staatiline PWA (Docker + Nginx)
-- **Konteiner**: Mitmeetapiline Dockerfile (`node:22-alpine` build + `nginx:alpine` runtime).
+- **Konteiner**: Mitmeetapiline Dockerfile (`node:22-alpine` build + `node:22-alpine` unprivileged runtime kasutajana `node`, käivitus `CMD ["node", "server.ts"]`).
 - **Omadused**:
-  - Töötab tavakasutaja (`nginx`) õigustes mitte-juurena (non-root unprivileged).
-  - Sisaldab staatiliste failide gzip-tihendust ja vahemälu päiseid (`/assets/*`).
-  - Single Page Application (SPA) marsruutimise tugi (`try_files $uri $uri/ /index.html`).
-  - Integreeritud `/health` tervisekontrolli otspunkt (tagastab `200 OK`).
-  - Sisseehitatud turvapäised (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`).
-
-### 2. Node.js API ja PWA täislahendus (`server.ts`)
-- **Konteiner / Node teenus**: `NODE_ENV=production tsx server.ts`
-- **Omadused**:
-  - Serveerib ehitatud `dist/` staatilist PWA-d.
-  - Kaitseb tundlikke ilmapäringuid (`/api/weather`) kiiruspiiranguga (`express-rate-limit`: 60 päringut / 15 min IP kohta).
-  - Sisaldab in-memory LRU/TTL vahemälu (kuni 500 kirjet, 10 min TTL), vältides kolmandate osapoolte API ülekoormamist.
-  - Pakub `/readyz` ja `/health` valmisoleku/tervisekontrolli otspunkte orkestreerijatele (Kubernetes, Docker Swarm, Cloud Run).
-  - Teostab turvalise viisaka sulgumise (graceful shutdown `SIGTERM` / `SIGINT` koos 10-sekundilise päringute lõpetamise ajapiiranguga).
+  - Serveerib ehitatud `dist/` staatilist PWA-d koos `precache-manifest.json` ja unikaalse `BUILD_ID`-ga tembeldatud `sw.js`-iga.
+  - Rakendab vahemälu päised (`no-store` HTML-ile, `no-cache` SW/manifestidele, `public, max-age=31536000, immutable` räsitud `/assets/*` failidele) ja tagastab puuduvatele moodulitele alati `404`.
+  - Kaitseb ilmapäringuid (`/api/weather`) kiiruspiiranguga (`express-rate-limit`), sisendi valideerimisega (`zod`) ja in-memory TTL/stale vahemäluga.
+  - Pakub `/health` ja `/readyz` tervise- ja valmisolekukontrolli otspunkte orkestreerijatele (Docker `HEALTHCHECK`, Cloud Run, Kubernetes).
+  - Lisab turvapäised (`Content-Security-Policy`, `Strict-Transport-Security`, `Referrer-Policy`, `Permissions-Policy`, `X-Content-Type-Options`) ning teostab viisaka sulgumise (`SIGTERM` / `SIGINT`).
 
 ---
 

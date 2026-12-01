@@ -3,6 +3,7 @@ import type { ServerResponse } from 'node:http';
 import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import {
   buildDevNonceCsp,
   createRequestSessionNonceStore,
@@ -205,7 +206,7 @@ function viteBuildCspSanitizePlugin(): Plugin {
 
 export default defineConfig({
   base: process.env.VITE_BASE || '/',
-  plugins: [react(), viteModuleMimePlugin(), viteBuildCspSanitizePlugin()],
+  plugins: [tailwindcss(), react(), viteModuleMimePlugin(), viteBuildCspSanitizePlugin()],
   server: {
     host: '0.0.0.0',
     port: 3000,
