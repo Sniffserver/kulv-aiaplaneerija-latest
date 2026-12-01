@@ -31,13 +31,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantClasses = {
       primary:
-        'bg-[var(--kulv-primary)] text-white hover:bg-[var(--kulv-primary-hover)] active:scale-[0.99]',
+        'bg-[var(--kulv-primary)] text-[var(--kulv-button-text,#FFFFFF)] hover:bg-[var(--kulv-primary-hover)] active:scale-[0.99]',
       secondary:
         'bg-[var(--kulv-surface)] text-[var(--kulv-text)] border border-[var(--kulv-border)] hover:bg-[var(--kulv-surface-muted)] hover:border-[var(--kulv-border-hover)]',
       accent:
-        'bg-[var(--kulv-accent)] text-white hover:bg-[var(--kulv-accent-strong)]',
+        'bg-[var(--kulv-accent-strong)] text-[var(--kulv-button-text,#FFFFFF)] hover:opacity-90',
       danger:
-        'bg-[var(--kulv-danger)] text-white hover:opacity-90',
+        'bg-[var(--kulv-danger)] text-[var(--kulv-button-text,#FFFFFF)] hover:opacity-90',
       ghost:
         'bg-transparent text-[var(--kulv-text-muted)] hover:text-[var(--kulv-text)] hover:bg-[var(--kulv-surface-muted)]'
     }[variant];
@@ -98,7 +98,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
     }[size];
 
     const variantClasses = {
-      primary: 'bg-[var(--kulv-primary)] text-white hover:bg-[var(--kulv-primary-hover)]',
+      primary: 'bg-[var(--kulv-primary)] text-[var(--kulv-button-text,#FFFFFF)] hover:bg-[var(--kulv-primary-hover)]',
       secondary:
         'bg-[var(--kulv-surface)] text-[var(--kulv-text)] border border-[var(--kulv-border)] hover:bg-[var(--kulv-surface-muted)]',
       ghost: 'bg-transparent text-[var(--kulv-text-muted)] hover:text-[var(--kulv-text)] hover:bg-[var(--kulv-surface-muted)]'

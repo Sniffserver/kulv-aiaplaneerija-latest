@@ -316,7 +316,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
                 aria-pressed={glazingType === 'polycarbonate'}
                 className={`min-h-[32px] px-2.5 rounded-md text-[11px] font-semibold border cursor-pointer ${
                   glazingType === 'polycarbonate'
-                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-white border-[var(--kulv-primary,#4F6B45)]'
+                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-[var(--kulv-primary,#4F6B45)]'
                     : 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)]'
                 }`}
               >
@@ -328,7 +328,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
                 aria-pressed={glazingType === 'glass'}
                 className={`min-h-[32px] px-2.5 rounded-md text-[11px] font-semibold border cursor-pointer ${
                   glazingType === 'glass'
-                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-white border-[var(--kulv-primary,#4F6B45)]'
+                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-[var(--kulv-primary,#4F6B45)]'
                     : 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)]'
                 }`}
               >
@@ -501,7 +501,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
               <button
                 type="submit"
                 data-testid="calibration_save_btn"
-                className="min-h-[40px] px-3 rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-white text-xs font-bold border-0 cursor-pointer"
+                className="min-h-[40px] px-3 rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold border-0 cursor-pointer"
               >
                 {isEn ? 'Save Reading' : 'Salvesta mõõtmine'}
               </button>

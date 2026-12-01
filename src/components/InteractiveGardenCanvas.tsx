@@ -486,7 +486,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 type="button"
                 data-testid="confirm_grid_switch_btn"
                 onClick={handleConfirmGridSwitch}
-                className="px-2.5 py-1.5 min-h-[34px] rounded-md border-none bg-[var(--kulv-danger-text,#8C1D18)] text-white font-semibold cursor-pointer"
+                className="px-2.5 py-1.5 min-h-[34px] rounded-md border-none bg-[var(--kulv-danger-text,#8C1D18)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold cursor-pointer"
               >
                 {language === 'en' ? 'Switch & Merge' : 'Lülita ruudustikule'}
               </button>
@@ -1035,7 +1035,13 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                     <span className="text-[10px] font-bold mt-1 text-center max-w-[66px] truncate text-[var(--kulv-text,#2A2E24)]">
                       {plant.name}
                     </span>
-                    <span className="text-[9px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                    <span
+                      className={`text-[9px] font-mono tabular-nums ${
+                        isSelected
+                          ? 'text-[var(--kulv-text,#2A2E24)]'
+                          : 'text-[var(--kulv-text-muted,#5F675A)]'
+                      }`}
+                    >
                       {plant.spacingCm}cm
                     </span>
                   </button>

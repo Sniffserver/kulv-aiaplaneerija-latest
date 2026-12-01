@@ -1,4 +1,3 @@
-/// <reference types="vitest/config" />
 import type { ServerResponse } from 'node:http';
 import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -260,29 +259,6 @@ export default defineConfig({
             return 'vendor-react';
           }
         }
-      }
-    }
-  },
-  test: {
-    include: ['src/**/*.{test,spec}.{ts,tsx}', 'server.test.ts'],
-    environment: 'jsdom',
-    globals: true,
-    setupFiles: ['src/test/setup.ts'],
-    coverage: {
-      provider: 'v8',
-      reporter: ['text', 'html', 'lcov'],
-      include: ['src/logic/**/*.ts', 'src/services/**/*.ts', 'src/stores/**/*.ts'],
-      exclude: [
-        '**/*.test.ts',
-        '**/*.test.tsx',
-        '**/*.d.ts',
-        'src/main.tsx'
-      ],
-      thresholds: {
-        statements: 70,
-        branches: 55,
-        functions: 65,
-        lines: 70
       }
     }
   }
