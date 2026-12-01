@@ -28,7 +28,11 @@ export const bedPlantingCellSchema = z.object({
   gridX: z.number().int().min(0),
   gridY: z.number().int().min(0),
   year: z.number().int(),
-  dateAdded: z.string()
+  dateAdded: z.string(),
+  xCm: z.number().finite().min(0).optional(),
+  yCm: z.number().finite().min(0).optional(),
+  placementMode: z.enum(['grid', 'free']).optional(),
+  count: z.number().int().positive().optional()
 });
 
 export const bedDataSchema = z.object({
@@ -36,7 +40,8 @@ export const bedDataSchema = z.object({
   coverType: z.enum(['none', 'greenhouse', 'fleece', 'coldFrame']),
   plantings: z.array(bedPlantingCellSchema),
   calculatedSunHours: z.number().min(0).max(24),
-  notes: z.string().optional()
+  notes: z.string().optional(),
+  layoutMode: z.enum(['grid', 'free']).optional()
 });
 
 export const botanicalDataSchema = z.object({

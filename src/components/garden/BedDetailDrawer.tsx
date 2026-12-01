@@ -64,7 +64,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
         aria-labelledby="bed-detail-drawer-title"
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: 'min(820px, 100vw)',
+          width: 'min(920px, 100vw)',
           height: '100%',
           backgroundColor: 'var(--kulv-bg, #FAF6ED)',
           borderLeft: '1px solid var(--kulv-border, #C9BFA9)',
@@ -125,8 +125,8 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
               </h2>
               <div style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
                 {language === 'en'
-                  ? '50cm planting cells · Companion heatmap · Quick harvest log'
-                  : '50cm istutusruudud · Kaaslastaimede kaart · Kiire hoolduslogi'}
+                  ? 'Grid & Free placement · Spacing & Capacity · Auto-arrange · Rotation & Harvest'
+                  : 'Ruudustik & Vabapaigutus · Vahekaugus & Mahutavus · Automaatpaigutus · Külvikord & Saak'}
               </div>
             </div>
           </div>

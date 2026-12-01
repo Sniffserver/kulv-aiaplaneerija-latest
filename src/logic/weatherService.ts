@@ -1,4 +1,15 @@
-import { WeatherInfo, DailyForecastItem, WeatherAlert } from '../types';
+import { WeatherInfo, DailyForecastItem, WeatherAlert, HourlyForecastPoint } from '../types';
+import {
+  DEFAULT_GARDEN_TIMEZONE,
+  addCalendarDays,
+  formatTimeInTimeZone,
+  getEstonianWeekdayAdessive,
+  getEstonianWeekdayShort,
+  getTodayInTimeZone,
+  parseWallClockDateTime,
+  resolveGardenTimeZone
+} from './dateTime';
+import { readWeatherCacheEntry, writeWeatherCacheEntry } from './storageDb';
 
 export function mapWmoCode(code: number): { description: string; icon: string } {
   switch (code) {
@@ -55,16 +66,18 @@ export function mapWmoCode(code: number): { description: string; icon: string } 
   }
 }
 
-function getEstonianDayName(dateStr: string, index: number): string {
+export function getEstonianDayName(dateStr: string, index: number): string {
   if (index === 0) return 'Täna';
   if (index === 1) return 'Homme';
-
-  const date = new Date(dateStr);
-  const days = ['Pühap', 'Esmasp', 'Teisip', 'Kolmap', 'Neljap', 'Reede', 'Laup'];
-  return days[date.getDay()] || dateStr;
+  return getEstonianWeekdayShort(dateStr);
 }
 
-const weatherMemoryCache = new Map<string, { timestamp: number; data: WeatherInfo }>();
+interface CachedWeatherRecord {
+  timestamp: number;
+  data: WeatherInfo;
+}
+
+const weatherMemoryCache = new Map<string, CachedWeatherRecord>();
 const inFlightWeatherRequests = new Map<string, Promise<WeatherInfo>>();
 export const WEATHER_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 const WEATHER_BASE_BACKOFF_MS = 30_000;
@@ -107,7 +120,7 @@ function parseClientRetryAfterMs(headerValue: string | null, nowMs: number, atte
   return backoffFallback;
 }
 
-function getStoredWeatherEntry(cacheKey: string): { timestamp: number; data: WeatherInfo } | null {
+function getFastCachedWeatherEntry(cacheKey: string): CachedWeatherRecord | null {
   const memCached = weatherMemoryCache.get(cacheKey);
   if (memCached) {
     return memCached;
@@ -117,9 +130,9 @@ function getStoredWeatherEntry(cacheKey: string): { timestamp: number; data: Wea
     if (typeof sessionStorage !== 'undefined') {
       const stored = sessionStorage.getItem(`kulv_weather_${cacheKey}`);
       if (stored) {
-        const parsed = JSON.parse(stored) as { timestamp?: number; data?: WeatherInfo };
+        const parsed = JSON.parse(stored) as Partial<CachedWeatherRecord>;
         if (parsed && typeof parsed.timestamp === 'number' && parsed.data) {
-          const entry = { timestamp: parsed.timestamp, data: parsed.data };
+          const entry: CachedWeatherRecord = { timestamp: parsed.timestamp, data: parsed.data };
           weatherMemoryCache.set(cacheKey, entry);
           return entry;
         }
@@ -132,6 +145,59 @@ function getStoredWeatherEntry(cacheKey: string): { timestamp: number; data: Wea
   return null;
 }
 
+function hasIndexedDB(): boolean {
+  return (
+    typeof indexedDB !== 'undefined' ||
+    (typeof window !== 'undefined' && Boolean(window.indexedDB)) ||
+    Boolean((globalThis as { indexedDB?: IDBFactory }).indexedDB)
+  );
+}
+
+async function getDurableCachedWeatherEntry(cacheKey: string): Promise<CachedWeatherRecord | null> {
+  const fast = getFastCachedWeatherEntry(cacheKey);
+  if (fast) return fast;
+
+  if (!hasIndexedDB()) return null;
+
+  const idbEntry = await readWeatherCacheEntry<CachedWeatherRecord>(cacheKey);
+  if (idbEntry && typeof idbEntry.timestamp === 'number' && idbEntry.data) {
+    weatherMemoryCache.set(cacheKey, idbEntry);
+    return idbEntry;
+  }
+
+  return null;
+}
+
+async function saveWeatherCacheEntry(cacheKey: string, entry: CachedWeatherRecord): Promise<void> {
+  weatherMemoryCache.set(cacheKey, entry);
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(`kulv_weather_${cacheKey}`, JSON.stringify(entry));
+    }
+  } catch {
+    // Ignore sessionStorage quota errors
+  }
+
+  // Persist durably in IndexedDB so cold offline restarts retain the latest location forecast
+  if (hasIndexedDB()) {
+    await writeWeatherCacheEntry(cacheKey, entry);
+  }
+}
+
+function formatCachedResult(entry: CachedWeatherRecord, locationName: string, markLive: boolean): WeatherInfo {
+  const tz = resolveGardenTimeZone(entry.data.timezone);
+  const fetchedAtIso = entry.data.fetchedAtIso || new Date(entry.timestamp).toISOString();
+  return {
+    ...entry.data,
+    locationName,
+    timezone: tz,
+    fetchedAtIso,
+    lastUpdated: formatTimeInTimeZone(fetchedAtIso, tz),
+    isLive: markLive ? entry.data.isLive : false,
+    source: markLive && entry.data.isLive ? 'live' : 'cached'
+  };
+}
+
 export async function fetchLiveWeather(
   lat: number,
   lng: number,
@@ -142,29 +208,38 @@ export async function fetchLiveWeather(
   const nowMs = Date.now();
 
   if (!forceRefresh) {
-    const cached = getStoredWeatherEntry(cacheKey);
-    if (cached && nowMs - cached.timestamp < WEATHER_CACHE_TTL_MS) {
-      return { ...cached.data, locationName };
+    const fastCached = getFastCachedWeatherEntry(cacheKey);
+    if (fastCached && nowMs - fastCached.timestamp < WEATHER_CACHE_TTL_MS) {
+      return formatCachedResult(fastCached, locationName, true);
     }
   }
 
-  // Respect active upstream rate-limit cooldown window before issuing network traffic
-  if (nowMs < rateLimitCooldownUntil) {
-    const stale = getStoredWeatherEntry(cacheKey);
-    if (stale) {
-      return { ...stale.data, locationName, isLive: false };
-    }
-    return getFallbackWeather(lat, lng, locationName);
-  }
-
+  // Coalesce concurrent requests synchronously BEFORE any async IndexedDB lookup or network call
   const pendingRequest = inFlightWeatherRequests.get(cacheKey);
   if (pendingRequest) {
     return pendingRequest.then((result) => ({ ...result, locationName }));
   }
 
+  // Respect active upstream rate-limit cooldown window before issuing network traffic
+  if (nowMs < rateLimitCooldownUntil) {
+    const stale = await getDurableCachedWeatherEntry(cacheKey);
+    if (stale) {
+      return formatCachedResult(stale, locationName, false);
+    }
+    return getFallbackWeather(lat, lng, locationName);
+  }
+
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_min,precipitation_sum,precipitation_probability_max&hourly=temperature_2m&forecast_days=7&timezone=auto`;
 
   const requestPromise = (async (): Promise<WeatherInfo> => {
+    // Check durable IndexedDB cache (for cold restarts) inside the coalesced request
+    if (!forceRefresh && hasIndexedDB()) {
+      const idbCached = await getDurableCachedWeatherEntry(cacheKey);
+      if (idbCached && Date.now() - idbCached.timestamp < WEATHER_CACHE_TTL_MS) {
+        return formatCachedResult(idbCached, locationName, true);
+      }
+    }
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 6000);
 
@@ -187,175 +262,178 @@ export async function fetchLiveWeather(
       rateLimitCooldownUntil = 0;
 
       const data = await res.json();
-    const current = data.current;
-    const daily = data.daily;
-    const hourly = data.hourly;
+      const current = data.current;
+      const daily = data.daily;
+      const hourly = data.hourly;
+      const locationTimezone = resolveGardenTimeZone(data.timezone);
+      const utcOffsetSeconds =
+        typeof data.utc_offset_seconds === 'number' && Number.isFinite(data.utc_offset_seconds)
+          ? data.utc_offset_seconds
+          : undefined;
 
-    const wmo = mapWmoCode(current.weather_code ?? 2);
+      const wmo = mapWmoCode(current.weather_code ?? 2);
 
-    const dailyForecast: DailyForecastItem[] = [];
-    if (daily && daily.time) {
-      for (let i = 0; i < daily.time.length; i++) {
-        const code = daily.weather_code?.[i] ?? 2;
-        const codeInfo = mapWmoCode(code);
-        const tempMax = Math.round(daily.temperature_2m_max?.[i] ?? 18);
-        const tempMin = Math.round(daily.temperature_2m_min?.[i] ?? 8);
-        const apparentTempMin =
-          daily.apparent_temperature_min?.[i] != null ? Math.round(daily.apparent_temperature_min[i]) : undefined;
-        const precipitationProbability =
-          daily.precipitation_probability_max?.[i] != null
-            ? Math.round(daily.precipitation_probability_max[i])
-            : undefined;
+      const dailyForecast: DailyForecastItem[] = [];
+      if (daily && daily.time) {
+        for (let i = 0; i < daily.time.length; i++) {
+          const code = daily.weather_code?.[i] ?? 2;
+          const codeInfo = mapWmoCode(code);
+          const tempMax = Math.round(daily.temperature_2m_max?.[i] ?? 18);
+          const tempMin = Math.round(daily.temperature_2m_min?.[i] ?? 8);
+          const apparentTempMin =
+            daily.apparent_temperature_min?.[i] != null ? Math.round(daily.apparent_temperature_min[i]) : undefined;
+          const precipitationProbability =
+            daily.precipitation_probability_max?.[i] != null
+              ? Math.round(daily.precipitation_probability_max[i])
+              : undefined;
 
-        const effectiveMin = apparentTempMin != null ? Math.min(tempMin, apparentTempMin) : tempMin;
-        let frostRisk: 'none' | 'light' | 'moderate' | 'severe' = 'none';
-        if (effectiveMin <= -2) {
-          frostRisk = 'severe';
-        } else if (effectiveMin <= 0) {
-          frostRisk = 'moderate';
-        } else if (effectiveMin <= 3) {
-          frostRisk = 'light';
+          const effectiveMin = apparentTempMin != null ? Math.min(tempMin, apparentTempMin) : tempMin;
+          let frostRisk: 'none' | 'light' | 'moderate' | 'severe' = 'none';
+          if (effectiveMin <= -2) {
+            frostRisk = 'severe';
+          } else if (effectiveMin <= 0) {
+            frostRisk = 'moderate';
+          } else if (effectiveMin <= 3) {
+            frostRisk = 'light';
+          }
+
+          dailyForecast.push({
+            date: daily.time[i],
+            dayName: getEstonianDayName(daily.time[i], i),
+            tempMax,
+            tempMin,
+            apparentTempMin,
+            precipitationProbability,
+            frostRisk,
+            weatherCode: code,
+            weatherDescription: codeInfo.description,
+            icon: codeInfo.icon,
+            precipitationSum: Math.round((daily.precipitation_sum?.[i] ?? 0) * 10) / 10
+          });
         }
+      }
 
-        dailyForecast.push({
-          date: daily.time[i],
-          dayName: getEstonianDayName(daily.time[i], i),
-          tempMax,
-          tempMin,
-          apparentTempMin,
-          precipitationProbability,
-          frostRisk,
-          weatherCode: code,
-          weatherDescription: codeInfo.description,
-          icon: codeInfo.icon,
-          precipitationSum: Math.round((daily.precipitation_sum?.[i] ?? 0) * 10) / 10
+      // Sample hourly forecast every 3 hours using Open-Meteo's location wall-clock strings
+      // without ever shifting through the browser's local timezone.
+      const hourlyForecast: HourlyForecastPoint[] = [];
+      if (hourly && hourly.time && hourly.temperature_2m) {
+        for (let i = 0; i < Math.min(hourly.time.length, 56); i += 3) {
+          const tStr = String(hourly.time[i] ?? '');
+          const parsedWallClock = parseWallClockDateTime(tStr);
+          if (!parsedWallClock) continue;
+
+          hourlyForecast.push({
+            time: `${parsedWallClock.weekdayLetter} ${parsedWallClock.hour}`,
+            hour: parsedWallClock.hour,
+            temp: Math.round(hourly.temperature_2m[i] * 10) / 10
+          });
+        }
+      }
+
+      // Evaluate 7-day agricultural frost, heat and precipitation warnings
+      const alerts: WeatherAlert[] = [];
+      const severeFrostDays = dailyForecast.filter((d) => d.tempMin <= 0);
+      const lightFrostDays = dailyForecast.filter((d) => d.tempMin > 0 && d.tempMin <= 3);
+      const lowestUpcomingNightTemp =
+        dailyForecast.length > 0 ? Math.min(...dailyForecast.map((d) => d.tempMin)) : Math.round(current.temperature_2m);
+      const frostRiskDaysCount = severeFrostDays.length + lightFrostDays.length;
+
+      if (severeFrostDays.length > 0) {
+        const frostDates = severeFrostDays.map((d) => `${d.dayName} (${d.tempMin}°C)`).join(', ');
+        alerts.push({
+          id: 'frost_freeze_7d',
+          title: `❄️ Öökülmaoht tuvastatud (${severeFrostDays.length} ööl)`,
+          severity: 'danger',
+          advice: `Prognoositav öine temperatuur langeb miinustesse: ${frostDates}. Ära istuta avamaale soojust armastavaid kultuure (tomat, kurk, kõrvits, basiilik). Kasvuhoone uksed sulgeda ja peenardel kasutada katteloori!`,
+          affectedCrops: 'Tomat, kurk, basiilik, suvikõrvits, paprika, oad'
+        });
+      } else if (lightFrostDays.length > 0) {
+        const frostDates = lightFrostDays.map((d) => `${d.dayName} (+${d.tempMin}°C)`).join(', ');
+        alerts.push({
+          id: 'frost_warning_7d',
+          title: `⚠️ Hallaoht lähinädalal (${lightFrostDays.length} ööl)`,
+          severity: 'warning',
+          advice: `Öine temperatuur võib langeda maapinna lähedal kriitilise piirini: ${frostDates}. Hoida katteloorid kasvuhoones ja peenardel käepärast.`,
+          affectedCrops: 'Tomat, kurk, basiilik, kõrvitsalised, noored idud'
+        });
+      } else {
+        alerts.push({
+          id: 'frost_safe_window_7d',
+          title: '🌱 Soodne öökülmavaba nädal',
+          severity: 'info',
+          advice: `Kõik 7 eelseisvat ööd püsivad prognoosi järgi üle +4°C (madalaim ${lowestUpcomingNightTemp}°C). Soodne periood istikute karastamiseks ja peenrasse istutamiseks.`,
+          affectedCrops: 'Kõik aia- ja kasvuhoonetaimed'
         });
       }
-    }
 
-    // Sample hourly forecast every 3 hours
-    const hourlyForecast = [];
-    if (hourly && hourly.time && hourly.temperature_2m) {
-      for (let i = 0; i < Math.min(hourly.time.length, 56); i += 3) {
-        const tStr = hourly.time[i]; // e.g. "2026-05-15T12:00"
-        const dateObj = new Date(tStr);
-        const dayPrefix = ['P', 'E', 'T', 'K', 'N', 'R', 'L'][dateObj.getDay()];
-        const hourStr = dateObj.toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' });
-        hourlyForecast.push({
-          time: `${dayPrefix} ${hourStr}`,
-          hour: hourStr,
-          temp: Math.round(hourly.temperature_2m[i] * 10) / 10
+      const maxUpcomingTemp =
+        dailyForecast.length > 0 ? Math.max(...dailyForecast.map((d) => d.tempMax)) : current.temperature_2m;
+
+      if (maxUpcomingTemp >= 28) {
+        alerts.push({
+          id: 'heat_warning',
+          title: 'Kuumalaine aias',
+          severity: 'warning',
+          advice: `Päevane temperatuur ulatub ${maxUpcomingTemp}°C-ni. Kasta varahommikul või hilisõhtul ning taga kasvuhoone rohke tuulutus.`,
+          affectedCrops: 'Kasvuhoonetaimed, lehtsalat, hernes'
         });
       }
-    }
 
-    // Evaluate 7-day agricultural frost, heat and precipitation warnings
-    const alerts: WeatherAlert[] = [];
-    const severeFrostDays = dailyForecast.filter((d) => d.tempMin <= 0);
-    const lightFrostDays = dailyForecast.filter((d) => d.tempMin > 0 && d.tempMin <= 3);
-    const lowestUpcomingNightTemp =
-      dailyForecast.length > 0 ? Math.min(...dailyForecast.map((d) => d.tempMin)) : Math.round(current.temperature_2m);
-    const frostRiskDaysCount = severeFrostDays.length + lightFrostDays.length;
-
-    if (severeFrostDays.length > 0) {
-      const frostDates = severeFrostDays.map((d) => `${d.dayName} (${d.tempMin}°C)`).join(', ');
-      alerts.push({
-        id: 'frost_freeze_7d',
-        title: `❄️ Öökülmaoht tuvastatud (${severeFrostDays.length} ööl)`,
-        severity: 'danger',
-        advice: `Prognoositav öine temperatuur langeb miinustesse: ${frostDates}. Ära istuta avamaale soojust armastavaid kultuure (tomat, kurk, kõrvits, basiilik). Kasvuhoone uksed sulgeda ja peenardel kasutada katteloori!`,
-        affectedCrops: 'Tomat, kurk, basiilik, suvikõrvits, paprika, oad'
-      });
-    } else if (lightFrostDays.length > 0) {
-      const frostDates = lightFrostDays.map((d) => `${d.dayName} (+${d.tempMin}°C)`).join(', ');
-      alerts.push({
-        id: 'frost_warning_7d',
-        title: `⚠️ Hallaoht lähinädalal (${lightFrostDays.length} ööl)`,
-        severity: 'warning',
-        advice: `Öine temperatuur võib langeda maapinna lähedal kriitilise piirini: ${frostDates}. Hoida katteloorid kasvuhoones ja peenardel käepärast.`,
-        affectedCrops: 'Tomat, kurk, basiilik, kõrvitsalised, noored idud'
-      });
-    } else {
-      alerts.push({
-        id: 'frost_safe_window_7d',
-        title: '🌱 Soodne öökülmavaba nädal',
-        severity: 'info',
-        advice: `Kõik 7 eelseisvat ööd püsivad prognoosi järgi üle +4°C (madalaim ${lowestUpcomingNightTemp}°C). Soodne periood istikute karastamiseks ja peenrasse istutamiseks.`,
-        affectedCrops: 'Kõik aia- ja kasvuhoonetaimed'
-      });
-    }
-
-    const maxUpcomingTemp =
-      dailyForecast.length > 0 ? Math.max(...dailyForecast.map((d) => d.tempMax)) : current.temperature_2m;
-
-    if (maxUpcomingTemp >= 28) {
-      alerts.push({
-        id: 'heat_warning',
-        title: 'Kuumalaine aias',
-        severity: 'warning',
-        advice: `Päevane temperatuur ulatub ${maxUpcomingTemp}°C-ni. Kasta varahommikul või hilisõhtul ning taga kasvuhoone rohke tuulutus.`,
-        affectedCrops: 'Kasvuhoonetaimed, lehtsalat, hernes'
-      });
-    }
-
-    const tips: string[] = [];
-    if (severeFrostDays.length > 0) {
-      tips.push(
-        'Öökülmaohu korral: kasta mulda kergelt enne õhtut, sest niiske pinnas hoiab soojust paremini kui kuiv muld.'
-      );
-    } else if (current.relative_humidity_2m > 75) {
-      tips.push('Kõrge õhuniiskus soodustab seenhaigusi – taga kasvuhoones hea õhuvahetus.');
-    } else {
-      tips.push('Päikeseline ilm sobib hästi peenarde rohimiseks ja mulla kobestamiseks.');
-    }
-
-    if (dailyForecast[0]?.precipitationSum && dailyForecast[0].precipitationSum > 5) {
-      tips.push(`Täna on oodata sademeid (${dailyForecast[0].precipitationSum} mm) – vihmavesi täidab vihmaveetünnid!`);
-    } else {
-      tips.push('Kuival perioodil kasta sügavalt ja harvemini, et juured areneksid sügavamale.');
-    }
-
-    const result: WeatherInfo = {
-      locationName,
-      lat,
-      lng,
-      temperature: Math.round(current.temperature_2m * 10) / 10,
-      apparentTemperature: Math.round((current.apparent_temperature ?? current.temperature_2m) * 10) / 10,
-      tempMax: dailyForecast[0]?.tempMax ?? Math.round(current.temperature_2m + 3),
-      tempMin: dailyForecast[0]?.tempMin ?? Math.round(current.temperature_2m - 5),
-      relativeHumidity: Math.round(current.relative_humidity_2m ?? 65),
-      precipitation: Math.round((current.precipitation ?? 0) * 10) / 10,
-      windSpeed: Math.round((current.wind_speed_10m ?? 3.5) * 10) / 10,
-      weatherCode: current.weather_code ?? 2,
-      weatherDescription: wmo.description,
-      icon: wmo.icon,
-      alerts,
-      tips,
-      dailyForecast,
-      hourlyForecast,
-      frostRiskDaysCount,
-      lowestUpcomingNightTemp,
-      isLive: true,
-      lastUpdated: new Date().toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' })
-    };
-
-    // Save in cache
-    const cacheEntry = { timestamp: Date.now(), data: result };
-    weatherMemoryCache.set(cacheKey, cacheEntry);
-    try {
-      if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.setItem(`kulv_weather_${cacheKey}`, JSON.stringify(cacheEntry));
+      const tips: string[] = [];
+      if (severeFrostDays.length > 0) {
+        tips.push(
+          'Öökülmaohu korral: kasta mulda kergelt enne õhtut, sest niiske pinnas hoiab soojust paremini kui kuiv muld.'
+        );
+      } else if (current.relative_humidity_2m > 75) {
+        tips.push('Kõrge õhuniiskus soodustab seenhaigusi – taga kasvuhoones hea õhuvahetus.');
+      } else {
+        tips.push('Päikeseline ilm sobib hästi peenarde rohimiseks ja mulla kobestamiseks.');
       }
-    } catch {
-      // Ignore storage write failures
-    }
 
-    return result;
+      if (dailyForecast[0]?.precipitationSum && dailyForecast[0].precipitationSum > 5) {
+        tips.push(`Täna on oodata sademeid (${dailyForecast[0].precipitationSum} mm) – vihmavesi täidab vihmaveetünnid!`);
+      } else {
+        tips.push('Kuival perioodil kasta sügavalt ja harvemini, et juured areneksid sügavamale.');
+      }
+
+      const fetchedAt = new Date();
+      const fetchedAtIso = fetchedAt.toISOString();
+
+      const result: WeatherInfo = {
+        locationName,
+        lat,
+        lng,
+        temperature: Math.round(current.temperature_2m * 10) / 10,
+        apparentTemperature: Math.round((current.apparent_temperature ?? current.temperature_2m) * 10) / 10,
+        tempMax: dailyForecast[0]?.tempMax ?? Math.round(current.temperature_2m + 3),
+        tempMin: dailyForecast[0]?.tempMin ?? Math.round(current.temperature_2m - 5),
+        relativeHumidity: Math.round(current.relative_humidity_2m ?? 65),
+        precipitation: Math.round((current.precipitation ?? 0) * 10) / 10,
+        windSpeed: Math.round((current.wind_speed_10m ?? 3.5) * 10) / 10,
+        weatherCode: current.weather_code ?? 2,
+        weatherDescription: wmo.description,
+        icon: wmo.icon,
+        alerts,
+        tips,
+        dailyForecast,
+        hourlyForecast,
+        frostRiskDaysCount,
+        lowestUpcomingNightTemp,
+        isLive: true,
+        source: 'live',
+        timezone: locationTimezone,
+        utcOffsetSeconds,
+        fetchedAtIso,
+        lastUpdated: formatTimeInTimeZone(fetchedAtIso, locationTimezone)
+      };
+
+      await saveWeatherCacheEntry(cacheKey, { timestamp: fetchedAt.getTime(), data: result });
+      return result;
     } catch {
-      // Check memory and sessionStorage stale cache before resorting to simulated fallback
-      const stale = getStoredWeatherEntry(cacheKey);
+      // Check memory, sessionStorage, and durable IndexedDB cache before resorting to offline fallback
+      const stale = await getDurableCachedWeatherEntry(cacheKey);
       if (stale) {
-        return { ...stale.data, locationName, isLive: false };
+        return formatCachedResult(stale, locationName, false);
       }
       return getFallbackWeather(lat, lng, locationName);
     } finally {
@@ -368,12 +446,20 @@ export async function fetchLiveWeather(
   return requestPromise;
 }
 
-export function getFallbackWeather(lat: number, lng: number, locationName: string): WeatherInfo {
+export function getFallbackWeather(
+  lat: number,
+  lng: number,
+  locationName: string,
+  referenceNow: Date = new Date(),
+  timeZone: string = DEFAULT_GARDEN_TIMEZONE
+): WeatherInfo {
+  const tz = resolveGardenTimeZone(timeZone);
+  const baseDate = getTodayInTimeZone(tz, referenceNow);
+  const fetchedAtIso = referenceNow.toISOString();
   const simulatedTemp = 16.5;
-  const fallbackDaily: DailyForecastItem[] = [
+
+  const templateDays: Array<Omit<DailyForecastItem, 'date' | 'dayName'>> = [
     {
-      date: '2026-05-15',
-      dayName: 'Täna',
       tempMax: 19,
       tempMin: 8,
       apparentTempMin: 7,
@@ -385,8 +471,6 @@ export function getFallbackWeather(lat: number, lng: number, locationName: strin
       precipitationSum: 0.0
     },
     {
-      date: '2026-05-16',
-      dayName: 'Homme',
       tempMax: 20,
       tempMin: 9,
       apparentTempMin: 8,
@@ -398,8 +482,6 @@ export function getFallbackWeather(lat: number, lng: number, locationName: strin
       precipitationSum: 0.0
     },
     {
-      date: '2026-05-17',
-      dayName: 'Pühap',
       tempMax: 18,
       tempMin: 7,
       apparentTempMin: 6,
@@ -411,8 +493,6 @@ export function getFallbackWeather(lat: number, lng: number, locationName: strin
       precipitationSum: 3.2
     },
     {
-      date: '2026-05-18',
-      dayName: 'Esmasp',
       tempMax: 15,
       tempMin: 2,
       apparentTempMin: 1,
@@ -424,8 +504,6 @@ export function getFallbackWeather(lat: number, lng: number, locationName: strin
       precipitationSum: 0.5
     },
     {
-      date: '2026-05-19',
-      dayName: 'Teisip',
       tempMax: 14,
       tempMin: -1,
       apparentTempMin: -2,
@@ -437,8 +515,6 @@ export function getFallbackWeather(lat: number, lng: number, locationName: strin
       precipitationSum: 0.0
     },
     {
-      date: '2026-05-20',
-      dayName: 'Kolmap',
       tempMax: 17,
       tempMin: 4,
       apparentTempMin: 3,
@@ -450,8 +526,6 @@ export function getFallbackWeather(lat: number, lng: number, locationName: strin
       precipitationSum: 0.0
     },
     {
-      date: '2026-05-21',
-      dayName: 'Neljap',
       tempMax: 21,
       tempMin: 10,
       apparentTempMin: 9,
@@ -463,6 +537,17 @@ export function getFallbackWeather(lat: number, lng: number, locationName: strin
       precipitationSum: 0.0
     }
   ];
+
+  const fallbackDaily: DailyForecastItem[] = templateDays.map((tpl, index) => {
+    const date = addCalendarDays(baseDate, index);
+    return {
+      ...tpl,
+      date,
+      dayName: getEstonianDayName(date, index)
+    };
+  });
+
+  const frostDayAdessive = getEstonianWeekdayAdessive(fallbackDaily[4].date);
 
   return {
     locationName,
@@ -481,10 +566,9 @@ export function getFallbackWeather(lat: number, lng: number, locationName: strin
     alerts: [
       {
         id: 'a1',
-        title: '❄️ Öökülma oht teisipäeval (-1°C)',
+        title: `❄️ Öökülma oht ${frostDayAdessive} (-1°C)`,
         severity: 'danger',
-        advice:
-          'Prognoosis on teisipäeva öösel miinuskraadid. Hoida katteloorid kasvuhoones käepärast ja ära istuta avamaale soojust nõudvaid taimi!',
+        advice: `Prognoosis on ${frostDayAdessive} öösel miinuskraadid. Hoida katteloorid kasvuhoones käepärast ja ära istuta avamaale soojust nõudvaid taimi!`,
         affectedCrops: 'Tomat, kurk, basiilik, kõrvitsalised'
       }
     ],
@@ -510,6 +594,9 @@ export function getFallbackWeather(lat: number, lng: number, locationName: strin
     frostRiskDaysCount: 2,
     lowestUpcomingNightTemp: -1,
     isLive: false,
-    lastUpdated: new Date().toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' })
+    source: 'fallback',
+    timezone: tz,
+    fetchedAtIso,
+    lastUpdated: formatTimeInTimeZone(fetchedAtIso, tz)
   };
 }

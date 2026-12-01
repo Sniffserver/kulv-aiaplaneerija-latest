@@ -223,8 +223,16 @@ async function bootstrapApp(): Promise<void> {
   if (!rootElement) return;
 
   try {
-    const { App, GardenProvider, useYardStore } = await validateEssentialModules();
-    registerBenchmarkGlobals(useYardStore);
+    const [{ App, GardenProvider, useYardStore }, pwaMod] = await Promise.all([
+      validateEssentialModules(),
+      import('./lib/pwa/registerSw')
+    ]);
+
+    if (import.meta.env.DEV || import.meta.env.VITE_ENABLE_BENCHMARK === 'true') {
+      registerBenchmarkGlobals(useYardStore);
+    }
+
+    pwaMod.initPwaLifecycle();
 
     ReactDOM.createRoot(rootElement).render(
       <React.StrictMode>

@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { GardenSpatialIndex, computeEntityAABB } from './spatialIndex';
+import {
+  GardenSpatialIndex,
+  computeEntityAABB,
+  clampEntityPositionToYard
+} from './spatialIndex';
 import { GardenEntity } from '../types';
 
 describe('GardenSpatialIndex with RBush', () => {
@@ -146,5 +150,105 @@ describe('GardenSpatialIndex with RBush', () => {
     const snapResult = spatialIndex.findSnapCandidates(2.1, 6.0, 1.0, 2.0, 0.25, 'new-bed');
     expect(snapResult.snapX).toBe(2.0);
     expect(snapResult.targetEntity?.id).toBe('bed-1');
+  });
+
+  it('accurately hit-tests concave L-shaped polygons and ignores points inside the concave notch', () => {
+    const lBed: GardenEntity = {
+      id: 'poly-l',
+      name: 'L-peenar',
+      category: 'bed',
+      subType: 'raisedBed',
+      x: 4,
+      y: 4,
+      width: 4,
+      length: 4,
+      heightM: 0.4,
+      rotation: 0,
+      shapeType: 'polygon',
+      customPolygon: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 4, y: 1.5 },
+        { x: 1.5, y: 1.5 },
+        { x: 1.5, y: 4 },
+        { x: 0, y: 4 }
+      ],
+      shadowCasting: false,
+      zIndex: 10,
+      createdAt: '2026-01-01',
+      updatedAt: '2026-01-01'
+    };
+
+    const spatialIndex = new GardenSpatialIndex();
+    spatialIndex.rebuild([lBed]);
+
+    // Inside top arm of the L (world 6.5, 4.75 -> local 2.5, 0.75)
+    expect(spatialIndex.searchPoint(6.5, 4.75, 0.05).map((e) => e.id)).toEqual(['poly-l']);
+
+    // Inside the empty concave notch (world 7.0, 7.0 -> local 3.0, 3.0)
+    expect(spatialIndex.searchPoint(7.0, 7.0, 0.05)).toEqual([]);
+  });
+
+  it('accurately computes AABB and segment hit-testing for polyline paths', () => {
+    const gravelPath: GardenEntity = {
+      id: 'path-1',
+      name: 'Kruusatee',
+      category: 'path',
+      subType: 'gravel_path',
+      x: 2,
+      y: 2,
+      width: 6,
+      length: 0.8,
+      heightM: 0.05,
+      rotation: 0,
+      shapeType: 'polyline',
+      pathPoints: [
+        { x: 0, y: 0 },
+        { x: 6, y: 0 }
+      ],
+      pathWidthM: 0.8,
+      shadowCasting: false,
+      zIndex: 5,
+      createdAt: '2026-01-01',
+      updatedAt: '2026-01-01'
+    };
+
+    const aabb = computeEntityAABB(gravelPath);
+    expect(aabb.minX).toBeCloseTo(1.6, 3);
+    expect(aabb.maxX).toBeCloseTo(8.4, 3);
+    expect(aabb.minY).toBeCloseTo(1.6, 3);
+    expect(aabb.maxY).toBeCloseTo(2.4, 3);
+
+    const spatialIndex = new GardenSpatialIndex();
+    spatialIndex.rebuild([gravelPath]);
+
+    // On path centerline (5, 2)
+    expect(spatialIndex.searchPoint(5, 2, 0.05).map((e) => e.id)).toEqual(['path-1']);
+    // Well off the path (5, 4)
+    expect(spatialIndex.searchPoint(5, 4, 0.05)).toEqual([]);
+  });
+
+  it('clamps rotated and oversized entities cleanly within yard bounds', () => {
+    const rotatedBed: GardenEntity = {
+      ...entities[0],
+      id: 'rot-bed',
+      width: 1,
+      length: 5,
+      rotation: 90
+    };
+
+    // Moving to x = 0, y = 0 would push rotated left edge to -2; clamp must shift x >= 2
+    const clamped = clampEntityPositionToYard(rotatedBed, 0, 0, 20, 20);
+    const aabb = computeEntityAABB({ ...rotatedBed, x: clamped.x, y: clamped.y });
+    expect(aabb.minX).toBeGreaterThanOrEqual(-0.001);
+    expect(aabb.minY).toBeGreaterThanOrEqual(-0.001);
+    expect(aabb.maxX).toBeLessThanOrEqual(20.001);
+    expect(aabb.maxY).toBeLessThanOrEqual(20.001);
+
+    // Oversized entity wider than yard should never produce inverted NaN/negative bounds
+    const giant: GardenEntity = { ...entities[0], width: 30, length: 40, rotation: 0 };
+    const clampedGiant = clampEntityPositionToYard(giant, 5, 5, 20, 20);
+    expect(Number.isFinite(clampedGiant.x)).toBe(true);
+    expect(Number.isFinite(clampedGiant.y)).toBe(true);
   });
 });

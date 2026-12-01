@@ -65,8 +65,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   advancedMode,
   onSaveSettings
 }) => {
-  const { exportBackup, importBackup, beds, journal, tasks, resetToDefaults, saveStatus, language, setLanguage, settings, t } =
-    useGarden();
+  const {
+    exportBackup,
+    importBackup,
+    beds,
+    journal,
+    tasks,
+    resetToDefaults,
+    saveStatus,
+    saveState,
+    retrySave,
+    weather,
+    language,
+    setLanguage,
+    settings,
+    t
+  } = useGarden();
 
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
@@ -790,48 +804,102 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               backgroundColor: 'var(--kulv-surface, #FFFDF8)',
               border: '1px solid var(--kulv-border, #C9BFA9)',
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              fontSize: '11px',
-              flexWrap: 'wrap',
-              gap: '6px'
+              flexDirection: 'column',
+              gap: '6px',
+              fontSize: '11px'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--kulv-text, #2A2E24)' }}>
-              <Database size={13} color="var(--kulv-primary, #4F6B45)" />
-              <span>
-                Lokaalne salvestusmälu:{' '}
-                <strong>
-                  {saveStatus === 'saved'
-                    ? 'Sünkroniseeritud ja kaitstud'
-                    : saveStatus === 'saving'
-                      ? 'Salvestan muudatusi...'
-                      : 'Salvestusviga'}
-                </strong>
-              </span>
-            </div>
             <div
               style={{
-                padding: '2px 8px',
-                borderRadius: '12px',
-                fontSize: '10px',
-                fontWeight: 700,
-                backgroundColor:
-                  saveStatus === 'saved'
-                    ? 'rgba(79, 107, 69, 0.15)'
-                    : saveStatus === 'saving'
-                      ? 'rgba(217, 122, 61, 0.15)'
-                      : 'rgba(180, 35, 58, 0.15)',
-                color:
-                  saveStatus === 'saved'
-                    ? 'var(--kulv-primary, #4F6B45)'
-                    : saveStatus === 'saving'
-                      ? 'var(--kulv-accent, #D97A3D)'
-                      : 'var(--kulv-danger, #B4233A)'
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '6px'
               }}
             >
-              {saveStatus === 'saved' ? '● Salvestatud' : saveStatus === 'saving' ? '○ Salvestan...' : '⚠ Viga'}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--kulv-text, #2A2E24)' }}>
+                <Database size={13} color="var(--kulv-primary, #4F6B45)" />
+                <span>
+                  Lokaalne salvestusmälu ({saveState.storageMode === 'indexeddb' ? 'IndexedDB' : 'Varumälu'}):{' '}
+                  <strong>
+                    {saveStatus === 'saved'
+                      ? 'Sünkroniseeritud ja kaitstud'
+                      : saveStatus === 'saving'
+                        ? 'Salvestan muudatusi...'
+                        : saveStatus === 'degraded'
+                          ? 'IndexedDB tõrge — kasutusel ajutine varumälu'
+                          : 'Salvestusviga'}
+                  </strong>
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <div
+                  style={{
+                    padding: '2px 8px',
+                    borderRadius: '12px',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    backgroundColor:
+                      saveStatus === 'saved'
+                        ? 'rgba(79, 107, 69, 0.15)'
+                        : saveStatus === 'saving' || saveStatus === 'degraded'
+                          ? 'rgba(217, 122, 61, 0.15)'
+                          : 'rgba(180, 35, 58, 0.15)',
+                    color:
+                      saveStatus === 'saved'
+                        ? 'var(--kulv-primary, #4F6B45)'
+                        : saveStatus === 'saving' || saveStatus === 'degraded'
+                          ? 'var(--kulv-accent, #D97A3D)'
+                          : 'var(--kulv-danger, #B4233A)'
+                  }}
+                >
+                  {saveStatus === 'saved'
+                    ? '● Salvestatud'
+                    : saveStatus === 'saving'
+                      ? '○ Salvestan...'
+                      : saveStatus === 'degraded'
+                        ? '⚠ Varumälu'
+                        : '⚠ Viga'}
+                </div>
+                {(saveStatus === 'error' || saveStatus === 'degraded') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void retrySave();
+                    }}
+                    data-testid="settings_retry_save_btn"
+                    style={{
+                      padding: '2px 8px',
+                      borderRadius: '6px',
+                      border: '1px solid var(--kulv-border, #C9BFA9)',
+                      backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
+                      color: 'var(--kulv-text, #2A2E24)',
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {language === 'en' ? 'Retry save' : 'Proovi uuesti'}
+                  </button>
+                )}
+              </div>
             </div>
+            {(saveState.lastError || saveState.lastCommittedAt) && (
+              <div style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)' }}>
+                {saveState.lastError
+                  ? saveState.lastError
+                  : saveState.lastCommittedAt
+                    ? `Viimane kinnitatud tehing: ${new Intl.DateTimeFormat('en-GB', {
+                        timeZone: weather.timezone || 'Europe/Tallinn',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hourCycle: 'h23'
+                      }).format(new Date(saveState.lastCommittedAt))}`
+                    : null}
+              </div>
+            )}
           </div>
 
           {/* Reset to Defaults (Zero window.confirm, accessible in-app confirmation banner) */}

@@ -7,25 +7,33 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
-# Copy full application source
+# Copy application source
 COPY . .
 
-# Run production build and generate precache manifest
+# Run production build and generate dist/precache-manifest.json + stamped dist/sw.js
 RUN npm run build
 
-# Stage 2: Minimal unprivileged Nginx static runtime
-FROM nginx:alpine
+# Stage 2: Minimal unprivileged Node.js 22 production server (serves SPA + /health + /readyz + /api/weather)
+FROM node:22-alpine AS runtime
 
-# Remove default configuration and copy custom SPA config
-RUN rm -rf /etc/nginx/conf.d/*
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+WORKDIR /app
 
-# Copy compiled artifacts from builder stage
-COPY --from=builder /app/dist /usr/share/nginx/html
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOST=0.0.0.0
 
-EXPOSE 80
+COPY package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-  CMD wget --quiet --tries=1 --spider http://localhost/health || exit 1
+COPY --from=builder /app/dist ./dist
+COPY server.ts ./server.ts
 
-CMD ["nginx", "-g", "daemon off;"]
+RUN chown -R node:node /app
+USER node
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget --quiet --tries=1 --spider http://127.0.0.1:3000/health || exit 1
+
+CMD ["node", "server.ts"]

@@ -174,9 +174,31 @@ export function migratePlan(raw: unknown, targetVersion: number = CURRENT_SCHEMA
 
   let plan: unknown = raw;
 
-  // If already at or above targetVersion and is a valid plan, normalize and return
+  // If already at or above targetVersion, normalize required structural fields and validate
   if (currentVersion >= targetVersion) {
-    return plan as YardPlan;
+    const obj = (plan && typeof plan === 'object' ? plan : {}) as Partial<YardPlan>;
+    const normalized: YardPlan = {
+      ...(obj as YardPlan),
+      id: typeof obj.id === 'string' && obj.id.length > 0 ? obj.id : 'yard-plan-migrated',
+      name: typeof obj.name === 'string' && obj.name.length > 0 ? obj.name : 'Minu aia krundiplaan',
+      schemaVersion: currentVersion,
+      units: 'metric',
+      widthM: typeof obj.widthM === 'number' && obj.widthM > 0 ? obj.widthM : 20,
+      lengthM: typeof obj.lengthM === 'number' && obj.lengthM > 0 ? obj.lengthM : 30,
+      northAngleDeg: typeof obj.northAngleDeg === 'number' && Number.isFinite(obj.northAngleDeg) ? obj.northAngleDeg : 0,
+      entities: Array.isArray(obj.entities) ? obj.entities : [],
+      trash: Array.isArray(obj.trash) ? obj.trash : [],
+      layers: Array.isArray(obj.layers) && obj.layers.length > 0 ? obj.layers : [...DEFAULT_YARD_LAYERS]
+    };
+
+    const parsed = yardPlanSchema.safeParse(normalized);
+    if (parsed.success) {
+      return {
+        ...normalized,
+        ...parsed.data
+      } as YardPlan;
+    }
+    return normalized;
   }
 
   // Sequentially execute migrations

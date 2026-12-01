@@ -382,6 +382,35 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
                       <span style={{ fontWeight: 700, color: cat.color }}>{cat.label}</span>
                       <span aria-hidden="true">·</span>
                       <span>{entry.date}</span>
+                      {entry.bedName && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{entry.bedName}</span>
+                        </>
+                      )}
+                      {entry.harvestQuality && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            {language === 'en' ? 'Quality' : 'Kvaliteet'}:{' '}
+                            {entry.harvestQuality === 'excellent'
+                              ? language === 'en'
+                                ? 'Excellent'
+                                : 'Suurepärane'
+                              : entry.harvestQuality === 'good'
+                                ? language === 'en'
+                                  ? 'Good'
+                                  : 'Hea'
+                                : entry.harvestQuality === 'fair'
+                                  ? language === 'en'
+                                    ? 'Fair'
+                                    : 'Rahuldav'
+                                  : language === 'en'
+                                    ? 'Poor'
+                                    : 'Nõrk'}
+                          </span>
+                        </>
+                      )}
                       {entry.growthStage && (
                         <>
                           <span aria-hidden="true">·</span>

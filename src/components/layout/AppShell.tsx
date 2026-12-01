@@ -3,6 +3,7 @@ import { useGarden } from '../../context/GardenContext';
 import { Plant, ColorPalette } from '../../types';
 import { HomeScreen } from '../../screens/HomeScreen';
 import { applyPaletteToDOM } from '../../lib/theme';
+import { PwaLifecycleBanner } from '../pwa/PwaLifecycleBanner';
 import appIconUrl from '../../assets/images/kulv_app_icon.webp';
 
 // Lazy-loaded secondary screens for bundle optimization
@@ -82,8 +83,20 @@ import {
 export type NavigationScreen = 'home' | 'garden' | 'plants' | 'calendar' | 'journal' | 'blog';
 
 export const AppShell: React.FC = () => {
-  const { addBed, addTask, addPlant, addJournalEntry, settings, updateSettings, saveStatus, language, setLanguage, t } =
-    useGarden();
+  const {
+    addBed,
+    addTask,
+    addPlant,
+    addJournalEntry,
+    settings,
+    updateSettings,
+    saveStatus,
+    saveState,
+    retrySave,
+    language,
+    setLanguage,
+    t
+  } = useGarden();
 
   const [currentScreen, setCurrentScreen] = useState<NavigationScreen>(() => {
     if (typeof window !== 'undefined') {
@@ -238,12 +251,49 @@ export const AppShell: React.FC = () => {
             gap: '8px'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-              {saveStatus === 'saved' && (language === 'en' ? 'Saved offline' : 'Salvestatud')}
-              {saveStatus === 'saving' && (language === 'en' ? 'Saving...' : 'Salvestan...')}
-              {saveStatus === 'error' && (language === 'en' ? 'Sync alert' : 'Sünk vead')}
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+              <span
+                data-testid="sidebar_save_status"
+                title={saveState.lastError || undefined}
+                style={{
+                  fontSize: '11px',
+                  fontWeight: saveStatus === 'error' || saveStatus === 'degraded' ? 600 : 400,
+                  color:
+                    saveStatus === 'error'
+                      ? 'var(--kulv-danger, #B4233A)'
+                      : saveStatus === 'degraded'
+                        ? 'var(--kulv-accent, #D97A3D)'
+                        : 'var(--kulv-text-muted, #5F675A)'
+                }}
+              >
+                {saveStatus === 'saved' && (language === 'en' ? 'Saved offline' : 'Salvestatud')}
+                {saveStatus === 'saving' && (language === 'en' ? 'Saving...' : 'Salvestan...')}
+                {saveStatus === 'degraded' && (language === 'en' ? 'Fallback storage' : 'Varumälu aktiivne')}
+                {saveStatus === 'error' && (language === 'en' ? 'Save failed' : 'Salvestusviga')}
+              </span>
+              {(saveStatus === 'error' || saveStatus === 'degraded') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void retrySave();
+                  }}
+                  data-testid="sidebar_retry_save_btn"
+                  style={{
+                    background: 'none',
+                    border: '1px solid var(--kulv-border, #C9BFA9)',
+                    borderRadius: '4px',
+                    padding: '1px 5px',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    color: 'var(--kulv-text, #2A2E24)'
+                  }}
+                >
+                  {language === 'en' ? 'Retry' : 'Proovi'}
+                </button>
+              )}
+            </div>
 
             {/* Language toggle */}
             <button
@@ -390,6 +440,8 @@ export const AppShell: React.FC = () => {
             </button>
           </div>
         </header>
+
+        <PwaLifecycleBanner language={language} />
 
         {/* Main Content Area with Suspense boundary */}
         <main className="app-main-content" style={{ flex: 1 }}>

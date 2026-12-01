@@ -225,4 +225,95 @@ describe('Task 0.5 — replaceGardenState Atomic Transaction', () => {
       expect(res2.error.type).toBe('CONCURRENCY_CONFLICT');
     }
   });
+
+  it('preserves DEFAULT_PLANTS merged with customPlants and persists advancedMode, cropRotation, and microclimateProfile', async () => {
+    const fullBackup = JSON.parse(validBackupJson);
+    fullBackup.settings.advancedMode = true;
+    fullBackup.settings.language = 'en';
+    fullBackup.customPlants = [
+      {
+        id: 'custom-tomato-1',
+        name: 'Minu erisort',
+        category: 'vegetable',
+        family: 'Solanaceae',
+        icon: '🍅',
+        sowIndoorsWeeks: -8,
+        transplantWeeks: 1,
+        directSowWeeks: null,
+        daysToHarvest: 75,
+        spacingCm: 50,
+        rowSpacingCm: 60,
+        seedDepthCm: 1,
+        sunNeed: 'full',
+        waterNeed: 'high',
+        frostTolerant: false,
+        companions: [],
+        enemies: [],
+        description: 'Kohalik sort',
+        isCustom: true
+      }
+    ];
+    fullBackup.cropRotation = {
+      selectedYear: 2026,
+      selectedRegion: 'southeast',
+      defaultProtection: 'fleece',
+      successionSlots: [
+        {
+          id: 'succ-1',
+          bedId: 'bed-test-1',
+          year: 2026,
+          seasonSlot: 'main_summer',
+          plantId: 'tomat',
+          plantName: 'Tomat',
+          plantFamily: 'Solanaceae',
+          startWeek: 21,
+          endWeek: 37,
+          protection: 'greenhouse'
+        }
+      ],
+      historyRecords: [
+        {
+          bedId: 'bed-test-1',
+          year: 2025,
+          plantings: [{ plantId: 'tomat', plantName: 'Tomat', plantFamily: 'Solanaceae' }]
+        }
+      ]
+    };
+    fullBackup.microclimateProfile = {
+      name: 'Tartu sisehoov',
+      averageNightOffset: 1.2,
+      terrainClassification: 'sheltered',
+      description: 'Kaitstud lõunakülg',
+      samplesCount: 8,
+      lastCalibratedDate: '2026-05-12'
+    };
+
+    const result = await replaceGardenState(JSON.stringify(fullBackup), { source: 'import' });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.snapshot.settings.advancedMode).toBe(true);
+      expect(result.snapshot.cropRotation?.historyRecords).toHaveLength(1);
+      expect(result.snapshot.microclimateProfile?.terrainClassification).toBe('sheltered');
+    }
+
+    const storedPlants = await getStoredItem<any[]>('plants', []);
+    // Must contain default catalog plants PLUS the custom plant (never wiped!)
+    expect(storedPlants.length).toBeGreaterThan(5);
+    expect(storedPlants.some((p) => p.id === 'custom-tomato-1')).toBe(true);
+
+    const storedRotation = await getStoredItem<any>('crop_rotation', null);
+    expect(storedRotation?.selectedYear).toBe(2026);
+    expect(storedRotation?.historyRecords).toHaveLength(1);
+  });
+
+  it('rejects backups containing unsafe javascript: photoUrl schemes in journal entries', async () => {
+    const unsafeBackup = JSON.parse(validBackupJson);
+    unsafeBackup.journal[0].photoUrl = 'javascript:alert(1)';
+
+    const result = await replaceGardenState(JSON.stringify(unsafeBackup), { source: 'import' });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.type).toBe('VALIDATION_FAILED');
+    }
+  });
 });

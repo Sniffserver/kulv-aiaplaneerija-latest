@@ -1,4 +1,5 @@
 import { Plant } from '../types';
+import { addCalendarDays, formatCalendarDateUTC } from './dateTime';
 
 export interface PlantTimeline {
   plant: Plant;
@@ -8,23 +9,8 @@ export interface PlantTimeline {
   harvestStart: string;
 }
 
-function formatDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function addWeeks(date: Date, weeks: number): Date {
-  const result = new Date(date);
-  result.setDate(result.getDate() + weeks * 7);
-  return result;
-}
-
-function addDays(date: Date, days: number): Date {
-  const result = new Date(date);
-  result.setDate(result.getDate() + days);
-  return result;
+function addWeeks(dateStr: string, weeks: number): string {
+  return addCalendarDays(dateStr, weeks * 7);
 }
 
 export interface NordicRegionProfile {
@@ -91,15 +77,15 @@ export const PlantingCalendar = {
     const parts = springFrostDateStr.split('-').map(Number);
     const frostMonth = parts[0] || 5;
     const frostDay = parts[1] || 20;
-    const frostDate = new Date(year, frostMonth - 1, frostDay);
+    const frostDate = formatCalendarDateUTC(year, frostMonth, frostDay);
 
     const indoorSowStart =
       plant.weeksBeforeFrostSowIndoors != null
-        ? formatDate(addWeeks(frostDate, -plant.weeksBeforeFrostSowIndoors))
+        ? addWeeks(frostDate, -plant.weeksBeforeFrostSowIndoors)
         : null;
 
     const greenhousePlantStart =
-      plant.greenhouseShiftWeeks != null ? formatDate(addWeeks(frostDate, -plant.greenhouseShiftWeeks)) : null;
+      plant.greenhouseShiftWeeks != null ? addWeeks(frostDate, -plant.greenhouseShiftWeeks) : null;
 
     let outdoorPlantStart: string;
     let coverShiftDays = 0;
@@ -109,15 +95,14 @@ export const PlantingCalendar = {
 
     if (plant.weeksAfterFrostPlantOut != null) {
       const baseOut = addWeeks(frostDate, plant.weeksAfterFrostPlantOut);
-      outdoorPlantStart = formatDate(addDays(baseOut, coverShiftDays));
+      outdoorPlantStart = addCalendarDays(baseOut, coverShiftDays);
     } else {
       // Direct outdoor sowing roughly 2 weeks before or on frost date
       const baseOut = addWeeks(frostDate, -2);
-      outdoorPlantStart = formatDate(addDays(baseOut, coverShiftDays));
+      outdoorPlantStart = addCalendarDays(baseOut, coverShiftDays);
     }
 
-    const outdoorDate = new Date(outdoorPlantStart);
-    const harvestStart = formatDate(addDays(outdoorDate, plant.daysToMaturity));
+    const harvestStart = addCalendarDays(outdoorPlantStart, plant.daysToMaturity);
 
     return {
       plant,

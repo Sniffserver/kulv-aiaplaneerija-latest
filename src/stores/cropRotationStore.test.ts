@@ -82,7 +82,7 @@ describe('useCropRotationStore', () => {
       }
     ]);
 
-    let record = useCropRotationStore
+    const record = useCropRotationStore
       .getState()
       .historyRecords.find((r) => r.bedId === 'bed_test_hist' && r.year === 2025);
     expect(record).toBeDefined();

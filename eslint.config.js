@@ -1,4 +1,5 @@
 import tsParser from '@typescript-eslint/parser';
+import tsPlugin from '@typescript-eslint/eslint-plugin';
 
 export default [
   {
@@ -25,10 +26,19 @@ export default [
         }
       }
     },
+    plugins: {
+      '@typescript-eslint': tsPlugin
+    },
     rules: {
       'no-unused-vars': 'off',
       'no-undef': 'off',
-      'no-debugger': 'error'
+      'no-debugger': 'error',
+      'no-var': 'error',
+      'prefer-const': 'error',
+      'eqeqeq': ['error', 'smart'],
+      '@typescript-eslint/no-duplicate-enum-values': 'error',
+      '@typescript-eslint/no-extra-non-null-assertion': 'error',
+      '@typescript-eslint/no-misused-new': 'error'
     }
   },
   {
@@ -40,7 +50,9 @@ export default [
     rules: {
       'no-unused-vars': 'off',
       'no-undef': 'off',
-      'no-debugger': 'error'
+      'no-debugger': 'error',
+      'no-var': 'error',
+      'prefer-const': 'error'
     }
   }
 ];

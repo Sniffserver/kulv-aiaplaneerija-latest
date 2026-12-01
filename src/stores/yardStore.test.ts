@@ -410,4 +410,38 @@ describe('useYardStore with Zustand, Zundo, Immer and Persist', () => {
     store.setViewMode('2d');
     expect(useYardStore.getState().viewMode).toBe('2d');
   });
+
+  it('rebuilds spatialIndex immediately after temporal undo() and redo()', () => {
+    useYardStore.getState().addEntity(testEntity);
+    useYardStore.getState().moveEntity('test-bed', 10.0, 12.0);
+
+    expect(useYardStore.getState().spatialIndex.searchPoint(10.5, 13.0).map((e) => e.id)).toEqual(['test-bed']);
+    expect(useYardStore.getState().spatialIndex.searchPoint(2.5, 3.5)).toEqual([]);
+
+    // Undo move -> spatialIndex must immediately reflect original position (2, 3)
+    useYardStore.temporal.getState().undo();
+    expect(useYardStore.getState().spatialIndex.searchPoint(2.5, 3.5).map((e) => e.id)).toEqual(['test-bed']);
+    expect(useYardStore.getState().spatialIndex.searchPoint(10.5, 13.0)).toEqual([]);
+
+    // Redo move -> spatialIndex must immediately reflect moved position (10, 12)
+    useYardStore.temporal.getState().redo();
+    expect(useYardStore.getState().spatialIndex.searchPoint(10.5, 13.0).map((e) => e.id)).toEqual(['test-bed']);
+    expect(useYardStore.getState().spatialIndex.searchPoint(2.5, 3.5)).toEqual([]);
+  });
+
+  it('clamps rotated entities inside yard bounds on moveEntity', () => {
+    useYardStore.getState().addEntity({
+      ...testEntity,
+      id: 'rot-bed',
+      width: 1.0,
+      length: 5.0,
+      rotation: 90
+    });
+
+    useYardStore.getState().moveEntity('rot-bed', 0, 0);
+    const moved = useYardStore.getState().plan.entities.find((e) => e.id === 'rot-bed');
+    expect(moved).toBeDefined();
+    // With width=1, length=5, rotation=90 around center, x must be >= 2 so left corner stays >= 0
+    expect(moved!.x).toBeGreaterThanOrEqual(1.99);
+  });
 });

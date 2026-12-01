@@ -345,6 +345,7 @@ export function createApp(deps: AppDependencies = {}): Express {
               imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
               fontSrc: ["'self'", 'data:'],
               connectSrc: ["'self'", 'https:', 'data:', 'blob:'],
+              workerSrc: ["'self'", 'blob:'],
               objectSrc: ["'none'"],
               frameAncestors: ["'self'", 'https:'],
               baseUri: ["'self'"],

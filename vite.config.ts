@@ -204,6 +204,7 @@ function viteBuildCspSanitizePlugin(): Plugin {
 }
 
 export default defineConfig({
+  base: process.env.VITE_BASE || '/',
   plugins: [react(), viteModuleMimePlugin(), viteBuildCspSanitizePlugin()],
   server: {
     host: '0.0.0.0',

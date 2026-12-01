@@ -133,6 +133,77 @@ describe('StorageDb & LocalStorage Migration', () => {
     const loaded = await getStoredItem('reconnect_key', { count: 0 });
     expect(loaded).toEqual({ count: 2 });
   });
+
+  it('distinguishes intentionally empty arrays from missing keys via readStoredEntry', async () => {
+    const missing = await storageDb.readStoredEntry<string[]>('never_saved_beds');
+    expect(missing.found).toBe(false);
+
+    await setStoredItem('beds', []);
+    const storedEmpty = await storageDb.readStoredEntry<string[]>('beds');
+    expect(storedEmpty.found).toBe(true);
+    expect(storedEmpty.value).toEqual([]);
+  });
+
+  it('recovers cleanly on subsequent calls after a transient indexedDB.open failure', async () => {
+    const realIdb = new IDBFactory();
+    let failNextOpen = true;
+    const flakyIdb = {
+      open: (...args: Parameters<IDBFactory['open']>) => {
+        if (failNextOpen) {
+          failNextOpen = false;
+          throw new Error('Transient IndexedDB open failure');
+        }
+        return realIdb.open(...args);
+      }
+    };
+    vi.stubGlobal('indexedDB', flakyIdb);
+    resetDatabaseConnection();
+
+    // First call falls back to localStorage without permanently poisoning dbPromise
+    await setStoredItem('flaky_key', { step: 1 });
+    expect(await getStoredItem('flaky_key', null)).toEqual({ step: 1 });
+
+    // Second call succeeds against IndexedDB directly
+    await setStoredItem('flaky_key', { step: 2 });
+    localStorage.removeItem('kulv_flaky_key');
+    expect(await getStoredItem('flaky_key', null)).toEqual({ step: 2 });
+  });
+
+  it('supports localStorage-only transactional replace and rolls back on mid-batch quota failure', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    resetDatabaseConnection();
+
+    await replaceAllStoresTransactionally({
+      alpha: { v: 1 },
+      beta: { v: 2 }
+    });
+    expect(JSON.parse(localStorage.getItem('kulv_alpha') || 'null')).toEqual({ v: 1 });
+    expect(JSON.parse(localStorage.getItem('kulv_beta') || 'null')).toEqual({ v: 2 });
+
+    // Simulate quota error on second key write — first key must roll back to { v: 1 }
+    const origSetItem = Storage.prototype.setItem;
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string
+    ) {
+      if (key === 'kulv_beta' && value.includes('"v":99')) {
+        throw new Error('QuotaExceededError');
+      }
+      return origSetItem.call(this, key, value);
+    });
+
+    await expect(
+      replaceAllStoresTransactionally({
+        alpha: { v: 99 },
+        beta: { v: 99 }
+      })
+    ).rejects.toThrow();
+
+    setItemSpy.mockRestore();
+    expect(JSON.parse(localStorage.getItem('kulv_alpha') || 'null')).toEqual({ v: 1 });
+    expect(JSON.parse(localStorage.getItem('kulv_beta') || 'null')).toEqual({ v: 2 });
+  });
 });
 
 describe('Module Imports & Extension Resolution', () => {

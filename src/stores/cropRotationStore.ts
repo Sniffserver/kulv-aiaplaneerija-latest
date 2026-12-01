@@ -1,6 +1,8 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import { BedSuccessionSlot, BedYearHistoryRecord, EstonianRegionId, CropProtectionType } from '../types/rotation';
+import type { CropRotationSnapshot } from '../types';
+
+const LEGACY_CROP_ROTATION_KEY = 'kulv-crop-rotation-store';
 
 export interface CropRotationState {
   selectedYear: number;
@@ -17,7 +19,38 @@ export interface CropRotationState {
   deleteSuccessionSlot: (id: string) => void;
   setBedYearHistory: (bedId: string, year: number, plantings: BedYearHistoryRecord['plantings']) => void;
   duplicateYearToNext: (fromYear: number, toYear: number) => void;
+  getRotationSnapshot: () => CropRotationSnapshot;
+  hydrateRotationState: (snapshot: Partial<CropRotationSnapshot>) => void;
   resetToDemoHistory: () => void;
+}
+
+export function readLegacyCropRotationSnapshot(): Partial<CropRotationSnapshot> | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(LEGACY_CROP_ROTATION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object') {
+      const candidate =
+        'state' in parsed && (parsed as { state?: unknown }).state && typeof (parsed as { state?: unknown }).state === 'object'
+          ? (parsed as { state: Partial<CropRotationSnapshot> }).state
+          : (parsed as Partial<CropRotationSnapshot>);
+      return candidate;
+    }
+  } catch {
+    // Ignore malformed legacy data
+  }
+  return null;
+}
+
+export function clearLegacyCropRotationSnapshot(): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(LEGACY_CROP_ROTATION_KEY);
+    }
+  } catch {
+    // Ignore cleanup errors
+  }
 }
 
 export const INITIAL_SUCCESSION_SLOTS: BedSuccessionSlot[] = [
@@ -206,74 +239,94 @@ export const INITIAL_BED_HISTORY: BedYearHistoryRecord[] = [
   }
 ];
 
-export const useCropRotationStore = create<CropRotationState>()(
-  persist(
-    (set) => ({
-      selectedYear: 2026,
-      selectedRegion: 'central',
-      defaultProtection: 'none',
-      successionSlots: INITIAL_SUCCESSION_SLOTS,
-      historyRecords: INITIAL_BED_HISTORY,
+export function createInitialCropRotationSnapshot(): CropRotationSnapshot {
+  return {
+    selectedYear: 2026,
+    selectedRegion: 'central',
+    defaultProtection: 'none',
+    successionSlots: INITIAL_SUCCESSION_SLOTS,
+    historyRecords: INITIAL_BED_HISTORY
+  };
+}
 
-      setSelectedYear: (year) => set({ selectedYear: year }),
+export const useCropRotationStore = create<CropRotationState>()((set, get) => ({
+  selectedYear: 2026,
+  selectedRegion: 'central',
+  defaultProtection: 'none',
+  successionSlots: INITIAL_SUCCESSION_SLOTS,
+  historyRecords: INITIAL_BED_HISTORY,
 
-      setSelectedRegion: (region) => set({ selectedRegion: region }),
+  setSelectedYear: (year) => set({ selectedYear: year }),
 
-      setDefaultProtection: (prot) => set({ defaultProtection: prot }),
+  setSelectedRegion: (region) => set({ selectedRegion: region }),
 
-      addSuccessionSlot: (slotData) => {
-        const id = `succ-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-        set((state) => ({
-          successionSlots: [...state.successionSlots, { ...slotData, id }]
-        }));
-        return id;
-      },
+  setDefaultProtection: (prot) => set({ defaultProtection: prot }),
 
-      updateSuccessionSlot: (id, patch) => {
-        set((state) => ({
-          successionSlots: state.successionSlots.map((s) => (s.id === id ? { ...s, ...patch } : s))
-        }));
-      },
+  addSuccessionSlot: (slotData) => {
+    const id = `succ-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+    set((state) => ({
+      successionSlots: [...state.successionSlots, { ...slotData, id }]
+    }));
+    return id;
+  },
 
-      deleteSuccessionSlot: (id) => {
-        set((state) => ({
-          successionSlots: state.successionSlots.filter((s) => s.id !== id)
-        }));
-      },
+  updateSuccessionSlot: (id, patch) => {
+    set((state) => ({
+      successionSlots: state.successionSlots.map((s) => (s.id === id ? { ...s, ...patch } : s))
+    }));
+  },
 
-      setBedYearHistory: (bedId, year, plantings) => {
-        set((state) => {
-          const filtered = state.historyRecords.filter((r) => !(r.bedId === bedId && r.year === year));
-          return {
-            historyRecords: [...filtered, { bedId, year, plantings }]
-          };
-        });
-      },
+  deleteSuccessionSlot: (id) => {
+    set((state) => ({
+      successionSlots: state.successionSlots.filter((s) => s.id !== id)
+    }));
+  },
 
-      duplicateYearToNext: (fromYear, toYear) => {
-        set((state) => {
-          const fromSlots = state.successionSlots.filter((s) => s.year === fromYear);
-          const newSlots = fromSlots.map((s) => ({
-            ...s,
-            id: `succ-${toYear}-${Math.random().toString(36).substring(2, 7)}`,
-            year: toYear
-          }));
-          return {
-            successionSlots: [...state.successionSlots.filter((s) => s.year !== toYear), ...newSlots]
-          };
-        });
-      },
+  setBedYearHistory: (bedId, year, plantings) => {
+    set((state) => {
+      const filtered = state.historyRecords.filter((r) => !(r.bedId === bedId && r.year === year));
+      return {
+        historyRecords: [...filtered, { bedId, year, plantings }]
+      };
+    });
+  },
 
-      resetToDemoHistory: () => {
-        set({
-          successionSlots: INITIAL_SUCCESSION_SLOTS,
-          historyRecords: INITIAL_BED_HISTORY,
-          selectedYear: 2026
-        });
-      }
-    }),
-    {
-      name: 'kulv-crop-rotation-store'
-    }
-  )
-);
+  duplicateYearToNext: (fromYear, toYear) => {
+    set((state) => {
+      const fromSlots = state.successionSlots.filter((s) => s.year === fromYear);
+      const newSlots = fromSlots.map((s) => ({
+        ...s,
+        id: `succ-${toYear}-${Math.random().toString(36).substring(2, 7)}`,
+        year: toYear
+      }));
+      return {
+        successionSlots: [...state.successionSlots.filter((s) => s.year !== toYear), ...newSlots]
+      };
+    });
+  },
+
+  getRotationSnapshot: (): CropRotationSnapshot => {
+    const state = get();
+    return {
+      selectedYear: state.selectedYear,
+      selectedRegion: state.selectedRegion,
+      defaultProtection: state.defaultProtection,
+      successionSlots: state.successionSlots,
+      historyRecords: state.historyRecords
+    };
+  },
+
+  hydrateRotationState: (snapshot) => {
+    set((state) => ({
+      selectedYear: typeof snapshot.selectedYear === 'number' ? snapshot.selectedYear : state.selectedYear,
+      selectedRegion: snapshot.selectedRegion ?? state.selectedRegion,
+      defaultProtection: snapshot.defaultProtection ?? state.defaultProtection,
+      successionSlots: Array.isArray(snapshot.successionSlots) ? snapshot.successionSlots : state.successionSlots,
+      historyRecords: Array.isArray(snapshot.historyRecords) ? snapshot.historyRecords : state.historyRecords
+    }));
+  },
+
+  resetToDemoHistory: () => {
+    set(createInitialCropRotationSnapshot());
+  }
+}));

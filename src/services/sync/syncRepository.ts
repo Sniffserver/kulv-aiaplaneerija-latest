@@ -1,5 +1,7 @@
 import { GardenStateSnapshot, replaceGardenState } from '../gardenState';
 import { getStoredItem, setStoredItem } from '../../logic/storageDb';
+import { CURRENT_SCHEMA_VERSION } from '../../lib/migrations';
+import type { CropRotationSnapshot, MicroclimateProfileSnapshot, Plant } from '../../types';
 import {
   INITIAL_BEDS,
   INITIAL_TASKS,
@@ -18,7 +20,13 @@ export class SyncRepository {
     const journal = await getStoredItem('journal', INITIAL_JOURNAL);
     const settings = await getStoredItem('settings', INITIAL_SETTINGS);
     const yardPlan = await getStoredItem('yard_plan', INITIAL_YARD_PLAN);
-    const customPlants = await getStoredItem('plants', []);
+    const storedPlants = await getStoredItem<Plant[]>('plants', []);
+    const customPlants = storedPlants.filter((p) => p?.isCustom);
+    const cropRotation = await getStoredItem<CropRotationSnapshot | undefined>('crop_rotation', undefined);
+    const microclimateProfile = await getStoredItem<MicroclimateProfileSnapshot | undefined>(
+      'microclimate_profile',
+      undefined
+    );
 
     return {
       beds,
@@ -29,7 +37,9 @@ export class SyncRepository {
       customPlants,
       settings,
       yardPlan,
-      schemaVersion: 4
+      cropRotation,
+      microclimateProfile,
+      schemaVersion: CURRENT_SCHEMA_VERSION
     };
   }
 
@@ -37,7 +47,7 @@ export class SyncRepository {
    * Writes the state snapshot atomically via replaceGardenState contract.
    */
   async saveLocalSnapshot(
-    snapshot: any,
+    snapshot: unknown,
     source: 'import' | 'sync-pull' | 'restore'
   ): Promise<{ ok: boolean; error?: string }> {
     const res = await replaceGardenState(snapshot, { source });

@@ -6,10 +6,11 @@
 // - Weather API (Open-Meteo): NetworkFirst with offline cache fallback
 // - Backend API (/api/*) & Home Assistant: NetworkOnly (strictly bypass cache)
 
-// The production build stamps this ID from index.html and the precache manifest.
+// The production build stamps this ID from dist/index.html and dist/precache-manifest.json.
 // Each installed worker therefore writes only to its own cache namespace. If install
 // fails, the active worker keeps serving the previous, complete cache set.
-const BUILD_ID = 'dev';
+const BUILD_ID_TOKEN = '__KULV_BUILD_ID__';
+const BUILD_ID = BUILD_ID_TOKEN.startsWith('__') ? 'dev' : BUILD_ID_TOKEN;
 
 const CACHE_NAMES = {
   APP_SHELL: `kulv-app-shell-${BUILD_ID}`,
@@ -88,28 +89,54 @@ self.addEventListener('install', (event) => {
       // Fail installation atomically so the currently active worker remains available.
       await shellCache.addAll(CRITICAL_PRECACHE_URLS);
 
-      // Precache build-generated JavaScript & CSS chunks if manifest is provided
+      // Precache build-generated JavaScript & CSS chunks from precache-manifest.json
+      // In stamped production builds (BUILD_ID !== 'dev'), missing or broken manifest/chunks
+      // MUST fail installation atomically so the previously active worker stays in control.
+      const isProductionBuild = BUILD_ID !== 'dev';
       try {
         const manifestUrl = new URL('precache-manifest.json', SCOPE).toString();
         const manifestResp = await fetch(manifestUrl, { cache: 'no-store' });
-        if (manifestResp.ok) {
-          const files = await manifestResp.json();
-          if (Array.isArray(files) && files.length > 0) {
-            const validFiles = files.filter(
-              (file) => typeof file === 'string' && file.startsWith('assets/') && (file.endsWith('.js') || file.endsWith('.css'))
-            );
-            if (validFiles.length > 0) {
-              const assetUrls = validFiles.map((file) => new URL(file, SCOPE).toString());
-              const assetCache = await caches.open(CACHE_NAMES.ASSETS);
-              await assetCache.addAll(assetUrls);
-              console.log(`[SW] Successfully precached ${assetUrls.length} build modules.`);
-            }
-          } else {
-            console.log('[SW] Precache manifest empty or not generated yet; runtime cache will handle assets.');
-          }
+        if (!manifestResp.ok) {
+          throw new Error(`Precache manifest returned HTTP ${manifestResp.status}`);
+        }
+        const files = await manifestResp.json();
+        if (!Array.isArray(files)) {
+          throw new Error('Precache manifest is not a valid JSON array');
+        }
+
+        const validAssets = files.filter(
+          (file) =>
+            typeof file === 'string' &&
+            file.startsWith('assets/') &&
+            (file.endsWith('.js') || file.endsWith('.css'))
+        );
+        const validFonts = files.filter(
+          (file) =>
+            typeof file === 'string' &&
+            file.startsWith('fonts/') &&
+            file.endsWith('.woff2')
+        );
+
+        if (isProductionBuild && validAssets.length === 0) {
+          throw new Error('Production precache manifest contains no hashed JS/CSS assets');
+        }
+
+        if (validAssets.length > 0) {
+          const assetUrls = validAssets.map((file) => new URL(file, SCOPE).toString());
+          const assetCache = await caches.open(CACHE_NAMES.ASSETS);
+          await assetCache.addAll(assetUrls);
+        }
+        if (validFonts.length > 0) {
+          const fontUrls = validFonts.map((file) => new URL(file, SCOPE).toString());
+          const staticCache = await caches.open(CACHE_NAMES.STATIC);
+          await staticCache.addAll(fontUrls);
         }
       } catch (manifestErr) {
-        console.warn('[SW] Notice: Precache manifest not populated, continuing with core app shell:', manifestErr);
+        if (isProductionBuild) {
+          console.error('[SW] Atomic production precache failed; aborting worker install:', manifestErr);
+          throw manifestErr;
+        }
+        console.warn('[SW] Notice: Precache manifest not populated in dev mode:', manifestErr);
       }
 
       // 3. Cache secondary icons in background
@@ -142,11 +169,19 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 3. User-controlled update lifecycle
+// 3. User-controlled update lifecycle & version inspection
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  if (!event.data || typeof event.data !== 'object') return;
+  if (event.data.type === 'SKIP_WAITING') {
     console.log('[SW] Received SKIP_WAITING command, activating new service worker.');
     self.skipWaiting();
+  } else if (event.data.type === 'GET_VERSION') {
+    const payload = { type: 'SW_VERSION', buildId: BUILD_ID };
+    if (event.ports && event.ports[0]) {
+      event.ports[0].postMessage(payload);
+    } else if (event.source && typeof event.source.postMessage === 'function') {
+      event.source.postMessage(payload);
+    }
   }
 });
 
@@ -276,22 +311,11 @@ self.addEventListener('fetch', (event) => {
 
   // Same-origin requests:
   if (url.origin === self.location.origin) {
-    // Strategy A: Cache-first app-shell navigation.
-    // A cached shell must be returned immediately while offline; never wait for a
-    // navigation network request when a usable document is already available.
+    // Strategy A: Network-first app-shell navigation with instant offline cache fallback.
+    // Guarantees fresh deployments are picked up when online while keeping offline reloads rock-solid.
     if (event.request.mode === 'navigate') {
       event.respondWith(
         (async () => {
-          const cachedNavigation = await matchInCache(CACHE_NAMES.APP_SHELL, event.request, { ignoreVary: true });
-          if (cachedNavigation) return cachedNavigation;
-
-          const cachedIndex = await matchInCache(CACHE_NAMES.APP_SHELL, new URL('index.html', SCOPE).toString());
-          if (cachedIndex) return cachedIndex;
-
-          const cachedScope = await matchInCache(CACHE_NAMES.APP_SHELL, SCOPE);
-          if (cachedScope) return cachedScope;
-
-          // First-ever visit: no shell has been cached yet, so network access is required.
           try {
             const response = await fetch(event.request);
             if (response && response.status === 200) {
@@ -303,6 +327,15 @@ self.addEventListener('fetch', (event) => {
             }
             return response;
           } catch {
+            const cachedNavigation = await matchInCache(CACHE_NAMES.APP_SHELL, event.request, { ignoreVary: true });
+            if (cachedNavigation) return cachedNavigation;
+
+            const cachedIndex = await matchInCache(CACHE_NAMES.APP_SHELL, new URL('index.html', SCOPE).toString());
+            if (cachedIndex) return cachedIndex;
+
+            const cachedScope = await matchInCache(CACHE_NAMES.APP_SHELL, SCOPE);
+            if (cachedScope) return cachedScope;
+
             return new Response('KÜLV on võrguühenduseta ja rakenduse vahemälu pole saadaval.', {
               status: 503,
               headers: { 'Content-Type': 'text/plain; charset=utf-8' },

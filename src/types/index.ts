@@ -36,6 +36,9 @@ export interface Plant {
   botanicalFamilyId?: string;
 }
 
+export type BedLayoutMode = 'grid' | 'free';
+export type HarvestQuality = 'excellent' | 'good' | 'fair' | 'poor';
+
 export interface BedPlantingCell {
   id: string;
   bedId: string;
@@ -46,6 +49,10 @@ export interface BedPlantingCell {
   gridY: number;
   year: number;
   dateAdded: string;
+  xCm?: number;
+  yCm?: number;
+  placementMode?: BedLayoutMode;
+  count?: number;
 }
 
 export interface Point2D {
@@ -101,6 +108,7 @@ export interface GardenEntity {
     calculatedSunHours: number;
     notes?: string;
     rotationPlan?: RotationCyclePlan;
+    layoutMode?: BedLayoutMode;
   };
 
   // Botanical parameters (when category === 'tree' | 'shrub')
@@ -175,6 +183,7 @@ export interface GardenBed {
   plantings: BedPlantingCell[];
   calculatedSunHours: number;
   rotationPlan?: RotationCyclePlan;
+  layoutMode?: BedLayoutMode;
 }
 
 // Seamless bidirectional compatibility adapters
@@ -210,7 +219,8 @@ export function convertBedToGardenEntity(bed: GardenBed): GardenEntity {
       plantings: bed.plantings,
       calculatedSunHours: bed.calculatedSunHours,
       notes: bed.notes,
-      rotationPlan: bed.rotationPlan
+      rotationPlan: bed.rotationPlan,
+      layoutMode: bed.layoutMode
     },
     notes: bed.notes
   };
@@ -232,7 +242,8 @@ export function convertEntityToBed(entity: GardenEntity): GardenBed | null {
     notes: entity.notes || entity.bedData.notes || '',
     plantings: entity.bedData.plantings || [],
     calculatedSunHours: entity.bedData.calculatedSunHours || 7.5,
-    rotationPlan: entity.bedData.rotationPlan
+    rotationPlan: entity.bedData.rotationPlan,
+    layoutMode: entity.bedData.layoutMode
   };
 }
 
@@ -259,6 +270,10 @@ export interface JournalEntry {
   yieldUnit?: 'kg' | 'g' | 'tk' | null;
   growthStage?: 'germination' | 'vegetative' | 'flowering' | 'ripening' | 'harvest' | string | null;
   growthProgressPct?: number | null;
+  bedId?: string | null;
+  bedName?: string | null;
+  harvestWeightKg?: number | null;
+  harvestQuality?: HarvestQuality | null;
 }
 
 export interface AppSettings {
@@ -328,6 +343,27 @@ export interface WeatherInfo {
   lowestUpcomingNightTemp?: number;
   isLive?: boolean;
   lastUpdated?: string;
+  fetchedAtIso?: string;
+  timezone?: string;
+  utcOffsetSeconds?: number;
+  source?: 'live' | 'cached' | 'fallback';
+}
+
+export interface CropRotationSnapshot {
+  selectedYear: number;
+  selectedRegion: import('./rotation').EstonianRegionId;
+  defaultProtection: import('./rotation').CropProtectionType;
+  successionSlots: import('./rotation').BedSuccessionSlot[];
+  historyRecords: import('./rotation').BedYearHistoryRecord[];
+}
+
+export interface MicroclimateProfileSnapshot {
+  name: string;
+  averageNightOffset: number;
+  terrainClassification: 'frost_pocket' | 'standard' | 'sheltered' | 'greenhouse';
+  description: string;
+  samplesCount: number;
+  lastCalibratedDate?: string;
 }
 
 export interface GardenBackup {
@@ -340,4 +376,6 @@ export interface GardenBackup {
   tasks: Task[];
   customPlants?: Plant[];
   yardPlan?: YardPlan;
+  cropRotation?: CropRotationSnapshot;
+  microclimateProfile?: MicroclimateProfileSnapshot;
 }

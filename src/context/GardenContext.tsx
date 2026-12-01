@@ -10,10 +10,12 @@ import {
   GardenBackup,
   YardPlan,
   GardenEntity,
-  YardLayer,
+  CropRotationSnapshot,
   convertEntityToBed,
   convertBedToGardenEntity,
-  RotationCyclePlan
+  RotationCyclePlan,
+  BedLayoutMode,
+  HarvestQuality
 } from '../types';
 import { DEFAULT_PLANTS } from '../data/defaultPlants';
 import {
@@ -21,15 +23,34 @@ import {
   INITIAL_TASKS,
   INITIAL_JOURNAL,
   INITIAL_SETTINGS,
-  INITIAL_YARD_PLAN,
-  buildInitialYardPlan
+  INITIAL_YARD_PLAN
 } from '../data/defaultData';
 import { fetchLiveWeather, getFallbackWeather } from '../logic/weatherService';
-import { getStoredItem, setStoredItem } from '../logic/storageDb';
+import { readStoredEntry, runStorageMigrationAndRecovery } from '../logic/storageDb';
+import { formatTimeInTimeZone, getTodayInTimeZone } from '../logic/dateTime';
 import { MicroclimateEngine, MicroclimateProfile } from '../logic/microclimateEngine';
-import { migratePlan, importPlan } from '../lib/migrations';
-import { useYardStore } from '../stores/yardStore';
-import { replaceGardenState, subscribeGardenReplaced } from '../services/gardenState';
+import { migratePlan } from '../lib/migrations';
+import {
+  useYardStore,
+  readLegacyYardStorePlan,
+  clearLegacyYardStorePlan
+} from '../stores/yardStore';
+import {
+  useCropRotationStore,
+  readLegacyCropRotationSnapshot,
+  clearLegacyCropRotationSnapshot,
+  createInitialCropRotationSnapshot
+} from '../stores/cropRotationStore';
+import {
+  replaceGardenState,
+  subscribeGardenReplaced,
+  mergeCustomWithDefaultPlants
+} from '../services/gardenState';
+import {
+  persistenceCoordinator,
+  SaveStatus,
+  SaveStateSnapshot
+} from '../services/persistenceCoordinator';
 import { Language, getTranslation } from '../i18n/translations';
 
 interface GardenContextType {
@@ -41,7 +62,9 @@ interface GardenContextType {
   yardPlan: YardPlan;
   weather: WeatherInfo;
   isWeatherLoading: boolean;
-  saveStatus: 'saved' | 'saving' | 'error';
+  saveStatus: SaveStatus;
+  saveState: SaveStateSnapshot;
+  retrySave: () => Promise<boolean>;
   language: 'et' | 'en';
   setLanguage: (lang: 'et' | 'en') => void;
   t: (key: string) => string;
@@ -65,6 +88,11 @@ interface GardenContextType {
   updateBedRotationPlan: (bedId: string, plan: RotationCyclePlan) => void;
   plantInBed: (bedId: string, plant: Plant, gridX: number, gridY: number) => void;
   removePlantFromBed: (bedId: string, gridX: number, gridY: number) => void;
+  setBedLayoutMode: (bedId: string, mode: BedLayoutMode, nextPlantings?: BedPlantingCell[]) => void;
+  replaceBedPlantings: (bedId: string, plantings: BedPlantingCell[], layoutMode?: BedLayoutMode) => void;
+  plantFreeInBed: (bedId: string, plant: Plant, xCm: number, yCm: number) => void;
+  movePlantInBed: (bedId: string, plantingId: string, xCm: number, yCm: number) => void;
+  removePlantById: (bedId: string, plantingId: string) => void;
   addPlant: (
     name: string,
     family: string,
@@ -92,13 +120,19 @@ interface GardenContextType {
     yieldAmount?: number | null,
     yieldUnit?: 'kg' | 'g' | 'tk' | null,
     growthStage?: string | null,
-    growthProgressPct?: number | null
+    growthProgressPct?: number | null,
+    harvestMeta?: {
+      bedId?: string | null;
+      bedName?: string | null;
+      harvestWeightKg?: number | null;
+      harvestQuality?: HarvestQuality | null;
+    } | null
   ) => void;
   deleteJournalEntry: (entryId: string) => void;
   scheduleFrostProtectionTask: (dueDate?: string, tempMin?: number) => void;
   soilType: 'sandy' | 'loam' | 'clay';
   setSoilType: (soil: 'sandy' | 'loam' | 'clay') => void;
-  microclimateProfile: any;
+  microclimateProfile: MicroclimateProfile;
   updateMicroclimateOffset: (offset: number, name?: string) => void;
   updateSettings: (
     locationName: string,
@@ -134,12 +168,100 @@ function loadFromStorage<T>(key: string, defaultValue: T): T {
   try {
     if (typeof localStorage !== 'undefined') {
       const item = localStorage.getItem(`kulv_${key}`);
-      return item ? JSON.parse(item) : defaultValue;
+      if (item !== null) {
+        return JSON.parse(item) as T;
+      }
     }
     return defaultValue;
   } catch {
     return defaultValue;
   }
+}
+
+function fingerprintState(value: unknown): string {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return '';
+  }
+}
+
+function syncBedsFromPlan(nextPlan: YardPlan, prevBeds: GardenBed[]): GardenBed[] {
+  const activeBedEntities = nextPlan.entities.filter((e) => e.category === 'bed' && !e.deletedAt);
+  const prevById = new Map(prevBeds.map((b) => [b.id, b]));
+  const nextBeds: GardenBed[] = [];
+
+  for (const ent of activeBedEntities) {
+    const existing = prevById.get(ent.id);
+    const entPlantings = ent.bedData?.plantings;
+    if (existing) {
+      nextBeds.push({
+        ...existing,
+        name: ent.name,
+        x: ent.x,
+        y: ent.y,
+        width: ent.width,
+        length: ent.length,
+        height: ent.heightM,
+        rotation: ent.rotation,
+        coverType: ent.bedData?.coverType || existing.coverType,
+        notes: ent.notes ?? ent.bedData?.notes ?? existing.notes,
+        plantings: entPlantings !== undefined ? entPlantings : existing.plantings,
+        calculatedSunHours: ent.bedData?.calculatedSunHours ?? existing.calculatedSunHours,
+        rotationPlan: ent.bedData?.rotationPlan ?? existing.rotationPlan,
+        layoutMode: ent.bedData?.layoutMode ?? existing.layoutMode
+      });
+    } else {
+      const converted = convertEntityToBed(ent);
+      if (converted) {
+        nextBeds.push(converted);
+      } else {
+        nextBeds.push({
+          id: ent.id,
+          name: ent.name,
+          type: 'raisedBed',
+          x: ent.x,
+          y: ent.y,
+          width: ent.width,
+          length: ent.length,
+          height: ent.heightM || 0.35,
+          rotation: ent.rotation || 0,
+          coverType: 'none',
+          notes: ent.notes || '',
+          plantings: entPlantings || [],
+          calculatedSunHours: 7.5
+        });
+      }
+    }
+  }
+
+  if (
+    nextBeds.length === prevBeds.length &&
+    nextBeds.every((b, i) => {
+      const p = prevBeds[i];
+      return (
+        p &&
+        b.id === p.id &&
+        b.name === p.name &&
+        b.x === p.x &&
+        b.y === p.y &&
+        b.width === p.width &&
+        b.length === p.length &&
+        b.height === p.height &&
+        b.rotation === p.rotation &&
+        b.coverType === p.coverType &&
+        b.notes === p.notes &&
+        b.plantings === p.plantings &&
+        b.calculatedSunHours === p.calculatedSunHours &&
+        b.rotationPlan === p.rotationPlan &&
+        b.layoutMode === p.layoutMode
+      );
+    })
+  ) {
+    return prevBeds;
+  }
+
+  return nextBeds;
 }
 
 export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -153,7 +275,22 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     getFallbackWeather(settings.lat || 59.437, settings.lng || 24.754, settings.locationName || 'Tallinn')
   );
   const [isWeatherLoading, setIsWeatherLoading] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
+  const [saveState, setSaveState] = useState<SaveStateSnapshot>(() => persistenceCoordinator.getSnapshot());
+  const saveStatus = saveState.status;
+
+  // Hydration gate & committed-state fingerprints prevent initial defaults, hydrated slices,
+  // backup restores, and cross-tab syncs from triggering spurious write-back loops.
+  const isHydratedRef = useRef(false);
+  const lastCommittedFingerprintRef = useRef<Record<string, string>>({});
+
+  useEffect(() => {
+    persistenceCoordinator.bindLifecycle();
+    return persistenceCoordinator.subscribeSnapshot(setSaveState);
+  }, []);
+
+  const retrySave = useCallback(async (): Promise<boolean> => {
+    return persistenceCoordinator.retryFailed();
+  }, []);
 
   const [language, setLanguageState] = useState<Language>(() => {
     try {
@@ -161,7 +298,9 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const cached = localStorage.getItem('kulv-lang') as Language;
         if (cached === 'et' || cached === 'en') return cached;
       }
-    } catch {}
+    } catch {
+      // ignore
+    }
     return settings.language || 'et';
   });
 
@@ -172,7 +311,9 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem('kulv-lang', lang);
       }
-    } catch {}
+    } catch {
+      // ignore
+    }
   }, []);
 
   const t = useCallback(
@@ -182,165 +323,234 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [language]
   );
 
-  // Asynchronously load from IndexedDB with localStorage fallback
-  useEffect(() => {
-    let isMounted = true;
-    async function initFromDatabase() {
-      try {
-        const [loadedPlants, loadedBeds, loadedTasks, loadedJournal, loadedSettings, loadedYardPlan] =
-          await Promise.all([
-            getStoredItem('plants', DEFAULT_PLANTS),
-            getStoredItem('beds', INITIAL_BEDS),
-            getStoredItem('tasks', INITIAL_TASKS),
-            getStoredItem('journal', INITIAL_JOURNAL),
-            getStoredItem('settings', INITIAL_SETTINGS),
-            getStoredItem('yard_plan', INITIAL_YARD_PLAN)
-          ]);
+  const [soilType, setSoilTypeState] = useState<'sandy' | 'loam' | 'clay'>(() => settings.soilType || 'loam');
+  const [showWarnings, setShowWarnings] = useState<boolean>(false);
+  const [microclimateProfile, setMicroclimateProfile] = useState<MicroclimateProfile>(() =>
+    MicroclimateEngine.loadProfile()
+  );
 
-        if (isMounted) {
-          if (loadedPlants && loadedPlants.length > 0) setPlants(loadedPlants);
-          if (loadedBeds && loadedBeds.length > 0) setBeds(loadedBeds);
-          if (loadedTasks && loadedTasks.length > 0) setTasks(loadedTasks);
-          if (loadedJournal && loadedJournal.length > 0) setJournal(loadedJournal);
-          if (loadedSettings) setSettings(loadedSettings);
-          if (loadedYardPlan && loadedYardPlan.entities) {
-            const migrated = migratePlan(loadedYardPlan);
-            setYardPlan(migrated);
-            useYardStore.getState().setPlan(migrated);
-          } else if (loadedBeds && loadedBeds.length > 0) {
-            const migrated = migratePlan(loadedBeds);
-            setYardPlan(migrated);
-            useYardStore.getState().setPlan(migrated);
-          }
+  // Hydrate all garden slices from IndexedDB (running idempotent migration & quarantine first)
+  const hydrateSlicesFromStorage = useCallback(async (keysFilter?: Set<string>, isInitialBoot = false) => {
+    const shouldRead = (key: string) => !keysFilter || keysFilter.has(key);
+    const readIfNeeded = <T,>(key: string): Promise<{ found: boolean; value?: T }> =>
+      shouldRead(key) ? readStoredEntry<T>(key) : Promise.resolve({ found: false });
+
+    if (isInitialBoot) {
+      await runStorageMigrationAndRecovery();
+    }
+
+    const [
+      plantsEntry,
+      bedsEntry,
+      tasksEntry,
+      journalEntry,
+      settingsEntry,
+      yardPlanEntry,
+      cropRotationEntry,
+      microclimateEntry
+    ] = await Promise.all([
+      readIfNeeded<Plant[]>('plants'),
+      readIfNeeded<GardenBed[]>('beds'),
+      readIfNeeded<Task[]>('tasks'),
+      readIfNeeded<JournalEntry[]>('journal'),
+      readIfNeeded<AppSettings>('settings'),
+      readIfNeeded<YardPlan>('yard_plan'),
+      readIfNeeded<CropRotationSnapshot>('crop_rotation'),
+      readIfNeeded<MicroclimateProfile>('microclimate_profile')
+    ]);
+
+    const markCommitted = (key: string, val: unknown) => {
+      lastCommittedFingerprintRef.current[key] = fingerprintState(val);
+    };
+
+    if (plantsEntry.found && Array.isArray(plantsEntry.value)) {
+      const customOnly = plantsEntry.value.filter((p) => p?.isCustom);
+      const nextPlants =
+        plantsEntry.value.length < DEFAULT_PLANTS.length
+          ? mergeCustomWithDefaultPlants(customOnly)
+          : plantsEntry.value;
+      markCommitted('plants', nextPlants);
+      setPlants(nextPlants);
+    } else if (isInitialBoot) {
+      markCommitted('plants', plants);
+    }
+
+    if (bedsEntry.found && Array.isArray(bedsEntry.value)) {
+      markCommitted('beds', bedsEntry.value);
+      setBeds(bedsEntry.value);
+    } else if (isInitialBoot) {
+      markCommitted('beds', beds);
+    }
+
+    if (tasksEntry.found && Array.isArray(tasksEntry.value)) {
+      markCommitted('tasks', tasksEntry.value);
+      setTasks(tasksEntry.value);
+    } else if (isInitialBoot) {
+      markCommitted('tasks', tasks);
+    }
+
+    if (journalEntry.found && Array.isArray(journalEntry.value)) {
+      markCommitted('journal', journalEntry.value);
+      setJournal(journalEntry.value);
+    } else if (isInitialBoot) {
+      markCommitted('journal', journal);
+    }
+
+    if (settingsEntry.found && settingsEntry.value) {
+      markCommitted('settings', settingsEntry.value);
+      setSettings(settingsEntry.value);
+      if (settingsEntry.value.soilType) {
+        setSoilTypeState(settingsEntry.value.soilType);
+      }
+    } else if (isInitialBoot) {
+      markCommitted('settings', settings);
+    }
+
+    if (shouldRead('yard_plan')) {
+      let resolvedPlan: YardPlan | null = null;
+      if (yardPlanEntry.found && yardPlanEntry.value && Array.isArray(yardPlanEntry.value.entities)) {
+        resolvedPlan = migratePlan(yardPlanEntry.value);
+      } else if (isInitialBoot) {
+        const legacyYardStorePlan = readLegacyYardStorePlan();
+        if (legacyYardStorePlan) {
+          resolvedPlan = migratePlan(legacyYardStorePlan);
+          clearLegacyYardStorePlan();
+        } else if (bedsEntry.found && Array.isArray(bedsEntry.value)) {
+          resolvedPlan = migratePlan(bedsEntry.value);
+        } else {
+          resolvedPlan = migratePlan(INITIAL_YARD_PLAN);
         }
-      } catch {
-        // Fall back to current memory state
+      }
+
+      if (resolvedPlan) {
+        markCommitted('yard_plan', resolvedPlan);
+        setYardPlan(resolvedPlan);
+        useYardStore.temporal.getState().pause();
+        useYardStore.getState().setPlan(resolvedPlan);
+        useYardStore.temporal.getState().clear();
+        useYardStore.temporal.getState().resume();
       }
     }
 
-    initFromDatabase();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    if (shouldRead('crop_rotation')) {
+      if (cropRotationEntry.found && cropRotationEntry.value) {
+        markCommitted('crop_rotation', cropRotationEntry.value);
+        useCropRotationStore.getState().hydrateRotationState(cropRotationEntry.value);
+      } else if (isInitialBoot) {
+        const legacyRotation = readLegacyCropRotationSnapshot();
+        if (legacyRotation) {
+          markCommitted('crop_rotation', legacyRotation);
+          useCropRotationStore.getState().hydrateRotationState(legacyRotation);
+          clearLegacyCropRotationSnapshot();
+        } else {
+          markCommitted('crop_rotation', useCropRotationStore.getState().getRotationSnapshot());
+        }
+      }
+    }
 
-  const saveToStorage = useCallback(async <T,>(key: string, value: T): Promise<void> => {
-    try {
-      setSaveStatus('saving');
-      await setStoredItem(key, value);
-      setSaveStatus('saved');
-    } catch {
-      setSaveStatus('error');
+    if (microclimateEntry.found && microclimateEntry.value) {
+      markCommitted('microclimate_profile', microclimateEntry.value);
+      setMicroclimateProfile(microclimateEntry.value);
+    } else if (isInitialBoot) {
+      markCommitted('microclimate_profile', microclimateProfile);
     }
   }, []);
 
+  // Initial asynchronous hydration from IndexedDB
   useEffect(() => {
-    saveToStorage('plants', plants);
-  }, [plants, saveToStorage]);
+    let isMounted = true;
+
+    async function initFromDatabase() {
+      try {
+        await hydrateSlicesFromStorage(undefined, true);
+      } catch {
+        // Fall back to current in-memory state
+      } finally {
+        if (isMounted) {
+          isHydratedRef.current = true;
+        }
+      }
+    }
+
+    void initFromDatabase();
+    return () => {
+      isMounted = false;
+    };
+  }, [hydrateSlicesFromStorage]);
+
+  // Cross-tab synchronization: when a sibling tab commits to IndexedDB, refresh affected slices
+  useEffect(() => {
+    return persistenceCoordinator.subscribeExternalCommit((msg) => {
+      if (!isHydratedRef.current) return;
+      const keySet = msg.type === 'garden-replaced' ? undefined : new Set(msg.keys);
+      void hydrateSlicesFromStorage(keySet, false);
+    });
+  }, [hydrateSlicesFromStorage]);
+
+  // Fingerprint-gated durable persistence: only schedules a write when a slice genuinely mutates
+  const persistIfChanged = useCallback((key: string, value: unknown) => {
+    if (!isHydratedRef.current) return;
+    const fp = fingerprintState(value);
+    if (fp && lastCommittedFingerprintRef.current[key] === fp) {
+      return;
+    }
+    lastCommittedFingerprintRef.current[key] = fp;
+    persistenceCoordinator.schedulePersist(key, value);
+  }, []);
 
   useEffect(() => {
-    saveToStorage('beds', beds);
-  }, [beds, saveToStorage]);
+    persistIfChanged('plants', plants);
+  }, [plants, persistIfChanged]);
 
   useEffect(() => {
-    saveToStorage('tasks', tasks);
-  }, [tasks, saveToStorage]);
+    persistIfChanged('beds', beds);
+  }, [beds, persistIfChanged]);
 
   useEffect(() => {
-    saveToStorage('journal', journal);
-  }, [journal, saveToStorage]);
+    persistIfChanged('tasks', tasks);
+  }, [tasks, persistIfChanged]);
 
   useEffect(() => {
-    saveToStorage('settings', settings);
-  }, [settings, saveToStorage]);
+    persistIfChanged('journal', journal);
+  }, [journal, persistIfChanged]);
 
   useEffect(() => {
-    saveToStorage('yard_plan', yardPlan);
-  }, [yardPlan, saveToStorage]);
+    persistIfChanged('settings', settings);
+  }, [settings, persistIfChanged]);
 
-  // Keep React yardPlan & beds synchronized with Zustand useYardStore (presets, polygon beds, drag/delete/restore)
   useEffect(() => {
-    const unsubscribe = useYardStore.subscribe((state, prevState) => {
+    persistIfChanged('yard_plan', yardPlan);
+  }, [yardPlan, persistIfChanged]);
+
+  useEffect(() => {
+    persistIfChanged('microclimate_profile', microclimateProfile);
+  }, [microclimateProfile, persistIfChanged]);
+
+  // Persist cropRotationStore changes through the single debounced coordinator
+  useEffect(() => {
+    return useCropRotationStore.subscribe((state, prevState) => {
+      if (!isHydratedRef.current) return;
+      if (
+        state.selectedYear === prevState.selectedYear &&
+        state.selectedRegion === prevState.selectedRegion &&
+        state.defaultProtection === prevState.defaultProtection &&
+        state.successionSlots === prevState.successionSlots &&
+        state.historyRecords === prevState.historyRecords
+      ) {
+        return;
+      }
+      persistIfChanged('crop_rotation', state.getRotationSnapshot());
+    });
+  }, [persistIfChanged]);
+
+  // Keep React yardPlan & beds synchronized with Zustand useYardStore (single source of truth)
+  useEffect(() => {
+    return useYardStore.subscribe((state, prevState) => {
       if (state.plan === prevState.plan) return;
       const nextPlan = state.plan;
       setYardPlan(nextPlan);
-
-      const activeBedEntities = nextPlan.entities.filter((e) => e.category === 'bed' && !e.deletedAt);
-      setBeds((prevBeds) => {
-        const prevById = new Map(prevBeds.map((b) => [b.id, b]));
-        const nextBeds: GardenBed[] = [];
-
-        for (const ent of activeBedEntities) {
-          const existing = prevById.get(ent.id);
-          const entPlantings = ent.bedData?.plantings;
-          if (existing) {
-            nextBeds.push({
-              ...existing,
-              name: ent.name,
-              x: ent.x,
-              y: ent.y,
-              width: ent.width,
-              length: ent.length,
-              height: ent.heightM,
-              rotation: ent.rotation,
-              coverType: ent.bedData?.coverType || existing.coverType,
-              notes: ent.notes ?? ent.bedData?.notes ?? existing.notes,
-              plantings: entPlantings !== undefined ? entPlantings : existing.plantings,
-              calculatedSunHours: ent.bedData?.calculatedSunHours ?? existing.calculatedSunHours,
-              rotationPlan: ent.bedData?.rotationPlan ?? existing.rotationPlan
-            });
-          } else {
-            const converted = convertEntityToBed(ent);
-            if (converted) {
-              nextBeds.push(converted);
-            } else {
-              nextBeds.push({
-                id: ent.id,
-                name: ent.name,
-                type: 'raisedBed',
-                x: ent.x,
-                y: ent.y,
-                width: ent.width,
-                length: ent.length,
-                height: ent.heightM || 0.35,
-                rotation: ent.rotation || 0,
-                coverType: 'none',
-                notes: ent.notes || '',
-                plantings: entPlantings || [],
-                calculatedSunHours: 7.5
-              });
-            }
-          }
-        }
-
-        // Fast equality check to avoid redundant state updates during non-bed entity drags
-        if (
-          nextBeds.length === prevBeds.length &&
-          nextBeds.every((b, i) => {
-            const p = prevBeds[i];
-            return (
-              p &&
-              b.id === p.id &&
-              b.name === p.name &&
-              b.x === p.x &&
-              b.y === p.y &&
-              b.width === p.width &&
-              b.length === p.length &&
-              b.height === p.height &&
-              b.rotation === p.rotation &&
-              b.plantings === p.plantings &&
-              b.calculatedSunHours === p.calculatedSunHours &&
-              b.rotationPlan === p.rotationPlan
-            );
-          })
-        ) {
-          return prevBeds;
-        }
-        return nextBeds;
-      });
+      setBeds((prevBeds) => syncBedsFromPlan(nextPlan, prevBeds));
     });
-
-    return unsubscribe;
   }, []);
 
   const locationNameRef = useRef(settings.locationName);
@@ -370,14 +580,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [settings.locationName]);
 
   useEffect(() => {
-    refreshWeather();
+    void refreshWeather();
   }, [refreshWeather]);
-
-  const [soilType, setSoilTypeState] = useState<'sandy' | 'loam' | 'clay'>(() => settings.soilType || 'loam');
-  const [showWarnings, setShowWarnings] = useState<boolean>(false);
-  const [microclimateProfile, setMicroclimateProfile] = useState<MicroclimateProfile>(() =>
-    MicroclimateEngine.loadProfile()
-  );
 
   const toggleShowWarnings = useCallback(() => {
     setShowWarnings((prev) => !prev);
@@ -392,7 +596,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const newProfile = MicroclimateEngine.calculateProfile([
       {
         id: generateSafeId('sample'),
-        date: new Date().toISOString().split('T')[0],
+        date: getTodayInTimeZone(weather.timezone),
         forecastMin: 0,
         measuredMin: offset,
         offset,
@@ -401,7 +605,6 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     ]);
     if (name) newProfile.name = name;
     setMicroclimateProfile(newProfile);
-    MicroclimateEngine.saveProfile(newProfile);
     setSettings((prev) => ({ ...prev, microclimateOffset: offset }));
   };
 
@@ -430,7 +633,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           completed: false,
           dueDate: coldNight.date,
           category: 'general',
-          createdAt: new Date().toISOString().split('T')[0]
+          createdAt: getTodayInTimeZone(weather.timezone)
         };
         return [newTask, ...prevTasks];
       });
@@ -439,7 +642,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const scheduleFrostProtectionTask = useCallback(
     (dueDate?: string, tempMin?: number) => {
-      const targetDate = dueDate || weather.dailyForecast?.[0]?.date || new Date().toISOString().split('T')[0];
+      const targetDate = dueDate || weather.dailyForecast?.[0]?.date || getTodayInTimeZone(weather.timezone);
       const tempStr = tempMin !== undefined ? `${tempMin > 0 ? '+' : ''}${tempMin}°C` : 'öökülm';
       const taskTitle = `Kata tundlikud taimed kattelooriga / Sule kasvuhoone! (${tempStr})`;
 
@@ -455,7 +658,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           completed: false,
           dueDate: targetDate,
           category: 'general',
-          createdAt: new Date().toISOString().split('T')[0]
+          createdAt: getTodayInTimeZone(weather.timezone)
         };
         return [newTask, ...prev];
       });
@@ -463,9 +666,10 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [weather]
   );
 
-  // JSON Export for garden configuration, yard plan and journal entries
+  // JSON Export for complete garden configuration, yard plan, crop rotation, microclimate & journal
   const exportBackup = useCallback(() => {
     const currentYardPlan = useYardStore.getState().plan;
+    const cropRotation = useCropRotationStore.getState().getRotationSnapshot();
     const backupData: GardenBackup = {
       version: '2.0.0',
       exportedAt: new Date().toISOString(),
@@ -475,37 +679,71 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       journal,
       tasks,
       customPlants: plants.filter((p) => p.isCustom),
-      yardPlan: currentYardPlan
+      yardPlan: currentYardPlan,
+      cropRotation,
+      microclimateProfile
     };
 
     const jsonString = JSON.stringify(backupData, null, 2);
     const blob = new Blob([jsonString], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    const dateStamp = new Date().toISOString().split('T')[0];
+    const dateStamp = getTodayInTimeZone(weather.timezone);
     link.href = url;
     link.download = `kulv_varukoopia_${(settings.locationName || 'aed').toLowerCase()}_${dateStamp}.json`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-  }, [settings, beds, journal, tasks, plants]);
+  }, [settings, beds, journal, tasks, plants, microclimateProfile, weather.timezone]);
 
   // Subscribe to atomic garden replacements (from import, sync-pull, or restore)
   useEffect(() => {
-    const unsubscribe = subscribeGardenReplaced(({ snapshot }) => {
-      setBeds(snapshot.beds);
+    return subscribeGardenReplaced(({ snapshot, source }) => {
+      const mergedPlants = mergeCustomWithDefaultPlants(snapshot.customPlants || []);
+      const syncedBeds = syncBedsFromPlan(snapshot.yardPlan, snapshot.beds);
+
+      // Record exact fingerprints BEFORE mutating React/Zustand state so effects never trigger a write-back
+      lastCommittedFingerprintRef.current.beds = fingerprintState(syncedBeds);
+      lastCommittedFingerprintRef.current.tasks = fingerprintState(snapshot.tasks);
+      lastCommittedFingerprintRef.current.journal = fingerprintState(snapshot.journal);
+      lastCommittedFingerprintRef.current.settings = fingerprintState(snapshot.settings);
+      lastCommittedFingerprintRef.current.plants = fingerprintState(mergedPlants);
+      lastCommittedFingerprintRef.current.yard_plan = fingerprintState(snapshot.yardPlan);
+
+      setBeds(syncedBeds);
       setTasks(snapshot.tasks);
       setJournal(snapshot.journal);
       setSettings(snapshot.settings);
-      setPlants((prev) => {
-        const defaultList = prev.filter((p) => !p.isCustom);
-        return [...(snapshot.customPlants || []), ...defaultList];
-      });
+      if (snapshot.settings.soilType) {
+        setSoilTypeState(snapshot.settings.soilType);
+      }
+      setPlants(mergedPlants);
       setYardPlan(snapshot.yardPlan);
+
+      useYardStore.temporal.getState().pause();
       useYardStore.getState().setPlan(snapshot.yardPlan);
+      useYardStore.temporal.getState().clear();
+      useYardStore.temporal.getState().resume();
+
+      if (snapshot.cropRotation) {
+        lastCommittedFingerprintRef.current.crop_rotation = fingerprintState(snapshot.cropRotation);
+        useCropRotationStore.getState().hydrateRotationState(snapshot.cropRotation);
+      } else if (source === 'restore') {
+        const defaultRotation = createInitialCropRotationSnapshot();
+        lastCommittedFingerprintRef.current.crop_rotation = fingerprintState(defaultRotation);
+        useCropRotationStore.getState().resetToDemoHistory();
+      }
+
+      if (snapshot.microclimateProfile) {
+        lastCommittedFingerprintRef.current.microclimate_profile = fingerprintState(snapshot.microclimateProfile);
+        setMicroclimateProfile(snapshot.microclimateProfile);
+      } else if (source === 'restore') {
+        const freshProfile = MicroclimateEngine.calculateProfile([]);
+        lastCommittedFingerprintRef.current.microclimate_profile = fingerprintState(freshProfile);
+        setMicroclimateProfile(freshProfile);
+      }
     });
-    return unsubscribe;
   }, []);
 
   // Atomic JSON Import using replaceGardenState
@@ -547,17 +785,19 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       calculatedSunHours: 7.5
     };
     const entity = convertBedToGardenEntity(newBed);
-    setBeds((prev) => [...prev, newBed]);
     useYardStore.getState().addEntity(entity);
   };
 
   const deleteBed = (bedId: string) => {
-    setBeds((prev) => prev.filter((b) => b.id !== bedId));
-    useYardStore.getState().deleteEntity(bedId, false);
+    const existsInStore = useYardStore.getState().plan.entities.some((e) => e.id === bedId);
+    if (existsInStore) {
+      useYardStore.getState().deleteEntity(bedId, false);
+    } else {
+      setBeds((prev) => prev.filter((b) => b.id !== bedId));
+    }
   };
 
   const updateBedRotationPlan = useCallback((bedId: string, plan: RotationCyclePlan) => {
-    setBeds((prev) => prev.map((b) => (b.id === bedId ? { ...b, rotationPlan: plan } : b)));
     const storeEnt = useYardStore.getState().plan.entities.find((e) => e.id === bedId);
     if (storeEnt) {
       useYardStore.getState().updateEntity(bedId, {
@@ -567,9 +807,12 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           plantings: storeEnt.bedData?.plantings || [],
           calculatedSunHours: storeEnt.bedData?.calculatedSunHours || 7.5,
           notes: storeEnt.bedData?.notes,
-          rotationPlan: plan
+          rotationPlan: plan,
+          layoutMode: storeEnt.bedData?.layoutMode
         }
       });
+    } else {
+      setBeds((prev) => prev.map((b) => (b.id === bedId ? { ...b, rotationPlan: plan } : b)));
     }
   }, []);
 
@@ -641,15 +884,6 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
 
     useYardStore.getState().addEntity(newEntity);
-
-    // If category is bed, also register in beds array
-    if (newEntity.category === 'bed') {
-      const newBed = convertEntityToBed(newEntity);
-      if (newBed) {
-        setBeds((prev) => (prev.some((b) => b.id === newBed.id) ? prev : [...prev, newBed]));
-      }
-    }
-
     return newId;
   };
 
@@ -659,7 +893,6 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const deleteYardEntity = (id: string) => {
     useYardStore.getState().deleteEntity(id, false);
-    setBeds((prev) => prev.filter((b) => b.id !== id));
   };
 
   const toggleLayerVisibility = (layerId: string) => {
@@ -683,6 +916,55 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }));
   };
 
+  const commitBedDataUpdate = useCallback(
+    (
+      bedId: string,
+      updater: (
+        existingPlantings: BedPlantingCell[],
+        existingMode: BedLayoutMode | undefined,
+        bedDims: { length: number; width: number }
+      ) => { plantings: BedPlantingCell[]; layoutMode?: BedLayoutMode }
+    ) => {
+      const storeEnt = useYardStore.getState().plan.entities.find((e) => e.id === bedId);
+      if (storeEnt) {
+        const fallbackBed = beds.find((b) => b.id === bedId);
+        const existingPlantings = storeEnt.bedData?.plantings || fallbackBed?.plantings || [];
+        const existingMode = storeEnt.bedData?.layoutMode || fallbackBed?.layoutMode;
+        const result = updater(existingPlantings, existingMode, {
+          length: storeEnt.length,
+          width: storeEnt.width
+        });
+        useYardStore.getState().updateEntity(bedId, {
+          bedData: {
+            type: storeEnt.bedData?.type || 'raisedBed',
+            coverType: storeEnt.bedData?.coverType || 'none',
+            plantings: result.plantings,
+            calculatedSunHours: storeEnt.bedData?.calculatedSunHours || 7.5,
+            notes: storeEnt.bedData?.notes,
+            rotationPlan: storeEnt.bedData?.rotationPlan,
+            layoutMode: result.layoutMode !== undefined ? result.layoutMode : existingMode
+          }
+        });
+      } else {
+        setBeds((prev) =>
+          prev.map((bed) => {
+            if (bed.id !== bedId) return bed;
+            const result = updater(bed.plantings, bed.layoutMode, {
+              length: bed.length,
+              width: bed.width
+            });
+            return {
+              ...bed,
+              plantings: result.plantings,
+              layoutMode: result.layoutMode !== undefined ? result.layoutMode : bed.layoutMode
+            };
+          })
+        );
+      }
+    },
+    [beds]
+  );
+
   const plantInBed = (bedId: string, plant: Plant, gridX: number, gridY: number) => {
     const newCell: BedPlantingCell = {
       id: generateSafeId(`cell_${gridX}_${gridY}`),
@@ -693,64 +975,110 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       gridX,
       gridY,
       year: new Date().getFullYear(),
-      dateAdded: new Date().toISOString().split('T')[0]
+      dateAdded: new Date().toISOString().split('T')[0],
+      placementMode: 'grid'
     };
 
-    setBeds((prev) =>
-      prev.map((bed) => {
-        if (bed.id !== bedId) return bed;
-        const filtered = bed.plantings.filter((c) => !(c.gridX === gridX && c.gridY === gridY));
-        return {
-          ...bed,
-          plantings: [...filtered, newCell]
-        };
-      })
-    );
-
-    const storeEnt = useYardStore.getState().plan.entities.find((e) => e.id === bedId);
-    if (storeEnt) {
-      const existingPlantings = storeEnt.bedData?.plantings || beds.find((b) => b.id === bedId)?.plantings || [];
-      const nextPlantings = [...existingPlantings.filter((c) => !(c.gridX === gridX && c.gridY === gridY)), newCell];
-      useYardStore.getState().updateEntity(bedId, {
-        bedData: {
-          type: storeEnt.bedData?.type || 'raisedBed',
-          coverType: storeEnt.bedData?.coverType || 'none',
-          plantings: nextPlantings,
-          calculatedSunHours: storeEnt.bedData?.calculatedSunHours || 7.5,
-          notes: storeEnt.bedData?.notes,
-          rotationPlan: storeEnt.bedData?.rotationPlan
-        }
-      });
-    }
+    commitBedDataUpdate(bedId, (existingPlantings, existingMode) => ({
+      plantings: [...existingPlantings.filter((c) => !(c.gridX === gridX && c.gridY === gridY)), newCell],
+      layoutMode: existingMode
+    }));
   };
 
   const removePlantFromBed = (bedId: string, gridX: number, gridY: number) => {
-    setBeds((prev) =>
-      prev.map((bed) => {
-        if (bed.id !== bedId) return bed;
-        return {
-          ...bed,
-          plantings: bed.plantings.filter((c) => !(c.gridX === gridX && c.gridY === gridY))
-        };
-      })
-    );
-
-    const storeEnt = useYardStore.getState().plan.entities.find((e) => e.id === bedId);
-    if (storeEnt) {
-      const existingPlantings = storeEnt.bedData?.plantings || beds.find((b) => b.id === bedId)?.plantings || [];
-      const nextPlantings = existingPlantings.filter((c) => !(c.gridX === gridX && c.gridY === gridY));
-      useYardStore.getState().updateEntity(bedId, {
-        bedData: {
-          type: storeEnt.bedData?.type || 'raisedBed',
-          coverType: storeEnt.bedData?.coverType || 'none',
-          plantings: nextPlantings,
-          calculatedSunHours: storeEnt.bedData?.calculatedSunHours || 7.5,
-          notes: storeEnt.bedData?.notes,
-          rotationPlan: storeEnt.bedData?.rotationPlan
-        }
-      });
-    }
+    commitBedDataUpdate(bedId, (existingPlantings, existingMode) => ({
+      plantings: existingPlantings.filter((c) => !(c.gridX === gridX && c.gridY === gridY)),
+      layoutMode: existingMode
+    }));
   };
+
+  const setBedLayoutMode = useCallback(
+    (bedId: string, mode: BedLayoutMode, nextPlantings?: BedPlantingCell[]) => {
+      commitBedDataUpdate(bedId, (existingPlantings) => ({
+        plantings: nextPlantings !== undefined ? nextPlantings : existingPlantings,
+        layoutMode: mode
+      }));
+    },
+    [commitBedDataUpdate]
+  );
+
+  const replaceBedPlantings = useCallback(
+    (bedId: string, plantings: BedPlantingCell[], layoutMode?: BedLayoutMode) => {
+      commitBedDataUpdate(bedId, (_existingPlantings, existingMode) => ({
+        plantings,
+        layoutMode: layoutMode !== undefined ? layoutMode : existingMode
+      }));
+    },
+    [commitBedDataUpdate]
+  );
+
+  const plantFreeInBed = useCallback(
+    (bedId: string, plant: Plant, xCm: number, yCm: number) => {
+      commitBedDataUpdate(bedId, (existingPlantings, _existingMode, dims) => {
+        const lengthCm = Math.max(50, Math.round(dims.length * 100));
+        const widthCm = Math.max(50, Math.round(dims.width * 100));
+        const clampedX = Math.round(Math.max(5, Math.min(lengthCm - 5, xCm)));
+        const clampedY = Math.round(Math.max(5, Math.min(widthCm - 5, yCm)));
+        const cols = Math.max(3, Math.round(dims.length / 0.5));
+        const rows = Math.max(2, Math.round(dims.width / 0.5));
+        const gridX = Math.max(0, Math.min(cols - 1, Math.floor((clampedX / lengthCm) * cols)));
+        const gridY = Math.max(0, Math.min(rows - 1, Math.floor((clampedY / widthCm) * rows)));
+        const newPlanting: BedPlantingCell = {
+          id: generateSafeId(`free_${clampedX}_${clampedY}`),
+          bedId,
+          plantId: plant.id,
+          plantName: plant.name,
+          plantIcon: plant.icon,
+          gridX,
+          gridY,
+          xCm: clampedX,
+          yCm: clampedY,
+          placementMode: 'free',
+          year: new Date().getFullYear(),
+          dateAdded: new Date().toISOString().split('T')[0]
+        };
+        return {
+          plantings: [...existingPlantings, newPlanting],
+          layoutMode: 'free'
+        };
+      });
+    },
+    [commitBedDataUpdate]
+  );
+
+  const movePlantInBed = useCallback(
+    (bedId: string, plantingId: string, xCm: number, yCm: number) => {
+      commitBedDataUpdate(bedId, (existingPlantings, existingMode, dims) => {
+        const lengthCm = Math.max(50, Math.round(dims.length * 100));
+        const widthCm = Math.max(50, Math.round(dims.width * 100));
+        const clampedX = Math.round(Math.max(5, Math.min(lengthCm - 5, xCm)));
+        const clampedY = Math.round(Math.max(5, Math.min(widthCm - 5, yCm)));
+        const cols = Math.max(3, Math.round(dims.length / 0.5));
+        const rows = Math.max(2, Math.round(dims.width / 0.5));
+        const gridX = Math.max(0, Math.min(cols - 1, Math.floor((clampedX / lengthCm) * cols)));
+        const gridY = Math.max(0, Math.min(rows - 1, Math.floor((clampedY / widthCm) * rows)));
+        return {
+          plantings: existingPlantings.map((item) =>
+            item.id === plantingId
+              ? { ...item, xCm: clampedX, yCm: clampedY, gridX, gridY, placementMode: 'free' }
+              : item
+          ),
+          layoutMode: existingMode || 'free'
+        };
+      });
+    },
+    [commitBedDataUpdate]
+  );
+
+  const removePlantById = useCallback(
+    (bedId: string, plantingId: string) => {
+      commitBedDataUpdate(bedId, (existingPlantings, existingMode) => ({
+        plantings: existingPlantings.filter((c) => c.id !== plantingId),
+        layoutMode: existingMode
+      }));
+    },
+    [commitBedDataUpdate]
+  );
 
   const addPlant = (
     name: string,
@@ -825,7 +1153,13 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     yieldAmount?: number | null,
     yieldUnit?: 'kg' | 'g' | 'tk' | null,
     growthStage?: string | null,
-    growthProgressPct?: number | null
+    growthProgressPct?: number | null,
+    harvestMeta?: {
+      bedId?: string | null;
+      bedName?: string | null;
+      harvestWeightKg?: number | null;
+      harvestQuality?: HarvestQuality | null;
+    } | null
   ) => {
     const newEntry: JournalEntry = {
       id: generateSafeId('journal'),
@@ -839,21 +1173,23 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       yieldAmount: yieldAmount !== undefined ? yieldAmount : null,
       yieldUnit: yieldUnit || null,
       growthStage: growthStage || null,
-      growthProgressPct: growthProgressPct !== undefined ? growthProgressPct : null
+      growthProgressPct: growthProgressPct !== undefined ? growthProgressPct : null,
+      ...(harvestMeta?.bedId !== undefined ? { bedId: harvestMeta.bedId } : {}),
+      ...(harvestMeta?.bedName !== undefined ? { bedName: harvestMeta.bedName } : {}),
+      ...(harvestMeta?.harvestWeightKg !== undefined ? { harvestWeightKg: harvestMeta.harvestWeightKg } : {}),
+      ...(harvestMeta?.harvestQuality !== undefined ? { harvestQuality: harvestMeta.harvestQuality } : {})
     };
     setJournal((prev) => [newEntry, ...prev]);
   };
 
   const quickWaterAllPlants = useCallback(() => {
-    const today = new Date().toISOString().split('T')[0];
-    const timeNow = new Date().toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' });
+    const today = getTodayInTimeZone(weather.timezone);
+    const timeNow = formatTimeInTimeZone(new Date(), weather.timezone);
 
-    // Mark pending water tasks as completed
     setTasks((prev) => prev.map((t) => (t.category === 'water' && !t.completed ? { ...t, completed: true } : t)));
 
     const totalPlantings = beds.reduce((sum, b) => sum + b.plantings.length, 0);
 
-    // Record action into journal
     const newEntry: JournalEntry = {
       id: generateSafeId('journal'),
       title: `Aia ja peenarde kastmine (${timeNow})`,
@@ -868,7 +1204,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       wateredCount: beds.length,
       message: `Kastetud ${beds.length} peenart (${totalPlantings} taime)! Sissekanne lisatud aia-päevikusse.`
     };
-  }, [beds]);
+  }, [beds, weather.timezone]);
 
   const updateSettings = (
     locationName: string,
@@ -923,16 +1259,18 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const resetToDefaults = () => {
-    const defaultBackup = {
-      version: '1.0.0',
+    const defaultBackup: GardenBackup = {
+      version: '2.0.0',
       exportedAt: new Date().toISOString(),
-      appName: 'KÜLV',
+      appName: 'KÜLV – Aia- ja taimekasvatuse planeerija',
       settings: INITIAL_SETTINGS,
       beds: INITIAL_BEDS,
       journal: INITIAL_JOURNAL,
       tasks: INITIAL_TASKS,
       customPlants: [],
-      yardPlan: INITIAL_YARD_PLAN
+      yardPlan: INITIAL_YARD_PLAN,
+      cropRotation: createInitialCropRotationSnapshot(),
+      microclimateProfile: MicroclimateEngine.calculateProfile([])
     };
     replaceGardenState(defaultBackup, { source: 'restore' }).catch(() => {});
   };
@@ -949,6 +1287,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         weather,
         isWeatherLoading,
         saveStatus,
+        saveState,
+        retrySave,
         language,
         setLanguage,
         t,
@@ -969,6 +1309,11 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         updateBedRotationPlan,
         plantInBed,
         removePlantFromBed,
+        setBedLayoutMode,
+        replaceBedPlantings,
+        plantFreeInBed,
+        movePlantInBed,
+        removePlantById,
         addPlant,
         addTask,
         toggleTask,

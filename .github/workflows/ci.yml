@@ -49,6 +49,9 @@ jobs:
       - name: TypeScript typecheck
         run: npm run typecheck
 
+      - name: ESLint check
+        run: npx eslint . --max-warnings=0
+
       - name: Unit tests
         run: npm test
 
@@ -153,7 +156,7 @@ jobs:
 
       - name: Run container
         run: |
-          docker run -d --name test-app -p 8080:80 kulv:latest
+          docker run -d --name test-app -p 8080:3000 -e NODE_ENV=production kulv:latest
           sleep 3
 
       - name: Verify health endpoint

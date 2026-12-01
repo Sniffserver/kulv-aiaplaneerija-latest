@@ -1,7 +1,19 @@
-import { GardenBed, Task, JournalEntry, Plant, AppSettings, YardPlan } from '../types';
+import {
+  GardenBed,
+  Task,
+  JournalEntry,
+  Plant,
+  AppSettings,
+  YardPlan,
+  CropRotationSnapshot,
+  MicroclimateProfileSnapshot
+} from '../types';
+import { DEFAULT_PLANTS } from '../data/defaultPlants';
 import { validateGardenBackup } from '../lib/validation/backupSchema';
 import { importPlan } from '../lib/import/importPlan';
-import { replaceAllStoresTransactionally, getStoredItem } from '../logic/storageDb';
+import { CURRENT_SCHEMA_VERSION } from '../lib/migrations';
+import { replaceAllStoresTransactionally, readStoredEntry } from '../logic/storageDb';
+import { persistenceCoordinator } from './persistenceCoordinator';
 
 export interface GardenStateSnapshot {
   gardenItems?: GardenBed[];
@@ -10,11 +22,13 @@ export interface GardenStateSnapshot {
   journalPages?: JournalEntry[];
   journal: JournalEntry[];
   customPlants?: Plant[];
-  structures?: any[];
-  devices?: any[];
-  observations?: any[];
+  structures?: unknown[];
+  devices?: unknown[];
+  observations?: unknown[];
   settings: AppSettings;
   yardPlan: YardPlan;
+  cropRotation?: CropRotationSnapshot;
+  microclimateProfile?: MicroclimateProfileSnapshot;
   schemaVersion: number;
 }
 
@@ -26,18 +40,36 @@ export type ReplaceError =
 
 export type ReplaceGardenStateResult = { ok: true; snapshot: GardenStateSnapshot } | { ok: false; error: ReplaceError };
 
+const MANAGED_STORE_KEYS = [
+  'beds',
+  'tasks',
+  'journal',
+  'settings',
+  'yard_plan',
+  'plants',
+  'crop_rotation',
+  'microclimate_profile'
+] as const;
+
 // In-memory mutex to prevent concurrent replacement race conditions
 let isReplacing = false;
+
+export function mergeCustomWithDefaultPlants(customPlants: Plant[]): Plant[] {
+  const normalizedCustom = customPlants.map((p) => ({ ...p, isCustom: true }));
+  const customIds = new Set(normalizedCustom.map((p) => p.id));
+  return [...normalizedCustom, ...DEFAULT_PLANTS.filter((dp) => !customIds.has(dp.id))];
+}
 
 /**
  * Replaces the ENTIRE garden state atomically.
  *
  * Contract:
- * - Either ALL stores are replaced, or NONE are (single IndexedDB transaction).
- * - Validation happens BEFORE any write.
- * - If validation or write fails, old state is preserved unchanged.
- * - Emits exactly one event ('garden:replaced') after success.
- * - Never partially mutates in-memory state.
+ * - Validation and migration happen BEFORE any persistence barrier or write.
+ * - Quiesces ALL queued AND in-flight debounced writes so no stale save can
+ *   finish after the replacement commits and clobber restored data.
+ * - Either ALL stores commit in a single IndexedDB transaction, or NONE are mutated
+ *   (with full snapshot rollback if storage throws).
+ * - Emits exactly one event ('garden:replaced') and notifies sibling tabs after commit.
  */
 export async function replaceGardenState(
   raw: unknown,
@@ -57,16 +89,17 @@ export async function replaceGardenState(
 
   try {
     // 1. Parse string if needed
-    let parsed: any = raw;
+    let parsed: unknown = raw;
     if (typeof raw === 'string') {
       try {
         parsed = JSON.parse(raw);
-      } catch (err: any) {
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'sündmust ei õnnestunud parsida';
         return {
           ok: false,
           error: {
             type: 'VALIDATION_FAILED',
-            message: `Vigane JSON formaat: ${err?.message || 'sündmust ei õnnestunud parsida'}`
+            message: `Vigane JSON formaat: ${message}`
           }
         };
       }
@@ -82,7 +115,7 @@ export async function replaceGardenState(
       };
     }
 
-    // 2. Validate against schema
+    // 2. Validate against schema BEFORE cancelling any pending saves
     const jsonString = typeof raw === 'string' ? raw : JSON.stringify(raw);
     const validation = validateGardenBackup(jsonString);
     if (!validation.success || !validation.data) {
@@ -109,7 +142,7 @@ export async function replaceGardenState(
         migratedYardPlan = importPlan({
           id: 'yard-plan-default',
           name: 'Minu aia krundiplaan',
-          schemaVersion: 3,
+          schemaVersion: CURRENT_SCHEMA_VERSION,
           units: 'metric',
           widthM: data.settings?.yardWidthM || 20,
           lengthM: data.settings?.yardLengthM || 30,
@@ -119,18 +152,20 @@ export async function replaceGardenState(
           layers: []
         });
       }
-    } catch (migErr: any) {
+    } catch (migErr: unknown) {
+      const message = migErr instanceof Error ? migErr.message : 'tundmatu migratsiooniviga';
       return {
         ok: false,
         error: {
           type: 'MIGRATION_FAILED',
-          message: `Krundiplaanide migratsioon ebaõnnestus: ${migErr?.message || 'tundmatu migratsiooniviga'}`
+          message: `Krundiplaanide migratsioon ebaõnnestus: ${message}`
         }
       };
     }
 
     // 4. Construct complete validated snapshot
-    const customPlants = Array.isArray(data.customPlants) ? data.customPlants : [];
+    const customPlants = Array.isArray(data.customPlants) ? (data.customPlants as Plant[]) : [];
+    const mergedPlants = mergeCustomWithDefaultPlants(customPlants);
     const snapshot: GardenStateSnapshot = {
       beds: data.beds || [],
       gardenItems: data.beds || [],
@@ -140,49 +175,83 @@ export async function replaceGardenState(
       customPlants,
       settings: data.settings,
       yardPlan: migratedYardPlan,
-      schemaVersion: 4
+      cropRotation: data.cropRotation,
+      microclimateProfile: data.microclimateProfile,
+      schemaVersion: CURRENT_SCHEMA_VERSION
     };
 
-    // 5. Capture pre-write state for rollback guarantee
-    const previousState: Record<string, any> = {};
+    // 5. Barrier: cancel queued debounced writes AND drain all in-flight transactions
+    await persistenceCoordinator.quiesceAndCancelPending();
+
+    // Capture exact pre-write snapshot for rollback guarantee
+    const previousEntries: Record<string, unknown> = {};
+    const previouslyAbsentKeys: string[] = [];
     try {
-      previousState.beds = await getStoredItem('beds', null);
-      previousState.tasks = await getStoredItem('tasks', null);
-      previousState.journal = await getStoredItem('journal', null);
-      previousState.settings = await getStoredItem('settings', null);
-      previousState.yard_plan = await getStoredItem('yard_plan', null);
-      previousState.plants = await getStoredItem('plants', null);
+      const reads = await Promise.all(
+        MANAGED_STORE_KEYS.map(async (key) => ({ key, entry: await readStoredEntry(key) }))
+      );
+      for (const { key, entry } of reads) {
+        if (entry.found) {
+          previousEntries[key] = entry.value;
+        } else {
+          previouslyAbsentKeys.push(key);
+        }
+      }
     } catch {
-      // In-memory fallback if reading fails
+      // Best-effort snapshot if storage read fails
     }
 
-    // 6. Single atomic IndexedDB transaction across all keys
+    // 6. Single atomic transaction across all keys
+    const entriesToPersist: Record<string, unknown> = {
+      beds: snapshot.beds,
+      tasks: snapshot.tasks,
+      journal: snapshot.journal,
+      settings: snapshot.settings,
+      yard_plan: snapshot.yardPlan,
+      plants: mergedPlants
+    };
+    const keysToDelete: string[] = [];
+
+    if (snapshot.cropRotation) {
+      entriesToPersist.crop_rotation = snapshot.cropRotation;
+    } else if (options.source === 'restore') {
+      keysToDelete.push('crop_rotation');
+    }
+
+    if (snapshot.microclimateProfile) {
+      entriesToPersist.microclimate_profile = snapshot.microclimateProfile;
+    } else if (options.source === 'restore') {
+      keysToDelete.push('microclimate_profile');
+    }
+
+    let commitResult;
     try {
-      await replaceAllStoresTransactionally({
-        beds: snapshot.beds,
-        tasks: snapshot.tasks,
-        journal: snapshot.journal,
-        settings: snapshot.settings,
-        yard_plan: snapshot.yardPlan,
-        plants: snapshot.customPlants
-      });
-    } catch (storageErr: any) {
+      commitResult = await replaceAllStoresTransactionally(entriesToPersist, keysToDelete);
+    } catch (storageErr: unknown) {
       // Rollback attempt if storage write failed
       try {
-        if (previousState.beds !== null) {
-          await replaceAllStoresTransactionally(previousState);
+        if (Object.keys(previousEntries).length > 0 || previouslyAbsentKeys.length > 0) {
+          await replaceAllStoresTransactionally(previousEntries, previouslyAbsentKeys);
         }
       } catch {
         // Rollback failed
       }
+      const message = storageErr instanceof Error ? storageErr.message : 'transaktsiooni viga';
       return {
         ok: false,
         error: {
           type: 'STORAGE_FAILED',
-          message: `Salvestamine IndexedDB-sse ebaõnnestus: ${storageErr?.message || 'transaktsiooni viga'}`
+          message: `Salvestamine IndexedDB-sse ebaõnnestus: ${message}`
         }
       };
     }
+
+    // Update coordinator durability state and broadcast to sibling tabs
+    persistenceCoordinator.recordExternalAtomicCommit(
+      commitResult,
+      [...Object.keys(entriesToPersist), ...keysToDelete],
+      true
+    );
 
     // 7. Emit exactly one event ('garden:replaced') after successful atomic transaction
     const event = new CustomEvent('garden:replaced', {

@@ -1,5 +1,6 @@
 import RBush from 'rbush';
 import { GardenEntity, Point2D } from '../types';
+import { isPointInsidePolygon, projectPointOntoSegment } from './cadastralSnapping';
 
 export interface SpatialEntityItem {
   minX: number;
@@ -13,8 +14,59 @@ export interface SpatialEntityItem {
 }
 
 /**
+ * Applies the canonical single-pass geometry transform from docs/GEOMETRY_CONTRACT.md:
+ * 1. Translate item-local vertex by (entity.x, entity.y)
+ * 2. Rotate around item center (entity.x + entity.width / 2, entity.y + entity.length / 2)
+ */
+export function transformLocalPointsToWorld(
+  points: Point2D[],
+  entity: Pick<GardenEntity, 'x' | 'y' | 'width' | 'length' | 'rotation'>
+): Point2D[] {
+  const cx = entity.x + entity.width / 2;
+  const cy = entity.y + entity.length / 2;
+  const rad = ((entity.rotation || 0) * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+
+  return points.map((pt) => {
+    const wx = entity.x + pt.x;
+    const wy = entity.y + pt.y;
+    if (rad === 0) {
+      return { x: wx, y: wy };
+    }
+    const dx = wx - cx;
+    const dy = wy - cy;
+    return {
+      x: cx + dx * cos - dy * sin,
+      y: cy + dx * sin + dy * cos
+    };
+  });
+}
+
+/**
+ * Returns world-space vertices for any polygon, polyline, or rectangle entity.
+ */
+export function getEntityWorldVertices(entity: GardenEntity): Point2D[] {
+  if (entity.shapeType === 'polygon' && entity.customPolygon && entity.customPolygon.length >= 3) {
+    return transformLocalPointsToWorld(entity.customPolygon, entity);
+  }
+  if (entity.shapeType === 'polyline' && entity.pathPoints && entity.pathPoints.length >= 2) {
+    return transformLocalPointsToWorld(entity.pathPoints, entity);
+  }
+  return transformLocalPointsToWorld(
+    [
+      { x: 0, y: 0 },
+      { x: entity.width, y: 0 },
+      { x: entity.width, y: entity.length },
+      { x: 0, y: entity.length }
+    ],
+    entity
+  );
+}
+
+/**
  * Computes axis-aligned bounding box (AABB) in world metres for any GardenEntity,
- * properly taking into account rotation around its midpoint.
+ * properly taking into account rotation, custom polygons, and polylines.
  */
 export function computeEntityAABB(entity: GardenEntity): { minX: number; minY: number; maxX: number; maxY: number } {
   const cx = entity.x + entity.width / 2;
@@ -30,37 +82,62 @@ export function computeEntityAABB(entity: GardenEntity): { minX: number; minY: n
     };
   }
 
-  // Rectangle / polygon rotation
-  const rad = ((entity.rotation || 0) * Math.PI) / 180;
-  const cos = Math.cos(rad);
-  const sin = Math.sin(rad);
-
-  const hw = entity.width / 2;
-  const hl = entity.length / 2;
-
-  // 4 corner offsets relative to center
-  const corners: [number, number][] = [
-    [-hw, -hl],
-    [hw, -hl],
-    [hw, hl],
-    [-hw, hl]
-  ];
+  const worldVerts = getEntityWorldVertices(entity);
+  const padding = entity.shapeType === 'polyline' ? Math.max(0.1, (entity.pathWidthM ?? 0.6) / 2) : 0;
 
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
 
-  for (const [dx, dy] of corners) {
-    const rx = cx + dx * cos - dy * sin;
-    const ry = cy + dx * sin + dy * cos;
-    if (rx < minX) minX = rx;
-    if (rx > maxX) maxX = rx;
-    if (ry < minY) minY = ry;
-    if (ry > maxY) maxY = ry;
+  for (const pt of worldVerts) {
+    if (pt.x - padding < minX) minX = pt.x - padding;
+    if (pt.x + padding > maxX) maxX = pt.x + padding;
+    if (pt.y - padding < minY) minY = pt.y - padding;
+    if (pt.y + padding > maxY) maxY = pt.y + padding;
   }
 
   return { minX, minY, maxX, maxY };
+}
+
+/**
+ * Clamps a candidate entity anchor (targetX, targetY) so its rotated world AABB stays
+ * within [0, yardWidth] x [0, yardLength]. Safely handles entities larger than the yard.
+ */
+export function clampEntityPositionToYard(
+  entity: GardenEntity,
+  targetX: number,
+  targetY: number,
+  yardWidth: number,
+  yardLength: number
+): { x: number; y: number } {
+  const probe: GardenEntity = { ...entity, x: 0, y: 0 };
+  const relAabb = computeEntityAABB(probe);
+  const aabbWidth = relAabb.maxX - relAabb.minX;
+  const aabbLength = relAabb.maxY - relAabb.minY;
+
+  let clampedX: number;
+  if (aabbWidth >= yardWidth) {
+    clampedX = -relAabb.minX;
+  } else {
+    const minAnchorX = -relAabb.minX;
+    const maxAnchorX = yardWidth - relAabb.maxX;
+    clampedX = Math.max(minAnchorX, Math.min(targetX, maxAnchorX));
+  }
+
+  let clampedY: number;
+  if (aabbLength >= yardLength) {
+    clampedY = -relAabb.minY;
+  } else {
+    const minAnchorY = -relAabb.minY;
+    const maxAnchorY = yardLength - relAabb.maxY;
+    clampedY = Math.max(minAnchorY, Math.min(targetY, maxAnchorY));
+  }
+
+  return {
+    x: Number.isFinite(clampedX) ? clampedX : 0,
+    y: Number.isFinite(clampedY) ? clampedY : 0
+  };
 }
 
 /**
@@ -113,9 +190,6 @@ export class GardenSpatialIndex {
 
   /**
    * Finds candidate entities under or near a specific world coordinate (x, y in metres).
-   * @param x World X in metres
-   * @param y World Y in metres
-   * @param toleranceM Proximity threshold (e.g. 0.3 m)
    */
   public searchPoint(x: number, y: number, toleranceM: number = 0.3): GardenEntity[] {
     const candidates = this.tree.search({
@@ -125,7 +199,6 @@ export class GardenSpatialIndex {
       maxY: y + toleranceM
     });
 
-    // Precise geometric point-in-entity check
     const hits: GardenEntity[] = [];
 
     for (const item of candidates) {
@@ -203,7 +276,6 @@ export class GardenSpatialIndex {
       const targetEdgesX = [aabb.minX, (aabb.minX + aabb.maxX) / 2, aabb.maxX];
       const targetEdgesY = [aabb.minY, (aabb.minY + aabb.maxY) / 2, aabb.maxY];
 
-      // Check X alignment
       for (const myEdge of myEdgesX) {
         for (const targetX of targetEdgesX) {
           const diff = Math.abs(myEdge.val - targetX);
@@ -217,7 +289,6 @@ export class GardenSpatialIndex {
         }
       }
 
-      // Check Y alignment
       for (const myEdge of myEdgesY) {
         for (const targetY of targetEdgesY) {
           const diff = Math.abs(myEdge.val - targetY);
@@ -244,7 +315,7 @@ export class GardenSpatialIndex {
   }
 
   /**
-   * Test whether point (px, py) is inside entity geometry (circle or rotated rectangle).
+   * Test whether point (px, py) is inside entity geometry (circle, polygon, polyline, or rotated rectangle).
    */
   private isPointInsideEntity(px: number, py: number, entity: GardenEntity, toleranceM: number): boolean {
     const cx = entity.x + entity.width / 2;
@@ -254,6 +325,36 @@ export class GardenSpatialIndex {
       const radius = Math.max(entity.width, entity.length) / 2 + toleranceM;
       const distSq = Math.pow(px - cx, 2) + Math.pow(py - cy, 2);
       return distSq <= Math.pow(radius, 2);
+    }
+
+    if (entity.shapeType === 'polygon' && entity.customPolygon && entity.customPolygon.length >= 3) {
+      const worldPoly = getEntityWorldVertices(entity);
+      const pt = { x: px, y: py };
+      if (isPointInsidePolygon(pt, worldPoly)) {
+        return true;
+      }
+      if (toleranceM > 0) {
+        for (let i = 0; i < worldPoly.length; i++) {
+          const start = worldPoly[i];
+          const end = worldPoly[(i + 1) % worldPoly.length];
+          if (projectPointOntoSegment(pt, start, end).distance <= toleranceM) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    if (entity.shapeType === 'polyline' && entity.pathPoints && entity.pathPoints.length >= 2) {
+      const worldPts = getEntityWorldVertices(entity);
+      const pt = { x: px, y: py };
+      const hitRadius = Math.max(0.1, (entity.pathWidthM ?? 0.6) / 2) + toleranceM;
+      for (let i = 0; i < worldPts.length - 1; i++) {
+        if (projectPointOntoSegment(pt, worldPts[i], worldPts[i + 1]).distance <= hitRadius) {
+          return true;
+        }
+      }
+      return false;
     }
 
     // Un-rotate point into local entity coordinates
