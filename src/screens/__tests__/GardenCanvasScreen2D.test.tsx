@@ -82,4 +82,32 @@ describe('GardenCanvasScreen 2D Only', () => {
     await user.click(screen.getByTestId('close_bed_drawer_btn'));
     expect(screen.queryByTestId('bed_detail_drawer')).toBeNull();
   });
+
+  it('switches to Beds & Tracker mode, toggles table/cards, opens designer, and locates bed on 2D map', async () => {
+    const user = userEvent.setup();
+    render(<GardenCanvasScreen onOpenAddBed={vi.fn()} />);
+
+    const trackerBtn = screen.getByTestId('planner_mode_tracker_btn');
+    await user.click(trackerBtn);
+    expect(trackerBtn).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('garden_bed_tracker_panel')).toBeInTheDocument();
+    expect(screen.getByTestId('tracker_kpi_beds')).toHaveTextContent('0 / 1');
+    expect(screen.getByTestId('tracker_bed_card_bed-1')).toBeInTheDocument();
+
+    // Switch to table layout and back to cards
+    await user.click(screen.getByTestId('tracker_layout_table_btn'));
+    expect(screen.getByTestId('tracker_table_view')).toBeInTheDocument();
+    await user.click(screen.getByTestId('tracker_layout_cards_btn'));
+    expect(screen.getByTestId('tracker_bed_card_bed-1')).toBeInTheDocument();
+
+    // Open Bed Designer directly from tracker card
+    await user.click(screen.getByTestId('tracker_open_designer_bed-1'));
+    expect(await screen.findByTestId('bed_detail_drawer', {}, { timeout: 5000 })).toBeInTheDocument();
+    await user.click(screen.getByTestId('close_bed_drawer_btn'));
+
+    // Locate bed on 2D yard map returns to Yard mode
+    await user.click(screen.getByTestId('tracker_locate_map_bed-1'));
+    expect(screen.getByTestId('planner_mode_yard_btn')).toHaveAttribute('aria-selected', 'true');
+  });
 });
+

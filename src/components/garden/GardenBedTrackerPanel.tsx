@@ -1,0 +1,527 @@
+import React, { useMemo, useState } from 'react';
+import { GardenBed, Plant, SeasonWave } from '../../types';
+import { useCropRotationStore } from '../../stores/cropRotationStore';
+import {
+  BedTrackerFilter,
+  BedTrackerSort,
+  BedTrackerSummary,
+  buildGardenTrackerSnapshot,
+  filterAndSortBedSummaries
+} from '../../logic/gardenTrackerEngine';
+import { buildBedGeometrySvgPath } from '../../logic/bedGeometryEngine';
+import { SeedActionType } from '../../logic/seedTransplantShoppingEngine';
+import {
+  CalendarClock,
+  Droplets,
+  Grid,
+  LayoutGrid,
+  List,
+  MapPin,
+  Plus,
+  Search,
+  Sprout,
+  X
+} from 'lucide-react';
+
+interface GardenBedTrackerPanelProps {
+  beds: GardenBed[];
+  allPlants: Plant[];
+  language: 'et' | 'en';
+  onOpenBedDesigner: (bedId: string) => void;
+  onLocateBedOnMap: (bedId: string) => void;
+  onOpenAddBed: () => void;
+}
+
+const BedShapeThumbnail: React.FC<{ summary: BedTrackerSummary }> = ({ summary }) => {
+  const pad = 6;
+  const box = 56;
+  const maxDim = Math.max(0.6, summary.boundingWidthM, summary.boundingLengthM);
+  const scale = (box - pad * 2) / maxDim;
+  const shapeW = summary.boundingWidthM * scale;
+  const shapeH = summary.boundingLengthM * scale;
+  const tx = (box - shapeW) / 2;
+  const ty = (box - shapeH) / 2;
+  const pathD = buildBedGeometrySvgPath(summary.geometry, scale);
+
+  return (
+    <div className="w-14 h-14 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] flex items-center justify-center shrink-0">
+      <svg viewBox={`0 0 ${box} ${box}`} className="w-12 h-12" aria-hidden="true">
+        <g transform={`translate(${tx}, ${ty})`}>
+          <path
+            d={pathD}
+            fillRule="evenodd"
+            fill={summary.totalPlantings > 0 ? 'rgba(79, 107, 69, 0.34)' : 'rgba(121, 99, 79, 0.28)'}
+            stroke={summary.totalPlantings > 0 ? 'var(--kulv-primary, #385A40)' : 'var(--kulv-border, #8E7F6B)'}
+            strokeWidth={1.8}
+          />
+        </g>
+      </svg>
+    </div>
+  );
+};
+
+export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
+  beds,
+  allPlants,
+  language,
+  onOpenBedDesigner,
+  onLocateBedOnMap,
+  onOpenAddBed
+}) => {
+  const isEn = language === 'en';
+  const selectedRegion = useCropRotationStore((s) => s.selectedRegion);
+  const selectedYear = useCropRotationStore((s) => s.selectedYear);
+
+  const [filter, setFilter] = useState<BedTrackerFilter>('all');
+  const [sort, setSort] = useState<BedTrackerSort>('next_action');
+  const [query, setQuery] = useState('');
+  const [layoutView, setLayoutView] = useState<'cards' | 'table'>('cards');
+
+  const snapshot = useMemo(
+    () =>
+      buildGardenTrackerSnapshot({
+        beds,
+        allPlants,
+        regionId: selectedRegion,
+        year: selectedYear
+      }),
+    [beds, allPlants, selectedRegion, selectedYear]
+  );
+
+  const visibleBeds = useMemo(
+    () => filterAndSortBedSummaries(snapshot.beds, { filter, query, sort }),
+    [snapshot.beds, filter, query, sort]
+  );
+
+  const actionLabel = (action: SeedActionType): string => {
+    if (action === 'indoor_sow') return isEn ? 'Start indoors' : 'Ettekasvatus';
+    if (action === 'transplant_out') return isEn ? 'Transplant' : 'Istutus';
+    if (action === 'plant_sets') return isEn ? 'Plant sets' : 'Mahapanek';
+    return isEn ? 'Direct sow' : 'Otsekülv';
+  };
+
+  const waveShort = (w: SeasonWave): string => {
+    if (w === 'spring') return isEn ? 'Spring' : 'Kevad';
+    if (w === 'summer') return isEn ? 'Summer' : 'Suvi';
+    return isEn ? 'Autumn' : 'Sügis';
+  };
+
+  return (
+    <section
+      data-testid="garden_bed_tracker_panel"
+      aria-label={isEn ? 'Beds and season tracker' : 'Peenarde ja hooaja ülevaade'}
+      className="flex flex-col gap-3"
+    >
+      {/* 1. Season Readiness KPI Strip (Single-Elevation, Hairline Divided) */}
+      <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-[var(--kulv-border,#C9BFA9)]/70">
+          <div className="px-3.5 py-3">
+            <div className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Active Beds' : 'Kasutuses peenrad'}
+            </div>
+            <div
+              data-testid="tracker_kpi_beds"
+              className="text-base font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] mt-0.5"
+            >
+              {snapshot.plantedBedCount} / {snapshot.bedCount}
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+              {snapshot.totalNetAreaM2.toFixed(2)} m² {isEn ? 'net soil' : 'kasvupinda'}
+            </div>
+          </div>
+
+          <div className="px-3.5 py-3">
+            <div className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? '3-Wave Coverage' : '3-laine jaotus'}
+            </div>
+            <div className="text-sm font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] mt-1">
+              {snapshot.waveTotals.spring} · {snapshot.waveTotals.summer} · {snapshot.waveTotals.autumn}
+            </div>
+            <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Spring · Summer · Autumn' : 'Kevad · Suvi · Sügis'}
+            </div>
+          </div>
+
+          <div className="px-3.5 py-3">
+            <div className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Next Frost-Adjusted Action' : 'Järgmine külvi- või istutusaeg'}
+            </div>
+            {snapshot.nextYardAction ? (
+              <>
+                <div className="text-sm font-bold text-[var(--kulv-primary,#385A40)] mt-0.5 truncate">
+                  <span className="font-mono tabular-nums">
+                    {isEn ? snapshot.nextYardAction.labelEn : snapshot.nextYardAction.labelEt}
+                  </span>{' '}
+                  · {isEn ? snapshot.nextYardAction.plantNameEn : snapshot.nextYardAction.plantName}
+                </div>
+                <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+                  {actionLabel(snapshot.nextYardAction.actionType)} · {snapshot.nextYardAction.bedName}
+                </div>
+              </>
+            ) : (
+              <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-1">
+                {isEn ? 'Plant a bed to generate dates' : 'Lisa taimed kuupäevade arvutamiseks'}
+              </div>
+            )}
+          </div>
+
+          <div className="px-3.5 py-3">
+            <div className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Soil & Seed Readiness' : 'Mulla ja seemnete maht'}
+            </div>
+            <div className="text-sm font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] mt-1">
+              {snapshot.totalSoilLiters} L · {snapshot.totalSeedPackets} {isEn ? 'pkts' : 'pakki'}
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+              {snapshot.totalPlantsPlanned} {isEn ? 'plants' : 'taime'}
+              {snapshot.totalSeedlingPlugs > 0 &&
+                ` · ${snapshot.totalSeedlingPlugs} ${isEn ? 'plugs' : 'istikut'}`}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Search, Status Filters, Sort & View Switch */}
+      <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3.5 py-2.5 flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          {/* Search Input */}
+          <div className="relative flex-1 min-w-[200px]">
+            <Search
+              size={14}
+              aria-hidden="true"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--kulv-text-muted,#5F675A)] pointer-events-none"
+            />
+            <input
+              type="text"
+              data-testid="tracker_search_input"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={isEn ? 'Search bed or planted crop...' : 'Otsi peenart või istutatud kultuuri...'}
+              aria-label={isEn ? 'Search beds or crops' : 'Otsi peenraid või taimi'}
+              className="w-full pl-8 pr-8 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)]"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label={isEn ? 'Clear search' : 'Tühjenda otsing'}
+                onClick={() => setQuery('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--kulv-text-muted,#5F675A)] bg-transparent border-none cursor-pointer"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <select
+              aria-label={isEn ? 'Sort beds' : 'Sorteeri peenrad'}
+              data-testid="tracker_sort_select"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as BedTrackerSort)}
+              className="px-2.5 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+            >
+              <option value="next_action">{isEn ? 'Sort: Next Action' : 'Järjestus: Järgmine töö'}</option>
+              <option value="name">{isEn ? 'Sort: Name' : 'Järjestus: Nimi'}</option>
+              <option value="area">{isEn ? 'Sort: Net Area' : 'Järjestus: Pindala'}</option>
+            </select>
+
+            {/* Cards vs Table Switch */}
+            <div
+              role="group"
+              aria-label={isEn ? 'Tracker layout' : 'Ülevaate paigutus'}
+              className="inline-flex items-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 p-0.5"
+            >
+              <button
+                type="button"
+                data-testid="tracker_layout_cards_btn"
+                aria-pressed={layoutView === 'cards'}
+                aria-label={isEn ? 'Card view' : 'Kaardivaade'}
+                onClick={() => setLayoutView('cards')}
+                className={`p-2 min-h-[38px] min-w-[38px] rounded-md border-none cursor-pointer flex items-center justify-center ${
+                  layoutView === 'cards'
+                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                    : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                <LayoutGrid size={15} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                data-testid="tracker_layout_table_btn"
+                aria-pressed={layoutView === 'table'}
+                aria-label={isEn ? 'Table view' : 'Tabelivaade'}
+                onClick={() => setLayoutView('table')}
+                className={`p-2 min-h-[38px] min-w-[38px] rounded-md border-none cursor-pointer flex items-center justify-center ${
+                  layoutView === 'table'
+                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                    : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                <List size={15} aria-hidden="true" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              data-testid="tracker_add_bed_btn"
+              onClick={onOpenAddBed}
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus size={14} aria-hidden="true" />
+              <span>{isEn ? 'New Bed' : 'Uus peenar'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Status Filter Buttons */}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {(
+            [
+              { id: 'all', et: `Kõik (${snapshot.bedCount})`, en: `All (${snapshot.bedCount})` },
+              { id: 'planted', et: `Istutatud (${snapshot.plantedBedCount})`, en: `Planted (${snapshot.plantedBedCount})` },
+              { id: 'empty', et: `Tühjad (${snapshot.emptyBedCount})`, en: `Needs Planting (${snapshot.emptyBedCount})` },
+              { id: 'covered', et: `Kattega (${snapshot.coveredBedCount})`, en: `Covered (${snapshot.coveredBedCount})` }
+            ] as Array<{ id: BedTrackerFilter; et: string; en: string }>
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              data-testid={`tracker_filter_${tab.id}`}
+              aria-pressed={filter === tab.id}
+              onClick={() => setFilter(tab.id)}
+              className={`px-3 py-1.5 min-h-[38px] rounded-lg text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                filter === tab.id
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)]'
+              }`}
+            >
+              {isEn ? tab.en : tab.et}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. Bed Tracker Cards or Compact Desktop Ledger */}
+      {visibleBeds.length === 0 ? (
+        <div
+          data-testid="tracker_empty_state"
+          className="rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-4 py-8 text-center flex flex-col items-center gap-2"
+        >
+          <Sprout size={22} className="text-[var(--kulv-text-muted,#5F675A)]" aria-hidden="true" />
+          <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+            {snapshot.bedCount === 0
+              ? isEn
+                ? 'No beds in your yard yet'
+                : 'Aias pole veel ühtegi peenart'
+              : isEn
+                ? 'No beds match your filter'
+                : 'Ükski peenar ei vasta valitud filtrile'}
+          </div>
+          {snapshot.bedCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setFilter('all');
+                setQuery('');
+              }}
+              className="mt-1 px-3 py-2 min-h-[40px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+            >
+              {isEn ? 'Reset filters' : 'Lähtesta filtrid'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAddBed}
+              className="mt-1 px-3.5 py-2 min-h-[44px] rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold cursor-pointer"
+            >
+              {isEn ? 'Add your first bed' : 'Lisa esimene peenar'}
+            </button>
+          )}
+        </div>
+      ) : layoutView === 'cards' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {visibleBeds.map((item) => (
+            <article
+              key={item.bedId}
+              data-testid={`tracker_bed_card_${item.bedId}`}
+              className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col justify-between overflow-hidden"
+            >
+              <div className="p-3.5 flex flex-col gap-3">
+                {/* Top Identity Row with True-Shape Silhouette */}
+                <div className="flex items-start gap-3">
+                  <BedShapeThumbnail summary={item} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="m-0 text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+                        {item.bedName}
+                      </h3>
+                      {item.irrigationEnabled && (
+                        <Droplets
+                          size={14}
+                          className="text-[#2B7A9E] shrink-0"
+                          aria-label={isEn ? 'Irrigation enabled' : 'Kastmine sees'}
+                        />
+                      )}
+                    </div>
+                    <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5 truncate">
+                      {isEn ? item.structureLabelEn : item.structureLabelEt}
+                      {' · '}
+                      {isEn ? item.coverLabelEn : item.coverLabelEt}
+                    </div>
+                    <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] mt-1">
+                      {item.netAreaM2.toFixed(2)} m² · {item.totalVolumeLiters} L
+                      {item.cutoutCount > 0 &&
+                        ` · -${item.cutoutAreaM2.toFixed(2)} m² (${item.cutoutCount} ${
+                          isEn ? 'cutout' : 'ava'
+                        })`}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3-Wave Seasonal Progress Strip */}
+                <div className="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/55">
+                  {(['spring', 'summer', 'autumn'] as SeasonWave[]).map((w) => {
+                    const waveData = item.waves[w];
+                    const hasCrops = waveData.cellCount > 0;
+                    return (
+                      <div
+                        key={w}
+                        className={`rounded-lg px-2 py-1.5 border text-[11px] ${
+                          hasCrops
+                            ? 'border-[var(--kulv-primary,#4F6B45)]/45 bg-[var(--kulv-surface-muted,#EFE6D4)]/55 text-[var(--kulv-text,#2A2E24)]'
+                            : 'border-dashed border-[var(--kulv-border,#C9BFA9)]/80 bg-transparent text-[var(--kulv-text-muted,#5F675A)]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1 font-semibold">
+                          <span>{waveShort(w)}</span>
+                          <span className="font-mono tabular-nums">{waveData.cellCount}</span>
+                        </div>
+                        <div className="mt-0.5 truncate text-[11px]">
+                          {hasCrops ? (
+                            <span aria-label={(isEn ? waveData.cropNamesEn : waveData.cropNamesEt).join(', ')}>
+                              {waveData.cropIcons.slice(0, 3).join(' ')}
+                            </span>
+                          ) : (
+                            <span>{isEn ? 'Open' : 'Vaba'}</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Next Action Line */}
+                <div className="flex items-center gap-1.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                  <CalendarClock size={14} className="text-[var(--kulv-primary,#385A40)] shrink-0" aria-hidden="true" />
+                  {item.nextAction ? (
+                    <span className="truncate">
+                      <strong className="font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]">
+                        {isEn ? item.nextAction.labelEn : item.nextAction.labelEt}
+                      </strong>{' '}
+                      · {actionLabel(item.nextAction.actionType)}:{' '}
+                      {isEn ? item.nextAction.plantNameEn : item.nextAction.plantName}
+                    </span>
+                  ) : (
+                    <span>
+                      {isEn ? 'Ready for planting or 3-wave preset' : 'Valmis istutamiseks või 3-laine malliks'}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Card Action Footer */}
+              <div className="px-3.5 py-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/65 bg-[var(--kulv-bg,#FAF6ED)]/55 flex items-center gap-2">
+                <button
+                  type="button"
+                  data-testid={`tracker_open_designer_${item.bedId}`}
+                  onClick={() => onOpenBedDesigner(item.bedId)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap cursor-pointer"
+                >
+                  <Grid size={14} aria-hidden="true" />
+                  <span>{isEn ? 'Open Designer' : 'Ava peenar'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid={`tracker_locate_map_${item.bedId}`}
+                  onClick={() => onLocateBedOnMap(item.bedId)}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <MapPin size={14} aria-hidden="true" />
+                  <span>{isEn ? 'On Map' : 'Kaardil'}</span>
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        /* Compact Desktop Ledger Table */
+        <div
+          data-testid="tracker_table_view"
+          className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-x-auto"
+        >
+          <table className="w-full text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-bg,#FAF6ED)]/65 text-[11px] text-[var(--kulv-text-muted,#5F675A)] text-left">
+                <th className="py-2.5 px-3 font-semibold">{isEn ? 'Bed' : 'Peenar'}</th>
+                <th className="py-2.5 px-2 font-semibold text-right">{isEn ? 'Net Area & Soil' : 'Pindala ja muld'}</th>
+                <th className="py-2.5 px-2 font-semibold text-center">{isEn ? 'Sp / Su / Au' : 'Ke / Su / Sü'}</th>
+                <th className="py-2.5 px-2 font-semibold">{isEn ? 'Next Action' : 'Järgmine töö'}</th>
+                <th className="py-2.5 px-3 font-semibold text-right">{isEn ? 'Actions' : 'Tegevused'}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--kulv-border,#C9BFA9)]/50">
+              {visibleBeds.map((item) => (
+                <tr key={item.bedId}>
+                  <td className="py-2.5 px-3">
+                    <div className="font-bold text-[var(--kulv-text,#2A2E24)]">{item.bedName}</div>
+                    <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? item.structureLabelEn : item.structureLabelEt} ·{' '}
+                      {isEn ? item.coverLabelEn : item.coverLabelEt}
+                    </div>
+                  </td>
+                  <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-[var(--kulv-text,#2A2E24)]">
+                    <div>{item.netAreaM2.toFixed(2)} m²</div>
+                    <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">{item.totalVolumeLiters} L</div>
+                  </td>
+                  <td className="py-2.5 px-2 text-center font-mono tabular-nums whitespace-nowrap text-[var(--kulv-text,#2A2E24)]">
+                    {item.waves.spring.cellCount} / {item.waves.summer.cellCount} / {item.waves.autumn.cellCount}
+                  </td>
+                  <td className="py-2.5 px-2 text-[var(--kulv-text-muted,#5F675A)]">
+                    {item.nextAction ? (
+                      <span className="whitespace-nowrap">
+                        <strong className="font-mono tabular-nums text-[var(--kulv-primary,#385A40)]">
+                          {isEn ? item.nextAction.labelEn : item.nextAction.labelEt}
+                        </strong>{' '}
+                        · {isEn ? item.nextAction.plantNameEn : item.nextAction.plantName}
+                      </span>
+                    ) : (
+                      <span>—</span>
+                    )}
+                  </td>
+                  <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onOpenBedDesigner(item.bedId)}
+                        className="px-2.5 py-1.5 min-h-[36px] rounded-md border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold cursor-pointer"
+                      >
+                        {isEn ? 'Open' : 'Ava'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onLocateBedOnMap(item.bedId)}
+                        className="px-2.5 py-1.5 min-h-[36px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer"
+                      >
+                        {isEn ? 'Map' : 'Kaart'}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+};

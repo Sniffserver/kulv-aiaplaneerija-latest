@@ -136,6 +136,10 @@ describe('HomeScreen Component', () => {
     expect(screen.getByTestId('quick_action_water_plants')).toBeInTheDocument();
     expect(screen.getByTestId('quick_action_check_calendar')).toBeInTheDocument();
     expect(screen.getByText('Kasta tomateid')).toBeInTheDocument();
+    expect(screen.getByTestId('home_live_yard_minimap')).toBeInTheDocument();
+    const sowingsList = screen.getByTestId('home_upcoming_sowings_list');
+    expect(sowingsList).toHaveAttribute('data-live-schedule', 'true');
+    expect(sowingsList).toHaveTextContent('Peenar 1');
   });
 
   it('triggers quick water toast and action correctly', async () => {

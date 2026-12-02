@@ -153,43 +153,86 @@ export const YardEntitiesLayer: React.FC<YardEntitiesLayerProps> = React.memo(
                   />
                 </g>
               ) : entity.shapeType === 'circle' ? (
-                /* Circle Shapes (Trees, Ponds, Wells) */
+                /* Circle Shapes (Circular Beds with optional cutouts, Trees, Ponds, Wells) */
                 <g>
-                  <circle
-                    cx={widthPx / 2}
-                    cy={lengthPx / 2}
-                    r={Math.min(widthPx, lengthPx) / 2}
-                    fill={entity.category === 'water' ? '#6B8E88' : entity.color || '#4F6B45'}
-                    stroke={
-                      isSelected
-                        ? 'var(--kulv-accent, #D97A3D)'
-                        : isHovered
-                          ? 'var(--kulv-primary, #4F6B45)'
-                          : '#3E5637'
-                    }
-                    strokeWidth={isSelected ? 3 : isHovered ? 2 : 1.5}
-                  />
-
-                  {entity.category === 'tree' && (
+                  {entity.category === 'bed' ? (
+                    (() => {
+                      const geom = entity.bedData?.geometry;
+                      const holes = geom?.holes && geom.holes.length > 0 ? geom.holes : undefined;
+                      const radiusM = Math.min(entity.width, entity.length) / 2;
+                      const pathD = buildBedGeometrySvgPath(
+                        geom && geom.type === 'circle' ? geom : { type: 'circle', radius: radiusM, holes },
+                        zoom
+                      );
+                      return (
+                        <>
+                          <path
+                            d={pathD}
+                            fillRule="evenodd"
+                            fill="#4E3C2F"
+                            stroke={
+                              isSelected
+                                ? 'var(--kulv-accent, #D97A3D)'
+                                : isHovered
+                                  ? 'var(--kulv-primary, #4F6B45)'
+                                  : '#5E4939'
+                            }
+                            strokeWidth={isSelected ? 3 : isHovered ? 2.2 : 2}
+                          />
+                          {holes &&
+                            holes.map((hole, hIdx) => (
+                              <polygon
+                                key={`circle_hole_${hIdx}`}
+                                points={hole.map((p) => `${p.x * zoom},${p.y * zoom}`).join(' ')}
+                                fill="rgba(250, 246, 237, 0.72)"
+                                stroke="#8F3E14"
+                                strokeWidth={1.2}
+                                strokeDasharray="3 2"
+                                pointerEvents="none"
+                              />
+                            ))}
+                        </>
+                      );
+                    })()
+                  ) : (
                     <>
                       <circle
                         cx={widthPx / 2}
                         cy={lengthPx / 2}
-                        r={(Math.min(widthPx, lengthPx) / 2) * 0.65}
-                        fill="#A9B89A"
-                        opacity={0.45}
+                        r={Math.min(widthPx, lengthPx) / 2}
+                        fill={entity.category === 'water' ? '#6B8E88' : entity.color || '#4F6B45'}
+                        stroke={
+                          isSelected
+                            ? 'var(--kulv-accent, #D97A3D)'
+                            : isHovered
+                              ? 'var(--kulv-primary, #4F6B45)'
+                              : '#3E5637'
+                        }
+                        strokeWidth={isSelected ? 3 : isHovered ? 2 : 1.5}
                       />
-                      <circle cx={widthPx / 2} cy={lengthPx / 2} r={Math.max(3, zoom * 0.18)} fill="#5A3D28" />
+
+                      {entity.category === 'tree' && (
+                        <>
+                          <circle
+                            cx={widthPx / 2}
+                            cy={lengthPx / 2}
+                            r={(Math.min(widthPx, lengthPx) / 2) * 0.65}
+                            fill="#A9B89A"
+                            opacity={0.45}
+                          />
+                          <circle cx={widthPx / 2} cy={lengthPx / 2} r={Math.max(3, zoom * 0.18)} fill="#5A3D28" />
+                        </>
+                      )}
+                      {entity.category === 'shrub' && (
+                        <circle
+                          cx={widthPx / 2}
+                          cy={lengthPx / 2}
+                          r={(Math.min(widthPx, lengthPx) / 2) * 0.5}
+                          fill="#E08A3C"
+                          opacity={0.35}
+                        />
+                      )}
                     </>
-                  )}
-                  {entity.category === 'shrub' && (
-                    <circle
-                      cx={widthPx / 2}
-                      cy={lengthPx / 2}
-                      r={(Math.min(widthPx, lengthPx) / 2) * 0.5}
-                      fill="#E08A3C"
-                      opacity={0.35}
-                    />
                   )}
                 </g>
               ) : (
@@ -228,6 +271,20 @@ export const YardEntitiesLayer: React.FC<YardEntitiesLayerProps> = React.memo(
                         }
                         fill={entity.bedData?.structure === 'mound' ? '#6B523B' : '#4E3C2F'}
                       />
+                      {/* Render inner cutouts (compost cores / walkway holes) on rectangular beds */}
+                      {entity.bedData?.geometry?.holes &&
+                        entity.bedData.geometry.holes.map((hole, hIdx) => (
+                          <polygon
+                            key={`rect_hole_${hIdx}`}
+                            data-testid={`yard_entity_cutout_${entity.id}_${hIdx}`}
+                            points={hole.map((p) => `${p.x * zoom},${p.y * zoom}`).join(' ')}
+                            fill="rgba(250, 246, 237, 0.78)"
+                            stroke="#8F3E14"
+                            strokeWidth={1.2}
+                            strokeDasharray="3 2"
+                            pointerEvents="none"
+                          />
+                        ))}
                       {entity.bedData?.structure === 'mound' && (
                         <rect
                           x={Math.min(widthPx * 0.2, 8)}

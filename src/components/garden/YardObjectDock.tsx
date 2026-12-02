@@ -116,7 +116,9 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
   language = 'et'
 }) => {
   const [activeTab, setActiveTab] = useState<TabKey>('growing');
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [growingFilter, setGrowingFilter] = useState<GrowingFilterKey>('all');
   const [onlyGoodCompanions, setOnlyGoodCompanions] = useState<boolean>(false);

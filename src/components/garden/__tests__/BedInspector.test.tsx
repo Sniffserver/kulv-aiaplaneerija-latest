@@ -159,4 +159,80 @@ describe('BedInspector Component', () => {
     expect(onDelete).toHaveBeenCalledWith('bed_test_1');
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('displays cutout-adjusted net area, layered soil volume, and 3-wave planting breakdown', () => {
+    const bedWithCutout: GardenBed = {
+      ...mockBed,
+      width: 2.0,
+      length: 2.0,
+      height: 0.5,
+      geometry: {
+        type: 'rectangle',
+        width: 2.0,
+        length: 2.0,
+        holes: [
+          [
+            { x: 0.7, y: 0.7 },
+            { x: 1.3, y: 0.7 },
+            { x: 1.3, y: 1.3 },
+            { x: 0.7, y: 1.3 }
+          ]
+        ]
+      },
+      plantings: [
+        {
+          id: 'w-sp',
+          bedId: 'bed_test_1',
+          plantId: 'redis',
+          plantName: 'Redis',
+          plantIcon: '🌺',
+          gridX: 0,
+          gridY: 0,
+          year: 2026,
+          seasonWave: 'spring',
+          dateAdded: '2026-04-01'
+        },
+        {
+          id: 'w-su',
+          bedId: 'bed_test_1',
+          plantId: 'tomat',
+          plantName: 'Tomat',
+          plantIcon: '🍅',
+          gridX: 1,
+          gridY: 0,
+          year: 2026,
+          seasonWave: 'summer',
+          dateAdded: '2026-05-15'
+        },
+        {
+          id: 'w-au',
+          bedId: 'bed_test_1',
+          plantId: 'kuuslauk',
+          plantName: 'Küüslauk',
+          plantIcon: '🧄',
+          gridX: 2,
+          gridY: 0,
+          year: 2026,
+          seasonWave: 'autumn',
+          dateAdded: '2026-09-20'
+        }
+      ]
+    };
+
+    render(
+      <BedInspector
+        isOpen={true}
+        onClose={vi.fn()}
+        entity={{ ...mockEntity, width: 2.0, length: 2.0, heightM: 0.5 }}
+        bed={bedWithCutout}
+        language="en"
+      />
+    );
+
+    // 4.00 m² gross - 0.36 m² cutout = 3.64 m² net
+    expect(screen.getByTestId('inspector_net_area_value')).toHaveTextContent('3.64 m² (-0.36 m²)');
+    expect(screen.getByTestId('inspector_soil_volume_value')).toHaveTextContent(/1\.82 m³/);
+    expect(screen.getByText('1 · 1 · 1')).toBeInTheDocument();
+  });
 });
+

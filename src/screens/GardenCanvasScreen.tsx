@@ -7,7 +7,8 @@ import { ConfirmDeleteDialog } from '../components/dialogs/ConfirmDeleteDialog';
 import { GardenBed } from '../types';
 import { EntityPreset } from '../data/gardenEntityPresets';
 import { PrintableGardenReport } from '../components/garden/PrintableGardenReport';
-import { Map, Grid, ArrowLeft, Calendar, Printer } from 'lucide-react';
+import { GardenBedTrackerPanel } from '../components/garden/GardenBedTrackerPanel';
+import { Map, Grid, ArrowLeft, Calendar, Printer, ClipboardList } from 'lucide-react';
 
 const BedDetailDrawer = lazy(() =>
   import('../components/garden/BedDetailDrawer').then((m) => ({ default: m.BedDetailDrawer }))
@@ -34,9 +35,10 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAd
     settings
   } = useGarden();
   const canvasSelectedEntityId = useYardStore((s) => s.selectedEntityId);
+  const setStoreSelectedEntityId = useYardStore((s) => s.setSelectedEntityId);
 
-  // Primary modes: 'yard' (2D master layout) vs 'timeline' (multi-year crop rotation)
-  const [plannerMode, setPlannerMode] = useState<'yard' | 'timeline'>('yard');
+  // Primary modes: 'yard' (2D master layout) vs 'tracker' (Beds & Season Tracker) vs 'timeline' (crop rotation)
+  const [plannerMode, setPlannerMode] = useState<'yard' | 'tracker' | 'timeline'>('yard');
   const [isBedDrawerOpen, setIsBedDrawerOpen] = useState(false);
   const [selectedBedId, setSelectedBedId] = useState<string>(() => beds[0]?.id || '');
   const [bedToDelete, setBedToDelete] = useState<GardenBed | null>(null);
@@ -59,6 +61,12 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAd
   const handleOpenBedDetail = (bedId: string) => {
     setSelectedBedId(bedId);
     setIsBedDrawerOpen(true);
+  };
+
+  const handleLocateBedOnMap = (bedId: string) => {
+    setSelectedBedId(bedId);
+    setStoreSelectedEntityId(bedId);
+    setPlannerMode('yard');
   };
 
   return (
@@ -113,6 +121,23 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAd
               </span>
             </button>
 
+            {/* Beds & Season Tracker Button */}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={plannerMode === 'tracker'}
+              onClick={() => setPlannerMode('tracker')}
+              data-testid="planner_mode_tracker_btn"
+              className={`kulv-segmented-control__item ${
+                plannerMode === 'tracker' ? 'kulv-segmented-control__item--active' : ''
+              }`}
+            >
+              <ClipboardList size={15} aria-hidden="true" />
+              <span>
+                {language === 'en' ? `Beds & Tracker (${beds.length})` : `Peenrad & Ülevaade (${beds.length})`}
+              </span>
+            </button>
+
             {/* Crop Rotation & Succession Timeline Button */}
             <button
               type="button"
@@ -145,14 +170,27 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAd
 
           <button
             type="button"
-            onClick={() => setIsBedDrawerOpen(true)}
+            onClick={() => {
+              if (activeCanvasBed) {
+                setSelectedBedId(activeCanvasBed.id);
+              }
+              setIsBedDrawerOpen(true);
+            }}
             data-testid="planner_mode_bed_btn"
             aria-expanded={isBedDrawerOpen}
             className="kulv-button kulv-button--secondary"
             style={{ minHeight: '40px', padding: '6px 14px', fontSize: '0.85rem' }}
           >
             <Grid size={15} aria-hidden="true" />
-            <span>{language === 'en' ? 'Bed Detail Grid' : 'Peenra detailvaade'}</span>
+            <span>
+              {activeCanvasBed
+                ? language === 'en'
+                  ? `Design: ${activeCanvasBed.name}`
+                  : `Kujunda: ${activeCanvasBed.name}`
+                : language === 'en'
+                  ? 'Bed Detail Grid'
+                  : 'Peenra detailvaade'}
+            </span>
           </button>
 
           <button
@@ -186,7 +224,19 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAd
         </div>
       )}
 
-      {/* MODE 2: MULTI-YEAR CROP ROTATION & SUCCESSION TIMELINE */}
+      {/* MODE 2: BEDS & SEASON TRACKER (Desktop Ledger + Mobile Cards) */}
+      {plannerMode === 'tracker' && (
+        <GardenBedTrackerPanel
+          beds={beds}
+          allPlants={plants}
+          language={language}
+          onOpenBedDesigner={handleOpenBedDetail}
+          onLocateBedOnMap={handleLocateBedOnMap}
+          onOpenAddBed={onOpenAddBed}
+        />
+      )}
+
+      {/* MODE 3: MULTI-YEAR CROP ROTATION & SUCCESSION TIMELINE */}
       {plannerMode === 'timeline' && (
         <Suspense
           fallback={

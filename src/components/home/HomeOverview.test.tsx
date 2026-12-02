@@ -43,4 +43,78 @@ describe('HomeOverview', () => {
 
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it('renders live normalized SVG mini-map when beds are provided', () => {
+    render(
+      <HomeOverview
+        bedCount={2}
+        plantCount={1}
+        taskCount={0}
+        beds={[
+          {
+            id: 'b1',
+            name: 'Peenar 1',
+            type: 'raisedBed',
+            x: 1,
+            y: 1,
+            width: 2,
+            length: 2,
+            height: 0.4,
+            rotation: 0,
+            coverType: 'none',
+            notes: '',
+            calculatedSunHours: 7,
+            geometry: {
+              type: 'rectangle',
+              width: 2,
+              length: 2,
+              holes: [
+                [
+                  { x: 0.7, y: 0.7 },
+                  { x: 1.3, y: 0.7 },
+                  { x: 1.3, y: 1.3 },
+                  { x: 0.7, y: 1.3 }
+                ]
+              ]
+            },
+            plantings: [
+              {
+                id: 'p1',
+                bedId: 'b1',
+                plantId: 'porgand',
+                plantName: 'Porgand',
+                plantIcon: '🥕',
+                gridX: 0,
+                gridY: 0,
+                year: 2026,
+                dateAdded: '2026-04-20'
+              }
+            ]
+          },
+          {
+            id: 'b2',
+            name: 'Kasvuhoone',
+            type: 'greenhouse',
+            x: 5,
+            y: 1,
+            width: 3,
+            length: 4,
+            height: 2.2,
+            rotation: 0,
+            coverType: 'greenhouse',
+            notes: '',
+            calculatedSunHours: 9,
+            plantings: []
+          }
+        ]}
+        onOpenGarden={() => {}}
+        onOpenTasks={() => {}}
+      />
+    );
+
+    const miniMap = screen.getByTestId('home_live_yard_minimap');
+    expect(miniMap).toBeInTheDocument();
+    expect(miniMap.querySelectorAll('path')).toHaveLength(2);
+  });
 });
+

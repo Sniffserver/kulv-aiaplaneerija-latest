@@ -125,10 +125,18 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
                     ? 'Bed Planting Grid'
                     : 'Peenra külviplaan'}
               </h2>
-              <div style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
+              <div
+                style={{
+                  fontSize: '11px',
+                  color: 'var(--kulv-text-muted, #5F675A)',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }}
+              >
                 {language === 'en'
-                  ? 'Bed Designer · 2D Layout & Geometry · 2.5D Construction & Layers · Growing Intelligence'
-                  : 'Peenrakujundaja · 2D Paigutus & Geomeetria · 2.5D Konstruktsioon & Kihid · Kasvatamine'}
+                  ? 'Layout · Geometry · 2.5D Construction · Growing'
+                  : 'Paigutus · Geomeetria · 2.5D Konstruktsioon · Kasvatamine'}
               </div>
             </div>
           </div>
@@ -201,6 +209,16 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
                     <Sun size={13} color="var(--kulv-button-text, #FFFFFF)" aria-hidden="true" />
                   )}
                   <span>{bed.name}</span>
+                  <span
+                    style={{
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                      fontVariantNumeric: 'tabular-nums',
+                      fontSize: '11px',
+                      opacity: isSelected ? 0.9 : 0.72
+                    }}
+                  >
+                    · {bed.plantings.length}
+                  </span>
                 </button>
               );
             })}

@@ -20,6 +20,8 @@ import {
   SolarSeasonPresetId
 } from '../../logic/solarEngine';
 import { getProvenanceLabel } from '../../logic/nordicProvenance';
+import { calculateBedVolumes, resolveComposableBed } from '../../logic/bedConstructionEngine';
+import { resolvePlantingWave } from '../../logic/bedRowPlantingEngine';
 
 export interface BedInspectorProps {
   isOpen: boolean;
@@ -56,9 +58,18 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
 }) => {
   if (!entity) return null;
 
-  const areaM2 = (entity.width * entity.length).toFixed(2);
-  const volumeM3 = (entity.width * entity.length * (entity.heightM || 0.4)).toFixed(2);
-  const volumeLiters = Math.round(Number(volumeM3) * 1000);
+  const resolvedSpec = entity.category === 'bed' && bed ? resolveComposableBed(bed) : null;
+  const bedVolumes = resolvedSpec ? calculateBedVolumes(resolvedSpec) : null;
+
+  const areaM2 = resolvedSpec
+    ? resolvedSpec.metrics.netAreaM2.toFixed(2)
+    : (entity.width * entity.length).toFixed(2);
+  const cutoutAreaM2 = resolvedSpec ? resolvedSpec.metrics.holesAreaM2 : 0;
+  const cutoutCount = resolvedSpec ? (resolvedSpec.geometry.holes || []).filter((h) => h.length >= 3).length : 0;
+  const volumeM3 = bedVolumes
+    ? bedVolumes.totalVolumeM3.toFixed(2)
+    : (entity.width * entity.length * (entity.heightM || 0.4)).toFixed(2);
+  const volumeLiters = bedVolumes ? Math.round(bedVolumes.totalVolumeLiters) : Math.round(Number(volumeM3) * 1000);
 
   const categoryLabel = {
     bed: language === 'en' ? 'Garden Bed' : 'Peenar',
@@ -137,20 +148,48 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
         </div>
 
         <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
-          <span>{language === 'en' ? 'Area footprint' : 'Pindala'}</span>
-          <span className="font-mono font-bold text-[var(--kulv-text,#2A2E24)]">{areaM2} m²</span>
-        </div>
-
-        <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
-          <span>{language === 'en' ? 'Soil volume capacity' : 'Mullamaht'}</span>
-          <span className="font-mono font-bold text-[var(--kulv-primary,#4F6B45)]">
-            {volumeM3} m³ ({volumeLiters.toLocaleString()} L)
+          <span>
+            {cutoutCount > 0
+              ? language === 'en'
+                ? 'Net soil area'
+                : 'Kasvupind (neto)'
+              : language === 'en'
+                ? 'Area footprint'
+                : 'Pindala'}
+          </span>
+          <span
+            data-testid="inspector_net_area_value"
+            className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]"
+          >
+            {areaM2} m²
+            {cutoutCount > 0 && ` (-${cutoutAreaM2.toFixed(2)} m²)`}
           </span>
         </div>
 
         <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
+          <span>{language === 'en' ? 'Soil volume capacity' : 'Mullamaht'}</span>
+          <span
+            data-testid="inspector_soil_volume_value"
+            className="font-mono tabular-nums font-bold text-[var(--kulv-primary,#4F6B45)]"
+          >
+            {volumeM3} m³ ({volumeLiters.toLocaleString()} L)
+          </span>
+        </div>
+
+        {entity.category === 'bed' && (
+          <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
+            <span>{language === 'en' ? 'Waves (Sp · Su · Au)' : 'Lained (Ke · Su · Sü)'}</span>
+            <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
+              {plantings.filter((p) => resolvePlantingWave(p) === 'spring').length} ·{' '}
+              {plantings.filter((p) => resolvePlantingWave(p) === 'summer').length} ·{' '}
+              {plantings.filter((p) => resolvePlantingWave(p) === 'autumn').length}
+            </span>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
           <span>{language === 'en' ? 'Rotation angle' : 'Pöördenurk'}</span>
-          <span className="font-mono font-bold text-[var(--kulv-text,#2A2E24)]">{entity.rotation}°</span>
+          <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">{entity.rotation}°</span>
         </div>
       </div>
 

@@ -42,6 +42,12 @@ test.describe('KÜLV Critical Flows', () => {
     await expect(page.getByTestId('bed_detail_drawer')).toBeVisible();
     await page.getByTestId('close_bed_drawer_btn').click();
     await expect(page.getByTestId('bed_detail_drawer')).not.toBeVisible();
+
+    // Switch to Beds & Tracker overview and back to 2D Layout
+    await page.getByTestId('planner_mode_tracker_btn').click();
+    await expect(page.getByTestId('garden_bed_tracker_panel')).toBeVisible();
+    await page.getByTestId('planner_mode_yard_btn').click();
+    await expect(page.getByTestId('planner_mode_yard_btn')).toHaveAttribute('aria-selected', 'true');
   });
 
   test('5. Ehitised ja Taristu & Vesi on tavarežiimis peidetud ning avanevad Seadete Täiustatud režiimist', async ({
@@ -51,6 +57,12 @@ test.describe('KÜLV Critical Flows', () => {
     await navigateToScreen(page, 'garden');
 
     await expect(page.getByTestId('yard_object_dock')).toBeVisible();
+    // On mobile (< 768px), YardObjectDock starts collapsed to keep the 2D canvas uncluttered
+    const dockToggle = page.getByTestId('dock_collapse_toggle');
+    if ((await dockToggle.getAttribute('aria-expanded')) === 'false') {
+      await dockToggle.click();
+    }
+
     await expect(page.getByTestId('dock_tab_structures')).toHaveCount(0);
     await expect(page.getByTestId('dock_tab_infrastructure')).toHaveCount(0);
     await expect(page.getByTestId('tool_polygon_btn')).toHaveCount(0);
@@ -67,6 +79,9 @@ test.describe('KÜLV Critical Flows', () => {
     await page.getByTestId('settings_save_btn').click();
 
     // Dock and toolbar now unlock Advanced pro tools
+    if ((await dockToggle.getAttribute('aria-expanded')) === 'false') {
+      await dockToggle.click();
+    }
     await expect(page.getByTestId('dock_tab_structures')).toBeVisible();
     await expect(page.getByTestId('dock_tab_infrastructure')).toBeVisible();
     await expect(page.getByTestId('tool_polygon_btn')).toBeVisible();

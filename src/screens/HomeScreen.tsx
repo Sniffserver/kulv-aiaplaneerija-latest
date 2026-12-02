@@ -17,6 +17,8 @@ import {
   daysUntilCalendarMMDD,
   resolveGardenTimeZone
 } from '../logic/dateTime';
+import { useCropRotationStore } from '../stores/cropRotationStore';
+import { buildSeedShoppingReport, SeedActionType } from '../logic/seedTransplantShoppingEngine';
 import {
   Sprout,
   BookOpen,
@@ -166,17 +168,58 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     return diff >= 0 ? diff : diff + 365;
   }, [settings?.autumnFrostDate, gardenTimeZone]);
 
+  const selectedRegion = useCropRotationStore((s) => s.selectedRegion);
+  const selectedYear = useCropRotationStore((s) => s.selectedYear);
+
   const recentNotes = journal || [];
 
-  // Upcoming sowing calendar preview
-  const upcomingSowings = useMemo(() => {
-    return plants.slice(0, 3).map((p) => ({
-      name: isEn && p.nameEn ? p.nameEn : p.name,
-      icon: p.icon || '🌱',
-      date: p.optimalSowDateStart || '04-15',
-      family: p.family
-    }));
-  }, [plants, isEn]);
+  // Live frost-adjusted sowing schedule preview derived from planted beds (graceful fallback when empty)
+  const { upcomingSowings, hasLiveSchedule } = useMemo(() => {
+    const formatActionLabel = (type: SeedActionType): string => {
+      if (type === 'indoor_sow') return isEn ? 'Indoor start' : 'Ettekülv';
+      if (type === 'transplant_out') return isEn ? 'Transplant' : 'Istutus';
+      if (type === 'plant_sets') return isEn ? 'Plant sets' : 'Tippsibul';
+      return isEn ? 'Direct sow' : 'Otsekülv';
+    };
+
+    const report = buildSeedShoppingReport({
+      beds,
+      allPlants: plants,
+      regionId: selectedRegion,
+      year: selectedYear,
+      scope: 'yard'
+    });
+
+    if (report.schedule.length > 0) {
+      const now = new Date();
+      const startOfYear = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+      const todayDoy = Math.floor((now.getTime() - startOfYear.getTime()) / 86400000) + 1;
+      const futureItems = report.schedule.filter((item) => item.actionDate.doy >= todayDoy - 7);
+      const chosen = (futureItems.length >= 3 ? futureItems : report.schedule).slice(0, 3);
+
+      return {
+        hasLiveSchedule: true,
+        upcomingSowings: chosen.map((item) => ({
+          id: item.id,
+          name: isEn ? item.plantNameEn : item.plantName,
+          icon: item.plantIcon || '🌱',
+          date: isEn ? item.actionDate.labelEn : item.actionDate.labelEt,
+          detail: `${formatActionLabel(item.actionType)} · ${item.bedName}`
+        }))
+      };
+    }
+
+    return {
+      hasLiveSchedule: false,
+      upcomingSowings: plants.slice(0, 3).map((p) => ({
+        id: p.id,
+        name: isEn && p.nameEn ? p.nameEn : p.name,
+        icon: p.icon || '🌱',
+        date: p.optimalSowDateStart || '04-15',
+        detail: p.family
+      }))
+    };
+  }, [beds, plants, selectedRegion, selectedYear, isEn]);
 
   const handleQuickWater = () => {
     const res = quickWaterAllPlants();
@@ -329,6 +372,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         bedCount={beds.length}
         plantCount={totalPlantings}
         taskCount={activeTasks.length}
+        beds={beds}
         temperature={weather.temperature}
         weatherSummary={weather.weatherDescription}
         rainRiskPct={weather.precipitation > 0 ? 60 : 15}
@@ -543,10 +587,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {upcomingSowings.map((item, idx) => (
+            <div
+              data-testid="home_upcoming_sowings_list"
+              data-live-schedule={hasLiveSchedule ? 'true' : 'false'}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+            >
+              {upcomingSowings.map((item) => (
                 <div
-                  key={idx}
+                  key={item.id}
                   className="p-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2.5 hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
                 >
                   <span className="text-xl p-1.5 rounded-lg bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] shrink-0" aria-hidden="true">
@@ -555,7 +603,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <div className="min-w-0 flex-1">
                     <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">{item.name}</div>
                     <div className="text-[10px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums truncate mt-0.5">
-                      {item.date} · {item.family}
+                      {item.date} · {item.detail}
                     </div>
                   </div>
                 </div>
