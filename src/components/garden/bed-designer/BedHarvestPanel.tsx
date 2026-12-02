@@ -60,9 +60,16 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
   const [justLogged, setJustLogged] = useState<boolean>(false);
 
   const summary = useMemo(
-    () => calculateBedHarvestSummary(bed, journal),
-    [bed, journal]
+    () => calculateBedHarvestSummary(bed, journal, { allPlants }),
+    [bed, journal, allPlants]
   );
+
+  const quickSteps = unit === 'kg' ? [0.25, 0.5, 1] : unit === 'g' ? [100, 250, 500] : [1, 5, 10];
+  const handleQuickAdd = (delta: number) => {
+    const cur = parseFloat(quantityStr.replace(',', '.'));
+    const next = Math.round(((Number.isFinite(cur) && cur > 0 ? cur : 0) + delta) * 100) / 100;
+    setQuantityStr(String(next));
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,34 +165,48 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
             />
           </label>
 
-          {/* Quantity & unit */}
-          <div className="flex gap-2">
-            <label className="flex-1 flex flex-col gap-1 text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)]">
-              <span>{language === 'en' ? 'Quantity' : 'Kogus'}</span>
-              <input
-                type="number"
-                step="any"
-                min="0.01"
-                required
-                data-testid="harvest_quantity_input"
-                value={quantityStr}
-                onChange={(e) => setQuantityStr(e.target.value)}
-                className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] min-h-[38px]"
-              />
-            </label>
-            <label className="w-24 flex flex-col gap-1 text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)]">
-              <span>{language === 'en' ? 'Unit' : 'Ühik'}</span>
-              <select
-                data-testid="harvest_unit_select"
-                value={unit}
-                onChange={(e) => setUnit(e.target.value as 'kg' | 'g' | 'tk')}
-                className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[38px]"
-              >
-                <option value="kg">kg</option>
-                <option value="g">g</option>
-                <option value="tk">{language === 'en' ? 'pcs (tk)' : 'tk'}</option>
-              </select>
-            </label>
+          {/* Quantity & unit + fast steppers */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex gap-2">
+              <label className="flex-1 flex flex-col gap-1 text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)]">
+                <span>{language === 'en' ? 'Quantity' : 'Kogus'}</span>
+                <input
+                  type="number"
+                  step="any"
+                  min="0.01"
+                  required
+                  data-testid="harvest_quantity_input"
+                  value={quantityStr}
+                  onChange={(e) => setQuantityStr(e.target.value)}
+                  className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] min-h-[38px]"
+                />
+              </label>
+              <label className="w-24 flex flex-col gap-1 text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)]">
+                <span>{language === 'en' ? 'Unit' : 'Ühik'}</span>
+                <select
+                  data-testid="harvest_unit_select"
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value as 'kg' | 'g' | 'tk')}
+                  className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[38px]"
+                >
+                  <option value="kg">kg</option>
+                  <option value="g">g</option>
+                  <option value="tk">{language === 'en' ? 'pcs (tk)' : 'tk'}</option>
+                </select>
+              </label>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {quickSteps.map((delta) => (
+                <button
+                  key={delta}
+                  type="button"
+                  onClick={() => handleQuickAdd(delta)}
+                  className="flex-1 min-h-[34px] px-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
+                >
+                  +{delta}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Quality */}
@@ -306,6 +327,25 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Visual seasonal target progress bar */}
+        {summary.expectedYieldKg > 0 && summary.targetProgressPct !== null && (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+              <span>
+                {language === 'en' ? 'Season target progress' : 'Hooaja sihi täitumus'} ({summary.totalWeightKg} /{' '}
+                {summary.expectedYieldKg} kg)
+              </span>
+              <span className="font-bold text-[var(--kulv-primary,#4F6B45)]">{summary.targetProgressPct}%</span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-all duration-200"
+                style={{ width: `${Math.min(100, summary.targetProgressPct)}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         {/* Quality mix inline text */}
         {summary.totalHarvests > 0 && (

@@ -90,4 +90,75 @@ test.describe('KÜLV Critical Flows', () => {
     await page.getByTestId('dock_tab_structures').click();
     await expect(page.getByTestId('preset_card_preset_house')).toBeVisible();
   });
+
+  test('6. Kiire saagikoristus ja peenarde saagikuse progressi vaade töötavad laua- ja mobiilivaates', async ({
+    page
+  }) => {
+    await page.goto('/');
+
+    // Open Quick Harvest Sheet right from Home hero bar
+    await page.getByTestId('home_quick_harvest_btn').click();
+    await expect(page.getByTestId('quick_harvest_sheet')).toBeVisible();
+
+    // Increment weight via +1 stepper and save
+    await page.getByTestId('quick_harvest_step_1').click();
+    await page.getByTestId('quick_harvest_submit_btn').click();
+    await expect(page.getByTestId('quick_harvest_sheet')).not.toBeVisible();
+
+    // Navigate to Journal -> Bed Yield & Progress tab and verify live harvest total & charts
+    await navigateToScreen(page, 'journal');
+    await page.getByTestId('journal_tab_yield').click();
+    await expect(page.getByTestId('bed_yield_progress_dashboard')).toBeVisible();
+    await expect(page.getByTestId('yield_kpi_total_kg')).not.toHaveText('0.00 kg');
+    await expect(page.getByTestId('yield_bar_chart_container')).toBeVisible();
+    await expect(page.getByTestId('yield_curve_chart_container')).toBeVisible();
+  });
+
+  test('7. Mitmeaastase viljavahelduse konfliktid, peenra ajaloo muutmine ja järgmise hooaja soovitused töötavad laua- ja mobiilivaates', async ({
+    page
+  }) => {
+    await page.goto('/');
+
+    // Home surfaces active Solanaceae conflict on bed_2 and deep-links straight into Rotation Matrix
+    await expect(page.getByTestId('home_rotation_conflict_banner')).toBeVisible();
+    await page.getByTestId('home_rotation_conflict_btn').click();
+
+    await expect(page.getByTestId('rotation_matrix_panel')).toBeVisible();
+    await expect(page.getByTestId('rotation_kpi_conflicts')).not.toHaveText('0');
+
+    // Open Edit History sheet using whichever responsive trigger is visible (desktop vs mobile)
+    const desktopEditBtn = page.getByTestId('rotation_edit_history_bed_2');
+    const mobileEditBtn = page.getByTestId('rotation_mobile_edit_history_bed_2');
+    if (await desktopEditBtn.isVisible()) {
+      await desktopEditBtn.click();
+    } else {
+      await mobileEditBtn.click();
+    }
+
+    await expect(page.getByTestId('bed_history_editor_sheet')).toBeVisible();
+    await page.getByTestId('bed_history_year_2023').click();
+    await page.getByTestId('bed_history_save_btn').click();
+    await expect(page.getByTestId('bed_history_editor_sheet')).not.toBeVisible();
+    await expect(page.getByTestId('rotation_status_notice')).toBeVisible();
+
+    // Schedule a recommended next-season crop with 1 tap
+    const desktopPlanBtn = page.locator('[data-testid^="rotation_plan_next_bed_2_"]').first();
+    const mobilePlanBtn = page.locator('[data-testid^="rotation_mobile_plan_bed_2_"]').first();
+    if (await desktopPlanBtn.isVisible()) {
+      await desktopPlanBtn.click();
+    } else {
+      await mobilePlanBtn.click();
+    }
+    await expect(page.getByTestId('rotation_status_notice')).toBeVisible();
+
+    // Switch cleanly to Seasonal Succession Gantt and verify zero horizontal overflow
+    await page.getByTestId('rotation_subtab_gantt').click();
+    await expect(page.getByTestId('rotation_subtab_gantt')).toHaveAttribute('aria-selected', 'true');
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(hasOverflow).toBe(false);
+  });
 });
+
+

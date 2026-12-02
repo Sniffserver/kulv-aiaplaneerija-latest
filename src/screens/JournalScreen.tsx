@@ -13,9 +13,13 @@ import {
   FileSpreadsheet,
   Loader2,
   X,
-  ZoomIn
+  ZoomIn,
+  BarChart3,
+  BookOpen
 } from 'lucide-react';
 import { JournalTimelineChart } from '../components/JournalTimelineChart';
+import { BedYieldProgressDashboard } from '../components/journal/BedYieldProgressDashboard';
+import { QuickHarvestSheet } from '../components/dialogs/QuickHarvestSheet';
 import { JournalEntry } from '../types';
 import { generateHarvestCSV } from '../logic/csvExport';
 import { ConfirmDeleteDialog } from '../components/dialogs/ConfirmDeleteDialog';
@@ -24,15 +28,41 @@ import { JournalEmptyIllustration } from '../components/common/EmptyStateIllustr
 
 interface JournalScreenProps {
   onOpenAddEntry: () => void;
+  onOpenQuickHarvest?: (bedId?: string) => void;
 }
 
-export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) => {
-  const { journal, plants, deleteJournalEntry, exportBackup, language } = useGarden();
+export const JournalScreen: React.FC<JournalScreenProps> = ({
+  onOpenAddEntry,
+  onOpenQuickHarvest
+}) => {
+  const {
+    journal,
+    beds,
+    plants,
+    weather,
+    addJournalEntry,
+    deleteJournalEntry,
+    exportBackup,
+    language
+  } = useGarden();
 
+  const [journalView, setJournalView] = useState<'feed' | 'yield'>('feed');
+  const [localHarvestSheet, setLocalHarvestSheet] = useState<{ isOpen: boolean; bedId: string | null }>({
+    isOpen: false,
+    bedId: null
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedPhotoModal, setSelectedPhotoModal] = useState<string | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<JournalEntry | null>(null);
+
+  const handleOpenQuickHarvest = (bedId?: string) => {
+    if (onOpenQuickHarvest) {
+      onOpenQuickHarvest(bedId);
+    } else {
+      setLocalHarvestSheet({ isOpen: true, bedId: bedId || null });
+    }
+  };
 
   const exportHarvestCSV = () => {
     const csvContent = generateHarvestCSV(journal);
@@ -177,6 +207,30 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
 
           <button
             type="button"
+            onClick={() => handleOpenQuickHarvest()}
+            data-testid="journal_quick_harvest_btn"
+            className="whitespace-nowrap rounded-xl transition-colors"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '10px 14px',
+              backgroundColor: 'var(--kulv-primary-soft, #E2ECE3)',
+              color: 'var(--kulv-primary-strong, #243D2B)',
+              border: '1px solid var(--kulv-primary, #4F6B45)',
+              fontSize: '13px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              flexShrink: 0,
+              minHeight: '44px'
+            }}
+          >
+            <Scale size={15} aria-hidden="true" />
+            <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onOpenAddEntry}
             data-testid="fab_add_journal"
             className="whitespace-nowrap rounded-xl transition-colors"
@@ -201,8 +255,52 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
         </div>
       </div>
 
-      {/* Recharts Timeline Visualization (Growth & Yield) */}
-      <JournalTimelineChart entries={journal} plants={plants} />
+      {/* Primary Segmented Mode Switch: Journal Feed vs Bed Yield & Progress */}
+      <div
+        role="tablist"
+        aria-label={isEn ? 'Journal view mode' : 'Päeviku vaade'}
+        className="kulv-segmented-control self-start"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={journalView === 'feed'}
+          data-testid="journal_tab_feed"
+          onClick={() => setJournalView('feed')}
+          className={`kulv-segmented-control__item ${
+            journalView === 'feed' ? 'kulv-segmented-control__item--active' : ''
+          }`}
+        >
+          <BookOpen size={15} aria-hidden="true" />
+          <span>{isEn ? 'Journal Feed' : 'Päeviku voog'}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={journalView === 'yield'}
+          data-testid="journal_tab_yield"
+          onClick={() => setJournalView('yield')}
+          className={`kulv-segmented-control__item ${
+            journalView === 'yield' ? 'kulv-segmented-control__item--active' : ''
+          }`}
+        >
+          <BarChart3 size={15} aria-hidden="true" />
+          <span>{isEn ? 'Bed Yield & Progress' : 'Peenarde saagikus'}</span>
+        </button>
+      </div>
+
+      {journalView === 'yield' ? (
+        <BedYieldProgressDashboard
+          beds={beds}
+          journal={journal}
+          plants={plants}
+          language={language}
+          onOpenQuickHarvest={handleOpenQuickHarvest}
+        />
+      ) : (
+        <>
+          {/* Recharts Timeline Visualization (Growth & Yield) */}
+          <JournalTimelineChart entries={journal} plants={plants} />
 
       {/* Search & Filter Bar */}
       <div
@@ -502,6 +600,8 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
           })}
         </div>
       )}
+        </>
+      )}
 
       {/* Photo Lightbox Modal */}
       {selectedPhotoModal && (
@@ -548,6 +648,39 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({ onOpenAddEntry }) 
         }}
         onCancel={() => setEntryToDelete(null)}
       />
+
+      {!onOpenQuickHarvest && localHarvestSheet.isOpen && (
+        <QuickHarvestSheet
+          isOpen={localHarvestSheet.isOpen}
+          onClose={() => setLocalHarvestSheet({ isOpen: false, bedId: null })}
+          beds={beds}
+          plants={plants}
+          initialBedId={localHarvestSheet.bedId}
+          timezone={weather?.timezone}
+          language={language}
+          onSaveHarvest={(entry) => {
+            addJournalEntry(
+              entry.title,
+              entry.content,
+              'harvest',
+              entry.date,
+              null,
+              entry.plantId || null,
+              entry.plantName || null,
+              entry.yieldAmount ?? null,
+              entry.yieldUnit || 'kg',
+              null,
+              null,
+              {
+                bedId: entry.bedId || null,
+                bedName: entry.bedName || null,
+                harvestWeightKg: entry.harvestWeightKg ?? null,
+                harvestQuality: entry.harvestQuality || null
+              }
+            );
+          }}
+        />
+      )}
     </div>
   );
 };

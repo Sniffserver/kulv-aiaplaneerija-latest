@@ -73,6 +73,9 @@ const SoilRecipesDialog = lazy(() =>
 const GrowTentDialog = lazy(() =>
   import('../dialogs/GrowTentDialog').then((m) => ({ default: m.GrowTentDialog }))
 );
+const QuickHarvestSheet = lazy(() =>
+  import('../dialogs/QuickHarvestSheet').then((m) => ({ default: m.QuickHarvestSheet }))
+);
 
 const ScreenSkeletonFallback: React.FC<{ label?: string }> = ({ label }) => (
   <div
@@ -96,6 +99,9 @@ const MOBILE_PRIMARY_SCREENS: NavigationScreen[] = ['home', 'garden', 'plants', 
 
 export const AppShell: React.FC = () => {
   const {
+    beds,
+    plants,
+    weather,
     addBed,
     addTask,
     addPlant,
@@ -167,6 +173,18 @@ export const AppShell: React.FC = () => {
   // Modals, mobile sheet & onboarding state
   const [showAddBed, setShowAddBed] = useState(false);
   const [showAddTask, setShowAddTask] = useState(false);
+  const [rotationFocusRequest, setRotationFocusRequest] = useState<{
+    bedId?: string;
+    nonce: number;
+  } | null>(null);
+
+  const openGardenRotation = useCallback(
+    (bedId?: string) => {
+      setRotationFocusRequest({ bedId, nonce: Date.now() });
+      navigateTo('garden');
+    },
+    [navigateTo]
+  );
   const [showAddPlant, setShowAddPlant] = useState(false);
   const [showAddJournal, setShowAddJournal] = useState(false);
   const [showGrowTent, setShowGrowTent] = useState(false);
@@ -175,10 +193,18 @@ export const AppShell: React.FC = () => {
   const [showBinderDialog, setShowBinderDialog] = useState(false);
   const [showMoreSheet, setShowMoreSheet] = useState(false);
   const [showGuidedTour, setShowGuidedTour] = useState(false);
+  const [quickHarvestState, setQuickHarvestState] = useState<{ isOpen: boolean; bedId: string | null }>({
+    isOpen: false,
+    bedId: null
+  });
   const [selectedPlantDetail, setSelectedPlantDetail] = useState<Plant | null>(null);
   const [onboardingPrefs, setOnboardingPrefs] = useState<OnboardingPreferences>(() =>
     loadOnboardingPrefs()
   );
+
+  const openQuickHarvest = useCallback((bedId?: string) => {
+    setQuickHarvestState({ isOpen: true, bedId: bedId || null });
+  }, []);
 
   const desktopNavRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const mobileNavRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -630,6 +656,8 @@ export const AppShell: React.FC = () => {
                 onNavigateToCalendar={() => navigateTo('calendar')}
                 onOpenAddTask={() => setShowAddTask(true)}
                 onOpenAddJournal={() => setShowAddJournal(true)}
+                onOpenQuickHarvest={openQuickHarvest}
+                onOpenRotation={openGardenRotation}
                 onOpenSoilRecipes={() => setShowSoilRecipes(true)}
                 onOpenGrowTent={() => setShowGrowTent(true)}
                 onOpenSettings={() => setShowSettings(true)}
@@ -643,7 +671,11 @@ export const AppShell: React.FC = () => {
             )}
 
             {currentScreen === 'garden' && (
-              <GardenCanvasScreen onOpenAddBed={() => setShowAddBed(true)} />
+              <GardenCanvasScreen
+                onOpenAddBed={() => setShowAddBed(true)}
+                onOpenQuickHarvest={openQuickHarvest}
+                rotationFocusRequest={rotationFocusRequest}
+              />
             )}
 
             {currentScreen === 'plants' && (
@@ -656,7 +688,10 @@ export const AppShell: React.FC = () => {
             {currentScreen === 'calendar' && <CalendarScreen />}
 
             {currentScreen === 'journal' && (
-              <JournalScreen onOpenAddEntry={() => setShowAddJournal(true)} />
+              <JournalScreen
+                onOpenAddEntry={() => setShowAddJournal(true)}
+                onOpenQuickHarvest={openQuickHarvest}
+              />
             )}
 
             {currentScreen === 'blog' && <BlogScreen />}
@@ -848,6 +883,39 @@ export const AppShell: React.FC = () => {
                 growthProgressPct
               );
               setShowAddJournal(false);
+            }}
+          />
+        )}
+
+        {quickHarvestState.isOpen && (
+          <QuickHarvestSheet
+            isOpen={quickHarvestState.isOpen}
+            onClose={() => setQuickHarvestState({ isOpen: false, bedId: null })}
+            beds={beds}
+            plants={plants}
+            initialBedId={quickHarvestState.bedId}
+            timezone={weather.timezone}
+            language={language}
+            onSaveHarvest={(entry) => {
+              addJournalEntry(
+                entry.title,
+                entry.content,
+                'harvest',
+                entry.date,
+                null,
+                entry.plantId || null,
+                entry.plantName || null,
+                entry.yieldAmount ?? null,
+                entry.yieldUnit || 'kg',
+                null,
+                null,
+                {
+                  bedId: entry.bedId || null,
+                  bedName: entry.bedName || null,
+                  harvestWeightKg: entry.harvestWeightKg ?? null,
+                  harvestQuality: entry.harvestQuality || null
+                }
+              );
             }}
           />
         )}

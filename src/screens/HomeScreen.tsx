@@ -19,7 +19,9 @@ import {
 } from '../logic/dateTime';
 import { useCropRotationStore } from '../stores/cropRotationStore';
 import { buildSeedShoppingReport, SeedActionType } from '../logic/seedTransplantShoppingEngine';
+import { buildYardRotationAudit } from '../logic/yardRotationAuditEngine';
 import {
+  AlertTriangle,
   Sprout,
   BookOpen,
   Calendar as CalendarIcon,
@@ -31,7 +33,8 @@ import {
   FileText,
   ArrowRight,
   ShieldAlert,
-  CalendarClock
+  CalendarClock,
+  Scale
 } from 'lucide-react';
 
 const WeatherChart = React.lazy(() =>
@@ -51,6 +54,8 @@ interface HomeScreenProps {
   onNavigateToCalendar: () => void;
   onOpenAddTask: () => void;
   onOpenAddJournal: () => void;
+  onOpenQuickHarvest?: (bedId?: string) => void;
+  onOpenRotation?: (bedId?: string) => void;
   onOpenSoilRecipes: () => void;
   onOpenGrowTent: () => void;
   onOpenSettings?: () => void;
@@ -67,6 +72,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToCalendar,
   onOpenAddTask,
   onOpenAddJournal,
+  onOpenQuickHarvest,
+  onOpenRotation,
   onOpenSoilRecipes,
   onOpenGrowTent,
   onOpenSettings,
@@ -170,6 +177,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const selectedRegion = useCropRotationStore((s) => s.selectedRegion);
   const selectedYear = useCropRotationStore((s) => s.selectedYear);
+  const successionSlots = useCropRotationStore((s) => s.successionSlots);
+  const historyRecords = useCropRotationStore((s) => s.historyRecords);
+
+  const rotationAudit = useMemo(
+    () =>
+      buildYardRotationAudit({
+        beds,
+        allPlants: plants,
+        successionSlots,
+        historyRecords,
+        selectedYear
+      }),
+    [beds, plants, successionSlots, historyRecords, selectedYear]
+  );
+
+  const conflictBeds = useMemo(
+    () => rotationAudit.beds.filter((b) => b.status === 'conflict'),
+    [rotationAudit.beds]
+  );
 
   const recentNotes = journal || [];
 
@@ -284,6 +310,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <span>{isEn ? 'Add Task' : 'Lisa ülesanne'}</span>
             </button>
 
+            {onOpenQuickHarvest && (
+              <button
+                type="button"
+                data-testid="home_quick_harvest_btn"
+                onClick={() => onOpenQuickHarvest()}
+                className="min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs sm:text-sm font-semibold text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-surface,#FFFDF8)] flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Scale size={16} aria-hidden="true" />
+                <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setShowBinderDialog(true)}
@@ -345,6 +383,48 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           >
             <span>{isEn ? 'Review schedule' : 'Vaata graafikut'}</span>
             <ArrowRight size={13} />
+          </button>
+        </aside>
+      )}
+
+      {/* Automatic Crop Rotation Conflict Advisory (rendered only when active conflicts exist) */}
+      {conflictBeds.length > 0 && (
+        <aside
+          role="note"
+          data-testid="home_rotation_conflict_banner"
+          aria-label={isEn ? 'Crop rotation conflict alert' : 'Viljavahelduse konflikti hoiatus'}
+          className="p-3.5 px-4 rounded-xl border border-[var(--kulv-danger,#B85C33)]/45 bg-[var(--kulv-surface,#FFFDF8)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+        >
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <AlertTriangle
+              size={17}
+              className="text-[var(--kulv-danger-text,#8C1D18)] shrink-0 mt-0.5 sm:mt-0"
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <span className="font-bold text-[var(--kulv-danger-text,#8C1D18)]">
+                {isEn
+                  ? `${conflictBeds.length} bed${conflictBeds.length === 1 ? '' : 's'} with crop rotation conflict`
+                  : `${conflictBeds.length} peenral viljavahelduse konflikt`}
+              </span>
+              <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                {' · '}
+                {conflictBeds
+                  .map((b) => b.bedName)
+                  .slice(0, 3)
+                  .join(', ')}
+                {conflictBeds.length > 3 ? ` +${conflictBeds.length - 3}` : ''}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            data-testid="home_rotation_conflict_btn"
+            onClick={() => (onOpenRotation ? onOpenRotation(conflictBeds[0]?.bedId) : onNavigateToGarden())}
+            className="min-h-[38px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
+          >
+            <span>{isEn ? 'Review rotation' : 'Ava viljavaheldus'}</span>
+            <ArrowRight size={13} aria-hidden="true" />
           </button>
         </aside>
       )}

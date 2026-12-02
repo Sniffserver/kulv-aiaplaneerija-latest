@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { GardenBed, Plant, SeasonWave } from '../../types';
+import { GardenBed, JournalEntry, Plant, SeasonWave } from '../../types';
 import { useCropRotationStore } from '../../stores/cropRotationStore';
 import {
   BedTrackerFilter,
@@ -10,15 +10,23 @@ import {
 } from '../../logic/gardenTrackerEngine';
 import { buildBedGeometrySvgPath } from '../../logic/bedGeometryEngine';
 import { SeedActionType } from '../../logic/seedTransplantShoppingEngine';
+import { BedHarvestSummary, calculateBedHarvestSummary } from '../../logic/harvestAnalytics';
+import { BedRotationAudit, buildYardRotationAudit } from '../../logic/yardRotationAuditEngine';
 import {
+  AlertTriangle,
   CalendarClock,
+  CheckCircle2,
   Droplets,
   Grid,
+  History,
   LayoutGrid,
   List,
   MapPin,
   Plus,
+  Scale,
   Search,
+  ShieldAlert,
+  Sparkles,
   Sprout,
   X
 } from 'lucide-react';
@@ -26,10 +34,13 @@ import {
 interface GardenBedTrackerPanelProps {
   beds: GardenBed[];
   allPlants: Plant[];
+  journal?: JournalEntry[];
   language: 'et' | 'en';
   onOpenBedDesigner: (bedId: string) => void;
   onLocateBedOnMap: (bedId: string) => void;
   onOpenAddBed: () => void;
+  onOpenQuickHarvest?: (bedId?: string) => void;
+  onOpenRotationForBed?: (bedId: string) => void;
 }
 
 const BedShapeThumbnail: React.FC<{ summary: BedTrackerSummary }> = ({ summary }) => {
@@ -63,14 +74,19 @@ const BedShapeThumbnail: React.FC<{ summary: BedTrackerSummary }> = ({ summary }
 export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
   beds,
   allPlants,
+  journal = [],
   language,
   onOpenBedDesigner,
   onLocateBedOnMap,
-  onOpenAddBed
+  onOpenAddBed,
+  onOpenQuickHarvest,
+  onOpenRotationForBed
 }) => {
   const isEn = language === 'en';
   const selectedRegion = useCropRotationStore((s) => s.selectedRegion);
   const selectedYear = useCropRotationStore((s) => s.selectedYear);
+  const successionSlots = useCropRotationStore((s) => s.successionSlots);
+  const historyRecords = useCropRotationStore((s) => s.historyRecords);
 
   const [filter, setFilter] = useState<BedTrackerFilter>('all');
   const [sort, setSort] = useState<BedTrackerSort>('next_action');
@@ -87,6 +103,29 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
       }),
     [beds, allPlants, selectedRegion, selectedYear]
   );
+
+  const harvestByBedId = useMemo(() => {
+    const map = new Map<string, BedHarvestSummary>();
+    for (const bed of beds) {
+      map.set(bed.id, calculateBedHarvestSummary(bed, journal, { year: selectedYear, allPlants }));
+    }
+    return map;
+  }, [beds, journal, selectedYear, allPlants]);
+
+  const rotationByBedId = useMemo(() => {
+    const audit = buildYardRotationAudit({
+      beds,
+      allPlants,
+      successionSlots,
+      historyRecords,
+      selectedYear
+    });
+    const map = new Map<string, BedRotationAudit>();
+    for (const b of audit.beds) {
+      map.set(b.bedId, b);
+    }
+    return map;
+  }, [beds, allPlants, successionSlots, historyRecords, selectedYear]);
 
   const visibleBeds = useMemo(
     () => filterAndSortBedSummaries(snapshot.beds, { filter, query, sort }),
@@ -427,6 +466,118 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                     </span>
                   )}
                 </div>
+
+                {/* Live Season Harvest Yield Progress */}
+                {(() => {
+                  const h = harvestByBedId.get(item.bedId);
+                  if (!h || (h.totalHarvests === 0 && h.expectedYieldKg === 0)) return null;
+                  const pct = h.targetProgressPct !== null ? Math.min(100, h.targetProgressPct) : 0;
+                  return (
+                    <div
+                      data-testid={`tracker_bed_harvest_${item.bedId}`}
+                      className="flex flex-col gap-1 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/50"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+                        <span className="text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1">
+                          <Scale size={12} className="text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />
+                          <span>
+                            {h.totalWeightKg.toFixed(2)} kg
+                            {h.expectedYieldKg > 0 ? ` / ${h.expectedYieldKg.toFixed(1)} kg` : ''}
+                          </span>
+                        </span>
+                        <span className="font-semibold text-[var(--kulv-primary,#385A40)]">
+                          {h.yieldPerSqmKg.toFixed(2)} kg/m²
+                        </span>
+                      </div>
+                      {h.expectedYieldKg > 0 && (
+                        <div className="w-full h-1.5 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)]"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* Compact Unboxed Crop Rotation Health & Next-Season Cue */}
+                {(() => {
+                  const rot = rotationByBedId.get(item.bedId);
+                  if (!rot) return null;
+                  const topRec = rot.recommendations[0];
+                  const isConflict = rot.status === 'conflict';
+                  const isCaution = rot.status === 'caution';
+                  const isSynergy = rot.status === 'synergy';
+                  const textColor = isConflict
+                    ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                    : isCaution
+                      ? 'text-[var(--kulv-warning-text,#92400E)]'
+                      : isSynergy || rot.status === 'safe'
+                        ? 'text-[var(--kulv-primary,#385A40)]'
+                        : 'text-[var(--kulv-text-muted,#5F675A)]';
+
+                  const summaryText = isConflict
+                    ? isEn
+                      ? `Rotation conflict (${rot.dangerCount})`
+                      : `Viljavahelduse konflikt (${rot.dangerCount})`
+                    : isCaution
+                      ? isEn
+                        ? 'Rotation caution'
+                        : 'Viljavahelduse märkus'
+                      : isSynergy
+                        ? isEn
+                          ? 'Nitrogen boost'
+                          : 'Lämmastikusünergia'
+                        : rot.status === 'no_history'
+                          ? isEn
+                            ? 'No bed history'
+                            : 'Ajalugu puudub'
+                          : isEn
+                            ? 'Rotation balanced'
+                            : 'Viljavaheldus korras';
+
+                  const nextCue = topRec
+                    ? isEn
+                      ? `Next: ${topRec.familyNameEn}`
+                      : `Järgmine: ${topRec.familyNameEt}`
+                    : '';
+
+                  return (
+                    <div
+                      data-testid={`tracker_bed_rotation_${item.bedId}`}
+                      className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/50 text-[11px]"
+                    >
+                      <span className={`inline-flex items-center gap-1 min-w-0 font-semibold ${textColor}`}>
+                        {isConflict ? (
+                          <AlertTriangle size={12} aria-hidden="true" className="shrink-0" />
+                        ) : isCaution ? (
+                          <ShieldAlert size={12} aria-hidden="true" className="shrink-0" />
+                        ) : isSynergy ? (
+                          <Sparkles size={12} aria-hidden="true" className="shrink-0" />
+                        ) : rot.status === 'no_history' ? (
+                          <History size={12} aria-hidden="true" className="shrink-0" />
+                        ) : (
+                          <CheckCircle2 size={12} aria-hidden="true" className="shrink-0" />
+                        )}
+                        <span className="truncate">
+                          {summaryText}
+                          {nextCue ? ` · ${nextCue}` : ''}
+                        </span>
+                      </span>
+                      {onOpenRotationForBed && (
+                        <button
+                          type="button"
+                          data-testid={`tracker_open_rotation_${item.bedId}`}
+                          onClick={() => onOpenRotationForBed(item.bedId)}
+                          className="min-h-[32px] px-1.5 bg-transparent border-none text-[var(--kulv-primary,#4F6B45)] font-semibold hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          {isEn ? 'Rotation' : 'Viljavaheldus'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Card Action Footer */}
@@ -440,6 +591,18 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                   <Grid size={14} aria-hidden="true" />
                   <span>{isEn ? 'Open Designer' : 'Ava peenar'}</span>
                 </button>
+                {onOpenQuickHarvest && (
+                  <button
+                    type="button"
+                    data-testid={`tracker_log_harvest_${item.bedId}`}
+                    onClick={() => onOpenQuickHarvest(item.bedId)}
+                    aria-label={isEn ? `Log harvest for ${item.bedName}` : `Lisa saak: ${item.bedName}`}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-accent-strong,#8F3E14)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Scale size={14} aria-hidden="true" />
+                    <span>{isEn ? 'Harvest' : 'Saak'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   data-testid={`tracker_locate_map_${item.bedId}`}

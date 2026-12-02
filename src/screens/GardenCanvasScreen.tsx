@@ -1,4 +1,4 @@
-import React, { useState, useMemo, Suspense, lazy } from 'react';
+import React, { useState, useMemo, useEffect, Suspense, lazy } from 'react';
 import { useGarden } from '../context/GardenContext';
 import { useYardStore } from '../stores/yardStore';
 import { YardObjectDock } from '../components/garden/YardObjectDock';
@@ -8,6 +8,7 @@ import { GardenBed } from '../types';
 import { EntityPreset } from '../data/gardenEntityPresets';
 import { PrintableGardenReport } from '../components/garden/PrintableGardenReport';
 import { GardenBedTrackerPanel } from '../components/garden/GardenBedTrackerPanel';
+import { MultiYearRotationMatrixPanel } from '../components/garden/MultiYearRotationMatrixPanel';
 import { Map, Grid, ArrowLeft, Calendar, Printer, ClipboardList } from 'lucide-react';
 
 const BedDetailDrawer = lazy(() =>
@@ -19,12 +20,19 @@ const CropRotationTimeline = lazy(() =>
 
 interface GardenCanvasScreenProps {
   onOpenAddBed: () => void;
+  onOpenQuickHarvest?: (bedId?: string) => void;
+  rotationFocusRequest?: { bedId?: string; nonce: number } | null;
 }
 
-export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAddBed }) => {
+export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
+  onOpenAddBed,
+  onOpenQuickHarvest,
+  rotationFocusRequest
+}) => {
   const {
     beds,
     plants,
+    journal,
     deleteBed,
     duplicateBed,
     plantInBed,
@@ -38,10 +46,23 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAd
   const setStoreSelectedEntityId = useYardStore((s) => s.setSelectedEntityId);
 
   // Primary modes: 'yard' (2D master layout) vs 'tracker' (Beds & Season Tracker) vs 'timeline' (crop rotation)
-  const [plannerMode, setPlannerMode] = useState<'yard' | 'tracker' | 'timeline'>('yard');
+  const [plannerMode, setPlannerMode] = useState<'yard' | 'tracker' | 'timeline'>(() =>
+    rotationFocusRequest ? 'timeline' : 'yard'
+  );
+  const [rotationSubMode, setRotationSubMode] = useState<'matrix' | 'gantt'>('matrix');
+  const [focusedRotationBedId, setFocusedRotationBedId] = useState<string | null>(
+    rotationFocusRequest?.bedId ?? null
+  );
   const [isBedDrawerOpen, setIsBedDrawerOpen] = useState(false);
   const [selectedBedId, setSelectedBedId] = useState<string>(() => beds[0]?.id || '');
   const [bedToDelete, setBedToDelete] = useState<GardenBed | null>(null);
+
+  useEffect(() => {
+    if (!rotationFocusRequest) return;
+    setPlannerMode('timeline');
+    setRotationSubMode('matrix');
+    setFocusedRotationBedId(rotationFocusRequest.bedId ?? null);
+  }, [rotationFocusRequest]);
 
   // Keep selected bed valid
   const currentBed = beds.find((b) => b.id === selectedBedId) || beds[0] || null;
@@ -67,6 +88,12 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAd
     setSelectedBedId(bedId);
     setStoreSelectedEntityId(bedId);
     setPlannerMode('yard');
+  };
+
+  const handleOpenRotationForBed = (bedId?: string) => {
+    setFocusedRotationBedId(bedId ?? null);
+    setRotationSubMode('matrix');
+    setPlannerMode('timeline');
   };
 
   return (
@@ -229,25 +256,79 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAd
         <GardenBedTrackerPanel
           beds={beds}
           allPlants={plants}
+          journal={journal}
           language={language}
           onOpenBedDesigner={handleOpenBedDetail}
           onLocateBedOnMap={handleLocateBedOnMap}
           onOpenAddBed={onOpenAddBed}
+          onOpenQuickHarvest={onOpenQuickHarvest}
+          onOpenRotationForBed={handleOpenRotationForBed}
         />
       )}
 
-      {/* MODE 3: MULTI-YEAR CROP ROTATION & SUCCESSION TIMELINE */}
+      {/* MODE 3: MULTI-YEAR CROP ROTATION & SUCCESSION HUB */}
       {plannerMode === 'timeline' && (
-        <Suspense
-          fallback={
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <div
-              aria-hidden="true"
-              className="min-h-[320px] rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] animate-pulse motion-reduce:animate-none"
+              role="tablist"
+              aria-label={language === 'en' ? 'Crop rotation workspace view' : 'Viljavahelduse töövaade'}
+              className="inline-flex items-center p-1 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rotationSubMode === 'matrix'}
+                data-testid="rotation_subtab_matrix"
+                onClick={() => setRotationSubMode('matrix')}
+                className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  rotationSubMode === 'matrix'
+                    ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xs'
+                    : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                {language === 'en' ? 'Rotation Matrix & Conflicts' : 'Viljavahelduse maatriks'}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rotationSubMode === 'gantt'}
+                data-testid="rotation_subtab_gantt"
+                onClick={() => setRotationSubMode('gantt')}
+                className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  rotationSubMode === 'gantt'
+                    ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xs'
+                    : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                {language === 'en' ? 'Seasonal Succession Gantt' : 'Hooaja järjestikülvi ajajoon'}
+              </button>
+            </div>
+          </div>
+
+          {rotationSubMode === 'matrix' ? (
+            <MultiYearRotationMatrixPanel
+              beds={beds}
+              allPlants={plants}
+              language={language}
+              focusedBedId={focusedRotationBedId}
+              onClearFocusedBed={() => setFocusedRotationBedId(null)}
+              onOpenBedDesigner={handleOpenBedDetail}
+              onOpenAddBed={onOpenAddBed}
             />
-          }
-        >
-          <CropRotationTimeline beds={beds} plants={plants} language={language} />
-        </Suspense>
+          ) : (
+            <Suspense
+              fallback={
+                <div
+                  aria-hidden="true"
+                  className="min-h-[320px] rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] animate-pulse motion-reduce:animate-none"
+                />
+              }
+            >
+              <CropRotationTimeline beds={beds} plants={plants} language={language} />
+            </Suspense>
+          )}
+        </div>
       )}
 
       {/* Contextual Quick Bed Detail Drawer */}

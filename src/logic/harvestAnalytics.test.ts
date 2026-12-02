@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { calculateBedHarvestSummary, normalizeHarvestWeightKg } from './harvestAnalytics';
+import {
+  buildYardYieldReport,
+  calculateBedHarvestSummary,
+  estimateBedExpectedYieldKg,
+  generateBedYieldCSV,
+  normalizeHarvestWeightKg
+} from './harvestAnalytics';
+import { DEFAULT_PLANTS } from '../data/defaultPlants';
 import { GardenBed, JournalEntry } from '../types';
 
 const BED: GardenBed = {
@@ -107,4 +114,172 @@ describe('harvestAnalytics', () => {
     expect(summary.byPlant[0].plantName).toBe('Tomat');
     expect(summary.assumptionsEn.length).toBeGreaterThanOrEqual(3);
   });
+
+  it('uses cutout-adjusted net soil area for kg/m² and estimates Nordic targets from plantings', () => {
+    const keyholeBed: GardenBed = {
+      ...BED,
+      id: 'bed_keyhole',
+      name: 'Võtmeauk',
+      width: 2.0,
+      length: 2.0,
+      coverType: 'none',
+      geometry: {
+        type: 'rectangle',
+        width: 2.0,
+        length: 2.0,
+        holes: [
+          [
+            { x: 0.7, y: 0.7 },
+            { x: 1.3, y: 0.7 },
+            { x: 1.3, y: 1.3 },
+            { x: 0.7, y: 1.3 }
+          ]
+        ]
+      },
+      plantings: [
+        {
+          id: 'p1',
+          bedId: 'bed_keyhole',
+          plantId: 'tomat',
+          plantName: 'Tomat',
+          plantIcon: '🍅',
+          gridX: 0,
+          gridY: 0,
+          year: 2026,
+          dateAdded: '2026-05-15'
+        }
+      ]
+    };
+
+    const entries: JournalEntry[] = [
+      {
+        id: 'kh1',
+        title: 'Saagikoristus: Tomat',
+        content: 'Esimesed viljad',
+        category: 'harvest',
+        date: '2026-08-10',
+        plantId: 'tomat',
+        plantName: 'Tomat',
+        yieldAmount: 3.64,
+        yieldUnit: 'kg',
+        bedId: 'bed_keyhole',
+        harvestQuality: 'excellent'
+      }
+    ];
+
+    expect(estimateBedExpectedYieldKg(BED, DEFAULT_PLANTS)).toBe(0);
+    expect(estimateBedExpectedYieldKg(keyholeBed, DEFAULT_PLANTS)).toBeGreaterThan(0);
+
+    const summary = calculateBedHarvestSummary(keyholeBed, entries, { year: 2026, allPlants: DEFAULT_PLANTS });
+    expect(summary.bedAreaSqm).toBeCloseTo(3.64, 2);
+    expect(summary.cutoutAreaSqm).toBeCloseTo(0.36, 2);
+    expect(summary.yieldPerSqmKg).toBeCloseTo(1.0, 2); // 3.64 / 3.64
+    expect(summary.expectedYieldKg).toBeGreaterThan(0);
+    expect(summary.targetProgressPct).not.toBeNull();
+  });
+
+  it('builds a yard-wide yield report with cumulative curves, prior-year overlay, and formula-safe CSV', () => {
+    const bedA: GardenBed = {
+      ...BED,
+      id: 'bed_a',
+      name: '=Kasvuhoone',
+      plantings: [
+        {
+          id: 'pa1',
+          bedId: 'bed_a',
+          plantId: 'tomat',
+          plantName: 'Tomat',
+          plantIcon: '🍅',
+          gridX: 0,
+          gridY: 0,
+          year: 2026,
+          dateAdded: '2026-05-01'
+        }
+      ]
+    };
+    const bedB: GardenBed = {
+      ...BED,
+      id: 'bed_b',
+      name: 'Avamaa peenar',
+      coverType: 'none',
+      width: 1.0,
+      length: 2.0,
+      plantings: []
+    };
+
+    const entries: JournalEntry[] = [
+      {
+        id: 'y1',
+        title: 'Saak 1',
+        content: '',
+        category: 'harvest',
+        date: '2026-07-15',
+        plantId: 'tomat',
+        plantName: 'Tomat',
+        yieldAmount: 1.5,
+        yieldUnit: 'kg',
+        bedId: 'bed_a',
+        harvestQuality: 'excellent'
+      },
+      {
+        id: 'y2',
+        title: 'Saak 2',
+        content: '',
+        category: 'harvest',
+        date: '2026-08-02',
+        plantId: 'tomat',
+        plantName: 'Tomat',
+        yieldAmount: 2.0,
+        yieldUnit: 'kg',
+        bedId: 'bed_a',
+        harvestQuality: 'good'
+      },
+      {
+        id: 'y_unassigned',
+        title: 'Metsmaasikad',
+        content: '',
+        category: 'harvest',
+        date: '2026-07-20',
+        plantId: 'maasikas',
+        plantName: 'Maasikas',
+        yieldAmount: 500,
+        yieldUnit: 'g',
+        harvestQuality: 'good'
+      },
+      {
+        id: 'y_prev',
+        title: 'Eelmine hooaeg',
+        content: '',
+        category: 'harvest',
+        date: '2025-07-15',
+        plantId: 'tomat',
+        plantName: 'Tomat',
+        yieldAmount: 1.2,
+        yieldUnit: 'kg',
+        bedId: 'bed_a'
+      }
+    ];
+
+    const report = buildYardYieldReport({
+      beds: [bedA, bedB],
+      journal: entries,
+      allPlants: DEFAULT_PLANTS,
+      year: 2026,
+      compareYear: 2025
+    });
+
+    expect(report.totalWeightKg).toBe(4.0); // 1.5 + 2.0 + 0.5
+    expect(report.unassignedWeightKg).toBe(0.5);
+    expect(report.unassignedHarvests).toBe(1);
+    expect(report.topBed?.bedId).toBe('bed_a');
+    expect(report.cumulativeSeries).toHaveLength(3);
+    expect(report.cumulativeSeries[2].cumulativeKg).toBe(4.0);
+    expect(report.cumulativeSeries[0].compareCumulativeKg).toBe(1.2);
+
+    const csv = generateBedYieldCSV(report, 'en');
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(csv).toContain('"\'=Kasvuhoone"'); // formula-injection neutralized
+    expect(csv).toContain('Season');
+  });
 });
+

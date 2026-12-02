@@ -1,0 +1,538 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { GardenBed, HarvestQuality, JournalEntry, Plant } from '../../types';
+import { getTodayInTimeZone } from '../../logic/dateTime';
+import { Check, Plus, Scale, X } from 'lucide-react';
+
+export interface QuickHarvestSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  beds: GardenBed[];
+  plants: Plant[];
+  initialBedId?: string | null;
+  timezone?: string;
+  language: 'et' | 'en';
+  onSaveHarvest: (entry: Omit<JournalEntry, 'id'>) => void;
+}
+
+const QUALITY_OPTIONS: Array<{ value: HarvestQuality; labelEt: string; labelEn: string }> = [
+  { value: 'excellent', labelEt: 'Suurepärane', labelEn: 'Excellent' },
+  { value: 'good', labelEt: 'Hea', labelEn: 'Good' },
+  { value: 'fair', labelEt: 'Rahuldav', labelEn: 'Fair' },
+  { value: 'poor', labelEt: 'Nõrk', labelEn: 'Poor' }
+];
+
+const UNIT_PRESETS: Record<'kg' | 'g' | 'tk', number[]> = {
+  kg: [0.25, 0.5, 1.0],
+  g: [100, 250, 500],
+  tk: [1, 5, 10]
+};
+
+export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
+  isOpen,
+  onClose,
+  beds,
+  plants,
+  initialBedId = null,
+  timezone,
+  language,
+  onSaveHarvest
+}) => {
+  const isEn = language === 'en';
+
+  const defaultBedId = useMemo(() => {
+    if (initialBedId && beds.some((b) => b.id === initialBedId)) {
+      return initialBedId;
+    }
+    const firstPlanted = beds.find((b) => b.plantings.length > 0);
+    return firstPlanted?.id || beds[0]?.id || '';
+  }, [initialBedId, beds]);
+
+  const [selectedBedId, setSelectedBedId] = useState<string>(defaultBedId);
+  const [selectedPlantId, setSelectedPlantId] = useState<string>('');
+  const [unit, setUnit] = useState<'kg' | 'g' | 'tk'>('kg');
+  const [quantityStr, setQuantityStr] = useState<string>('0.5');
+  const [optionalWeightKgStr, setOptionalWeightKgStr] = useState<string>('');
+  const [quality, setQuality] = useState<HarvestQuality>('excellent');
+  const [date, setDate] = useState<string>(() => getTodayInTimeZone(timezone));
+  const [notes, setNotes] = useState<string>('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loggedBanner, setLoggedBanner] = useState<string | null>(null);
+
+  const selectedBed = useMemo(
+    () => beds.find((b) => b.id === selectedBedId) || null,
+    [beds, selectedBedId]
+  );
+
+  // Separate crops actually planted in the selected bed (quick-tap chips) vs rest of catalog
+  const { bedCrops, otherCrops } = useMemo(() => {
+    const plantedIds = new Set((selectedBed?.plantings || []).map((p) => p.plantId));
+    const inBed: Plant[] = [];
+    const rest: Plant[] = [];
+    for (const p of plants) {
+      if (plantedIds.has(p.id)) inBed.push(p);
+      else rest.push(p);
+    }
+    return { bedCrops: inBed, otherCrops: rest };
+  }, [selectedBed, plants]);
+
+  // Sync bed & default crop whenever sheet opens or initialBedId changes
+  useEffect(() => {
+    if (!isOpen) return;
+    setSelectedBedId(defaultBedId);
+    setDate(getTodayInTimeZone(timezone));
+    setErrorMsg(null);
+    setLoggedBanner(null);
+  }, [isOpen, defaultBedId, timezone]);
+
+  // Auto-select first planted crop of the chosen bed when bed changes
+  useEffect(() => {
+    if (!isOpen) return;
+    if (bedCrops.length > 0) {
+      setSelectedPlantId(bedCrops[0].id);
+    } else if (plants.length > 0 && !plants.some((p) => p.id === selectedPlantId)) {
+      setSelectedPlantId(plants[0].id);
+    }
+  }, [isOpen, selectedBedId, bedCrops, plants, selectedPlantId]);
+
+  // Close on Escape
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const handleUnitChange = (nextUnit: 'kg' | 'g' | 'tk') => {
+    setUnit(nextUnit);
+    setErrorMsg(null);
+    if (nextUnit === 'kg') setQuantityStr('0.5');
+    else if (nextUnit === 'g') setQuantityStr('250');
+    else setQuantityStr('3');
+  };
+
+  const handleAddPreset = (delta: number) => {
+    setErrorMsg(null);
+    const current = parseFloat(quantityStr.replace(',', '.'));
+    const base = Number.isFinite(current) && current > 0 ? current : 0;
+    const next = Math.round((base + delta) * 100) / 100;
+    setQuantityStr(String(next));
+  };
+
+  const buildAndSubmit = (keepOpen: boolean) => {
+    const numericQty = parseFloat(quantityStr.replace(',', '.'));
+    if (!Number.isFinite(numericQty) || numericQty <= 0) {
+      setErrorMsg(isEn ? 'Enter a harvest quantity greater than 0.' : 'Sisesta kogus, mis on suurem kui 0.');
+      return;
+    }
+
+    const chosenPlant = plants.find((p) => p.id === selectedPlantId) || bedCrops[0] || plants[0];
+    if (!chosenPlant) {
+      setErrorMsg(isEn ? 'Select a crop before saving.' : 'Vali enne salvestamist kultuur.');
+      return;
+    }
+
+    let normalizedWeightKg: number | null = null;
+    if (unit === 'kg') {
+      normalizedWeightKg = Number(numericQty.toFixed(3));
+    } else if (unit === 'g') {
+      normalizedWeightKg = Number((numericQty / 1000).toFixed(3));
+    } else if (optionalWeightKgStr.trim()) {
+      const parsedW = parseFloat(optionalWeightKgStr.replace(',', '.'));
+      if (Number.isFinite(parsedW) && parsedW > 0) {
+        normalizedWeightKg = Number(parsedW.toFixed(3));
+      }
+    }
+
+    const displayPlantName = isEn && chosenPlant.nameEn ? chosenPlant.nameEn : chosenPlant.name;
+    const bedLabel = selectedBed ? selectedBed.name : isEn ? 'Garden' : 'Aed';
+
+    onSaveHarvest({
+      title: `${isEn ? 'Harvest' : 'Saagikoristus'}: ${chosenPlant.name}`,
+      content:
+        notes.trim() ||
+        (isEn
+          ? `Harvested ${numericQty} ${unit} of ${displayPlantName} from "${bedLabel}".`
+          : `Korjatud ${numericQty} ${unit} (${chosenPlant.name}) peenralt "${bedLabel}".`),
+      category: 'harvest',
+      date: date || getTodayInTimeZone(timezone),
+      plantId: chosenPlant.id,
+      plantName: chosenPlant.name,
+      yieldAmount: numericQty,
+      yieldUnit: unit,
+      bedId: selectedBed?.id,
+      bedName: selectedBed?.name,
+      harvestWeightKg: normalizedWeightKg,
+      harvestQuality: quality
+    });
+
+    setErrorMsg(null);
+    setNotes('');
+    setOptionalWeightKgStr('');
+
+    if (keepOpen) {
+      setLoggedBanner(
+        isEn
+          ? `Saved ${numericQty} ${unit} ${displayPlantName} (${bedLabel})`
+          : `Salvestatud: ${numericQty} ${unit} ${chosenPlant.name} (${bedLabel})`
+      );
+    } else {
+      onClose();
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    buildAndSubmit(false);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] p-0 sm:p-4"
+      onClick={onClose}
+      data-testid="quick_harvest_backdrop"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quick-harvest-title"
+        data-testid="quick_harvest_sheet"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full sm:max-w-lg max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-xl flex flex-col overflow-hidden"
+      >
+        {/* Mobile grab handle */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1" aria-hidden="true">
+          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
+        </div>
+
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--kulv-border,#C9BFA9)]">
+          <div className="flex items-center gap-2 min-w-0">
+            <Scale size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <h2
+                id="quick-harvest-title"
+                className="m-0 text-base font-bold font-serif-display text-[var(--kulv-text,#2A2E24)] truncate"
+              >
+                {isEn ? 'Quick Harvest Log' : 'Kiire saagikoristus'}
+              </h2>
+              <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+                {isEn ? 'Tap bed, crop, and weight · syncs straight to Journal' : 'Vali peenar, kultuur ja kogus · salvestub otse päevikusse'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            data-testid="quick_harvest_close_btn"
+            aria-label={isEn ? 'Close quick harvest dialog' : 'Sulge saagikoristuse aken'}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer shrink-0 bg-transparent"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Scrollable Form Body */}
+        <form id="quick-harvest-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-4 py-3.5 flex flex-col gap-4">
+          {/* Confirmation banner after "Save & log another" */}
+          {loggedBanner && (
+            <div
+              role="status"
+              aria-live="polite"
+              data-testid="quick_harvest_saved_banner"
+              className="px-3 py-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-semibold flex items-center gap-2"
+            >
+              <Check size={15} className="shrink-0" aria-hidden="true" />
+              <span className="truncate">{loggedBanner}</span>
+            </div>
+          )}
+
+          {/* 1. Bed Selection */}
+          {beds.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                <span>{isEn ? '1. Bed' : '1. Peenar'}</span>
+                <span className="text-[11px] font-normal text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
+                  {beds.length} {isEn ? 'beds' : 'peenart'}
+                </span>
+              </div>
+              <div
+                role="group"
+                aria-label={isEn ? 'Select garden bed' : 'Vali aiapeenar'}
+                className="flex items-center gap-1.5 overflow-x-auto pb-1"
+              >
+                {beds.map((bed) => {
+                  const active = selectedBedId === bed.id;
+                  return (
+                    <button
+                      key={bed.id}
+                      type="button"
+                      aria-pressed={active}
+                      data-testid={`quick_harvest_bed_${bed.id}`}
+                      onClick={() => setSelectedBedId(bed.id)}
+                      className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl border text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                        active
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                          : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
+                      }`}
+                    >
+                      <span>{bed.name}</span>
+                      <span className="font-mono tabular-nums opacity-80">· {bed.plantings.length}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* 2. Crop Selection (Planted-in-bed chips first + fallback select) */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              <span>{isEn ? '2. Crop' : '2. Kultuur'}</span>
+              {bedCrops.length > 0 && (
+                <span className="text-[11px] font-normal text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn ? 'Planted in this bed' : 'Istutatud selles peenras'}
+                </span>
+              )}
+            </div>
+
+            {bedCrops.length > 0 && (
+              <div
+                role="group"
+                aria-label={isEn ? 'Planted crops in selected bed' : 'Valitud peenra kultuurid'}
+                className="flex flex-wrap gap-1.5"
+              >
+                {bedCrops.map((crop) => {
+                  const active = selectedPlantId === crop.id;
+                  const label = isEn && crop.nameEn ? crop.nameEn : crop.name;
+                  return (
+                    <button
+                      key={crop.id}
+                      type="button"
+                      aria-pressed={active}
+                      data-testid={`quick_harvest_crop_${crop.id}`}
+                      onClick={() => setSelectedPlantId(crop.id)}
+                      className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl border text-xs whitespace-nowrap cursor-pointer transition-colors ${
+                        active
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
+                          : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-semibold'
+                      }`}
+                    >
+                      <span aria-hidden="true">{crop.icon || '🌱'}</span>
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <select
+              aria-label={isEn ? 'Choose crop from catalog' : 'Vali kultuur kataloogist'}
+              data-testid="quick_harvest_plant_select"
+              value={selectedPlantId}
+              onChange={(e) => setSelectedPlantId(e.target.value)}
+              className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+            >
+              {bedCrops.length > 0 && (
+                <optgroup label={isEn ? 'In this bed' : 'Selles peenras'}>
+                  {bedCrops.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.icon} {isEn && p.nameEn ? p.nameEn : p.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              <optgroup label={isEn ? 'All catalog crops' : 'Kõik kultuurid'}>
+                {(bedCrops.length > 0 ? otherCrops : plants).map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.icon} {isEn && p.nameEn ? p.nameEn : p.name}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </div>
+
+          {/* 3. Quantity, Unit Segment & Fast Steppers */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="quick-harvest-qty"
+                className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+              >
+                {isEn ? '3. Harvest Amount' : '3. Saagikogus'}
+              </label>
+
+              {/* Segmented Unit Toggle */}
+              <div
+                role="group"
+                aria-label={isEn ? 'Harvest unit' : 'Saagi ühik'}
+                className="inline-flex items-center rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 p-0.5"
+              >
+                {(['kg', 'g', 'tk'] as const).map((u) => (
+                  <button
+                    key={u}
+                    type="button"
+                    aria-pressed={unit === u}
+                    data-testid={`quick_harvest_unit_${u}`}
+                    onClick={() => handleUnitChange(u)}
+                    className={`min-h-[38px] min-w-[44px] px-3 rounded-lg border-none text-xs font-bold cursor-pointer transition-colors ${
+                      unit === u
+                        ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                        : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                    }`}
+                  >
+                    {u === 'tk' ? (isEn ? 'pcs' : 'tk') : u}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                id="quick-harvest-qty"
+                type="number"
+                inputMode="decimal"
+                step="any"
+                min="0.01"
+                required
+                data-testid="quick_harvest_quantity_input"
+                value={quantityStr}
+                onChange={(e) => {
+                  setQuantityStr(e.target.value);
+                  setErrorMsg(null);
+                }}
+                className="w-28 min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-base font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+              />
+
+              <div className="flex-1 flex items-center gap-1.5">
+                {UNIT_PRESETS[unit].map((delta) => (
+                  <button
+                    key={delta}
+                    type="button"
+                    data-testid={`quick_harvest_step_${delta}`}
+                    onClick={() => handleAddPreset(delta)}
+                    className="flex-1 min-h-[44px] px-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-xs font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap"
+                  >
+                    +{delta}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {unit === 'tk' && (
+              <label className="flex flex-col gap-1 text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                <span>
+                  {isEn
+                    ? 'Optional weight (kg) — included in kg/m² efficiency'
+                    : 'Valikuline kogukaal (kg) — arvestatakse kg/m² saagikuses'}
+                </span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  placeholder="0.45"
+                  data-testid="quick_harvest_weight_kg_input"
+                  value={optionalWeightKgStr}
+                  onChange={(e) => setOptionalWeightKgStr(e.target.value)}
+                  className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                />
+              </label>
+            )}
+          </div>
+
+          {/* 4. Quality & Date/Notes */}
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? '4. Quality & Date' : '4. Kvaliteet ja kuupäev'}
+            </span>
+            <div
+              role="group"
+              aria-label={isEn ? 'Harvest quality' : 'Saagi kvaliteet'}
+              className="grid grid-cols-4 gap-1.5"
+            >
+              {QUALITY_OPTIONS.map((opt) => {
+                const active = quality === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`quick_harvest_quality_${opt.value}`}
+                    onClick={() => setQuality(opt.value)}
+                    className={`min-h-[44px] px-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer transition-colors truncate ${
+                      active
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text-muted,#5F675A)]'
+                    }`}
+                  >
+                    {isEn ? opt.labelEn : opt.labelEt}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input
+                type="date"
+                aria-label={isEn ? 'Harvest date' : 'Koristuse kuupäev'}
+                data-testid="quick_harvest_date_input"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+              />
+              <input
+                type="text"
+                aria-label={isEn ? 'Optional harvest note' : 'Valikuline märge'}
+                data-testid="quick_harvest_notes_input"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={isEn ? 'Note (optional)...' : 'Märge (valikuline)...'}
+                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)]"
+              />
+            </div>
+          </div>
+
+          {errorMsg && (
+            <div
+              role="alert"
+              data-testid="quick_harvest_error"
+              className="px-3 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]"
+            >
+              {errorMsg}
+            </div>
+          )}
+        </form>
+
+        {/* Sticky Thumb-Zone Footer */}
+        <div className="px-4 py-3 border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)]/85 flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="quick_harvest_save_another_btn"
+            onClick={() => buildAndSubmit(true)}
+            className="min-h-[48px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
+          >
+            {isEn ? 'Save & +1' : 'Salvesta ja lisa veel'}
+          </button>
+
+          <button
+            type="submit"
+            form="quick-harvest-form"
+            data-testid="quick_harvest_submit_btn"
+            className="flex-1 min-h-[48px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors"
+          >
+            <Plus size={16} aria-hidden="true" />
+            <span>{isEn ? 'Save Harvest' : 'Salvesta saak'}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
