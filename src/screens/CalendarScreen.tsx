@@ -3,6 +3,7 @@ import { useGarden } from '../context/GardenContext';
 import { PlantingCalendar, PlantTimeline } from '../logic/plantingCalendar';
 import { PlantDetailDialog } from '../components/dialogs/PlantDetailDialog';
 import { SeasonalSowingPrintDialog } from '../components/dialogs/SeasonalSowingPrintDialog';
+import { SeedTransplantShoppingPanel } from '../components/garden/bed-designer/SeedTransplantShoppingPanel';
 import { Plant } from '../types';
 import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateTime';
 import { getProvenanceAssumption, getProvenanceLabel, NORDIC_PROVENANCE } from '../logic/nordicProvenance';
@@ -110,7 +111,7 @@ const isPlantWarmDemanding = (plant: Plant): boolean => {
 export const CalendarScreen: React.FC = () => {
   const { plants, beds, settings, weather, microclimateProfile, isWeatherLoading, refreshWeather, language } = useGarden();
 
-  const [viewMode, setViewMode] = useState<'gantt' | 'cards'>('gantt');
+  const [viewMode, setViewMode] = useState<'gantt' | 'cards' | 'seeds'>('gantt');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedFrostFilter, setSelectedFrostFilter] = useState<'all' | 'safe_now' | 'fleece_needed' | 'warm_only'>(
@@ -317,7 +318,33 @@ export const CalendarScreen: React.FC = () => {
               }}
             >
               <LayoutGrid size={15} aria-hidden="true" />
-              <span>Kaardid</span>
+              <span>{language === 'en' ? 'Cards' : 'Kaardid'}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-testid="calendar_tab_seeds"
+              aria-selected={viewMode === 'seeds'}
+              onClick={() => setViewMode('seeds')}
+              className="touch-target"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '8px',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                border: 'none',
+                backgroundColor: viewMode === 'seeds' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
+                color: viewMode === 'seeds' ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
+                transition: 'all 0.15s ease',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              <Sprout size={15} aria-hidden="true" />
+              <span>{language === 'en' ? 'Seeds & Transplants' : 'Seemned & istikud'}</span>
             </button>
           </div>
         </div>
@@ -902,8 +929,18 @@ export const CalendarScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* Empty State or Timelines */}
-      {filteredTimelines.length === 0 ? (
+      {/* VIEW 3: YARD-WIDE SEED & TRANSPLANT SHOPPING LIST */}
+      {viewMode === 'seeds' ? (
+        <div data-testid="calendar_seed_shopping_view">
+          <SeedTransplantShoppingPanel
+            allBeds={beds}
+            allPlants={plants}
+            language={language}
+            defaultScope="yard"
+            showScopeToggle={false}
+          />
+        </div>
+      ) : filteredTimelines.length === 0 ? (
         <EmptyState
           illustration={<CalendarEmptyIllustration />}
           title={language === 'en' ? 'No calendar timelines match' : 'Külvikalendri tulemusi ei leitud'}

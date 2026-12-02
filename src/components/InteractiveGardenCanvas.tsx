@@ -1,5 +1,13 @@
 import React, { useState, useMemo, Suspense, lazy } from 'react';
-import { BedLayoutMode, BedPlantingCell, GardenBed, HarvestQuality, Plant } from '../types';
+import {
+  BedLayoutMode,
+  BedPlantingCell,
+  GardenBed,
+  HarvestQuality,
+  Plant,
+  SeasonWave,
+  SeasonWaveFilter
+} from '../types';
 import { CompanionEngine, CompanionConflict } from '../logic/companionEngine';
 import { CropRotationEngine } from '../logic/cropRotationEngine';
 import {
@@ -10,12 +18,25 @@ import {
   GridConversionCollision
 } from '../logic/bedDesignerEngine';
 import { useGarden } from '../context/GardenContext';
+import { useCropRotationStore } from '../stores/cropRotationStore';
 import { MobileCellSheet } from './MobileCellSheet';
 import { FreePlacementBedCanvas } from './garden/bed-designer/FreePlacementBedCanvas';
 import { BedCapacitySpacingPanel } from './garden/bed-designer/BedCapacitySpacingPanel';
 import { BedAutoArrangePanel } from './garden/bed-designer/BedAutoArrangePanel';
 import { BedAgronomyAdvisorPanel } from './garden/bed-designer/BedAgronomyAdvisorPanel';
 import { BedHarvestPanel } from './garden/bed-designer/BedHarvestPanel';
+import { BedGeometryEditorPanel } from './garden/bed-designer/BedGeometryEditorPanel';
+import { BedConstructionPanel } from './garden/bed-designer/BedConstructionPanel';
+import { SeasonalWaveSwitcher } from './garden/bed-designer/SeasonalWaveSwitcher';
+import {
+  calculateSpecializedBedInsights,
+  resolveComposableBed
+} from '../logic/bedConstructionEngine';
+import {
+  computeBedPlantingGuides,
+  evaluateBedCmPlacement
+} from '../logic/bedPlantingGeometry';
+import { filterPlantingsByWave, resolvePlantingWave } from '../logic/bedRowPlantingEngine';
 
 const PlantGrowthProgressChart = lazy(() =>
   import('./PlantGrowthProgressChart').then((m) => ({ default: m.PlantGrowthProgressChart }))
@@ -37,24 +58,30 @@ import {
   Grid,
   Move,
   Ruler,
-  Scale
+  Scale,
+  Layers,
+  PenTool,
+  Thermometer
 } from 'lucide-react';
 import { BotanicalPlantIcon } from './icons/BotanicalPlantIcon';
 
-type DesignerTab = 'layout' | 'arrange' | 'agronomy' | 'harvest';
+type DesignerMode = 'layout' | 'construction' | 'growing';
+type DesignerTab = 'layout' | 'geometry' | 'arrange' | 'agronomy' | 'harvest';
 
 interface InteractiveGardenCanvasProps {
   bed: GardenBed;
   allPlants: Plant[];
-  onPlantInCell: (bedId: string, plant: Plant, gridX: number, gridY: number) => void;
-  onRemoveFromCell: (bedId: string, gridX: number, gridY: number) => void;
+  onPlantInCell: (bedId: string, plant: Plant, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
+  onRemoveFromCell: (bedId: string, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
+  onDuplicateBed?: () => void;
 }
 
 export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = ({
   bed,
   allPlants,
   onPlantInCell,
-  onRemoveFromCell
+  onRemoveFromCell,
+  onDuplicateBed
 }) => {
   const {
     beds,
@@ -62,6 +89,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     yardPlan,
     weather,
     addJournalEntry,
+    updateBedConfig,
     setBedLayoutMode,
     replaceBedPlantings,
     plantFreeInBed,
@@ -75,7 +103,25 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   const cols = Math.max(3, Math.round(bed.length / 0.5));
   const rows = Math.max(2, Math.round(bed.width / 0.5));
 
+  const selectedRegion = useCropRotationStore((s) => s.selectedRegion);
+  const [designerMode, setDesignerMode] = useState<DesignerMode>('layout');
   const [activeTab, setActiveTab] = useState<DesignerTab>('layout');
+  const [activeWave, setActiveWave] = useState<SeasonWaveFilter>('all');
+  const [undoPlantingsSnapshot, setUndoPlantingsSnapshot] = useState<{
+    plantings: BedPlantingCell[];
+    layoutMode?: BedLayoutMode;
+  } | null>(null);
+  const [waveActionNotice, setWaveActionNotice] = useState<string | null>(null);
+
+  const resolvedSpec = useMemo(() => resolveComposableBed(bed), [bed]);
+  const bedInsights = useMemo(() => calculateSpecializedBedInsights(resolvedSpec), [resolvedSpec]);
+  const plantingGuides = useMemo(() => computeBedPlantingGuides(bed), [bed]);
+  const hasStructureGuideOverlays =
+    plantingGuides.furrowLines.length > 0 ||
+    plantingGuides.terraceLines.length > 0 ||
+    Boolean(plantingGuides.moundCrownPath) ||
+    plantingGuides.perennialRootRadiusCm !== null ||
+    plantingGuides.hasNonRectangularShape;
   const [selectedPlant, setSelectedPlant] = useState<Plant | null>(allPlants[0] || null);
   const [hoveredCell, setHoveredCell] = useState<{ x: number; y: number } | null>(null);
   const [inspectingCell, setInspectingCell] = useState<{ x: number; y: number; planting: BedPlantingCell } | null>(
@@ -86,6 +132,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
   const [heatmapActive, setHeatmapActive] = useState(false);
   const [showSpacingRings, setShowSpacingRings] = useState(true);
+  const [showStructureGuides, setShowStructureGuides] = useState(true);
   const [showDesktopGrowthChart, setShowDesktopGrowthChart] = useState(false);
   const [showHarmonyDrawer, setShowHarmonyDrawer] = useState(false);
   const [pendingGridSwitch, setPendingGridSwitch] = useState<{
@@ -93,14 +140,20 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     collisions: GridConversionCollision[];
   } | null>(null);
 
+  const writeWave: SeasonWave | undefined = activeWave === 'all' ? undefined : activeWave;
+  const visiblePlantings = useMemo(
+    () => filterPlantingsByWave(bed.plantings, activeWave),
+    [bed.plantings, activeWave]
+  );
+
   const bedHarmony = useMemo(
-    () => CompanionEngine.calculateBedHarmony(bed.plantings, allPlants, language),
-    [bed.plantings, allPlants, language]
+    () => CompanionEngine.calculateBedHarmony(visiblePlantings, allPlants, language),
+    [visiblePlantings, allPlants, language]
   );
 
   const spacingAnalysis = useMemo(
-    () => evaluateBedSpacing(bed, bed.plantings, allPlants, activeMode),
-    [bed, allPlants, activeMode]
+    () => evaluateBedSpacing(bed, visiblePlantings, allPlants, activeMode),
+    [bed, visiblePlantings, allPlants, activeMode]
   );
 
   const suggestedCompanions = useMemo(() => {
@@ -109,9 +162,36 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   }, [selectedPlant, allPlants]);
 
   const companionConflicts: CompanionConflict[] = useMemo(
-    () => CompanionEngine.evaluateBedCompanions(bed.plantings, allPlants, language),
-    [bed.plantings, allPlants, language]
+    () => CompanionEngine.evaluateBedCompanions(visiblePlantings, allPlants, language),
+    [visiblePlantings, allPlants, language]
   );
+
+  const captureUndoSnapshot = () => {
+    setUndoPlantingsSnapshot({
+      plantings: bed.plantings.map((p) => ({ ...p })),
+      layoutMode: bed.layoutMode
+    });
+  };
+
+  const handleUndoPlantings = () => {
+    if (!undoPlantingsSnapshot) return;
+    replaceBedPlantings(bed.id, undoPlantingsSnapshot.plantings, undoPlantingsSnapshot.layoutMode);
+    setUndoPlantingsSnapshot(null);
+    setWaveActionNotice(null);
+    setInspectingCell(null);
+    setInspectingFreeId(null);
+  };
+
+  const handleClearWave = (wave: SeasonWave) => {
+    captureUndoSnapshot();
+    const remaining = bed.plantings.filter((p) => resolvePlantingWave(p) !== wave);
+    replaceBedPlantings(bed.id, remaining, bed.layoutMode);
+    setInspectingCell(null);
+    setInspectingFreeId(null);
+    setWaveActionNotice(
+      language === 'en' ? `Cleared ${wave} wave plantings.` : `Laine (${wave}) taimed eemaldatud.`
+    );
+  };
 
   const handleModeSwitch = (targetMode: BedLayoutMode) => {
     if (targetMode === activeMode) return;
@@ -145,7 +225,14 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     setSelectedPlant(plant);
   };
 
+  const evaluateGridCell = (c: number, r: number) => {
+    const cx = (c + 0.5) * spacingAnalysis.dimensions.cellWidthCm;
+    const cy = (r + 0.5) * spacingAnalysis.dimensions.cellHeightCm;
+    return evaluateBedCmPlacement(bed, cx, cy);
+  };
+
   const handleDragOver = (e: React.DragEvent, x: number, y: number) => {
+    if (!evaluateGridCell(x, y).inside) return;
     e.preventDefault();
     setHoveredCell({ x, y });
   };
@@ -157,22 +244,24 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   const handleDrop = (e: React.DragEvent, x: number, y: number) => {
     e.preventDefault();
     setHoveredCell(null);
+    if (!evaluateGridCell(x, y).inside) return;
     const plantId = e.dataTransfer.getData('text/plain');
     const plant = allPlants.find((p) => p.id === plantId) || selectedPlant;
     if (plant) {
-      onPlantInCell(bed.id, plant, x, y);
+      onPlantInCell(bed.id, plant, x, y, writeWave);
       setInspectingCell(null);
     }
   };
 
   const handleCellClick = (x: number, y: number) => {
+    if (!evaluateGridCell(x, y).inside) return;
     setActiveCellCoords({ x, y });
-    const planted = bed.plantings.find((p) => p.gridX === x && p.gridY === y);
+    const planted = visiblePlantings.find((p) => p.gridX === x && p.gridY === y);
     if (planted) {
       setInspectingCell({ x, y, planting: planted });
       setIsMobileSheetOpen(true);
     } else if (selectedPlant) {
-      onPlantInCell(bed.id, selectedPlant, x, y);
+      onPlantInCell(bed.id, selectedPlant, x, y, writeWave);
     } else {
       setInspectingCell(null);
       setIsMobileSheetOpen(true);
@@ -197,9 +286,9 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
       return;
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
-      const planted = bed.plantings.find((p) => p.gridX === x && p.gridY === y);
+      const planted = visiblePlantings.find((p) => p.gridX === x && p.gridY === y);
       if (planted) {
-        onRemoveFromCell(bed.id, x, y);
+        onRemoveFromCell(bed.id, x, y, writeWave);
         if (inspectingCell?.x === x && inspectingCell?.y === y) {
           setInspectingCell(null);
           setIsMobileSheetOpen(false);
@@ -312,7 +401,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
 
   const activeSynergy =
     activeMode === 'grid' && hoveredCell && selectedPlant
-      ? CompanionEngine.getCellSynergy(hoveredCell.x, hoveredCell.y, selectedPlant, bed.plantings, allPlants)
+      ? CompanionEngine.getCellSynergy(hoveredCell.x, hoveredCell.y, selectedPlant, visiblePlantings, allPlants)
       : null;
 
   const spacingByPlantingId = useMemo(
@@ -320,60 +409,151 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     [spacingAnalysis.nodes]
   );
 
-  const tabs: Array<{ id: DesignerTab; labelEt: string; labelEn: string; icon: React.ReactNode }> = [
+  const tabs: Array<{ id: DesignerTab; mode: DesignerMode; labelEt: string; labelEn: string; icon: React.ReactNode }> = [
     {
       id: 'layout',
-      labelEt: 'Paigutus & Mahutavus',
-      labelEn: 'Layout & Capacity',
+      mode: 'layout',
+      labelEt: 'Istutus & Mahutavus',
+      labelEn: 'Planting & Capacity',
       icon: <Ruler size={14} aria-hidden="true" />
     },
     {
+      id: 'geometry',
+      mode: 'layout',
+      labelEt: 'Kuju & Geomeetria',
+      labelEn: 'Shape & Geometry',
+      icon: <PenTool size={14} aria-hidden="true" />
+    },
+    {
       id: 'arrange',
+      mode: 'growing',
       labelEt: 'Automaatpaigutus',
       labelEn: 'Auto-Arrange',
       icon: <Sparkles size={14} aria-hidden="true" />
     },
     {
       id: 'agronomy',
+      mode: 'growing',
       labelEt: 'Kaaslased · Külvikord',
       labelEn: 'Companions · Rotation',
       icon: <RotateCcw size={14} aria-hidden="true" />
     },
     {
       id: 'harvest',
+      mode: 'growing',
       labelEt: 'Saak & Saagikus',
       labelEn: 'Harvest & Yield',
       icon: <Scale size={14} aria-hidden="true" />
     }
   ];
 
+  const handleSelectDesignerMode = (nextMode: DesignerMode) => {
+    setDesignerMode(nextMode);
+    if (nextMode === 'layout' && activeTab !== 'layout' && activeTab !== 'geometry') {
+      setActiveTab('layout');
+    } else if (nextMode === 'growing' && activeTab !== 'arrange' && activeTab !== 'agronomy' && activeTab !== 'harvest') {
+      setActiveTab('agronomy');
+    }
+  };
+
+  const handleSelectToolTab = (tabId: DesignerTab) => {
+    setActiveTab(tabId);
+    if (tabId === 'layout' || tabId === 'geometry') {
+      setDesignerMode('layout');
+    } else {
+      setDesignerMode('growing');
+    }
+  };
+
   return (
     <div
       data-testid="interactive_garden_canvas"
       className="flex flex-col gap-3 h-full"
     >
+      {/* 3-Mode Bed Designer Primary Mode Bar */}
+      <div
+        role="tablist"
+        aria-label={language === 'en' ? 'Bed Designer modes' : 'Peenrakujundaja režiimid'}
+        className="grid grid-cols-3 gap-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={designerMode === 'layout'}
+          data-testid="bed_designer_mode_layout"
+          onClick={() => handleSelectDesignerMode('layout')}
+          className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors ${
+            designerMode === 'layout'
+              ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] shadow-xs'
+              : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+          }`}
+        >
+          <Grid size={14} className="shrink-0" aria-hidden="true" />
+          <span className="sm:hidden">{language === 'en' ? '1. Layout' : '1. Paigutus'}</span>
+          <span className="hidden sm:inline">{language === 'en' ? '1. Layout (2D)' : '1. Paigutus (2D)'}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={designerMode === 'construction'}
+          data-testid="bed_designer_mode_construction"
+          onClick={() => handleSelectDesignerMode('construction')}
+          className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors ${
+            designerMode === 'construction'
+              ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] shadow-xs'
+              : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+          }`}
+        >
+          <Layers size={14} className="shrink-0" aria-hidden="true" />
+          <span className="sm:hidden">{language === 'en' ? '2. 2.5D Build' : '2. 2.5D Ehitus'}</span>
+          <span className="hidden sm:inline">{language === 'en' ? '2. Construction (2.5D)' : '2. Konstruktsioon (2.5D)'}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={designerMode === 'growing'}
+          data-testid="bed_designer_mode_growing"
+          onClick={() => handleSelectDesignerMode('growing')}
+          className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors ${
+            designerMode === 'growing'
+              ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] shadow-xs'
+              : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+          }`}
+        >
+          <Sprout size={14} className="shrink-0" aria-hidden="true" />
+          <span>{language === 'en' ? '3. Growing' : '3. Kasvatamine'}</span>
+        </button>
+      </div>
+
       {/* Bed Designer Controls Header */}
-      <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-2.5">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div>
-            <div className="font-serif-display text-lg font-bold text-[var(--kulv-text,#2A2E24)]">
+      <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3.5 flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2.5 flex-wrap">
+          <div className="min-w-0">
+            <div className="font-serif-display text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate">
               {bed.name}
             </div>
-            <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
-              {bed.length} m × {bed.width} m ({spacingAnalysis.dimensions.areaSqm} m²) ·{' '}
+            <div className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
+              {resolvedSpec.metrics.boundingWidthM} × {resolvedSpec.metrics.boundingLengthM} m · {resolvedSpec.metrics.netAreaM2} m² · P {resolvedSpec.metrics.totalPerimeterM} m ·{' '}
               {activeMode === 'grid'
                 ? language === 'en'
-                  ? `Grid ${cols}×${rows} (50 cm)`
-                  : `Ruudustik ${cols}×${rows} (50 cm)`
+                  ? `Grid ${cols}×${rows}`
+                  : `Ruudustik ${cols}×${rows}`
                 : language === 'en'
-                  ? `Free placement (${spacingAnalysis.dimensions.lengthCm}×${spacingAnalysis.dimensions.widthCm} cm)`
-                  : `Vabapaigutus (${spacingAnalysis.dimensions.lengthCm}×${spacingAnalysis.dimensions.widthCm} cm)`}{' '}
+                  ? `Free ${spacingAnalysis.dimensions.lengthCm}×${spacingAnalysis.dimensions.widthCm} cm`
+                  : `Vaba ${spacingAnalysis.dimensions.lengthCm}×${spacingAnalysis.dimensions.widthCm} cm`}{' '}
               · <Sun size={11} className="inline -mt-0.5 text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />{' '}
               {bed.calculatedSunHours}h
+              {bedInsights.thermalBoostC > 0 && (
+                <>
+                  {' '}· <Thermometer size={11} className="inline -mt-0.5 text-[var(--kulv-primary,#385A40)]" aria-hidden="true" /> +{bedInsights.thermalBoostC}°C
+                </>
+              )}
             </div>
           </div>
 
-          {/* Primary interactive controls */}
+          {/* Primary interactive controls (>=44px mobile touch targets, single-line) */}
           <div className="flex items-center gap-2 flex-wrap">
             {/* Switchable Grid / Free Mode Segmented Control */}
             <div
@@ -386,7 +566,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 aria-pressed={activeMode === 'grid'}
                 data-testid="bed_mode_grid_btn"
                 onClick={() => handleModeSwitch('grid')}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-md text-[11px] font-bold cursor-pointer border-none transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
                   activeMode === 'grid'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -400,7 +580,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 aria-pressed={activeMode === 'free'}
                 data-testid="bed_mode_free_btn"
                 onClick={() => handleModeSwitch('free')}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-md text-[11px] font-bold cursor-pointer border-none transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
                   activeMode === 'free'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -417,7 +597,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               aria-pressed={showSpacingRings}
               data-testid="toggle_spacing_rings_btn"
               onClick={() => setShowSpacingRings((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] rounded-lg text-[11px] font-bold cursor-pointer border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                 showSpacingRings
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -427,13 +607,31 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               <span>{language === 'en' ? 'Spacing Rings' : 'Vahekaugused'}</span>
             </button>
 
+            {/* Structure / Furrow Guides Overlay Toggle */}
+            {hasStructureGuideOverlays && (
+              <button
+                type="button"
+                aria-pressed={showStructureGuides}
+                data-testid="toggle_structure_guides_btn"
+                onClick={() => setShowStructureGuides((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                  showStructureGuides
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                <Layers size={13} aria-hidden="true" />
+                <span>{language === 'en' ? 'Guides' : 'Abijooned'}</span>
+              </button>
+            )}
+
             {/* Companion Harmony Breakdown Toggle */}
             <button
               type="button"
               aria-expanded={showHarmonyDrawer}
               onClick={() => setShowHarmonyDrawer((prev) => !prev)}
               data-testid="toggle_companion_harmony_drawer_btn"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] rounded-lg text-[11px] font-bold cursor-pointer border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]"
             >
               <Sprout size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
               <span className="font-mono tabular-nums">
@@ -448,7 +646,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               aria-pressed={heatmapActive}
               onClick={() => setHeatmapActive((prev) => !prev)}
               data-testid="toggle_companion_heatmap_btn"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] rounded-lg text-[11px] font-bold cursor-pointer border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                 heatmapActive
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -534,14 +732,14 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           </div>
         )}
 
-        {/* Workspace Tab Strip */}
+        {/* Workspace Tool Sub-Tab Strip */}
         <div
           role="tablist"
           aria-label={language === 'en' ? 'Bed Designer tools' : 'Peenra kujundaja tööriistad'}
-          className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/60"
+          className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/60"
         >
           {tabs.map((tab) => {
-            const selected = activeTab === tab.id;
+            const selected = designerMode !== 'construction' && activeTab === tab.id;
             return (
               <button
                 key={tab.id}
@@ -549,8 +747,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 role="tab"
                 aria-selected={selected}
                 data-testid={`bed_designer_tab_${tab.id}`}
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-lg text-xs font-semibold cursor-pointer border transition-colors ${
+                onClick={() => handleSelectToolTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                   selected
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)]'
@@ -564,7 +762,93 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         </div>
       </div>
 
-      {/* Main Bed Canvas Area (Always Visible above/beside tools) */}
+      {/* MODE 2: CONSTRUCTION MODE (2.5D Isometric + Layered Cross-Section + Specialized Profiles) */}
+      {designerMode === 'construction' && (
+        <BedConstructionPanel
+          bed={bed}
+          allBeds={beds}
+          language={language}
+          onUpdateBed={(patch) => updateBedConfig(bed.id, patch)}
+        />
+      )}
+
+      {/* MODE 1B: SHAPE & GEOMETRY EDITOR */}
+      {designerMode === 'layout' && activeTab === 'geometry' && (
+        <BedGeometryEditorPanel
+          bed={bed}
+          language={language}
+          onUpdateBed={(patch) => updateBedConfig(bed.id, patch)}
+          onDuplicateBed={onDuplicateBed}
+        />
+      )}
+
+      {/* MODE 3: STRUCTURE-AWARE GROWING INTELLIGENCE BANNER */}
+      {designerMode === 'growing' && (bedInsights.thermalBoostC > 0 || bedInsights.perennialAgeYears !== undefined || resolvedSpec.growingMethod === 'hugelkultur') && (
+        <div
+          data-testid="growing_mode_structure_banner"
+          className="rounded-xl border border-[var(--kulv-primary,#4F6B45)]/35 bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs"
+        >
+          <div className="flex items-center gap-2 text-[var(--kulv-text,#2A2E24)]">
+            <Thermometer size={15} className="text-[var(--kulv-primary,#385A40)] shrink-0" aria-hidden="true" />
+            <span>
+              <strong>
+                {language === 'en' ? 'Bed Microclimate & Profile:' : 'Peenra mikrokliima ja profiil:'}
+              </strong>{' '}
+              {bedInsights.thermalBoostC > 0 && `+${bedInsights.thermalBoostC} °C`}
+              {bedInsights.seasonExtensionWeeks > 0 &&
+                (language === 'en'
+                  ? ` (+${bedInsights.seasonExtensionWeeks} wks)`
+                  : ` (+${bedInsights.seasonExtensionWeeks} näd.)`)}
+              {' · '}
+              {language === 'en' ? bedInsights.drainageLabelEn : bedInsights.drainageLabelEt}
+              {bedInsights.perennialAgeYears !== undefined &&
+                (language === 'en'
+                  ? ` · Perennial age ${bedInsights.perennialAgeYears} yrs`
+                  : ` · Püsikute vanus ${bedInsights.perennialAgeYears} a`)}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Seasonal Succession Wave Switcher (Visible in Planting Layout & Growing Modes) */}
+      {designerMode !== 'construction' && activeTab !== 'geometry' && (
+        <SeasonalWaveSwitcher
+          bed={bed}
+          activeWave={activeWave}
+          onSelectWave={(wave) => {
+            setActiveWave(wave);
+            setInspectingCell(null);
+            setInspectingFreeId(null);
+          }}
+          onClearWave={handleClearWave}
+          canUndo={Boolean(undoPlantingsSnapshot)}
+          onUndo={handleUndoPlantings}
+          regionId={selectedRegion}
+          language={language}
+        />
+      )}
+
+      {/* Brief Inline Action Feedback Banner (Smart Row Fill / 3-Wave Preset / Clear) */}
+      {waveActionNotice && (
+        <div
+          role="status"
+          data-testid="wave_action_notice"
+          className="rounded-xl border border-[var(--kulv-primary,#4F6B45)]/35 bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2 flex items-center justify-between gap-2 text-xs text-[var(--kulv-primary-strong,#243D2B)]"
+        >
+          <span className="font-medium">{waveActionNotice}</span>
+          <button
+            type="button"
+            aria-label={language === 'en' ? 'Dismiss notice' : 'Sulge teade'}
+            onClick={() => setWaveActionNotice(null)}
+            className="bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] cursor-pointer p-1"
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {/* Main Bed Planting Canvas Area (Visible in Planting Layout & Growing Modes) */}
+      {designerMode !== 'construction' && activeTab !== 'geometry' && (
       <div className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 p-3.5 flex flex-col items-center gap-2.5">
         {activeMode === 'free' ? (
           <FreePlacementBedCanvas
@@ -573,6 +857,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
             selectedPlant={selectedPlant}
             spacingAnalysis={spacingAnalysis}
             showSpacingRings={showSpacingRings}
+            showStructureGuides={showStructureGuides}
             heatmapActive={heatmapActive}
             northAngleDeg={yardPlan.northAngleDeg || 0}
             inspectingPlantingId={inspectingFreeId}
@@ -580,7 +865,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
             isDarkMode={isDarkMode}
             onPlaceFree={(xCm, yCm) => {
               if (selectedPlant) {
-                plantFreeInBed(bed.id, selectedPlant, xCm, yCm);
+                plantFreeInBed(bed.id, selectedPlant, xCm, yCm, writeWave);
               }
             }}
             onMovePlant={(plantingId, xCm, yCm) => movePlantInBed(bed.id, plantingId, xCm, yCm)}
@@ -639,16 +924,93 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 {Array.from({ length: rows }).map((_, r) => (
                   <div key={`row_${r}`} role="row" style={{ display: 'contents' }}>
                     {Array.from({ length: cols }).map((_, c) => {
-                      const planted = bed.plantings.find((p) => p.gridX === c && p.gridY === r);
-                      const isHovered = hoveredCell?.x === c && hoveredCell?.y === r;
-                      const isInspected = inspectingCell?.x === c && inspectingCell?.y === r;
+                      const cellEval = evaluateGridCell(c, r);
+                      const isUsableCell = cellEval.inside;
+                      const planted = isUsableCell
+                        ? visiblePlantings.find((p) => p.gridX === c && p.gridY === r)
+                        : undefined;
+                      const isHovered = isUsableCell && hoveredCell?.x === c && hoveredCell?.y === r;
+                      const isInspected = isUsableCell && inspectingCell?.x === c && inspectingCell?.y === r;
                       const nodeSpacing = planted ? spacingByPlantingId.get(planted.id) : undefined;
                       const plantedSpec = planted ? allPlants.find((p) => p.id === planted.plantId) : undefined;
                       const perCellCount = plantedSpec ? calculateBedCapacity(bed, plantedSpec).gridBlock.plantsPerCell : 1;
 
                       const cellSynergy = planted
-                        ? CompanionEngine.getPlantedCellSynergy(planted, bed.plantings, allPlants)
+                        ? CompanionEngine.getPlantedCellSynergy(planted, visiblePlantings, allPlants)
                         : null;
+
+                      if (!isUsableCell) {
+                        const isHole = cellEval.reason === 'hole';
+                        const voidLabel = isHole
+                          ? plantingGuides.isKeyholeLike
+                            ? language === 'en'
+                              ? 'Compost'
+                              : 'Kompost'
+                            : language === 'en'
+                              ? 'Cutout'
+                              : 'Ava'
+                          : '×';
+                        return (
+                          <div
+                            key={`cell_${c}_${r}`}
+                            role="gridcell"
+                            style={{ aspectRatio: '1', position: 'relative' }}
+                          >
+                            <button
+                              type="button"
+                              disabled
+                              aria-disabled="true"
+                              data-cell-coord={`${c}-${r}`}
+                              data-cell-usable="false"
+                              data-cell-void-reason={cellEval.reason}
+                              data-testid={`canvas_cell_${c}_${r}`}
+                              aria-label={
+                                isHole
+                                  ? language === 'en'
+                                    ? `Row ${r + 1}, col ${c + 1}: Inner cutout zone (not plantable)`
+                                    : `Rida ${r + 1}, veerg ${c + 1}: Sisemine ava (ei istutata)`
+                                  : language === 'en'
+                                    ? `Row ${r + 1}, col ${c + 1}: Outside bed shape`
+                                    : `Rida ${r + 1}, veerg ${c + 1}: Väljaspool peenra kuju`
+                              }
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                borderRadius: '8px',
+                                backgroundImage: isHole
+                                  ? 'repeating-linear-gradient(-45deg, rgba(212,163,115,0.22), rgba(212,163,115,0.22) 5px, rgba(42,35,27,0.28) 5px, rgba(42,35,27,0.28) 10px)'
+                                  : 'repeating-linear-gradient(45deg, rgba(255,253,248,0.06), rgba(255,253,248,0.06) 5px, transparent 5px, transparent 10px)',
+                                backgroundColor: isHole
+                                  ? isDarkMode
+                                    ? '#2E251C'
+                                    : '#433528'
+                                  : isDarkMode
+                                    ? '#181410'
+                                    : '#3A2E25',
+                                borderWidth: '1px',
+                                borderStyle: 'dashed',
+                                borderColor: isHole ? '#C89B6E' : 'rgba(255,253,248,0.16)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'not-allowed',
+                                opacity: isHole ? 0.92 : 0.45,
+                                padding: 0
+                              }}
+                            >
+                              <span
+                                style={{
+                                  fontSize: isHole ? '9.5px' : '11px',
+                                  fontWeight: 700,
+                                  color: isHole ? '#F3DEC0' : 'rgba(255,253,248,0.45)'
+                                }}
+                              >
+                                {voidLabel}
+                              </span>
+                            </button>
+                          </div>
+                        );
+                      }
 
                       let cellBg = isInspected
                         ? isDarkMode
@@ -686,8 +1048,24 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                         ? '0 0 0 2px rgba(224, 138, 60, 0.45)'
                         : undefined;
 
+                      if (
+                        showStructureGuides &&
+                        resolvedSpec.structure === 'ground' &&
+                        !isInspected &&
+                        !isHovered &&
+                        !heatmapActive
+                      ) {
+                        const furrowRowHighlight =
+                          resolvedSpec.features.ground?.furrowOrientation === 'crosswise'
+                            ? c % 2 === 1
+                            : r % 2 === 1;
+                        if (furrowRowHighlight && !planted) {
+                          cellBg = isDarkMode ? '#241C16' : '#564336';
+                        }
+                      }
+
                       if (!planted && isHovered && selectedPlant) {
-                        const syn = CompanionEngine.getCellSynergy(c, r, selectedPlant, bed.plantings, allPlants);
+                        const syn = CompanionEngine.getCellSynergy(c, r, selectedPlant, visiblePlantings, allPlants);
                         if (syn.status === 'good') {
                           cellBorderColor = isDarkMode ? '#A7C080' : 'var(--kulv-primary, #4F6B45)';
                           cellBorderWidth = '2px';
@@ -733,6 +1111,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                           <button
                             type="button"
                             data-cell-coord={`${c}-${r}`}
+                            data-cell-usable="true"
                             data-testid={`canvas_cell_${c}_${r}`}
                             aria-label={`Rida ${r + 1}, veerg ${c + 1}: ${planted ? planted.plantName : 'Tühi muld, valmis istutamiseks'}`}
                             onClick={() => handleCellClick(c, r)}
@@ -871,7 +1250,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                onRemoveFromCell(bed.id, c, r);
+                                onRemoveFromCell(bed.id, c, r, writeWave);
                                 if (inspectingCell?.x === c && inspectingCell?.y === r) {
                                   setInspectingCell(null);
                                   setIsMobileSheetOpen(false);
@@ -959,7 +1338,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                           <button
                             type="button"
                             onClick={() => {
-                              onRemoveFromCell(bed.id, inspectingCell.x, inspectingCell.y);
+                              onRemoveFromCell(bed.id, inspectingCell.x, inspectingCell.y, writeWave);
                               setInspectingCell(null);
                             }}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] text-[11px] font-bold cursor-pointer"
@@ -991,9 +1370,10 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           </>
         )}
       </div>
+      )}
 
       {/* Active Workspace Tab Content */}
-      {activeTab === 'layout' && (
+      {designerMode === 'layout' && activeTab === 'layout' && (
         <div className="flex flex-col gap-3">
           {/* Draggable & Tap-to-Select Plant Dock */}
           <div
@@ -1080,17 +1460,29 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
             )}
           </div>
 
-          {/* Transparent Bed Capacity & Live Spacing Diagnostics */}
+          {/* Transparent Bed Capacity, Smart Row Fill & Live Spacing Diagnostics */}
           <BedCapacitySpacingPanel
             bed={bed}
+            allPlants={allPlants}
             selectedPlant={selectedPlant}
             spacingAnalysis={spacingAnalysis}
+            activeWave={activeWave}
+            canUndo={Boolean(undoPlantingsSnapshot)}
+            onUndo={handleUndoPlantings}
+            onApplySmartRowFill={(nextPlantings, summaryText, targetWave) => {
+              captureUndoSnapshot();
+              replaceBedPlantings(bed.id, nextPlantings, 'free');
+              setActiveWave(targetWave);
+              setWaveActionNotice(summaryText);
+              setInspectingCell(null);
+              setInspectingFreeId(null);
+            }}
             language={language}
           />
         </div>
       )}
 
-      {activeTab === 'arrange' && (
+      {designerMode === 'growing' && activeTab === 'arrange' && (
         <BedAutoArrangePanel
           bed={bed}
           allPlants={allPlants}
@@ -1098,14 +1490,21 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           northAngleDeg={yardPlan.northAngleDeg || 0}
           language={language}
           onApplyArrangement={(nextPlantings, mode) => {
-            replaceBedPlantings(bed.id, nextPlantings, mode);
+            captureUndoSnapshot();
+            if (activeWave !== 'all') {
+              const otherWaves = bed.plantings.filter((p) => resolvePlantingWave(p) !== activeWave);
+              const stamped = nextPlantings.map((p) => ({ ...p, seasonWave: activeWave }));
+              replaceBedPlantings(bed.id, [...otherWaves, ...stamped], mode);
+            } else {
+              replaceBedPlantings(bed.id, nextPlantings, mode);
+            }
             setInspectingCell(null);
             setInspectingFreeId(null);
           }}
         />
       )}
 
-      {activeTab === 'agronomy' && (
+      {designerMode === 'growing' && activeTab === 'agronomy' && (
         <BedAgronomyAdvisorPanel
           bed={bed}
           allBeds={beds}
@@ -1113,10 +1512,28 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           selectedPlant={selectedPlant}
           bedHarmony={bedHarmony}
           language={language}
+          canUndo={Boolean(undoPlantingsSnapshot)}
+          onUndo={handleUndoPlantings}
+          onJumpToWave={(wave) => {
+            setActiveWave(wave);
+            setDesignerMode('layout');
+            setActiveTab('layout');
+          }}
+          onApplyThreeWavePlan={(nextPlantings, _slots, presetTitle) => {
+            captureUndoSnapshot();
+            replaceBedPlantings(bed.id, nextPlantings, 'free');
+            setWaveActionNotice(
+              language === 'en'
+                ? `Applied 3-wave plan "${presetTitle}" (${nextPlantings.length} plants across Spring, Summer & Autumn).`
+                : `Rakendati 3-laineline kava „${presetTitle}“ (${nextPlantings.length} taime kevadel, suvel ja sügisel).`
+            );
+            setInspectingCell(null);
+            setInspectingFreeId(null);
+          }}
         />
       )}
 
-      {activeTab === 'harvest' && (
+      {designerMode === 'growing' && activeTab === 'harvest' && (
         <BedHarvestPanel
           bed={bed}
           allPlants={allPlants}
@@ -1141,11 +1558,11 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         onWater={handleWater}
         onAddJournalNote={handleAddJournalNote}
         onRemove={(cellToRemove) => {
-          onRemoveFromCell(bed.id, cellToRemove.gridX, cellToRemove.gridY);
+          onRemoveFromCell(bed.id, cellToRemove.gridX, cellToRemove.gridY, writeWave);
           setInspectingCell(null);
         }}
         onPlantCandidate={(plant, x, y) => {
-          onPlantInCell(bed.id, plant, x, y);
+          onPlantInCell(bed.id, plant, x, y, writeWave);
         }}
       />
     </div>

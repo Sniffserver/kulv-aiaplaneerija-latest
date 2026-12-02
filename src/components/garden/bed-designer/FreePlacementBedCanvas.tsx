@@ -1,8 +1,14 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { BedPlantingCell, GardenBed, Plant } from '../../../types';
 import { BedSpacingAnalysis, SpacingNode } from '../../../logic/bedDesignerEngine';
 import { CompanionEngine } from '../../../logic/companionEngine';
-import { Compass, AlertTriangle, Trash2, Move } from 'lucide-react';
+import {
+  clampBedCmToUsableSoil,
+  computeBedPlantingGuides,
+  evaluateBedCmPlacement,
+  PlacementEvaluation
+} from '../../../logic/bedPlantingGeometry';
+import { Compass, AlertTriangle, Trash2, Move, Ban } from 'lucide-react';
 
 interface FreePlacementBedCanvasProps {
   bed: GardenBed;
@@ -10,6 +16,7 @@ interface FreePlacementBedCanvasProps {
   selectedPlant: Plant | null;
   spacingAnalysis: BedSpacingAnalysis;
   showSpacingRings: boolean;
+  showStructureGuides?: boolean;
   heatmapActive: boolean;
   northAngleDeg: number;
   inspectingPlantingId: string | null;
@@ -27,6 +34,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
   selectedPlant,
   spacingAnalysis,
   showSpacingRings,
+  showStructureGuides = true,
   heatmapActive,
   northAngleDeg,
   inspectingPlantingId,
@@ -37,15 +45,30 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
   onSelectPlanting,
   onRemovePlanting
 }) => {
+  const uid = useId().replace(/:/g, '');
+  const soilClipId = `soil_clip_${uid}`;
+  const voidPatternId = `void_hatch_${uid}`;
+  const cutoutPatternId = `cutout_hatch_${uid}`;
+
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [draggingState, setDraggingState] = useState<{
     plantingId: string;
     xCm: number;
     yCm: number;
+    lastValidXCm: number;
+    lastValidYCm: number;
+    hitBoundary: boolean;
     moved: boolean;
   } | null>(null);
-  const [hoverCoords, setHoverCoords] = useState<{ xCm: number; yCm: number } | null>(null);
+  const [hoverState, setHoverState] = useState<{
+    xCm: number;
+    yCm: number;
+    inside: boolean;
+    reason: PlacementEvaluation['reason'];
+  } | null>(null);
+  const [boundaryNotice, setBoundaryNotice] = useState<string | null>(null);
 
+  const guides = useMemo(() => computeBedPlantingGuides(bed), [bed]);
   const { lengthCm, widthCm } = spacingAnalysis.dimensions;
   const normAngle = ((northAngleDeg % 360) + 360) % 360;
   const northIsBottom = normAngle >= 135 && normAngle <= 225;
@@ -58,13 +81,24 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
     const relX = (clientX - rect.left) / rect.width;
     const relY = (clientY - rect.top) / rect.height;
     return {
-      xCm: Math.round(Math.max(5, Math.min(lengthCm - 5, relX * lengthCm))),
-      yCm: Math.round(Math.max(5, Math.min(widthCm - 5, relY * widthCm)))
+      xCm: Math.round(Math.max(4, Math.min(lengthCm - 4, relX * lengthCm))),
+      yCm: Math.round(Math.max(4, Math.min(widthCm - 4, relY * widthCm)))
     };
   };
 
+  const getBoundaryMessage = (reason: PlacementEvaluation['reason']): string => {
+    if (reason === 'hole') {
+      return language === 'en'
+        ? 'Blocked: inside cutout / compost core zone.'
+        : 'Keelatud ala: sisemine ava või kompostisüdamik.';
+    }
+    return language === 'en'
+      ? 'Blocked: outside bed boundary.'
+      : 'Keelatud ala: väljaspool peenra piire.';
+  };
+
   // Compute companion adjacency links for Free mode when heatmapActive
-  const companionLinks = React.useMemo(() => {
+  const companionLinks = useMemo(() => {
     if (!heatmapActive || spacingAnalysis.nodes.length < 2) return [];
     const links: Array<{
       key: string;
@@ -103,19 +137,41 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
   const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const pt = clientToBedCm(e.clientX, e.clientY);
     if (!pt) return;
-    setHoverCoords(pt);
+
+    const evalResult = evaluateBedCmPlacement(bed, pt.xCm, pt.yCm);
+    setHoverState({
+      xCm: pt.xCm,
+      yCm: pt.yCm,
+      inside: evalResult.inside,
+      reason: evalResult.reason
+    });
 
     if (draggingState) {
+      const clamped = clampBedCmToUsableSoil(
+        bed,
+        pt.xCm,
+        pt.yCm,
+        draggingState.lastValidXCm,
+        draggingState.lastValidYCm
+      );
       setDraggingState((prev) =>
         prev
           ? {
               ...prev,
-              xCm: pt.xCm,
-              yCm: pt.yCm,
-              moved: prev.moved || Math.hypot(pt.xCm - prev.xCm, pt.yCm - prev.yCm) >= 2
+              xCm: clamped.xCm,
+              yCm: clamped.yCm,
+              lastValidXCm: clamped.xCm,
+              lastValidYCm: clamped.yCm,
+              hitBoundary: clamped.clamped,
+              moved: prev.moved || Math.hypot(clamped.xCm - prev.xCm, clamped.yCm - prev.yCm) >= 2
             }
           : null
       );
+      if (clamped.clamped) {
+        setBoundaryNotice(getBoundaryMessage(clamped.reason));
+      } else {
+        setBoundaryNotice(null);
+      }
     }
   };
 
@@ -135,17 +191,28 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
     if (target.closest('[data-free-node="true"]')) return;
     if (!selectedPlant) return;
     const pt = clientToBedCm(e.clientX, e.clientY);
-    if (pt) {
-      onPlaceFree(pt.xCm, pt.yCm);
+    if (!pt) return;
+
+    const evalResult = evaluateBedCmPlacement(bed, pt.xCm, pt.yCm);
+    if (!evalResult.inside) {
+      setBoundaryNotice(getBoundaryMessage(evalResult.reason));
+      return;
     }
+
+    setBoundaryNotice(null);
+    onPlaceFree(pt.xCm, pt.yCm);
   };
 
   const handleNodePointerDown = (e: React.PointerEvent<SVGGElement>, node: SpacingNode) => {
     e.stopPropagation();
+    setBoundaryNotice(null);
     setDraggingState({
       plantingId: node.planting.id,
       xCm: node.xCm,
       yCm: node.yCm,
+      lastValidXCm: node.xCm,
+      lastValidYCm: node.yCm,
+      hitBoundary: false,
       moved: false
     });
   };
@@ -163,42 +230,60 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
   const horizontalTicks: number[] = [];
   for (let y = 50; y < widthCm; y += 50) horizontalTicks.push(y);
 
+  const strokeUnit = Math.max(0.8, lengthCm / 260);
+  const soilFill = isDarkMode ? '#241B14' : '#534033';
+  const rimStroke = isDarkMode ? '#9C836B' : '#7C634E';
+  const voidBg = isDarkMode ? '#161A16' : '#E7DEC9';
+  const cutoutFill = isDarkMode ? '#2A231B' : '#D9CCB3';
+  const cutoutStroke = isDarkMode ? '#D4A373' : '#8C6239';
+
+  const activeBoundaryBanner =
+    boundaryNotice ||
+    (hoverState && !hoverState.inside && selectedPlant ? getBoundaryMessage(hoverState.reason) : null);
+
   return (
     <div className="flex flex-col gap-2.5 w-full">
-      {/* Top ruler & orientation bar */}
+      {/* Top ruler & orientation bar (unboxed tabular metadata) */}
       <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-[var(--kulv-text-muted,#5F675A)]">
         <div className="flex items-center gap-2 font-mono tabular-nums font-semibold">
           <span>
-            {lengthCm} × {widthCm} cm ({spacingAnalysis.dimensions.areaSqm} m²)
+            {lengthCm} × {widthCm} cm · {spacingAnalysis.dimensions.areaSqm} m²
           </span>
-          {hoverCoords && (
-            <span className="text-[var(--kulv-primary,#4F6B45)]">
-              · x: {hoverCoords.xCm} cm, y: {hoverCoords.yCm} cm
+          {hoverState && (
+            <span
+              className={
+                hoverState.inside
+                  ? 'text-[var(--kulv-primary,#385A40)]'
+                  : 'text-[var(--kulv-danger-text,#8C1D18)]'
+              }
+            >
+              · x {hoverState.xCm} cm, y {hoverState.yCm} cm
             </span>
           )}
         </div>
         <div className="flex items-center gap-1.5 font-semibold text-[var(--kulv-text,#2A2E24)]">
-          <Compass size={14} aria-hidden="true" className="text-[var(--kulv-primary,#4F6B45)]" />
+          <Compass size={14} aria-hidden="true" className="text-[var(--kulv-primary,#4F6B45)] shrink-0" />
           <span>
             {northIsBottom
               ? language === 'en'
-                ? 'North ↓ (Tall crops south-facing from bottom)'
-                : 'Põhi ↓ (Kõrged taimed allservas)'
+                ? 'North ↓ · Tall crops at bottom'
+                : 'Põhi ↓ · Kõrged taimed all'
               : language === 'en'
-                ? 'North ↑ (Tall crops along top edge)'
-                : 'Põhi ↑ (Kõrged taimed ülaserva)'}
+                ? 'North ↑ · Tall crops at top'
+                : 'Põhi ↑ · Kõrged taimed ülal'}
           </span>
         </div>
       </div>
 
-      {/* True-scale interactive SVG bed surface */}
+      {/* True-scale shape-aware interactive SVG bed surface */}
       <div
-        className="w-full rounded-xl p-2.5 border-4 border-[#79634F] shadow-inner select-none"
-        style={{ backgroundColor: isDarkMode ? '#2B211A' : '#5A4638' }}
+        className="w-full rounded-xl p-2 border border-[var(--kulv-border,#C9BFA9)] select-none"
+        style={{ backgroundColor: guides.hasNonRectangularShape ? voidBg : isDarkMode ? '#2B211A' : '#5A4638' }}
       >
         <svg
           ref={svgRef}
           data-testid="free_placement_bed_svg"
+          data-shape-masked={guides.hasNonRectangularShape ? 'true' : 'false'}
           role="img"
           aria-label={
             language === 'en'
@@ -206,65 +291,273 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
               : `${bed.name} vabapaigutuse peenraplaan (${lengthCm} × ${widthCm} cm)`
           }
           viewBox={`0 0 ${lengthCm} ${widthCm}`}
-          className="w-full h-auto block rounded-lg cursor-crosshair touch-none"
+          className={`w-full h-auto block rounded-lg touch-none ${
+            hoverState && !hoverState.inside && selectedPlant ? 'cursor-not-allowed' : 'cursor-crosshair'
+          }`}
           style={{
             maxHeight: '360px',
-            backgroundColor: isDarkMode ? '#211913' : '#4E3C30'
+            backgroundColor: guides.hasNonRectangularShape ? voidBg : soilFill
           }}
           onPointerMove={handleSvgPointerMove}
           onPointerUp={handleSvgPointerUp}
           onPointerLeave={() => {
-            setHoverCoords(null);
+            setHoverState(null);
             handleSvgPointerUp();
           }}
           onClick={handleCanvasClick}
         >
-          {/* Subtle 50cm reference lines */}
-          {verticalTicks.map((x) => (
-            <line
-              key={`vx_${x}`}
-              x1={x}
-              y1={0}
-              x2={x}
-              y2={widthCm}
-              stroke="rgba(255,253,248,0.14)"
-              strokeWidth={Math.max(0.6, lengthCm / 320)}
-              strokeDasharray="3 3"
-            />
-          ))}
-          {horizontalTicks.map((y) => (
-            <line
-              key={`hy_${y}`}
-              x1={0}
-              y1={y}
-              x2={lengthCm}
-              y2={y}
-              stroke="rgba(255,253,248,0.14)"
-              strokeWidth={Math.max(0.6, lengthCm / 320)}
-              strokeDasharray="3 3"
-            />
-          ))}
+          <defs>
+            <clipPath id={soilClipId}>
+              <path d={guides.outerPath} />
+            </clipPath>
+            <pattern
+              id={voidPatternId}
+              width={Math.max(8, lengthCm / 26)}
+              height={Math.max(8, lengthCm / 26)}
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2={Math.max(8, lengthCm / 26)}
+                stroke={isDarkMode ? 'rgba(255,253,248,0.08)' : 'rgba(67,50,38,0.1)'}
+                strokeWidth={Math.max(1, strokeUnit * 1.1)}
+              />
+            </pattern>
+            <pattern
+              id={cutoutPatternId}
+              width={Math.max(7, lengthCm / 30)}
+              height={Math.max(7, lengthCm / 30)}
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(-45)"
+            >
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2={Math.max(7, lengthCm / 30)}
+                stroke={cutoutStroke}
+                strokeOpacity={0.42}
+                strokeWidth={Math.max(1.1, strokeUnit * 1.25)}
+              />
+            </pattern>
+          </defs>
 
-          {/* North edge sun band guide */}
-          <rect
-            x={0}
-            y={northIsBottom ? widthCm - Math.min(18, widthCm * 0.14) : 0}
-            width={lengthCm}
-            height={Math.min(18, widthCm * 0.14)}
-            fill="rgba(167, 192, 128, 0.12)"
+          {/* Subtle hatched exterior backdrop for custom / circular / polygon beds */}
+          {guides.hasNonRectangularShape && (
+            <rect
+              x={0}
+              y={0}
+              width={lengthCm}
+              height={widthCm}
+              fill={`url(#${voidPatternId})`}
+              pointerEvents="none"
+            />
+          )}
+
+          {/* Usable Soil Silhouette (carves out inner cutouts with fillRule="evenodd") */}
+          <path
+            d={guides.usableSoilPath}
+            fill={soilFill}
+            fillRule="evenodd"
+            stroke={rimStroke}
+            strokeWidth={Math.max(2.2, strokeUnit * 2.8)}
+            strokeLinejoin="round"
             pointerEvents="none"
           />
-          <text
-            x={lengthCm - 6}
-            y={northIsBottom ? widthCm - 4 : 10}
-            textAnchor="end"
-            fill="rgba(255,253,248,0.65)"
-            fontSize={Math.max(6, Math.min(10, widthCm / 12))}
-            fontWeight={700}
-            pointerEvents="none"
-          >
-            {language === 'en' ? 'N · Tall Zone' : 'N · Kõrgete tsoon'}
-          </text>
+
+          {/* Clipped interior soil layers: reference ticks, north zone, furrows, terraces, mound crown */}
+          <g clipPath={`url(#${soilClipId})`} pointerEvents="none">
+            {/* Subtle 50cm reference lines */}
+            {verticalTicks.map((x) => (
+              <line
+                key={`vx_${x}`}
+                x1={x}
+                y1={0}
+                x2={x}
+                y2={widthCm}
+                stroke="rgba(255,253,248,0.14)"
+                strokeWidth={Math.max(0.6, lengthCm / 320)}
+                strokeDasharray="3 3"
+              />
+            ))}
+            {horizontalTicks.map((y) => (
+              <line
+                key={`hy_${y}`}
+                x1={0}
+                y1={y}
+                x2={lengthCm}
+                y2={y}
+                stroke="rgba(255,253,248,0.14)"
+                strokeWidth={Math.max(0.6, lengthCm / 320)}
+                strokeDasharray="3 3"
+              />
+            ))}
+
+            {/* North edge sun band guide */}
+            <rect
+              x={0}
+              y={northIsBottom ? widthCm - Math.min(18, widthCm * 0.14) : 0}
+              width={lengthCm}
+              height={Math.min(18, widthCm * 0.14)}
+              fill="rgba(167, 192, 128, 0.13)"
+            />
+            <text
+              x={lengthCm - 6}
+              y={northIsBottom ? widthCm - 4 : 10}
+              textAnchor="end"
+              fill="rgba(255,253,248,0.72)"
+              fontSize={Math.max(6, Math.min(10, widthCm / 12))}
+              fontWeight={700}
+            >
+              {language === 'en' ? 'N · Tall Zone' : 'N · Kõrgete tsoon'}
+            </text>
+
+            {/* Structure-Specific Planting Guides */}
+            {showStructureGuides && (
+              <g data-testid="planting_structure_guides">
+                {/* Ground Bed Furrow Guides */}
+                {guides.furrowLines.map((line) => (
+                  <g key={line.id}>
+                    <line
+                      x1={line.x1}
+                      y1={line.y1}
+                      x2={line.x2}
+                      y2={line.y2}
+                      stroke="rgba(236, 217, 179, 0.45)"
+                      strokeWidth={Math.max(1.2, strokeUnit * 1.4)}
+                      strokeDasharray="6 4"
+                    />
+                  </g>
+                ))}
+                {guides.furrowLines.length > 0 && guides.furrowSpacingCm && (
+                  <text
+                    x={8}
+                    y={Math.max(12, Math.min(widthCm - 6, guides.furrowLines[0].y1 - 3))}
+                    fill="rgba(236, 217, 179, 0.85)"
+                    fontSize={Math.max(5.5, Math.min(9, widthCm / 15))}
+                    fontWeight={700}
+                  >
+                    {language === 'en'
+                      ? `Furrows · ${guides.furrowSpacingCm} cm`
+                      : `Vaod · ${guides.furrowSpacingCm} cm`}
+                  </text>
+                )}
+
+                {/* Mound Crown Plateau Contour */}
+                {guides.moundCrownPath && (
+                  <path
+                    d={guides.moundCrownPath}
+                    fill="rgba(255, 248, 232, 0.05)"
+                    stroke="rgba(230, 206, 165, 0.45)"
+                    strokeWidth={Math.max(1.1, strokeUnit * 1.3)}
+                    strokeDasharray="5 4"
+                  />
+                )}
+
+                {/* Terraced Contour Step Dividers */}
+                {guides.terraceLines.map((line) => (
+                  <line
+                    key={line.id}
+                    x1={line.x1}
+                    y1={line.y1}
+                    x2={line.x2}
+                    y2={line.y2}
+                    stroke="rgba(224, 216, 200, 0.58)"
+                    strokeWidth={Math.max(1.6, strokeUnit * 2)}
+                    strokeDasharray="8 3"
+                  />
+                ))}
+              </g>
+            )}
+          </g>
+
+          {/* Subtle Access-Side Reach Bars along outer bounds */}
+          {showStructureGuides && (
+            <g pointerEvents="none" opacity={0.55}>
+              {guides.accessSides.includes('north') && (
+                <line
+                  x1={lengthCm * 0.15}
+                  y1={1.5}
+                  x2={lengthCm * 0.85}
+                  y2={1.5}
+                  stroke="#A7C080"
+                  strokeWidth={Math.max(1.5, strokeUnit * 1.8)}
+                  strokeLinecap="round"
+                />
+              )}
+              {guides.accessSides.includes('south') && (
+                <line
+                  x1={lengthCm * 0.15}
+                  y1={widthCm - 1.5}
+                  x2={lengthCm * 0.85}
+                  y2={widthCm - 1.5}
+                  stroke="#A7C080"
+                  strokeWidth={Math.max(1.5, strokeUnit * 1.8)}
+                  strokeLinecap="round"
+                />
+              )}
+              {guides.accessSides.includes('west') && (
+                <line
+                  x1={1.5}
+                  y1={widthCm * 0.15}
+                  x2={1.5}
+                  y2={widthCm * 0.85}
+                  stroke="#A7C080"
+                  strokeWidth={Math.max(1.5, strokeUnit * 1.8)}
+                  strokeLinecap="round"
+                />
+              )}
+              {guides.accessSides.includes('east') && (
+                <line
+                  x1={lengthCm - 1.5}
+                  y1={widthCm * 0.15}
+                  x2={lengthCm - 1.5}
+                  y2={widthCm * 0.85}
+                  stroke="#A7C080"
+                  strokeWidth={Math.max(1.5, strokeUnit * 1.8)}
+                  strokeLinecap="round"
+                />
+              )}
+            </g>
+          )}
+
+          {/* Explicit Inner Cutout Zones (e.g. Keyhole Compost Core) */}
+          {guides.holes.map((hole, idx) => (
+            <g
+              key={hole.id}
+              data-testid={`planting_cutout_zone_${idx}`}
+              pointerEvents="none"
+            >
+              <path d={hole.path} fill={cutoutFill} />
+              <path
+                d={hole.path}
+                fill={`url(#${cutoutPatternId})`}
+                stroke={cutoutStroke}
+                strokeWidth={Math.max(1.6, strokeUnit * 2)}
+                strokeDasharray="4 2"
+              />
+              <text
+                x={hole.centerXCm}
+                y={hole.centerYCm}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fill={isDarkMode ? '#F4EDE1' : '#4A3623'}
+                fontSize={Math.max(5.5, Math.min(9.5, Math.min(lengthCm, widthCm) / 22))}
+                fontWeight={700}
+              >
+                {guides.isKeyholeLike
+                  ? language === 'en'
+                    ? 'Compost'
+                    : 'Kompost'
+                  : language === 'en'
+                    ? 'Cutout'
+                    : 'Ava'}
+              </text>
+            </g>
+          ))}
 
           {/* Companion relationship links */}
           {companionLinks.map((link) => (
@@ -302,6 +595,31 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
               );
             })}
 
+          {/* Perennial Root-Zone Clearance Rings */}
+          {showStructureGuides &&
+            guides.perennialRootRadiusCm !== null &&
+            spacingAnalysis.nodes.map((node) => {
+              const rootZoneRadius = guides.perennialRootRadiusCm ?? 0;
+              const isDragging = draggingState?.plantingId === node.planting.id;
+              const cx = isDragging ? draggingState.xCm : node.xCm;
+              const cy = isDragging ? draggingState.yCm : node.yCm;
+              const rootR = Math.max(node.radiusCm + 4, Math.min(rootZoneRadius, Math.min(lengthCm, widthCm) * 0.42));
+              return (
+                <circle
+                  key={`root_${node.planting.id}`}
+                  data-testid={`perennial_root_zone_${node.planting.id}`}
+                  cx={cx}
+                  cy={cy}
+                  r={rootR}
+                  fill="rgba(217, 160, 61, 0.08)"
+                  stroke="rgba(232, 189, 108, 0.55)"
+                  strokeWidth={Math.max(0.8, strokeUnit)}
+                  strokeDasharray="4 3"
+                  pointerEvents="none"
+                />
+              );
+            })}
+
           {/* Spacing Rings Layer */}
           {showSpacingRings &&
             spacingAnalysis.nodes.map((node) => {
@@ -328,26 +646,60 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
               );
             })}
 
-          {/* Hover preview ghost for selected plant */}
-          {hoverCoords && selectedPlant && !draggingState && (
-            <g pointerEvents="none" opacity={0.6}>
-              {showSpacingRings && (
-                <circle
-                  cx={hoverCoords.xCm}
-                  cy={hoverCoords.yCm}
-                  r={Math.max(4, (selectedPlant.spacingCm || 25) / 2)}
-                  fill="rgba(255, 253, 248, 0.08)"
-                  stroke="#FFFDF8"
-                  strokeWidth={Math.max(0.7, lengthCm / 240)}
-                  strokeDasharray="2 2"
-                />
+          {/* Hover preview ghost for selected plant (usable vs blocked boundary state) */}
+          {hoverState && selectedPlant && !draggingState && (
+            <g pointerEvents="none" opacity={hoverState.inside ? 0.65 : 0.9}>
+              {hoverState.inside ? (
+                <>
+                  {showSpacingRings && (
+                    <circle
+                      cx={hoverState.xCm}
+                      cy={hoverState.yCm}
+                      r={Math.max(4, (selectedPlant.spacingCm || 25) / 2)}
+                      fill="rgba(255, 253, 248, 0.08)"
+                      stroke="#FFFDF8"
+                      strokeWidth={Math.max(0.7, lengthCm / 240)}
+                      strokeDasharray="2 2"
+                    />
+                  )}
+                  <circle
+                    cx={hoverState.xCm}
+                    cy={hoverState.yCm}
+                    r={Math.max(4, Math.min(8, lengthCm / 32))}
+                    fill="#A7C080"
+                  />
+                </>
+              ) : (
+                <>
+                  <circle
+                    cx={hoverState.xCm}
+                    cy={hoverState.yCm}
+                    r={Math.max(7, Math.min(12, lengthCm / 24))}
+                    fill="rgba(185, 28, 28, 0.2)"
+                    stroke="#DC2626"
+                    strokeWidth={Math.max(1.2, strokeUnit * 1.5)}
+                    strokeDasharray="3 2"
+                  />
+                  <line
+                    x1={hoverState.xCm - 4}
+                    y1={hoverState.yCm - 4}
+                    x2={hoverState.xCm + 4}
+                    y2={hoverState.yCm + 4}
+                    stroke="#DC2626"
+                    strokeWidth={Math.max(1.4, strokeUnit * 1.6)}
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1={hoverState.xCm + 4}
+                    y1={hoverState.yCm - 4}
+                    x2={hoverState.xCm - 4}
+                    y2={hoverState.yCm + 4}
+                    stroke="#DC2626"
+                    strokeWidth={Math.max(1.4, strokeUnit * 1.6)}
+                    strokeLinecap="round"
+                  />
+                </>
               )}
-              <circle
-                cx={hoverCoords.xCm}
-                cy={hoverCoords.yCm}
-                r={Math.max(4, Math.min(8, lengthCm / 32))}
-                fill="#A7C080"
-              />
             </g>
           )}
 
@@ -372,7 +724,15 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
                 <circle
                   r={markerR}
                   fill={isSelected ? '#8A542E' : node.isCrowded ? '#7F1D1D' : '#385A40'}
-                  stroke={isSelected ? '#F59E0B' : node.isCrowded ? '#FCA5A5' : '#FFFDF8'}
+                  stroke={
+                    isDragging && draggingState?.hitBoundary
+                      ? '#F59E0B'
+                      : isSelected
+                        ? '#F59E0B'
+                        : node.isCrowded
+                          ? '#FCA5A5'
+                          : '#FFFDF8'
+                  }
                   strokeWidth={isSelected ? Math.max(1.5, markerR * 0.2) : Math.max(1, markerR * 0.12)}
                 />
                 <text
@@ -399,13 +759,25 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
         </svg>
       </div>
 
-      {/* Inline guidance & selected free plant strip */}
+      {/* Inline boundary enforcement status feedback (icon + text, never hue-only) */}
+      {activeBoundaryBanner && (
+        <div
+          role="status"
+          data-testid="planting_boundary_feedback"
+          className="flex items-center gap-2 rounded-lg border border-[var(--kulv-danger,#B85C33)]/40 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 px-3 py-2 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]"
+        >
+          <Ban size={14} className="shrink-0" aria-hidden="true" />
+          <span>{activeBoundaryBanner}</span>
+        </div>
+      )}
+
+      {/* Inline guidance & crowding readout */}
       <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-[var(--kulv-text-muted,#5F675A)]">
         <span className="inline-flex items-center gap-1.5">
-          <Move size={13} aria-hidden="true" />
+          <Move size={13} aria-hidden="true" className="shrink-0" />
           {language === 'en'
-            ? 'Click empty soil to place selected crop · Drag any marker to reposition in cm.'
-            : 'Klõpsa tühjal mullal taime istutamiseks · Lohista taimi täpseks paigutuseks (cm).'}
+            ? 'Tap soil to place crop · Drag markers to reposition in cm.'
+            : 'Puuduta mulda taime istutamiseks · Lohista täpseks paigutuseks (cm).'}
         </span>
         {spacingAnalysis.overlaps.length > 0 && (
           <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-danger-text,#8C1D18)]">
@@ -416,7 +788,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
         )}
       </div>
 
-      {/* Selected Free Plant Quick Inspector */}
+      {/* Selected Free Plant Quick Inspector (single elevation, >=44px touch action) */}
       {inspectedNode && (
         <div className="flex items-center justify-between gap-3 flex-wrap rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2.5 text-xs">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -428,8 +800,8 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
                 {inspectedNode.planting.plantName}
               </div>
               <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                x: {inspectedNode.xCm} cm · y: {inspectedNode.yCm} cm ·{' '}
-                {language === 'en' ? 'Spacing' : 'Vahe'}: {inspectedNode.spacingCm} cm (r={inspectedNode.radiusCm} cm)
+                x {inspectedNode.xCm} cm · y {inspectedNode.yCm} cm ·{' '}
+                {language === 'en' ? 'Spacing' : 'Vahe'} {inspectedNode.spacingCm} cm (r={inspectedNode.radiusCm} cm)
               </div>
             </div>
           </div>
@@ -438,9 +810,9 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
             type="button"
             onClick={() => onRemovePlanting(inspectedNode.planting.id)}
             data-testid="free_remove_selected_btn"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Trash2 size={13} aria-hidden="true" />
+            <Trash2 size={14} aria-hidden="true" />
             <span>{language === 'en' ? 'Remove' : 'Eemalda'}</span>
           </button>
         </div>

@@ -788,8 +788,8 @@ export const AppShell: React.FC = () => {
           <AddBedDialog
             isOpen={showAddBed}
             onDismiss={() => setShowAddBed(false)}
-            onConfirm={(name, type, w, l, cover, notes) => {
-              addBed(name, type, w, l, cover, notes);
+            onConfirm={(name, type, w, l, cover, notes, config) => {
+              addBed(name, type, w, l, cover, notes, config);
               setShowAddBed(false);
             }}
           />

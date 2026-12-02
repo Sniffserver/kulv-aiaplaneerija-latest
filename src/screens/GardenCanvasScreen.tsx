@@ -21,8 +21,18 @@ interface GardenCanvasScreenProps {
 }
 
 export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAddBed }) => {
-  const { beds, plants, deleteBed, plantInBed, removePlantFromBed, addYardEntity, yardPlan, language, settings } =
-    useGarden();
+  const {
+    beds,
+    plants,
+    deleteBed,
+    duplicateBed,
+    plantInBed,
+    removePlantFromBed,
+    addYardEntity,
+    yardPlan,
+    language,
+    settings
+  } = useGarden();
   const canvasSelectedEntityId = useYardStore((s) => s.selectedEntityId);
 
   // Primary modes: 'yard' (2D master layout) vs 'timeline' (multi-year crop rotation)
@@ -200,6 +210,10 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({ onOpenAd
             currentBed={currentBed}
             onSelectBed={(bedId) => setSelectedBedId(bedId)}
             onOpenAddBed={onOpenAddBed}
+            onDuplicateBed={(bedId) => {
+              const clonedId = duplicateBed(bedId);
+              if (clonedId) setSelectedBedId(clonedId);
+            }}
             onRequestDeleteBed={(bed) => setBedToDelete(bed)}
             allPlants={plants}
             onPlantInCell={plantInBed}

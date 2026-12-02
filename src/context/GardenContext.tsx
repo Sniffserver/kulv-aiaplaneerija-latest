@@ -15,7 +15,8 @@ import {
   convertBedToGardenEntity,
   RotationCyclePlan,
   BedLayoutMode,
-  HarvestQuality
+  HarvestQuality,
+  SeasonWave
 } from '../types';
 import { DEFAULT_PLANTS } from '../data/defaultPlants';
 import {
@@ -82,15 +83,18 @@ interface GardenContextType {
     width: number,
     length: number,
     coverType: 'none' | 'greenhouse' | 'fleece' | 'coldFrame',
-    notes: string
-  ) => void;
+    notes: string,
+    config?: Partial<GardenBed>
+  ) => string;
+  updateBedConfig: (bedId: string, patch: Partial<GardenBed>) => void;
+  duplicateBed: (bedId: string) => string | null;
   deleteBed: (bedId: string) => void;
   updateBedRotationPlan: (bedId: string, plan: RotationCyclePlan) => void;
-  plantInBed: (bedId: string, plant: Plant, gridX: number, gridY: number) => void;
-  removePlantFromBed: (bedId: string, gridX: number, gridY: number) => void;
+  plantInBed: (bedId: string, plant: Plant, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
+  removePlantFromBed: (bedId: string, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
   setBedLayoutMode: (bedId: string, mode: BedLayoutMode, nextPlantings?: BedPlantingCell[]) => void;
   replaceBedPlantings: (bedId: string, plantings: BedPlantingCell[], layoutMode?: BedLayoutMode) => void;
-  plantFreeInBed: (bedId: string, plant: Plant, xCm: number, yCm: number) => void;
+  plantFreeInBed: (bedId: string, plant: Plant, xCm: number, yCm: number, seasonWave?: SeasonWave) => void;
   movePlantInBed: (bedId: string, plantingId: string, xCm: number, yCm: number) => void;
   removePlantById: (bedId: string, plantingId: string) => void;
   addPlant: (
@@ -202,9 +206,24 @@ function syncBedsFromPlan(nextPlan: YardPlan, prevBeds: GardenBed[]): GardenBed[
     const existing = prevById.get(ent.id);
     const entPlantings = ent.bedData?.plantings;
     if (existing) {
+      let nextGeometry = ent.bedData?.geometry ?? existing.geometry;
+      if (
+        ent.shapeType === 'polygon' &&
+        ent.customPolygon &&
+        ent.customPolygon.length >= 3 &&
+        (!nextGeometry || nextGeometry.type === 'polygon' || nextGeometry.type === 'freeform')
+      ) {
+        nextGeometry = {
+          ...(nextGeometry && (nextGeometry.type === 'polygon' || nextGeometry.type === 'freeform')
+            ? nextGeometry
+            : { type: 'polygon' as const }),
+          points: ent.customPolygon
+        };
+      }
       nextBeds.push({
         ...existing,
         name: ent.name,
+        type: ent.bedData?.type || existing.type,
         x: ent.x,
         y: ent.y,
         width: ent.width,
@@ -216,7 +235,13 @@ function syncBedsFromPlan(nextPlan: YardPlan, prevBeds: GardenBed[]): GardenBed[
         plantings: entPlantings !== undefined ? entPlantings : existing.plantings,
         calculatedSunHours: ent.bedData?.calculatedSunHours ?? existing.calculatedSunHours,
         rotationPlan: ent.bedData?.rotationPlan ?? existing.rotationPlan,
-        layoutMode: ent.bedData?.layoutMode ?? existing.layoutMode
+        layoutMode: ent.bedData?.layoutMode ?? existing.layoutMode,
+        geometry: nextGeometry,
+        structure: ent.bedData?.structure ?? existing.structure,
+        growingMethod: ent.bedData?.growingMethod ?? existing.growingMethod,
+        dimensions: ent.bedData?.dimensions ?? existing.dimensions,
+        soilLayers: ent.bedData?.soilLayers ?? existing.soilLayers,
+        features: ent.bedData?.features ?? existing.features
       });
     } else {
       const converted = convertEntityToBed(ent);
@@ -236,7 +261,13 @@ function syncBedsFromPlan(nextPlan: YardPlan, prevBeds: GardenBed[]): GardenBed[
           coverType: 'none',
           notes: ent.notes || '',
           plantings: entPlantings || [],
-          calculatedSunHours: 7.5
+          calculatedSunHours: 7.5,
+          geometry:
+            ent.shapeType === 'polygon' && ent.customPolygon && ent.customPolygon.length >= 3
+              ? { type: 'polygon', points: ent.customPolygon }
+              : ent.shapeType === 'circle'
+                ? { type: 'circle', radius: Math.max(0.2, Math.min(ent.width, ent.length) / 2) }
+                : undefined
         });
       }
     }
@@ -250,6 +281,7 @@ function syncBedsFromPlan(nextPlan: YardPlan, prevBeds: GardenBed[]): GardenBed[
         p &&
         b.id === p.id &&
         b.name === p.name &&
+        b.type === p.type &&
         b.x === p.x &&
         b.y === p.y &&
         b.width === p.width &&
@@ -261,7 +293,13 @@ function syncBedsFromPlan(nextPlan: YardPlan, prevBeds: GardenBed[]): GardenBed[
         b.plantings === p.plantings &&
         b.calculatedSunHours === p.calculatedSunHours &&
         b.rotationPlan === p.rotationPlan &&
-        b.layoutMode === p.layoutMode
+        b.layoutMode === p.layoutMode &&
+        b.geometry === p.geometry &&
+        b.structure === p.structure &&
+        b.growingMethod === p.growingMethod &&
+        b.dimensions === p.dimensions &&
+        b.soilLayers === p.soilLayers &&
+        b.features === p.features
       );
     })
   ) {
@@ -552,6 +590,12 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Keep React yardPlan & beds synchronized with Zustand useYardStore (single source of truth)
   useEffect(() => {
+    if (useYardStore.getState().plan.entities.length === 0 && yardPlan.entities.length > 0) {
+      useYardStore.temporal.getState().pause();
+      useYardStore.getState().setPlan(yardPlan);
+      useYardStore.temporal.getState().clear();
+      useYardStore.temporal.getState().resume();
+    }
     return useYardStore.subscribe((state, prevState) => {
       if (state.plan === prevState.plan) return;
       const nextPlan = state.plan;
@@ -804,26 +848,163 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     width: number,
     length: number,
     coverType: 'none' | 'greenhouse' | 'fleece' | 'coldFrame',
-    notes: string
-  ) => {
+    notes: string,
+    config?: Partial<GardenBed>
+  ): string => {
+    const bedId = generateSafeId('bed');
     const newBed: GardenBed = {
-      id: generateSafeId('bed'),
+      id: bedId,
       name,
       type,
-      x: Math.floor(Math.random() * 8) + 1,
-      y: Math.floor(Math.random() * 8) + 1,
+      x: config?.x ?? Math.floor(Math.random() * 8) + 1,
+      y: config?.y ?? Math.floor(Math.random() * 8) + 1,
       width,
       length,
-      height: 0.3,
-      rotation: 0,
+      height:
+        config?.dimensions?.wallHeightCm !== undefined
+          ? Math.max(0.05, (config.dimensions.wallHeightCm + (config.dimensions.legHeightCm || 0)) / 100)
+          : config?.height ?? 0.35,
+      rotation: config?.rotation ?? 0,
       coverType,
       notes,
-      plantings: [],
-      calculatedSunHours: 7.5
+      plantings: config?.plantings ?? [],
+      calculatedSunHours: config?.calculatedSunHours ?? 7.5,
+      geometry: config?.geometry,
+      structure: config?.structure,
+      growingMethod: config?.growingMethod,
+      dimensions: config?.dimensions,
+      soilLayers: config?.soilLayers,
+      features: config?.features
     };
     const entity = convertBedToGardenEntity(newBed);
     useYardStore.getState().addEntity(entity);
+    return bedId;
   };
+
+  const updateBedConfig = useCallback((bedId: string, patch: Partial<GardenBed>) => {
+    const storeEnt = useYardStore.getState().plan.entities.find((e) => e.id === bedId);
+    if (storeEnt) {
+      const prevBedData = storeEnt.bedData || {
+        type: 'raisedBed' as const,
+        coverType: 'none' as const,
+        plantings: [],
+        calculatedSunHours: 7.5
+      };
+
+      const nextGeom = patch.geometry !== undefined ? patch.geometry : prevBedData.geometry;
+      let nextShapeType = storeEnt.shapeType;
+      let nextCustomPolygon = storeEnt.customPolygon;
+
+      if (patch.geometry !== undefined) {
+        if (patch.geometry.type === 'circle') {
+          nextShapeType = 'circle';
+          nextCustomPolygon = undefined;
+        } else if (patch.geometry.type === 'polygon' || patch.geometry.type === 'freeform') {
+          nextShapeType = 'polygon';
+          nextCustomPolygon = patch.geometry.points;
+        } else {
+          nextShapeType = 'rectangle';
+          nextCustomPolygon = undefined;
+        }
+      }
+
+      const nextDimensions = patch.dimensions !== undefined ? patch.dimensions : prevBedData.dimensions;
+      const nextHeightM =
+        patch.height !== undefined
+          ? patch.height
+          : nextDimensions
+            ? Math.max(0.05, (nextDimensions.wallHeightCm + (nextDimensions.legHeightCm || 0)) / 100)
+            : storeEnt.heightM;
+
+      const nextFeatures = patch.features !== undefined ? patch.features : prevBedData.features;
+      const nextStructure = patch.structure !== undefined ? patch.structure : prevBedData.structure;
+
+      useYardStore.getState().updateEntity(bedId, {
+        ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.x !== undefined ? { x: patch.x } : {}),
+        ...(patch.y !== undefined ? { y: patch.y } : {}),
+        ...(patch.width !== undefined ? { width: patch.width } : {}),
+        ...(patch.length !== undefined ? { length: patch.length } : {}),
+        ...(patch.rotation !== undefined ? { rotation: ((patch.rotation % 360) + 360) % 360 } : {}),
+        ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
+        ...(nextStructure ? { subType: nextStructure } : {}),
+        ...(nextFeatures?.material ? { materialType: nextFeatures.material } : {}),
+        shapeType: nextShapeType,
+        customPolygon: nextCustomPolygon,
+        heightM: nextHeightM,
+        bedData: {
+          ...prevBedData,
+          ...(patch.type !== undefined ? { type: patch.type } : {}),
+          ...(patch.coverType !== undefined ? { coverType: patch.coverType } : {}),
+          ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
+          ...(patch.plantings !== undefined ? { plantings: patch.plantings } : {}),
+          ...(patch.layoutMode !== undefined ? { layoutMode: patch.layoutMode } : {}),
+          ...(patch.geometry !== undefined ? { geometry: nextGeom } : {}),
+          ...(patch.structure !== undefined ? { structure: patch.structure } : {}),
+          ...(patch.growingMethod !== undefined ? { growingMethod: patch.growingMethod } : {}),
+          ...(patch.dimensions !== undefined ? { dimensions: patch.dimensions } : {}),
+          ...(patch.soilLayers !== undefined ? { soilLayers: patch.soilLayers } : {}),
+          ...(patch.features !== undefined ? { features: patch.features } : {})
+        }
+      });
+    } else {
+      setBeds((prev) => prev.map((b) => (b.id === bedId ? { ...b, ...patch } : b)));
+    }
+  }, []);
+
+  const duplicateBed = useCallback(
+    (bedId: string): string | null => {
+      const storePlan = useYardStore.getState().plan;
+      const sourceEnt = storePlan.entities.find((e) => e.id === bedId);
+      const sourceBed = beds.find((b) => b.id === bedId);
+      if (!sourceEnt && !sourceBed) return null;
+
+      const cloneId = generateSafeId('bed');
+      const now = new Date().toISOString();
+
+      if (sourceEnt) {
+        const nextX = Math.max(0, Math.min(storePlan.widthM - sourceEnt.width, Math.round((sourceEnt.x + 0.6) * 100) / 100));
+        const nextY = Math.max(0, Math.min(storePlan.lengthM - sourceEnt.length, Math.round((sourceEnt.y + 0.6) * 100) / 100));
+        const clonedEntity: GardenEntity = {
+          ...sourceEnt,
+          id: cloneId,
+          name: `${sourceEnt.name} (${language === 'en' ? 'copy' : 'koopia'})`,
+          x: nextX,
+          y: nextY,
+          customPolygon: sourceEnt.customPolygon ? sourceEnt.customPolygon.map((p) => ({ ...p })) : undefined,
+          bedData: sourceEnt.bedData
+            ? {
+                ...sourceEnt.bedData,
+                plantings: []
+              }
+            : undefined,
+          createdAt: now,
+          updatedAt: now
+        };
+        useYardStore.getState().addEntity(clonedEntity);
+        return cloneId;
+      }
+
+      if (sourceBed) {
+        const clonedBed: GardenBed = {
+          ...sourceBed,
+          id: cloneId,
+          name: `${sourceBed.name} (${language === 'en' ? 'copy' : 'koopia'})`,
+          x: Math.round((sourceBed.x + 0.6) * 100) / 100,
+          y: Math.round((sourceBed.y + 0.6) * 100) / 100,
+          plantings: []
+        };
+        if (storePlan.entities.length > 0) {
+          useYardStore.getState().addEntity(convertBedToGardenEntity(clonedBed));
+        } else {
+          setBeds((prev) => [...prev, clonedBed]);
+        }
+        return cloneId;
+      }
+      return null;
+    },
+    [beds, language]
+  );
 
   const deleteBed = (bedId: string) => {
     const existsInStore = useYardStore.getState().plan.entities.some((e) => e.id === bedId);
@@ -839,6 +1020,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (storeEnt) {
       useYardStore.getState().updateEntity(bedId, {
         bedData: {
+          ...storeEnt.bedData,
           type: storeEnt.bedData?.type || 'raisedBed',
           coverType: storeEnt.bedData?.coverType || 'none',
           plantings: storeEnt.bedData?.plantings || [],
@@ -973,6 +1155,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         });
         useYardStore.getState().updateEntity(bedId, {
           bedData: {
+            ...storeEnt.bedData,
             type: storeEnt.bedData?.type || 'raisedBed',
             coverType: storeEnt.bedData?.coverType || 'none',
             plantings: result.plantings,
@@ -1002,7 +1185,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [beds]
   );
 
-  const plantInBed = (bedId: string, plant: Plant, gridX: number, gridY: number) => {
+  const plantInBed = (bedId: string, plant: Plant, gridX: number, gridY: number, seasonWave?: SeasonWave) => {
     const newCell: BedPlantingCell = {
       id: generateSafeId(`cell_${gridX}_${gridY}`),
       bedId,
@@ -1013,18 +1196,32 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       gridY,
       year: new Date().getFullYear(),
       dateAdded: new Date().toISOString().split('T')[0],
-      placementMode: 'grid'
+      placementMode: 'grid',
+      ...(seasonWave ? { seasonWave } : {})
     };
 
     commitBedDataUpdate(bedId, (existingPlantings, existingMode) => ({
-      plantings: [...existingPlantings.filter((c) => !(c.gridX === gridX && c.gridY === gridY)), newCell],
+      plantings: [
+        ...existingPlantings.filter((c) => {
+          if (c.gridX !== gridX || c.gridY !== gridY) return true;
+          if (!seasonWave) return false;
+          const existingWave: SeasonWave = c.seasonWave || 'summer';
+          return existingWave !== seasonWave;
+        }),
+        newCell
+      ],
       layoutMode: existingMode
     }));
   };
 
-  const removePlantFromBed = (bedId: string, gridX: number, gridY: number) => {
+  const removePlantFromBed = (bedId: string, gridX: number, gridY: number, seasonWave?: SeasonWave) => {
     commitBedDataUpdate(bedId, (existingPlantings, existingMode) => ({
-      plantings: existingPlantings.filter((c) => !(c.gridX === gridX && c.gridY === gridY)),
+      plantings: existingPlantings.filter((c) => {
+        if (c.gridX !== gridX || c.gridY !== gridY) return true;
+        if (!seasonWave) return false;
+        const existingWave: SeasonWave = c.seasonWave || 'summer';
+        return existingWave !== seasonWave;
+      }),
       layoutMode: existingMode
     }));
   };
@@ -1050,7 +1247,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   const plantFreeInBed = useCallback(
-    (bedId: string, plant: Plant, xCm: number, yCm: number) => {
+    (bedId: string, plant: Plant, xCm: number, yCm: number, seasonWave?: SeasonWave) => {
       commitBedDataUpdate(bedId, (existingPlantings, _existingMode, dims) => {
         const lengthCm = Math.max(50, Math.round(dims.length * 100));
         const widthCm = Math.max(50, Math.round(dims.width * 100));
@@ -1071,6 +1268,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           xCm: clampedX,
           yCm: clampedY,
           placementMode: 'free',
+          ...(seasonWave ? { seasonWave } : {}),
           year: new Date().getFullYear(),
           dateAdded: new Date().toISOString().split('T')[0]
         };
@@ -1344,6 +1542,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         addMicroclimateSample,
         removeMicroclimateSample,
         addBed,
+        updateBedConfig,
+        duplicateBed,
         deleteBed,
         updateBedRotationPlan,
         plantInBed,

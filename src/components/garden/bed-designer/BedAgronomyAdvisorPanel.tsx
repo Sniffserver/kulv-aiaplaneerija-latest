@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { GardenBed, Plant } from '../../../types';
-import { CropProtectionType, SeasonSlot } from '../../../types/rotation';
+import { BedPlantingCell, GardenBed, Plant, SeasonWave } from '../../../types';
+import { BedSuccessionSlot, CropProtectionType, SeasonSlot } from '../../../types/rotation';
 import { CompanionEngine, BedHarmonyScore } from '../../../logic/companionEngine';
 import { CropRotationEngine } from '../../../logic/cropRotationEngine';
 import { SuccessionPlannerEngine, SuccessionRecommendation } from '../../../logic/successionPlannerEngine';
 import { useCropRotationStore } from '../../../stores/cropRotationStore';
+import { SuccessionWaveTimeline } from './SuccessionWaveTimeline';
+import { SeedTransplantShoppingPanel } from './SeedTransplantShoppingPanel';
 import {
   Sprout,
   RotateCcw,
@@ -22,6 +24,14 @@ interface BedAgronomyAdvisorPanelProps {
   selectedPlant: Plant | null;
   bedHarmony: BedHarmonyScore;
   language: 'et' | 'en';
+  onJumpToWave?: (wave: SeasonWave) => void;
+  onApplyThreeWavePlan?: (
+    plantings: BedPlantingCell[],
+    slots: Array<Omit<BedSuccessionSlot, 'id'>>,
+    presetTitle: string
+  ) => void;
+  canUndo?: boolean;
+  onUndo?: () => void;
 }
 
 function mapBedCoverToProtection(coverType: GardenBed['coverType']): CropProtectionType {
@@ -44,13 +54,18 @@ export const BedAgronomyAdvisorPanel: React.FC<BedAgronomyAdvisorPanelProps> = (
   allPlants,
   selectedPlant,
   bedHarmony,
-  language
+  language,
+  onJumpToWave,
+  onApplyThreeWavePlan,
+  canUndo,
+  onUndo
 }) => {
   const selectedYear = useCropRotationStore((s) => s.selectedYear);
   const selectedRegion = useCropRotationStore((s) => s.selectedRegion);
   const successionSlots = useCropRotationStore((s) => s.successionSlots);
   const historyRecords = useCropRotationStore((s) => s.historyRecords);
   const addSuccessionSlot = useCropRotationStore((s) => s.addSuccessionSlot);
+  const deleteSuccessionSlot = useCropRotationStore((s) => s.deleteSuccessionSlot);
 
   const [scheduledPlantIds, setScheduledPlantIds] = useState<string[]>([]);
 
@@ -157,8 +172,36 @@ export const BedAgronomyAdvisorPanel: React.FC<BedAgronomyAdvisorPanelProps> = (
     return results;
   }, [bed.plantings, allPlants, language]);
 
+  const handleApplyThreeWaveWithSync = (
+    plantings: BedPlantingCell[],
+    slots: Array<Omit<BedSuccessionSlot, 'id'>>,
+    presetTitle: string
+  ) => {
+    // Sync CropRotationStore succession slots for this bed & year cleanly
+    for (const existing of bedSuccessionSlots) {
+      deleteSuccessionSlot(existing.id);
+    }
+    for (const slot of slots) {
+      addSuccessionSlot(slot);
+    }
+    onApplyThreeWavePlan?.(plantings, slots, presetTitle);
+  };
+
   return (
     <div data-testid="bed_agronomy_advisor_panel" className="flex flex-col gap-3">
+      {/* 0. Interactive 3-Wave Seasonal Succession Timeline & Nordic Presets */}
+      <SuccessionWaveTimeline
+        bed={bed}
+        allPlants={allPlants}
+        regionId={selectedRegion}
+        selectedYear={selectedYear}
+        language={language}
+        onJumpToWave={onJumpToWave}
+        onApplyThreeWavePlan={onApplyThreeWavePlan ? handleApplyThreeWaveWithSync : undefined}
+        canUndo={canUndo}
+        onUndo={onUndo}
+      />
+
       {/* 1. Explainable Companion Planting */}
       <section className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3.5 flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -401,6 +444,16 @@ export const BedAgronomyAdvisorPanel: React.FC<BedAgronomyAdvisorPanelProps> = (
           })}
         </div>
       </section>
+
+      {/* Current-Bed & Yard-Wide Seed Packets, Seedlings & Indoor Start Schedule */}
+      <SeedTransplantShoppingPanel
+        activeBed={bed}
+        allBeds={allBeds}
+        allPlants={allPlants}
+        language={language}
+        defaultScope="bed"
+        showScopeToggle={true}
+      />
     </div>
   );
 };

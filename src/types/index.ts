@@ -1,5 +1,14 @@
 import { RotationCyclePlan } from './rotation';
+import type {
+  BedGeometry,
+  BedStructure,
+  GrowingMethod,
+  BedDimensions,
+  SoilLayerSpec,
+  BedFeatures
+} from './bedArchitecture';
 export * from './rotation';
+export * from './bedArchitecture';
 
 export type ColorPalette = 'meadow' | 'kulv' | 'gruvbox' | 'catppuccin';
 
@@ -38,6 +47,8 @@ export interface Plant {
 
 export type BedLayoutMode = 'grid' | 'free';
 export type HarvestQuality = 'excellent' | 'good' | 'fair' | 'poor';
+export type SeasonWave = 'spring' | 'summer' | 'autumn';
+export type SeasonWaveFilter = 'all' | SeasonWave;
 
 export interface BedPlantingCell {
   id: string;
@@ -52,6 +63,7 @@ export interface BedPlantingCell {
   xCm?: number;
   yCm?: number;
   placementMode?: BedLayoutMode;
+  seasonWave?: SeasonWave;
   count?: number;
 }
 
@@ -109,6 +121,12 @@ export interface GardenEntity {
     notes?: string;
     rotationPlan?: RotationCyclePlan;
     layoutMode?: BedLayoutMode;
+    geometry?: BedGeometry;
+    structure?: BedStructure;
+    growingMethod?: GrowingMethod;
+    dimensions?: BedDimensions;
+    soilLayers?: SoilLayerSpec[];
+    features?: BedFeatures;
   };
 
   // Botanical parameters (when category === 'tree' | 'shrub')
@@ -184,33 +202,75 @@ export interface GardenBed {
   calculatedSunHours: number;
   rotationPlan?: RotationCyclePlan;
   layoutMode?: BedLayoutMode;
+  geometry?: BedGeometry;
+  structure?: BedStructure;
+  growingMethod?: GrowingMethod;
+  dimensions?: BedDimensions;
+  soilLayers?: SoilLayerSpec[];
+  features?: BedFeatures;
 }
 
 // Seamless bidirectional compatibility adapters
 export function convertBedToGardenEntity(bed: GardenBed): GardenEntity {
   const now = new Date().toISOString();
+  const geom = bed.geometry;
+  let shapeType: GardenEntity['shapeType'] = 'rectangle';
+  let customPolygon: Point2D[] | undefined;
+
+  if (geom) {
+    if (geom.type === 'circle') {
+      shapeType = 'circle';
+    } else if (geom.type === 'polygon' || geom.type === 'freeform') {
+      shapeType = 'polygon';
+      customPolygon = geom.points;
+    }
+  }
+
+  const heightM =
+    bed.dimensions && Number.isFinite(bed.dimensions.wallHeightCm)
+      ? Math.max(0.05, (bed.dimensions.wallHeightCm + (bed.dimensions.legHeightCm || 0)) / 100)
+      : bed.height || 0.4;
+
+  const materialType =
+    bed.features?.material ||
+    (bed.type === 'greenhouse' ? 'glass' : bed.structure === 'mound' || bed.structure === 'ground' ? 'soil' : 'wood');
+
+  const icon =
+    bed.type === 'greenhouse'
+      ? '🏡'
+      : bed.type === 'pot' || bed.structure === 'container'
+        ? '🪴'
+        : bed.structure === 'mound' || bed.growingMethod === 'hugelkultur'
+          ? '⛰️'
+          : bed.structure === 'terraced'
+            ? '🪜'
+            : bed.structure === 'perennial'
+              ? '🌿'
+              : '🪵';
+
   return {
     id: bed.id,
     name: bed.name,
     category: 'bed',
-    subType: bed.type,
-    icon: bed.type === 'greenhouse' ? '🏡' : bed.type === 'pot' ? '🪴' : '🪵',
+    subType: bed.structure || bed.type,
+    icon,
     x: bed.x,
     y: bed.y,
     elevationM: 0,
     rotation: bed.rotation || 0,
-    shapeType: 'rectangle',
+    shapeType,
     width: bed.width,
     length: bed.length,
-    heightM: bed.height || 0.4,
-    shadowCasting: bed.type === 'greenhouse' || (bed.height || 0.4) > 0.8,
-    materialType: bed.type === 'greenhouse' ? 'glass' : 'wood',
+    heightM,
+    customPolygon,
+    shadowCasting: bed.type === 'greenhouse' || heightM > 0.8,
+    materialType,
     color: '#4F6B45',
     zIndex: 10,
     layerId: 'beds',
     locked: false,
     visible: true,
-    tags: ['peenar', bed.type],
+    tags: ['peenar', bed.type, ...(bed.structure ? [bed.structure] : [])],
     createdAt: now,
     updatedAt: now,
     bedData: {
@@ -220,7 +280,13 @@ export function convertBedToGardenEntity(bed: GardenBed): GardenEntity {
       calculatedSunHours: bed.calculatedSunHours,
       notes: bed.notes,
       rotationPlan: bed.rotationPlan,
-      layoutMode: bed.layoutMode
+      layoutMode: bed.layoutMode,
+      geometry: bed.geometry,
+      structure: bed.structure,
+      growingMethod: bed.growingMethod,
+      dimensions: bed.dimensions,
+      soilLayers: bed.soilLayers,
+      features: bed.features
     },
     notes: bed.notes
   };
@@ -228,6 +294,31 @@ export function convertBedToGardenEntity(bed: GardenBed): GardenEntity {
 
 export function convertEntityToBed(entity: GardenEntity): GardenBed | null {
   if (entity.category !== 'bed' || !entity.bedData) return null;
+
+  let resolvedGeometry: BedGeometry | undefined = entity.bedData.geometry;
+  if (!resolvedGeometry) {
+    if (entity.shapeType === 'polygon' && entity.customPolygon && entity.customPolygon.length >= 3) {
+      resolvedGeometry = {
+        type: 'polygon',
+        points: entity.customPolygon
+      };
+    } else if (entity.shapeType === 'circle') {
+      resolvedGeometry = {
+        type: 'circle',
+        radius: Math.max(0.2, Math.min(entity.width, entity.length) / 2)
+      };
+    }
+  } else if (
+    (resolvedGeometry.type === 'polygon' || resolvedGeometry.type === 'freeform') &&
+    entity.customPolygon &&
+    entity.customPolygon.length >= 3
+  ) {
+    resolvedGeometry = {
+      ...resolvedGeometry,
+      points: entity.customPolygon
+    };
+  }
+
   return {
     id: entity.id,
     name: entity.name,
@@ -243,7 +334,13 @@ export function convertEntityToBed(entity: GardenEntity): GardenBed | null {
     plantings: entity.bedData.plantings || [],
     calculatedSunHours: entity.bedData.calculatedSunHours || 7.5,
     rotationPlan: entity.bedData.rotationPlan,
-    layoutMode: entity.bedData.layoutMode
+    layoutMode: entity.bedData.layoutMode,
+    geometry: resolvedGeometry,
+    structure: entity.bedData.structure,
+    growingMethod: entity.bedData.growingMethod,
+    dimensions: entity.bedData.dimensions,
+    soilLayers: entity.bedData.soilLayers,
+    features: entity.bedData.features
   };
 }
 

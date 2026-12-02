@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
+import { GardenBed } from '../../types';
+import { BED_QUICK_PRESETS, getDefaultSoilLayers } from '../../logic/bedConstructionEngine';
+import { BedShapePresetId, createPresetBedGeometry } from '../../logic/bedGeometryEngine';
 
 interface AddBedDialogProps {
   isOpen: boolean;
@@ -10,15 +13,27 @@ interface AddBedDialogProps {
     width: number,
     length: number,
     coverType: 'none' | 'greenhouse' | 'fleece' | 'coldFrame',
-    notes: string
+    notes: string,
+    config?: Partial<GardenBed>
   ) => void;
 }
 
+const SHAPE_OPTIONS: Array<{ id: BedShapePresetId; label: string }> = [
+  { id: 'rectangle', label: 'Ristkülik' },
+  { id: 'square', label: 'Ruut' },
+  { id: 'circle', label: 'Ring' },
+  { id: 'l-shape', label: 'L-kuju' },
+  { id: 'u-shape', label: 'U-kuju' },
+  { id: 'keyhole', label: 'Võtmeauk' }
+];
+
 export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, onConfirm }) => {
   const [name, setName] = useState('Peenar 1');
+  const [selectedPresetId, setSelectedPresetId] = useState<string>('raised');
+  const [shapePreset, setShapePreset] = useState<BedShapePresetId>('rectangle');
   const [type, setType] = useState<'raisedBed' | 'inGroundBed' | 'greenhouse' | 'pot'>('raisedBed');
   const [widthStr, setWidthStr] = useState('1.2');
-  const [lengthStr, setLengthStr] = useState('3.0');
+  const [lengthStr, setLengthStr] = useState('2.4');
   const [coverType, setCoverType] = useState<'none' | 'greenhouse' | 'fleece' | 'coldFrame'>('none');
   const [notes, setNotes] = useState('');
 
@@ -35,11 +50,36 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
 
   if (!isOpen) return null;
 
+  const activePreset = BED_QUICK_PRESETS.find((p) => p.id === selectedPresetId) || BED_QUICK_PRESETS[0];
+
+  const handleSelectPreset = (presetId: string) => {
+    const preset = BED_QUICK_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setSelectedPresetId(presetId);
+    setType(preset.legacyType);
+    setCoverType(preset.coverType);
+    setWidthStr(String(preset.defaultWidth));
+    setLengthStr(String(preset.defaultLength));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const w = parseFloat(widthStr) || 1.2;
-    const l = parseFloat(lengthStr) || 3.0;
-    onConfirm(name, type, w, l, coverType, notes);
+    const w = Math.max(0.3, parseFloat(widthStr) || 1.2);
+    const l = Math.max(0.3, parseFloat(lengthStr) || 2.4);
+    const builtShape = createPresetBedGeometry(shapePreset, w, l);
+    const soilLayers = getDefaultSoilLayers(
+      activePreset.structure,
+      activePreset.growingMethod,
+      activePreset.dimensions.soilDepthCm
+    );
+    onConfirm(name, type, builtShape.width, builtShape.length, coverType, notes, {
+      geometry: builtShape.geometry,
+      structure: activePreset.structure,
+      growingMethod: activePreset.growingMethod,
+      dimensions: activePreset.dimensions,
+      soilLayers,
+      features: activePreset.features
+    });
   };
 
   return (
@@ -66,12 +106,14 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
           borderRadius: '16px',
           border: '1px solid var(--kulv-border, #C9BFA9)',
           boxShadow: 'var(--kulv-shadow-card, 0 4px 16px rgba(0,0,0,0.2))',
-          maxWidth: '440px',
+          maxWidth: '540px',
           width: '100%',
+          maxHeight: '90vh',
+          overflowY: 'auto',
           padding: '20px'
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
           <h3
             id="add-bed-dialog-title"
             className="font-serif-display"
@@ -80,6 +122,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
             Lisa uus peenar
           </h3>
           <button
+            type="button"
             onClick={onDismiss}
             aria-label="Sulge aken"
             className="touch-target"
@@ -123,6 +166,98 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
                 color: 'var(--kulv-text, #2A2E24)'
               }}
             />
+          </div>
+
+          {/* Composable Bed Type Presets */}
+          <div>
+            <label
+              style={{
+                display: 'block',
+                fontSize: '12px',
+                fontWeight: 600,
+                marginBottom: '6px',
+                color: 'var(--kulv-text, #2A2E24)'
+              }}
+            >
+              Peenra tüüp ja konstruktsioon
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px' }}>
+              {BED_QUICK_PRESETS.map((preset) => {
+                const isSelected = preset.id === selectedPresetId;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    data-testid={`add_bed_preset_${preset.id}`}
+                    onClick={() => handleSelectPreset(preset.id)}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      border: isSelected
+                        ? '1.5px solid var(--kulv-primary, #4F6B45)'
+                        : '1px solid var(--kulv-border, #C9BFA9)',
+                      backgroundColor: isSelected
+                        ? 'var(--kulv-primary, #4F6B45)'
+                        : 'var(--kulv-surface-muted, #EFE6D4)',
+                      color: isSelected ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '2px'
+                    }}
+                  >
+                    <span style={{ fontSize: '12px', fontWeight: 700 }}>{preset.labelEt}</span>
+                    <span style={{ fontSize: '10.5px', opacity: isSelected ? 0.9 : 0.72 }}>{preset.subtitleEt}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Shape Preset Selector */}
+          <div>
+            <label
+              style={{
+                display: 'block',
+                fontSize: '12px',
+                fontWeight: 600,
+                marginBottom: '6px',
+                color: 'var(--kulv-text, #2A2E24)'
+              }}
+            >
+              Kuju (hiljem muudetav Peenrakujundajas)
+            </label>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {SHAPE_OPTIONS.map((opt) => {
+                const active = opt.id === shapePreset;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`add_bed_shape_${opt.id}`}
+                    onClick={() => setShapePreset(opt.id)}
+                    style={{
+                      padding: '6px 10px',
+                      minHeight: '34px',
+                      borderRadius: '8px',
+                      border: active
+                        ? '1.5px solid var(--kulv-primary, #4F6B45)'
+                        : '1px solid var(--kulv-border, #C9BFA9)',
+                      backgroundColor: active
+                        ? 'var(--kulv-primary, #4F6B45)'
+                        : 'var(--kulv-surface-muted, #EFE6D4)',
+                      color: active ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
+                      fontSize: '11.5px',
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div style={{ display: 'flex', gap: '10px' }}>
@@ -198,62 +333,6 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
                 color: 'var(--kulv-text, #2A2E24)'
               }}
             >
-              Tüüp / kate
-            </label>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  setCoverType('none');
-                  setType('raisedBed');
-                }}
-                style={{
-                  flex: 1,
-                  padding: '8px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: coverType === 'none' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
-                  color: coverType === 'none' ? 'white' : 'var(--kulv-text, #2A2E24)',
-                  cursor: 'pointer',
-                  fontSize: '12px',
-                  fontWeight: 600
-                }}
-              >
-                Avamaa / Kõrgpeenar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCoverType('greenhouse');
-                  setType('greenhouse');
-                }}
-                style={{
-                  flex: 1,
-                  padding: '8px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: coverType === 'greenhouse' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
-                  color: coverType === 'greenhouse' ? 'white' : 'var(--kulv-text, #2A2E24)',
-                  cursor: 'pointer',
-                  fontSize: '12px',
-                  fontWeight: 600
-                }}
-              >
-                Kasvuhoone
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '12px',
-                fontWeight: 600,
-                marginBottom: '4px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
               Märkmed mullast vms.
             </label>
             <input
@@ -272,7 +351,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
             />
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '14px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
             <button
               type="button"
               onClick={onDismiss}
@@ -299,7 +378,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
                 borderRadius: '8px',
                 border: 'none',
                 backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: 'white',
+                color: 'var(--kulv-button-text, #FFFFFF)',
                 cursor: 'pointer',
                 fontWeight: 600,
                 fontSize: '13px'

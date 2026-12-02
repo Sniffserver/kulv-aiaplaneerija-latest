@@ -14,7 +14,8 @@ import {
   ArchiveRestore,
   Leaf,
   Sun,
-  Flame
+  Flame,
+  PenTool
 } from 'lucide-react';
 import { SOLAR_SEASON_PRESETS, SolarSeasonPresetId } from '../../logic/solarEngine';
 
@@ -56,6 +57,9 @@ interface YardPlanToolbarProps {
   onChangeSolarSeason: (seasonId: SolarSeasonPresetId) => void;
   /** Controlled exclusively via SettingsModal: hides planner pro tools in Simple mode */
   advancedMode?: boolean;
+  canEditShape?: boolean;
+  isEditingShape?: boolean;
+  onToggleEditShape?: () => void;
 }
 
 export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
@@ -94,7 +98,10 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
   solarZoneAbbr = 'EEST',
   solarNoonFormatted,
   solarSeasonId,
-  onChangeSolarSeason
+  onChangeSolarSeason,
+  canEditShape = false,
+  isEditingShape = false,
+  onToggleEditShape
 }) => {
   const btnBase: React.CSSProperties = {
     minHeight: '40px',
@@ -332,6 +339,55 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
           <MousePointer size={14} />
           <span>{t('action_select_tool')}</span>
         </button>
+
+        {!advancedMode && (
+          <button
+            type="button"
+            onClick={() => onSelectTool(toolMode === 'polygon' ? 'select' : 'polygon')}
+            data-testid="tool_draw_bed_btn"
+            aria-pressed={toolMode === 'polygon'}
+            title={language === 'en' ? 'Draw custom bed shape point-by-point' : 'Joonista vabakujuline peenar punkt-punkti haaval'}
+            style={{
+              ...btnBase,
+              border:
+                toolMode === 'polygon'
+                  ? '1px solid var(--kulv-accent-strong, #8F3E14)'
+                  : '1px solid var(--kulv-border, #C9BFA9)',
+              backgroundColor: toolMode === 'polygon' ? 'var(--kulv-accent-soft, #F3D8C2)' : 'transparent',
+              color: toolMode === 'polygon' ? 'var(--kulv-accent-strong, #8F3E14)' : 'var(--kulv-text, #2A2E24)',
+              fontWeight: toolMode === 'polygon' ? 700 : 500
+            }}
+          >
+            <PenTool size={14} aria-hidden="true" />
+            <span>{language === 'en' ? 'Draw Bed' : 'Joonista peenar'}</span>
+          </button>
+        )}
+
+        {canEditShape && onToggleEditShape && (
+          <button
+            type="button"
+            onClick={onToggleEditShape}
+            data-testid="yard_edit_shape_btn"
+            aria-pressed={isEditingShape}
+            title={
+              language === 'en'
+                ? 'Drag corners or click edge midpoints to reshape selected bed'
+                : 'Lohista nurki või lisa külgedele tipupunkte valitud peenra kuju muutmiseks'
+            }
+            style={{
+              ...btnBase,
+              border: isEditingShape
+                ? '1.5px solid var(--kulv-primary, #4F6B45)'
+                : '1px solid var(--kulv-border, #C9BFA9)',
+              backgroundColor: isEditingShape ? 'var(--kulv-primary, #4F6B45)' : 'rgba(79, 107, 69, 0.1)',
+              color: isEditingShape ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-primary, #385A40)',
+              fontWeight: 700
+            }}
+          >
+            <Pentagon size={14} aria-hidden="true" />
+            <span>{language === 'en' ? 'Edit Vertices' : 'Muuda nurki'}</span>
+          </button>
+        )}
 
         {advancedMode && (
           <>

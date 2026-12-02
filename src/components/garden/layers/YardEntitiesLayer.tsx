@@ -1,6 +1,7 @@
 import React from 'react';
 import { GardenBed, GardenEntity, Point2D } from '../../../types';
 import { checkEntityBoundaryContainment } from '../../../logic/cadastralSnapping';
+import { buildBedGeometrySvgPath } from '../../../logic/bedGeometryEngine';
 
 export interface YardEntitiesLayerProps {
   entities: GardenEntity[];
@@ -92,21 +93,51 @@ export const YardEntitiesLayer: React.FC<YardEntitiesLayerProps> = React.memo(
                 />
               )}
 
-              {/* Polygon Shapes */}
+              {/* Polygon Shapes (with rounded corners & inner cutouts/holes support) */}
               {entity.shapeType === 'polygon' && entity.customPolygon && entity.customPolygon.length >= 3 ? (
                 <g>
-                  <polygon
-                    points={entity.customPolygon.map((p) => `${p.x * zoom},${p.y * zoom}`).join(' ')}
-                    fill={entity.color || '#556B2F'}
-                    stroke={
-                      isSelected
-                        ? 'var(--kulv-accent, #D97A3D)'
-                        : isHovered
-                          ? 'var(--kulv-primary, #4F6B45)'
-                          : '#33442C'
-                    }
-                    strokeWidth={isSelected ? 3 : isHovered ? 2 : 1.5}
-                  />
+                  {(() => {
+                    const geom = entity.bedData?.geometry;
+                    const pathD =
+                      geom && (geom.type === 'polygon' || geom.type === 'freeform')
+                        ? buildBedGeometrySvgPath(
+                            { ...geom, points: entity.customPolygon },
+                            zoom
+                          )
+                        : buildBedGeometrySvgPath(
+                            { type: 'polygon', points: entity.customPolygon, cornerRadiusCm: 0 },
+                            zoom
+                          );
+                    const isGlazed =
+                      entity.bedData?.coverType === 'coldFrame' || entity.bedData?.coverType === 'greenhouse';
+                    return (
+                      <>
+                        <path
+                          d={pathD}
+                          fillRule="evenodd"
+                          fill={entity.category === 'bed' ? '#5C4837' : entity.color || '#556B2F'}
+                          stroke={
+                            isSelected
+                              ? 'var(--kulv-accent, #D97A3D)'
+                              : isHovered
+                                ? 'var(--kulv-primary, #4F6B45)'
+                                : '#33442C'
+                          }
+                          strokeWidth={isSelected ? 3 : isHovered ? 2 : 1.8}
+                        />
+                        {isGlazed && (
+                          <path
+                            d={pathD}
+                            fillRule="evenodd"
+                            fill="rgba(180, 224, 228, 0.28)"
+                            stroke="#4A7A80"
+                            strokeWidth={1.2}
+                            pointerEvents="none"
+                          />
+                        )}
+                      </>
+                    );
+                  })()}
                 </g>
               ) : entity.shapeType === 'polyline' && entity.pathPoints && entity.pathPoints.length >= 2 ? (
                 /* Polyline Shapes (Paths, Hedges, Fences) */
@@ -188,9 +219,64 @@ export const YardEntitiesLayer: React.FC<YardEntitiesLayerProps> = React.memo(
                         y={3}
                         width={Math.max(2, widthPx - 6)}
                         height={Math.max(2, lengthPx - 6)}
-                        rx={2}
-                        fill="#4E3C2F"
+                        rx={
+                          entity.bedData?.geometry &&
+                          entity.bedData.geometry.type === 'rectangle' &&
+                          entity.bedData.geometry.cornerRadiusCm
+                            ? Math.min(widthPx * 0.35, (entity.bedData.geometry.cornerRadiusCm / 100) * zoom)
+                            : 2
+                        }
+                        fill={entity.bedData?.structure === 'mound' ? '#6B523B' : '#4E3C2F'}
                       />
+                      {entity.bedData?.structure === 'mound' && (
+                        <rect
+                          x={Math.min(widthPx * 0.2, 8)}
+                          y={Math.min(lengthPx * 0.2, 8)}
+                          width={Math.max(2, widthPx - Math.min(widthPx * 0.4, 16))}
+                          height={Math.max(2, lengthPx - Math.min(lengthPx * 0.4, 16))}
+                          rx={6}
+                          fill="none"
+                          stroke="rgba(255, 253, 248, 0.32)"
+                          strokeWidth={1}
+                          strokeDasharray="3 2"
+                          pointerEvents="none"
+                        />
+                      )}
+                      {entity.bedData?.structure === 'terraced' && (
+                        <>
+                          <line
+                            x1={4}
+                            y1={lengthPx * 0.33}
+                            x2={widthPx - 4}
+                            y2={lengthPx * 0.33}
+                            stroke="rgba(255, 253, 248, 0.45)"
+                            strokeWidth={1.2}
+                            pointerEvents="none"
+                          />
+                          <line
+                            x1={4}
+                            y1={lengthPx * 0.66}
+                            x2={widthPx - 4}
+                            y2={lengthPx * 0.66}
+                            stroke="rgba(255, 253, 248, 0.45)"
+                            strokeWidth={1.2}
+                            pointerEvents="none"
+                          />
+                        </>
+                      )}
+                      {(entity.bedData?.coverType === 'coldFrame' || entity.bedData?.coverType === 'greenhouse') && (
+                        <rect
+                          x={2}
+                          y={2}
+                          width={Math.max(2, widthPx - 4)}
+                          height={Math.max(2, lengthPx - 4)}
+                          rx={3}
+                          fill="rgba(180, 224, 228, 0.28)"
+                          stroke="#6CA2A8"
+                          strokeWidth={1.2}
+                          pointerEvents="none"
+                        />
+                      )}
                       <line x1={0} y1={3} x2={3} y2={3} stroke="#5E4939" strokeWidth={1} />
                       <line x1={widthPx - 3} y1={3} x2={widthPx} y2={3} stroke="#5E4939" strokeWidth={1} />
                       <line x1={0} y1={lengthPx - 3} x2={3} y2={lengthPx - 3} stroke="#5E4939" strokeWidth={1} />

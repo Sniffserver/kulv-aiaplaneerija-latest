@@ -32,7 +32,130 @@ export const bedPlantingCellSchema = z.object({
   xCm: z.number().finite().min(0).optional(),
   yCm: z.number().finite().min(0).optional(),
   placementMode: z.enum(['grid', 'free']).optional(),
+  seasonWave: z.enum(['spring', 'summer', 'autumn']).optional(),
   count: z.number().int().positive().optional()
+});
+
+export const bedGeometrySchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('rectangle'),
+    width: z.number().positive(),
+    length: z.number().positive(),
+    cornerRadiusCm: z.number().min(0).max(100).optional(),
+    holes: z.array(z.array(point2DSchema)).optional()
+  }),
+  z.object({
+    type: z.literal('circle'),
+    radius: z.number().positive(),
+    holes: z.array(z.array(point2DSchema)).optional()
+  }),
+  z.object({
+    type: z.literal('polygon'),
+    points: z.array(point2DSchema).min(3),
+    cornerRadiusCm: z.number().min(0).max(100).optional(),
+    holes: z.array(z.array(point2DSchema)).optional()
+  }),
+  z.object({
+    type: z.literal('freeform'),
+    points: z.array(point2DSchema).min(3),
+    cornerRadiusCm: z.number().min(0).max(100).optional(),
+    holes: z.array(z.array(point2DSchema)).optional()
+  })
+]);
+
+export const bedStructureSchema = z.enum([
+  'ground',
+  'raised',
+  'tall',
+  'container',
+  'mound',
+  'vertical',
+  'terraced',
+  'perennial'
+]);
+
+export const growingMethodSchema = z.enum(['standard', 'no-dig', 'hugelkultur', 'square-foot']);
+
+export const bedMaterialSchema = z.enum([
+  'wood',
+  'larch',
+  'stone',
+  'metal',
+  'wattle',
+  'soil',
+  'polycarbonate',
+  'glass'
+]);
+
+export const accessSideSchema = z.enum(['north', 'east', 'south', 'west']);
+
+export const soilLayerSpecSchema = z.object({
+  id: z.string(),
+  type: z.enum(['logs', 'branches', 'organic', 'cardboard', 'compost', 'topsoil', 'mulch', 'drainage']),
+  labelEt: z.string(),
+  labelEn: z.string(),
+  thicknessCm: z.number().min(0).max(200),
+  color: z.string()
+});
+
+export const bedDimensionsSchema = z.object({
+  wallHeightCm: z.number().min(0).max(250),
+  soilDepthCm: z.number().min(5).max(250),
+  legHeightCm: z.number().min(0).max(150).optional(),
+  slopeDeg: z.number().min(0).max(45).optional(),
+  elevationDeltaCm: z.number().min(0).max(300).optional(),
+  moundSlopeDeg: z.number().min(5).max(65).optional(),
+  moundProfile: z.enum(['trapezoid', 'dome']).optional()
+});
+
+export const bedFeaturesSchema = z.object({
+  material: bedMaterialSchema.optional(),
+  accessSides: z.array(accessSideSchema).optional(),
+  irrigationEnabled: z.boolean().optional(),
+  irrigationType: z.enum(['drip', 'soaker', 'manual']).optional(),
+  coverEnabled: z.boolean().optional(),
+  coldFrame: z
+    .object({
+      lidMaterial: z.enum(['polycarbonate', 'glass', 'acrylic']),
+      ventilationState: z.enum(['closed', 'vented', 'open']),
+      lidOpenAngleDeg: z.number().min(0).max(90),
+      rearHeightCm: z.number().min(15).max(150),
+      frontHeightCm: z.number().min(10).max(120)
+    })
+    .optional(),
+  greenhouseTunnel: z
+    .object({
+      enclosureType: z.enum(['greenhouse', 'polytunnel', 'fleece']),
+      roofVentilation: z.boolean(),
+      interiorPathCm: z.number().min(0).max(200),
+      lightTransmissionPct: z.number().min(30).max(100)
+    })
+    .optional(),
+  terraced: z
+    .object({
+      slopeDeg: z.number().min(0).max(45),
+      elevationDeltaCm: z.number().min(0).max(300),
+      terraceCount: z.number().int().min(1).max(12),
+      retainingWallMaterial: bedMaterialSchema,
+      waterFlowDirection: accessSideSchema
+    })
+    .optional(),
+  perennial: z
+    .object({
+      plantingYear: z.number().int().min(1980).max(2100),
+      rootZoneRadiusCm: z.number().min(10).max(200),
+      rootDepthCm: z.number().min(15).max(180),
+      primaryCrops: z.array(z.string()),
+      careNotes: z.string().optional()
+    })
+    .optional(),
+  ground: z
+    .object({
+      furrowCount: z.number().int().min(1).max(30),
+      furrowOrientation: z.enum(['lengthwise', 'crosswise']),
+      rowSpacingCm: z.number().min(10).max(150)
+    })
+    .optional()
 });
 
 export const bedDataSchema = z.object({
@@ -41,7 +164,14 @@ export const bedDataSchema = z.object({
   plantings: z.array(bedPlantingCellSchema),
   calculatedSunHours: z.number().min(0).max(24),
   notes: z.string().optional(),
-  layoutMode: z.enum(['grid', 'free']).optional()
+  rotationPlan: z.any().optional(),
+  layoutMode: z.enum(['grid', 'free']).optional(),
+  geometry: bedGeometrySchema.optional(),
+  structure: bedStructureSchema.optional(),
+  growingMethod: growingMethodSchema.optional(),
+  dimensions: bedDimensionsSchema.optional(),
+  soilLayers: z.array(soilLayerSpecSchema).optional(),
+  features: bedFeaturesSchema.optional()
 });
 
 export const botanicalDataSchema = z.object({

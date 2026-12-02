@@ -379,6 +379,23 @@ export function validateAndBuildPolygonEntity(
       layerId: 'beds',
       locked: false,
       visible: true,
+      bedData: {
+        type: 'raisedBed',
+        coverType: 'none',
+        plantings: [],
+        calculatedSunHours: 7.5,
+        geometry: {
+          type: 'polygon',
+          points: localPolygon,
+          cornerRadiusCm: 0
+        },
+        structure: 'raised',
+        growingMethod: 'standard',
+        dimensions: {
+          wallHeightCm: 35,
+          soilDepthCm: 35
+        }
+      },
       createdAt: nowIso,
       updatedAt: nowIso
     }

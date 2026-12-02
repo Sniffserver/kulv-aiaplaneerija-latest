@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
-import { GardenBed, Plant } from '../../types';
+import { GardenBed, Plant, SeasonWave } from '../../types';
 import { InteractiveGardenCanvas } from '../InteractiveGardenCanvas';
-import { X, Plus, Trash2, Sun, Grid } from 'lucide-react';
+import { X, Plus, Trash2, Sun, Grid, Copy } from 'lucide-react';
 
 interface BedDetailDrawerProps {
   isOpen: boolean;
@@ -10,10 +10,11 @@ interface BedDetailDrawerProps {
   currentBed: GardenBed | null;
   onSelectBed: (bedId: string) => void;
   onOpenAddBed: () => void;
+  onDuplicateBed?: (bedId: string) => void;
   onRequestDeleteBed: (bed: GardenBed) => void;
   allPlants: Plant[];
-  onPlantInCell: (bedId: string, plant: Plant, gridX: number, gridY: number) => void;
-  onRemoveFromCell: (bedId: string, gridX: number, gridY: number) => void;
+  onPlantInCell: (bedId: string, plant: Plant, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
+  onRemoveFromCell: (bedId: string, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
   language: 'et' | 'en';
 }
 
@@ -24,6 +25,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
   currentBed,
   onSelectBed,
   onOpenAddBed,
+  onDuplicateBed,
   onRequestDeleteBed,
   allPlants,
   onPlantInCell,
@@ -125,8 +127,8 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
               </h2>
               <div style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
                 {language === 'en'
-                  ? 'Grid & Free placement · Spacing & Capacity · Auto-arrange · Rotation & Harvest'
-                  : 'Ruudustik & Vabapaigutus · Vahekaugus & Mahutavus · Automaatpaigutus · Külvikord & Saak'}
+                  ? 'Bed Designer · 2D Layout & Geometry · 2.5D Construction & Layers · Growing Intelligence'
+                  : 'Peenrakujundaja · 2D Paigutus & Geomeetria · 2.5D Konstruktsioon & Kihid · Kasvatamine'}
               </div>
             </div>
           </div>
@@ -229,6 +231,31 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
             <span>{language === 'en' ? 'Add Bed' : 'Lisa peenar'}</span>
           </button>
 
+          {currentBed && onDuplicateBed && (
+            <button
+              type="button"
+              onClick={() => onDuplicateBed(currentBed.id)}
+              data-testid="duplicate_current_bed_btn"
+              title={language === 'en' ? 'Duplicate active bed' : 'Tee aktiivsest peenrast koopia'}
+              aria-label={`${language === 'en' ? 'Duplicate bed' : 'Kopeeri peenar'} ${currentBed.name}`}
+              style={{
+                background: 'var(--kulv-surface-muted, #EFE6D4)',
+                border: '1px solid var(--kulv-border, #C9BFA9)',
+                borderRadius: '8px',
+                color: 'var(--kulv-text, #2A2E24)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                minWidth: '40px',
+                minHeight: '40px'
+              }}
+            >
+              <Copy size={16} aria-hidden="true" />
+            </button>
+          )}
+
           {currentBed && (
             <button
               type="button"
@@ -263,6 +290,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
               allPlants={allPlants}
               onPlantInCell={onPlantInCell}
               onRemoveFromCell={onRemoveFromCell}
+              onDuplicateBed={onDuplicateBed ? () => onDuplicateBed(currentBed.id) : undefined}
             />
           ) : (
             <div

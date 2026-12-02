@@ -1,5 +1,7 @@
 import { BedLayoutMode, BedPlantingCell, GardenBed, Plant } from '../types';
 import { CompanionEngine, CompanionRecommendation, EvidenceConfidence } from './companionEngine';
+import { computeGeometryMetrics } from './bedGeometryEngine';
+import { isBedCmInsideUsableSoil } from './bedPlantingGeometry';
 
 export type CanopyTier = 'tall' | 'medium' | 'low';
 
@@ -236,17 +238,20 @@ export function resolveCropCanopyProfile(plant?: Plant | null): CropCanopyProfil
   };
 }
 
-export function getBedDimensionsCm(bed: Pick<GardenBed, 'length' | 'width'>): BedDimensionsCm {
+export function getBedDimensionsCm(bed: Pick<GardenBed, 'length' | 'width' | 'geometry'>): BedDimensionsCm {
   const lengthM = Math.max(0.5, Number.isFinite(bed.length) ? bed.length : 1);
   const widthM = Math.max(0.5, Number.isFinite(bed.width) ? bed.width : 1);
   const lengthCm = Math.max(50, Math.round(lengthM * 100));
   const widthCm = Math.max(50, Math.round(widthM * 100));
   const cols = Math.max(3, Math.round(lengthM / 0.5));
   const rows = Math.max(2, Math.round(widthM / 0.5));
+  const areaSqm = bed.geometry
+    ? computeGeometryMetrics(bed.geometry).netAreaM2
+    : Number((lengthM * widthM).toFixed(2));
   return {
     lengthCm,
     widthCm,
-    areaSqm: Number((lengthM * widthM).toFixed(2)),
+    areaSqm,
     cols,
     rows,
     cellWidthCm: lengthCm / cols,
@@ -314,7 +319,8 @@ export function convertPlantingsToGrid(bed: GardenBed): {
     const center = resolvePlantingCenterCm(item, bed, 'free');
     const gridX = Math.max(0, Math.min(dims.cols - 1, Math.floor((center.xCm / dims.lengthCm) * dims.cols)));
     const gridY = Math.max(0, Math.min(dims.rows - 1, Math.floor((center.yCm / dims.widthCm) * dims.rows)));
-    const key = `${gridX}_${gridY}`;
+    const waveKey = item.seasonWave || 'summer';
+    const key = `${gridX}_${gridY}_${waveKey}`;
     const existing = cellMap.get(key) || [];
     existing.push({
       ...item,
@@ -459,6 +465,10 @@ export function evaluateBedSpacing(
     for (let j = i + 1; j < nodes.length; j++) {
       const a = nodes[i];
       const b = nodes[j];
+      // Crops grown in different seasonal waves do not compete for canopy space
+      if ((a.planting.seasonWave || 'summer') !== (b.planting.seasonWave || 'summer')) {
+        continue;
+      }
       const distCm = Math.round(Math.hypot(a.xCm - b.xCm, a.yCm - b.yCm));
       const recommendedMinCm = Math.round((a.spacingCm + b.spacingCm) / 2);
 
@@ -619,6 +629,7 @@ export function autoArrangeBed(params: {
   const countsByPlant = new Map<string, number>();
   let avoidedConflictsCount = 0;
   let remainingConflictsCount = 0;
+  let skippedOutsideShapeCount = 0;
   const winMap = new Map<string, ArrangementCompanionWin>();
   const year = new Date().getFullYear();
   const dateAdded = new Date().toISOString().split('T')[0];
@@ -660,6 +671,12 @@ export function autoArrangeBed(params: {
       const tierCandidates = activeGroups.find((g) => g.tier === targetTier)?.items.map((x) => x.plant) || uniqueSelected;
 
       for (let gridX = 0; gridX < dims.cols; gridX++) {
+        const cellCenterXCm = (gridX + 0.5) * dims.cellWidthCm;
+        const cellCenterYCm = (gridY + 0.5) * dims.cellHeightCm;
+        if (!isBedCmInsideUsableSoil(bed, cellCenterXCm, cellCenterYCm)) {
+          skippedOutsideShapeCount += 1;
+          continue;
+        }
         const neighbors = placed.filter(
           (cell) => Math.abs(cell.gridX - gridX) <= 1 && Math.abs(cell.gridY - gridY) <= 1
         );
@@ -753,6 +770,10 @@ export function autoArrangeBed(params: {
       for (const yCm of yPositions) {
         const marginX = Math.min(15, Math.max(10, Math.round(minSpacingInGroup * 0.4)));
         for (let xCm = marginX; xCm <= dims.lengthCm - marginX; xCm += stepX) {
+          if (!isBedCmInsideUsableSoil(bed, xCm, yCm)) {
+            skippedOutsideShapeCount += 1;
+            continue;
+          }
           let bestPlant: Plant | null = null;
           let bestScore = -Infinity;
           let bestWins: CompanionRecommendation[] = [];
@@ -855,6 +876,11 @@ export function autoArrangeBed(params: {
     mode === 'free'
       ? 'Vahekauguste kaitse: vabapaigutuses ei asetata ühtegi taime lähemale kui 95% keskmisest soovituslikust vahest ((vaheA + vaheB) / 2).'
       : 'Ruudustikurežiim: iga 50 cm lahter täidetakse kõrgusrinde ja kaaslastaimede sünergia alusel.',
+    ...(skippedOutsideShapeCount > 0
+      ? [
+          `Kuju ja avade piirang: välistati ${skippedOutsideShapeCount} positsiooni väljaspool peenra kontuuri või sisemistes avades (nt võtmeaugu kompostisüdamik).`
+        ]
+      : []),
     'Kaaslastaimede optimeerimine põhineb KÜLV botaanilisel teadmusbaasil (METK, EMÜ, RHS, USDA ARS).'
   ];
 
@@ -864,6 +890,11 @@ export function autoArrangeBed(params: {
     mode === 'free'
       ? 'Spacing protection: in Free mode, no two plants are placed closer than 95% of their combined recommended spacing ((spacingA + spacingB) / 2).'
       : 'Grid mode: each 50 cm cell is assigned by canopy height band and companion synergy score.',
+    ...(skippedOutsideShapeCount > 0
+      ? [
+          `Shape & cutout boundaries: excluded ${skippedOutsideShapeCount} candidate position(s) outside the custom bed outline or inside cutout voids.`
+        ]
+      : []),
     'Companion scoring uses KÜLV botanical rules (METK, EMÜ, RHS, USDA ARS).'
   ];
 

@@ -35,6 +35,12 @@ import {
   validateAndBuildPolygonEntity,
   validateAndBuildPolylineEntity
 } from '../../logic/planner/geometryValidation';
+import {
+  insertPolygonVertexAtEdge,
+  movePolygonVertex,
+  removePolygonVertex,
+  resolveBedGeometry
+} from '../../logic/bedGeometryEngine';
 
 interface YardMasterPlanCanvasProps {
   onSelectBedDetail?: (bedId: string) => void;
@@ -64,6 +70,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   const plan = useYardStore((state) => state.plan);
   const setPlan = useYardStore((state) => state.setPlan);
   const addEntity = useYardStore((state) => state.addEntity);
+  const updateEntity = useYardStore((state) => state.updateEntity);
   const moveEntity = useYardStore((state) => state.moveEntity);
   const rotateEntity = useYardStore((state) => state.rotateEntity);
   const deleteEntity = useYardStore((state) => state.deleteEntity);
@@ -83,6 +90,8 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   const [toolMode, setToolMode] = useState<'select' | 'polygon' | 'polyline'>('select');
   const [drawPoints, setDrawPoints] = useState<Point2D[]>([]);
   const [drawError, setDrawError] = useState<string | null>(null);
+  const [isEditingShape, setIsEditingShape] = useState<boolean>(false);
+  const [draggingVertexIdx, setDraggingVertexIdx] = useState<number | null>(null);
   const [solarHour, setSolarHour] = useState<number>(14.0);
   const [isSimulatingSun] = useState<boolean>(true);
   const [showSunHeatmap, setShowSunHeatmap] = useState<boolean>(false);
@@ -91,12 +100,10 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
 
   const isAdvancedMode = Boolean(settings?.advancedMode);
 
-  // Reset pro drawing/trash modes whenever Simple mode is active
+  // Reset polyline & trash pro modes whenever Simple mode is active (polygon bed drawing stays available)
   useEffect(() => {
     if (!isAdvancedMode) {
-      setToolMode('select');
-      setDrawPoints([]);
-      setDrawError(null);
+      setToolMode((prev) => (prev === 'polyline' ? 'select' : prev));
       setShowTrashDrawer(false);
     }
   }, [isAdvancedMode]);
@@ -316,15 +323,78 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     selection.setSelectedEntityId(null);
   }, [selection, deleteEntity]);
 
+  const canEditSelectedShape = Boolean(
+    selection.selectedEntity && selection.selectedEntity.category === 'bed' && !selection.selectedEntity.locked
+  );
+
+  useEffect(() => {
+    if (!canEditSelectedShape) {
+      setIsEditingShape(false);
+      setDraggingVertexIdx(null);
+    }
+  }, [canEditSelectedShape, selection.selectedEntityId]);
+
+  const applySelectedBedVertexMutation = useCallback(
+    (
+      entity: GardenEntity,
+      mutator: (geom: ReturnType<typeof resolveBedGeometry>) => ReturnType<typeof movePolygonVertex>
+    ) => {
+      const currentGeom = resolveBedGeometry({
+        width: entity.width,
+        length: entity.length,
+        geometry:
+          entity.bedData?.geometry ||
+          (entity.shapeType === 'polygon' && entity.customPolygon && entity.customPolygon.length >= 3
+            ? { type: 'polygon', points: entity.customPolygon }
+            : undefined)
+      });
+      const res = mutator(currentGeom);
+      if (!res.ok || !res.geometry || (res.geometry.type !== 'polygon' && res.geometry.type !== 'freeform')) {
+        if (res.error) setDrawError(res.error);
+        return;
+      }
+      setDrawError(null);
+      const nextX = Math.max(0, Math.min(yardWidth - res.width, Math.round((entity.x + res.offsetDx) * 100) / 100));
+      const nextY = Math.max(0, Math.min(yardLength - res.length, Math.round((entity.y + res.offsetDy) * 100) / 100));
+      updateEntity(entity.id, {
+        x: nextX,
+        y: nextY,
+        width: res.width,
+        length: res.length,
+        shapeType: 'polygon',
+        customPolygon: res.geometry.points,
+        bedData: {
+          type: entity.bedData?.type || 'raisedBed',
+          coverType: entity.bedData?.coverType || 'none',
+          plantings: entity.bedData?.plantings || [],
+          calculatedSunHours: entity.bedData?.calculatedSunHours || 7.5,
+          ...entity.bedData,
+          geometry: res.geometry
+        }
+      });
+    },
+    [yardWidth, yardLength, updateEntity]
+  );
+
   const handleMouseMove = useCallback(
     (e: React.MouseEvent) => {
+      if (draggingVertexIdx !== null && isEditingShape && selection.selectedEntity) {
+        const worldPt = camera.getSnappedWorldPoint(e.clientX, e.clientY);
+        const ent = selection.selectedEntity;
+        const localPt = {
+          x: Math.round((worldPt.x - ent.x) * 100) / 100,
+          y: Math.round((worldPt.y - ent.y) * 100) / 100
+        };
+        applySelectedBedVertexMutation(ent, (geom) => movePolygonVertex(geom, draggingVertexIdx, localPt));
+        return;
+      }
       if (!drag.draggedEntityId) {
         selection.updateHoverFromWorldPoint(camera.getWorldPoint(e.clientX, e.clientY));
         return;
       }
       drag.processDragMove(e.clientX, e.clientY);
     },
-    [drag, selection, camera]
+    [draggingVertexIdx, isEditingShape, selection, camera, applySelectedBedVertexMutation, drag]
   );
 
   // Selected entity static overlap warning (non-blocking)
@@ -441,6 +511,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
           setToolMode(mode);
           setDrawPoints([]);
           setDrawError(null);
+          setIsEditingShape(false);
           if (mode !== 'select') {
             selection.setSelectedEntityId(null);
           }
@@ -466,6 +537,13 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
         solarSeasonId={solarSeasonId}
         onChangeSolarSeason={setSolarSeasonId}
         advancedMode={isAdvancedMode}
+        canEditShape={canEditSelectedShape}
+        isEditingShape={isEditingShape}
+        onToggleEditShape={() => {
+          setIsEditingShape((prev) => !prev);
+          setDraggingVertexIdx(null);
+          setDrawError(null);
+        }}
       />
 
       {/* Drawing Helper, Error & Non-Blocking Overlap Banners */}
@@ -512,8 +590,14 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
             width={camera.canvasDimensions.width}
             height={camera.canvasDimensions.height}
             onMouseMove={handleMouseMove}
-            onMouseLeave={selection.clearHover}
-            onMouseUp={drag.commitDragEnd}
+            onMouseLeave={() => {
+              setDraggingVertexIdx(null);
+              selection.clearHover();
+            }}
+            onMouseUp={() => {
+              setDraggingVertexIdx(null);
+              drag.commitDragEnd();
+            }}
             onTouchStart={gestures.handleCanvasTouchStart}
             onTouchMove={gestures.handleCanvasTouchMove}
             onTouchEnd={gestures.handleCanvasTouchEnd}
@@ -521,9 +605,17 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
             onClick={(e) => {
               if (toolMode !== 'select') {
                 const pt = camera.getSnappedWorldPoint(e.clientX, e.clientY);
+                // Close polygon cleanly if clicking near first vertex with >= 3 points
+                if (toolMode === 'polygon' && drawPoints.length >= 3) {
+                  const first = drawPoints[0];
+                  if (Math.hypot(pt.x - first.x, pt.y - first.y) <= Math.max(0.35, 14 / camera.zoom)) {
+                    finishDrawingShape();
+                    return;
+                  }
+                }
                 setDrawPoints((prev) => [...prev, pt]);
                 setDrawError(null);
-              } else {
+              } else if (!isEditingShape) {
                 selection.setSelectedEntityId(null);
               }
             }}
@@ -594,7 +686,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                 />
               )}
 
-              {/* Layer 7: Interactive Drawing Preview, Snap Guidelines & Cadastral Snap Line */}
+              {/* Layer 7: Interactive Drawing Preview, Vertex Editing, Snap Guidelines & Cadastral Snap Line */}
               <YardInteractionOverlayLayer
                 toolMode={toolMode}
                 drawPoints={drawPoints}
@@ -603,6 +695,22 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                 yardWidth={yardWidth}
                 yardLength={yardLength}
                 zoom={camera.zoom}
+                editingEntity={isEditingShape ? selection.selectedEntity : null}
+                onStartVertexDrag={(idx) => setDraggingVertexIdx(idx)}
+                onInsertVertexAtEdge={(edgeIdx) => {
+                  if (selection.selectedEntity) {
+                    applySelectedBedVertexMutation(selection.selectedEntity, (geom) =>
+                      insertPolygonVertexAtEdge(geom, edgeIdx)
+                    );
+                  }
+                }}
+                onRemoveVertex={(vertexIdx) => {
+                  if (selection.selectedEntity) {
+                    applySelectedBedVertexMutation(selection.selectedEntity, (geom) =>
+                      removePolygonVertex(geom, vertexIdx)
+                    );
+                  }
+                }}
               />
             </g>
           </svg>
