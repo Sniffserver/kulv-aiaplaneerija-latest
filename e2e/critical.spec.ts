@@ -286,6 +286,56 @@ test.describe('KÜLV Critical Flows', () => {
     await page.getByTestId('seed_packet_save_btn').click();
     await expect(page.getByTestId('plant_detail_feedback_toast')).toBeVisible();
   });
+
+  test('10. Kaaslastaimede maatriks, põhjamaised kooslused ja peenra automaatne optimeerija töötavad laua- ja mobiilivaates', async ({
+    page
+  }) => {
+    await page.goto('/');
+
+    // 1. Plants Catalog -> Companion Matrix 2-crop comparison
+    await navigateToScreen(page, 'plants');
+    await page.getByTestId('plants_tab_companion_matrix').click();
+    await expect(page.getByTestId('companion_matrix_explorer')).toBeVisible();
+    await expect(page.getByTestId('companion_compare_verdict')).toBeVisible();
+
+    await page.getByTestId('companion_compare_select_b').selectOption('kartul');
+    await expect(page.getByTestId('companion_compare_verdict')).toContainText(/Ebasoodne|Incompatible/i);
+
+    const matrixOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(matrixOverflow).toBe(false);
+
+    // 2. Switch to Nordic Guilds -> Preview & Apply to Bed + Undo
+    await page.getByTestId('plants_tab_nordic_guilds').click();
+    await expect(page.getByTestId('nordic_guilds_explorer')).toBeVisible();
+    await page.getByTestId('guild_preview_apply_btn_root-allium-shield').click();
+    await expect(page.getByTestId('guild_apply_dialog')).toBeVisible();
+    await page.getByTestId('guild_confirm_apply_btn').click();
+    await expect(page.getByTestId('guild_apply_dialog')).not.toBeVisible();
+    await expect(page.getByTestId('guild_status_banner')).toBeVisible();
+    await page.getByTestId('guild_undo_apply_btn').click();
+
+    // 3. Garden -> Bed Detail Drawer -> Growing -> Auto-Layout Optimizer (Before/After Preview + Apply + Undo)
+    await navigateToScreen(page, 'garden');
+    await page.getByTestId('planner_mode_bed_btn').click();
+    await expect(page.getByTestId('bed_detail_drawer')).toBeVisible();
+
+    await page.getByTestId('bed_designer_mode_growing').click();
+    await page.getByTestId('bed_designer_tab_arrange').click();
+    await expect(page.getByTestId('bed_auto_arrange_panel')).toBeVisible();
+    await expect(page.getByTestId('optimizer_preview_card')).toBeVisible();
+
+    await page.getByTestId('auto_arrange_apply_btn').click();
+    await expect(page.getByTestId('auto_arrange_explanation')).toBeVisible();
+    await expect(page.getByTestId('auto_arrange_undo_btn')).toBeVisible();
+    await page.getByTestId('auto_arrange_undo_btn').click();
+
+    const drawerOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(drawerOverflow).toBe(false);
+  });
 });
 
 

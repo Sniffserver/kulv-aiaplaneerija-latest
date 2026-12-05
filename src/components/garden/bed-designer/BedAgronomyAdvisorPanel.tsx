@@ -14,7 +14,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   Info,
-  Check
+  Check,
+  Sparkles
 } from 'lucide-react';
 
 interface BedAgronomyAdvisorPanelProps {
@@ -25,6 +26,7 @@ interface BedAgronomyAdvisorPanelProps {
   bedHarmony: BedHarmonyScore;
   language: 'et' | 'en';
   onJumpToWave?: (wave: SeasonWave) => void;
+  onOpenOptimizer?: () => void;
   onApplyThreeWavePlan?: (
     plantings: BedPlantingCell[],
     slots: Array<Omit<BedSuccessionSlot, 'id'>>,
@@ -56,6 +58,7 @@ export const BedAgronomyAdvisorPanel: React.FC<BedAgronomyAdvisorPanelProps> = (
   bedHarmony,
   language,
   onJumpToWave,
+  onOpenOptimizer,
   onApplyThreeWavePlan,
   canUndo,
   onUndo
@@ -216,7 +219,28 @@ export const BedAgronomyAdvisorPanel: React.FC<BedAgronomyAdvisorPanelProps> = (
           </span>
         </div>
 
-        <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">{bedHarmony.summary}</p>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">{bedHarmony.summary}</p>
+          {onOpenOptimizer && (
+            <button
+              type="button"
+              data-testid="agronomy_optimize_bed_btn"
+              onClick={onOpenOptimizer}
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-bold cursor-pointer"
+            >
+              <Sparkles size={13} aria-hidden="true" />
+              <span>
+                {bedHarmony.negativePairs > 0
+                  ? language === 'en'
+                    ? 'Auto-Fix Conflicts'
+                    : 'Lahenda konfliktid'
+                  : language === 'en'
+                    ? 'Optimize Bed Layout'
+                    : 'Optimeeri paigutus'}
+              </span>
+            </button>
+          )}
+        </div>
 
         {companionPairs.length > 0 ? (
           <div className="flex flex-col gap-1.5">

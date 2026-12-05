@@ -470,6 +470,7 @@ export const CompanionOverlayLayer: React.FC<CompanionOverlayLayerProps> = React
                       )}
                       {harmony && harmony.negativePairs > 0 && (
                         <div
+                          data-testid={`overlay_conflict_badge_${bed.id}`}
                           style={{
                             backgroundColor: isDark ? 'rgba(242, 166, 166, 0.2)' : '#FDF0E9',
                             padding: '4px 8px',
@@ -478,6 +479,10 @@ export const CompanionOverlayLayer: React.FC<CompanionOverlayLayerProps> = React
                             color: isDark ? '#FFC4C4' : '#9E3C12'
                           }}
                         >
+                          <span style={{ fontWeight: 700 }}>
+                            {harmony.negativePairs}{' '}
+                            {language === 'en' ? 'companion conflict(s) detected' : 'ebasoodsat naabrust tuvastatud'}
+                          </span>
                         </div>
                       )}
                       {harmony && harmony.recommendations && harmony.recommendations.length > 0 && (

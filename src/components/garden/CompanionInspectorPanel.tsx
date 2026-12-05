@@ -9,16 +9,14 @@ import {
 import {
   Leaf,
   AlertTriangle,
-  Info,
   CheckCircle2,
   BookOpen,
   HelpCircle,
   X,
   Sparkles,
-  ArrowRight,
   ShieldCheck,
   Compass,
-  Filter
+  MinusCircle
 } from 'lucide-react';
 
 interface CompanionInspectorPanelProps {
@@ -30,6 +28,7 @@ interface CompanionInspectorPanelProps {
   onFilterChange: (filter: 'all' | 'beneficial' | 'incompatible' | 'uncertain') => void;
   onClose: () => void;
   onSelectEntity: (entityId: string) => void;
+  onOptimizeBed?: (bedId: string) => void;
 }
 
 export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = ({
@@ -40,11 +39,11 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
   filter,
   onFilterChange,
   onClose,
-  onSelectEntity
+  onSelectEntity,
+  onOptimizeBed
 }) => {
   const [showLegend, setShowLegend] = useState(false);
 
-  // If a bed is selected, calculate its within-bed harmony
   const activePlantings = useMemo(() => {
     return selectedEntity?.bedData?.plantings || [];
   }, [selectedEntity]);
@@ -54,14 +53,12 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
     return CompanionEngine.calculateBedHarmony(activePlantings, allPlants, language);
   }, [selectedEntity, activePlantings, allPlants, language]);
 
-  // Calculate nearby bed interactions (within 1.5m)
   const nearbyInteractions: CrossBedInteraction[] = useMemo(() => {
     if (!selectedEntity) return [];
     const allCross = CompanionEngine.evaluateCrossBedInteractions(allEntities, allPlants, 1.5, language);
     return allCross.filter((int) => int.bedAId === selectedEntity.id || int.bedBId === selectedEntity.id);
   }, [selectedEntity, allEntities, allPlants, language]);
 
-  // Combine and filter recommendations
   const displayedPairings: Array<{
     rec: CompanionRecommendation;
     isCrossBed?: boolean;
@@ -75,14 +72,12 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
       neighborBedId?: string;
     }> = [];
 
-    // 1. Within-bed pairings
     if (bedHarmony) {
       for (const rec of bedHarmony.recommendations) {
         list.push({ rec, isCrossBed: false });
       }
     }
 
-    // 2. Cross-bed pairings from neighbor beds <= 1.5m
     for (const cross of nearbyInteractions) {
       const neighborName = cross.bedAId === selectedEntity?.id ? cross.bedBName : cross.bedAName;
       const neighborId = cross.bedAId === selectedEntity?.id ? cross.bedBId : cross.bedAId;
@@ -96,7 +91,6 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
       }
     }
 
-    // Apply active filter
     return list.filter(({ rec }) => {
       if (filter === 'all') return true;
       if (filter === 'beneficial') return rec.classification === 'beneficial';
@@ -106,9 +100,11 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
     });
   }, [bedHarmony, nearbyInteractions, selectedEntity, filter]);
 
+  const isBedEntity = selectedEntity && (selectedEntity.category === 'bed' || Boolean(selectedEntity.bedData));
+
   return (
     <div
-      className="companion-inspector-panel absolute right-3 bottom-3 sm:top-20 sm:bottom-auto w-[calc(100vw-24px)] sm:w-[380px] max-h-[82vh] overflow-y-auto bg-[var(--kulv-surface,#FFFDF8)]/95 backdrop-blur-md rounded-xl border border-[var(--kulv-border,#C9BFA9)] shadow-2xl z-20 flex flex-col p-4 text-[var(--kulv-text,#2A2E24)]"
+      className="companion-inspector-panel absolute right-3 bottom-3 sm:top-20 sm:bottom-auto w-[calc(100vw-24px)] sm:w-[390px] max-h-[82vh] overflow-y-auto bg-[var(--kulv-surface,#FFFDF8)]/95 backdrop-blur-md rounded-xl border border-[var(--kulv-border,#C9BFA9)] shadow-xl z-20 flex flex-col p-4 text-[var(--kulv-text,#2A2E24)]"
       data-testid="companion_inspector_panel"
       role="region"
       aria-label={language === 'en' ? 'Companion Planting Intelligence Panel' : 'Kaaslastaimede sünergia paneel'}
@@ -117,78 +113,75 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
       onTouchStart={(e) => e.stopPropagation()}
     >
       {/* Header */}
-      <div className="flex items-center justify-between pb-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/60">
-        <div className="flex items-center gap-2">
-          <span className="p-1.5 rounded-lg bg-[var(--kulv-primary,#4F6B45)]/15 text-[var(--kulv-primary,#4F6B45)]">
-            <Leaf size={16} />
+      <div className="flex items-center justify-between pb-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/60 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="p-2 rounded-lg bg-[var(--kulv-primary,#4F6B45)]/12 text-[var(--kulv-primary,#4F6B45)] shrink-0">
+            <Leaf size={16} aria-hidden="true" />
           </span>
-          <div>
-            <h3 className="text-xs font-bold tracking-tight">
-              {language === 'en' ? 'Companion Intelligence' : 'Kaaslastaimede Sünergia'}
+          <div className="min-w-0">
+            <h3 className="m-0 text-xs font-bold tracking-tight truncate">
+              {language === 'en' ? 'Companion Intelligence' : 'Kaaslastaimede sünergia'}
             </h3>
-            <p className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
-              {language === 'en' ? 'Botanical synergies & proximity (1.5m)' : 'Teaduspõhine naabrus & 1.5m lähedus'}
+            <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+              {language === 'en' ? 'Within-bed & 1.5 m neighbor analysis' : 'Peenrasisene & 1,5 m naabrusanalüüs'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           <button
+            type="button"
             onClick={() => setShowLegend(!showLegend)}
-            className="p-1 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] rounded hover:bg-black/5 text-[11px] font-semibold flex items-center gap-1"
+            className="min-h-[44px] px-2.5 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] rounded-lg border border-transparent hover:border-[var(--kulv-border,#C9BFA9)] text-xs font-semibold flex items-center gap-1 cursor-pointer bg-transparent"
             title={language === 'en' ? 'View Legend & Science Guide' : 'Vaata legendi ja teaduse selgitust'}
             aria-expanded={showLegend}
           >
-            <BookOpen size={14} />
-            <span className="hidden xs:inline">{language === 'en' ? 'Legend' : 'Legend'}</span>
+            <BookOpen size={14} aria-hidden="true" />
+            <span>{language === 'en' ? 'Guide' : 'Juhend'}</span>
           </button>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-md text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-black/5"
+            className="min-w-[44px] min-h-[44px] rounded-lg text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] border border-transparent hover:border-[var(--kulv-border,#C9BFA9)] flex items-center justify-center cursor-pointer bg-transparent"
             aria-label={language === 'en' ? 'Close panel' : 'Sulge paneel'}
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
 
       {/* Collapsible Scientific & Horticultural Legend */}
       {showLegend && (
-        <div className="my-2.5 p-3 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]/80 border border-[var(--kulv-border,#C9BFA9)] text-[11px] flex flex-col gap-2">
-          <div className="font-bold text-xs flex items-center gap-1.5 text-[var(--kulv-text,#2A2E24)]">
-            <ShieldCheck size={14} className="text-[var(--kulv-primary,#4F6B45)]" />
-            <span>{language === 'en' ? 'Scientific Methodology & Legend' : 'Teaduslik metoodika ja legend'}</span>
+        <div className="my-2.5 p-3 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]/80 border border-[var(--kulv-border,#C9BFA9)] text-xs flex flex-col gap-2">
+          <div className="font-bold flex items-center gap-1.5 text-[var(--kulv-text,#2A2E24)]">
+            <ShieldCheck size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+            <span>{language === 'en' ? 'Scientific Methodology' : 'Teaduslik metoodika'}</span>
           </div>
 
-          <div className="flex flex-col gap-1.5 text-[10.5px] text-[var(--kulv-text-muted,#5F675A)]">
-            <div className="flex items-start gap-1.5">
-              <span className="font-bold text-[var(--kulv-primary,#4F6B45)]">🌿 Soodne (+):</span>
-              <span>
-                {language === 'en'
-                  ? 'Parasite masking, pollinator attraction, or complementary root zones.'
-                  : 'Kahjuripeletus, tolmeldajate ligimeelitamine või toitainete jagamine.'}
-              </span>
-            </div>
-            <div className="flex items-start gap-1.5">
-              <span className="font-bold text-[var(--kulv-accent-strong,#8F3E14)]">⚠️ Ebasoodne (!):</span>
-              <span>
-                {language === 'en'
-                  ? 'Shared blights/viruses (Phytophthora) or allelopathic root exudates.'
-                  : 'Ühised haigustekitajad (lehemädanik) või allelopaatiline juurepärssimine.'}
-              </span>
-            </div>
-            <div className="flex items-start gap-1.5">
-              <span className="font-bold text-[var(--kulv-text-muted,#5F675A)]">⚪ Neutraalne / Määramata:</span>
-              <span>
-                {language === 'en'
-                  ? 'No established negative or positive effect; safe with normal spacing.'
-                  : 'Eraldi mõju puudub; tavapärase vahekaugusega ohutu kõrvuti kasvatada.'}
-              </span>
-            </div>
-            <div className="pt-1 border-t border-[var(--kulv-border,#C9BFA9)] text-[10px] italic">
+          <div className="flex flex-col gap-1.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            <div>
+              <strong className="text-[var(--kulv-primary-strong,#243D2B)]">
+                {language === 'en' ? 'Beneficial (+): ' : 'Soodne (+): '}
+              </strong>
               {language === 'en'
-                ? 'All guidelines are grounded in METK, EMÜ, RHS and peer-reviewed agronomy, clearly distinguishing established science from folklore.'
-                : 'Põhineb METK (Eesti Maaelu Teadmuskeskus), EMÜ ja RHS teadusallikatel, eristades selgelt teaduspõhiseid fakte rahvapärastest oletustest.'}
+                ? 'Pest masking, pollinator attraction, or complementary root depths.'
+                : 'Kahjuripeletus, tolmeldajate ligimeelitamine või erinevad juurekihid.'}
+            </div>
+            <div>
+              <strong className="text-[var(--kulv-danger-text,#8C1D18)]">
+                {language === 'en' ? 'Conflict (!): ' : 'Konflikt (!): '}
+              </strong>
+              {language === 'en'
+                ? 'Shared pathogens (Phytophthora blight) or allelopathic root inhibition.'
+                : 'Ühised haigustekitajad (lehemädanik) või allelopaatiline juurepärssimine.'}
+            </div>
+            <div>
+              <strong className="text-[var(--kulv-text,#2A2E24)]">
+                {language === 'en' ? 'Neutral: ' : 'Neutraalne: '}
+              </strong>
+              {language === 'en'
+                ? 'No documented conflict; safe with standard spacing.'
+                : 'Eraldi mõju puudub; tavavahega ohutu kõrvuti kasvatada.'}
             </div>
           </div>
         </div>
@@ -198,98 +191,61 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
       <div
         role="tablist"
         aria-label={language === 'en' ? 'Filter companion relationships' : 'Filtreeri kaaslastaimede seoseid'}
-        className="flex items-center gap-1 my-2.5 overflow-x-auto pb-1"
+        className="flex items-center gap-1.5 my-2.5 overflow-x-auto pb-1"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={filter === 'all'}
-          onClick={() => onFilterChange('all')}
-          className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors flex items-center gap-1 ${
-            filter === 'all'
-              ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] shadow-sm'
-              : 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-border,#C9BFA9)]/40'
-          }`}
-        >
-          <span>{language === 'en' ? 'All' : 'Kõik'}</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={filter === 'beneficial'}
-          onClick={() => onFilterChange('beneficial')}
-          className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors flex items-center gap-1 ${
-            filter === 'beneficial'
-              ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] shadow-sm'
-              : 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-border,#C9BFA9)]/40'
-          }`}
-        >
-          <span>🌿 {language === 'en' ? 'Beneficial (+)' : 'Soodsad (+)'}</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={filter === 'incompatible'}
-          onClick={() => onFilterChange('incompatible')}
-          className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors flex items-center gap-1 ${
-            filter === 'incompatible'
-              ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] border border-[var(--kulv-danger,#B85C33)] shadow-sm'
-              : 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-border,#C9BFA9)]/40'
-          }`}
-        >
-          <span>⚠️ {language === 'en' ? 'Conflicts (!)' : 'Ebasoodsad (!)'}</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={filter === 'uncertain'}
-          onClick={() => onFilterChange('uncertain')}
-          className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors flex items-center gap-1 ${
-            filter === 'uncertain'
-              ? 'bg-[var(--kulv-text-muted,#5F675A)] text-[var(--kulv-surface,#FFFDF8)] shadow-sm'
-              : 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-border,#C9BFA9)]/40'
-          }`}
-        >
-          <span>ℹ️ {language === 'en' ? 'Uncertain (?)' : 'Määramata (?)'}</span>
-        </button>
+        {(
+          [
+            { id: 'all', et: 'Kõik', en: 'All' },
+            { id: 'beneficial', et: 'Soodsad', en: 'Beneficial' },
+            { id: 'incompatible', et: 'Konfliktid', en: 'Conflicts' },
+            { id: 'uncertain', et: 'Rahvatarkus', en: 'Traditional' }
+          ] as const
+        ).map((tab) => {
+          const active = filter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onFilterChange(tab.id)}
+              className={`px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer border ${
+                active
+                  ? tab.id === 'incompatible'
+                    ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] border-[var(--kulv-danger,#B85C33)]'
+                    : 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-[var(--kulv-primary,#4F6B45)]'
+                  : 'bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)]'
+              }`}
+            >
+              {language === 'en' ? tab.en : tab.et}
+            </button>
+          );
+        })}
       </div>
 
       {/* Selected Entity Card */}
       {selectedEntity ? (
         <div className="flex flex-col gap-2.5">
-          <div className="p-3 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]/60 border border-[var(--kulv-border,#C9BFA9)]">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="font-bold text-xs truncate max-w-[200px]">{selectedEntity.name}</span>
+          <div className="p-3 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]/55 border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-xs truncate">{selectedEntity.name}</span>
               {bedHarmony && (
                 <span
-                  className="font-extrabold text-xs px-2 py-0.5 rounded-full font-mono flex items-center gap-1"
-                  style={{
-                    backgroundColor:
-                      bedHarmony.harmonyPercentage >= 80
-                        ? 'rgba(79, 107, 69, 0.2)'
-                        : bedHarmony.harmonyPercentage >= 50
-                          ? 'rgba(217, 160, 61, 0.2)'
-                          : 'rgba(217, 122, 61, 0.2)',
-                    color:
-                      bedHarmony.harmonyPercentage >= 80
-                        ? 'var(--kulv-primary, #4F6B45)'
-                        : bedHarmony.harmonyPercentage >= 50
-                          ? 'var(--kulv-warning-text, #7A4B00)'
-                          : 'var(--kulv-danger-text, #8C1D18)'
-                  }}
+                  className={`font-extrabold text-xs font-mono tabular-nums ${
+                    bedHarmony.harmonyPercentage >= 80
+                      ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+                      : bedHarmony.harmonyPercentage >= 50
+                        ? 'text-[var(--kulv-warning-text,#7A4B00)]'
+                        : 'text-[var(--kulv-danger-text,#8C1D18)]'
+                  }`}
                 >
-                  {bedHarmony.harmonyPercentage >= 80 ? '🌿' : bedHarmony.harmonyPercentage >= 50 ? '⚖️' : '⚠️'}{' '}
-                  {bedHarmony.harmonyPercentage}%
+                  {bedHarmony.harmonyPercentage}% · +{bedHarmony.positivePairs} / -{bedHarmony.negativePairs}
                 </span>
               )}
             </div>
 
-            {/* Harmony score bar */}
             {bedHarmony && (
-              <div className="w-full bg-[var(--kulv-border,#C9BFA9)]/40 h-2 rounded-full overflow-hidden mb-2">
+              <div className="w-full bg-[var(--kulv-border,#C9BFA9)]/40 h-2 rounded-full overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{
@@ -299,46 +255,57 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                         ? 'var(--kulv-primary, #4F6B45)'
                         : bedHarmony.harmonyPercentage >= 50
                           ? '#D9A03D'
-                          : 'var(--kulv-accent, #D97A3D)'
+                          : 'var(--kulv-danger, #B85C33)'
                   }}
                 />
               </div>
             )}
 
-            <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            <div className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
               {bedHarmony ? (
-                <div className="flex items-center justify-between">
-                  <span>
-                    {activePlantings.length} {language === 'en' ? 'plants in bed' : 'taime peenras'}
-                  </span>
-                  <div className="flex items-center gap-2 font-bold font-mono">
-                    <span className="text-[var(--kulv-primary,#4F6B45)]">+{bedHarmony.positivePairs}</span>
-                    <span className="text-[var(--kulv-accent-strong,#8F3E14)]">-{bedHarmony.negativePairs}</span>
-                  </div>
-                </div>
+                <span>
+                  {activePlantings.length} {language === 'en' ? 'plants in bed' : 'taime peenras'} · {bedHarmony.summary}
+                </span>
               ) : (
-                <span className="italic">
+                <span>
                   {language === 'en'
-                    ? 'No plantings in this bed yet. Open planting grid to add crops.'
-                    : 'Peenras puuduvad külvid. Ava peenar taimede lisamiseks.'}
+                    ? 'No plantings in this bed yet. Open the optimizer to apply a Nordic guild.'
+                    : 'Peenras pole veel taimi. Ava optimeerija põhjamaise koosluse rakendamiseks.'}
                 </span>
               )}
             </div>
 
-            {bedHarmony?.summary && (
-              <p className="mt-1.5 text-[11px] font-medium text-[var(--kulv-text,#2A2E24)]">{bedHarmony.summary}</p>
+            {/* 1-Tap Optimize Bed Layout CTA */}
+            {isBedEntity && onOptimizeBed && (
+              <button
+                type="button"
+                data-testid="companion_inspector_optimize_btn"
+                onClick={() => onOptimizeBed(selectedEntity.id)}
+                className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 min-h-[44px] rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-bold cursor-pointer"
+              >
+                <Sparkles size={14} aria-hidden="true" />
+                <span>
+                  {bedHarmony && bedHarmony.negativePairs > 0
+                    ? language === 'en'
+                      ? 'Auto-Fix Conflicts & Optimize Bed'
+                      : 'Lahenda konfliktid & optimeeri peenar'
+                    : language === 'en'
+                      ? 'Optimize Bed Layout'
+                      : 'Optimeeri peenra paigutus'}
+                </span>
+              </button>
             )}
           </div>
 
           {/* Pairings List */}
-          <div className="flex flex-col gap-2 mt-1">
-            <div className="flex items-center justify-between text-[11px] font-bold text-[var(--kulv-text-muted,#5F675A)] px-0.5">
-              <span>{language === 'en' ? 'Detected Pairings & Dynamics:' : 'Tuvastatud seosed ja sünergia:'}</span>
-              <span className="font-mono text-[10px]">{displayedPairings.length}</span>
+          <div className="flex flex-col gap-2 mt-0.5">
+            <div className="flex items-center justify-between text-xs font-bold text-[var(--kulv-text-muted,#5F675A)] px-0.5">
+              <span>{language === 'en' ? 'Detected Pairings' : 'Tuvastatud seosed'}</span>
+              <span className="font-mono tabular-nums">{displayedPairings.length}</span>
             </div>
 
             {displayedPairings.length === 0 ? (
-              <div className="p-4 text-center text-xs text-[var(--kulv-text-muted,#5F675A)] bg-black/5 rounded-lg">
+              <div className="p-4 text-center text-xs text-[var(--kulv-text-muted,#5F675A)] bg-[var(--kulv-surface-muted,#EFE6D4)]/40 rounded-lg">
                 {language === 'en'
                   ? 'No companion relationships match the active filter.'
                   : 'Valitud filtriga naabrussuhteid ei leitud.'}
@@ -351,69 +318,64 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                 return (
                   <div
                     key={`pair_${idx}_${rec.canonicalIdA}_${rec.canonicalIdB}`}
-                    className="p-3 rounded-lg border text-xs flex flex-col gap-1.5 transition-all"
-                    style={{
-                      backgroundColor: isBad
-                        ? 'rgba(217, 122, 61, 0.08)'
+                    className={`p-3 rounded-lg border text-xs flex flex-col gap-1.5 ${
+                      isBad
+                        ? 'border-[var(--kulv-danger,#B85C33)]/45 bg-[var(--kulv-accent-soft,#F3D8C2)]/35'
                         : isGood
-                          ? 'rgba(79, 107, 69, 0.08)'
-                          : 'var(--kulv-surface-muted, #EFE6D4)',
-                      borderColor: isBad
-                        ? 'rgba(217, 122, 61, 0.35)'
-                        : isGood
-                          ? 'rgba(79, 107, 69, 0.35)'
-                          : 'var(--kulv-border, #C9BFA9)'
-                    }}
+                          ? 'border-[var(--kulv-primary,#4F6B45)]/45 bg-[var(--kulv-primary-soft,#E2ECE3)]/35'
+                          : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/40'
+                    }`}
                   >
-                    {/* Header: Plant A & Plant B + Relationship pill */}
                     <div className="flex items-center justify-between gap-2">
-                      <div className="font-bold text-xs flex items-center gap-1.5">
-                        <span className="text-sm">🌱</span>
-                        <span>{rec.plantA}</span>
-                        <span className="text-[var(--kulv-text-muted,#5F675A)] font-normal">&</span>
-                        <span>{rec.plantB}</span>
+                      <div className="font-bold text-xs flex items-center gap-1.5 min-w-0">
+                        {isBad ? (
+                          <AlertTriangle size={14} className="text-[var(--kulv-danger-text,#8C1D18)] shrink-0" aria-hidden="true" />
+                        ) : isGood ? (
+                          <CheckCircle2 size={14} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                        ) : (
+                          <MinusCircle size={14} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
+                        )}
+                        <span className="truncate">
+                          {rec.plantA} + {rec.plantB}
+                        </span>
                       </div>
 
                       <span
-                        className="px-2 py-0.5 rounded text-[10px] font-bold tracking-tight whitespace-nowrap"
-                        style={{
-                          backgroundColor: isBad
-                            ? 'var(--kulv-accent-soft, #F3D8C2)'
+                        className={`text-[11px] font-bold whitespace-nowrap ${
+                          isBad
+                            ? 'text-[var(--kulv-danger-text,#8C1D18)]'
                             : isGood
-                              ? 'var(--kulv-primary-soft, #E2ECE3)'
-                              : 'var(--kulv-surface-muted, #EFE6D4)',
-                          color: isBad
-                            ? 'var(--kulv-danger-text, #8C1D18)'
-                            : isGood
-                              ? 'var(--kulv-primary-strong, #243D2B)'
-                              : 'var(--kulv-text-muted, #5F675A)',
-                          border: `1px solid ${
-                            isBad
-                              ? 'var(--kulv-danger, #B85C33)'
-                              : isGood
-                                ? 'var(--kulv-primary, #4F6B45)'
-                                : 'var(--kulv-border, #C9BFA9)'
-                          }`
-                        }}
+                              ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+                              : 'text-[var(--kulv-text-muted,#5F675A)]'
+                        }`}
                       >
-                        {isBad ? '⚠️ Ebasoodne (!)' : isGood ? '🌿 Soodne (+)' : '⚪ Neutraalne'}
+                        {isBad
+                          ? language === 'en'
+                            ? 'Conflict'
+                            : 'Konflikt'
+                          : isGood
+                            ? language === 'en'
+                              ? 'Beneficial'
+                              : 'Soodne'
+                            : language === 'en'
+                              ? 'Neutral'
+                              : 'Neutraalne'}
                       </span>
                     </div>
 
-                    {/* Proximity context (within bed vs cross-bed neighbor within 1.5m) */}
                     {isCrossBed && neighborBedName && (
-                      <div className="flex items-center gap-1 text-[10px] text-[var(--kulv-accent-strong,#8F3E14)] font-semibold">
+                      <div className="flex items-center gap-1 text-[11px] text-[var(--kulv-accent-strong,#8F3E14)] font-semibold flex-wrap">
                         <Compass size={12} aria-hidden="true" />
                         <span>
                           {language === 'en'
-                            ? `Neighbor bed proximity (≤1.5m): ${neighborBedName}`
-                            : `Naaberpeenra lähedus (≤1.5m): ${neighborBedName}`}
+                            ? `Neighbor bed (≤1.5 m): ${neighborBedName}`
+                            : `Naaberpeenar (≤1,5 m): ${neighborBedName}`}
                         </span>
                         {neighborBedId && (
                           <button
                             type="button"
                             onClick={() => onSelectEntity(neighborBedId)}
-                            className="underline ml-1 hover:text-[var(--kulv-primary,#4F6B45)]"
+                            className="underline ml-1 bg-transparent border-none text-inherit cursor-pointer p-1"
                           >
                             {language === 'en' ? 'view' : 'vaata'}
                           </button>
@@ -421,39 +383,30 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                       </div>
                     )}
 
-                    {/* Scientific Mechanism Explanation */}
-                    <p className="text-[11px] leading-relaxed text-[var(--kulv-text,#2A2E24)]">{rec.explanation}</p>
+                    <p className="m-0 text-xs leading-relaxed text-[var(--kulv-text,#2A2E24)]">{rec.explanation}</p>
 
-                    {/* Growing Conditions if available */}
-                    {rec.conditions && (
-                      <div className="text-[10px] text-[var(--kulv-text-muted,#5F675A)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-1.5 rounded border border-[var(--kulv-border,#C9BFA9)]/60">
-                        <span className="font-semibold">{language === 'en' ? 'Conditions: ' : 'Kasvukoht: '}</span>
-                        <span>{rec.conditions}</span>
-                      </div>
-                    )}
-
-                    {/* Footer: Evidence Confidence Tier + Source Reference */}
-                    <div className="flex items-center justify-between text-[9.5px] pt-1.5 border-t border-black/5 text-[var(--kulv-text-muted,#5F675A)] flex-wrap gap-1">
-                      <div className="flex items-center gap-1">
+                    <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-[var(--kulv-border,#C9BFA9)]/50 text-[var(--kulv-text-muted,#5F675A)] flex-wrap gap-1">
+                      <span className="inline-flex items-center gap-1 font-semibold">
                         {rec.confidence === 'established' ? (
-                          <span className="text-[var(--kulv-primary,#4F6B45)] flex items-center gap-1 font-semibold">
-                            <CheckCircle2 size={12} aria-hidden="true" />
-                            <span>{language === 'en' ? 'Established Science' : 'Teaduslikult kinnitatud'}</span>
-                          </span>
+                          <>
+                            <ShieldCheck size={12} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                            <span className="text-[var(--kulv-primary-strong,#243D2B)]">
+                              {language === 'en' ? 'Established Science' : 'Teaduslikult kinnitatud'}
+                            </span>
+                          </>
                         ) : rec.confidence === 'traditional' ? (
-                          <span className="text-[var(--kulv-warning-text,#7A4B00)] flex items-center gap-1 font-medium">
-                            <BookOpen size={12} aria-hidden="true" />
+                          <>
+                            <BookOpen size={12} className="text-[var(--kulv-warning-text,#7A4B00)]" aria-hidden="true" />
                             <span>{language === 'en' ? 'Traditional Lore' : 'Rahvatarkus'}</span>
-                          </span>
+                          </>
                         ) : (
-                          <span className="text-[var(--kulv-text-muted,#5F675A)] flex items-center gap-1">
+                          <>
                             <HelpCircle size={12} aria-hidden="true" />
-                            <span>{language === 'en' ? 'Insufficient Evidence' : 'Dokumenteerimata'}</span>
-                          </span>
+                            <span>{language === 'en' ? 'Undocumented' : 'Dokumenteerimata'}</span>
+                          </>
                         )}
-                      </div>
-
-                      <span className="truncate max-w-[200px] text-right font-mono" title={rec.source}>
+                      </span>
+                      <span className="truncate max-w-[190px] font-mono" title={rec.source}>
                         {rec.source}
                       </span>
                     </div>
@@ -466,15 +419,15 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
       ) : (
         <div className="p-6 text-center text-xs text-[var(--kulv-text-muted,#5F675A)] flex flex-col items-center gap-2">
           <span className="p-2.5 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-primary,#4F6B45)]">
-            <Compass size={24} />
+            <Compass size={22} aria-hidden="true" />
           </span>
           <span className="font-bold text-sm text-[var(--kulv-text,#2A2E24)]">
             {language === 'en' ? 'Select a Bed to Inspect' : 'Vali peenar uurimiseks'}
           </span>
-          <span className="max-w-[260px] text-[11px] leading-relaxed">
+          <span className="max-w-[260px] text-xs leading-relaxed">
             {language === 'en'
-              ? 'Click any bed on the canvas to view its Bed Harmony Score, neighbor pairings within 1.5m, and horticultural evidence.'
-              : 'Klõpsa krundiplaanil mis tahes peenrale, et näha selle sünergiaskoori, 1.5m raadiuses naabrusseoseid ja teaduslikke soovitusi.'}
+              ? 'Select any bed on the canvas to inspect its Harmony Score, 1.5 m neighbor synergies, and launch 1-tap layout optimization.'
+              : 'Vali krundiplaanilt peenar, et näha koosmõju indeksit, 1,5 m naabrusseoseid ja käivitada automaatne paigutuse optimeerimine.'}
           </span>
         </div>
       )}

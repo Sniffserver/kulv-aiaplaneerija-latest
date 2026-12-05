@@ -134,6 +134,20 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await expect(page.locator('#plant-filter-sun')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'plants-advanced-filters');
 
+    await page.getByTestId('plants_tab_companion_matrix').click();
+    await expect(page.getByTestId('companion_matrix_explorer')).toBeVisible();
+    await assertNoCriticalOrSeriousViolations(page, 'plants-companion-matrix');
+
+    await page.getByTestId('plants_tab_nordic_guilds').click();
+    await expect(page.getByTestId('nordic_guilds_explorer')).toBeVisible();
+    await assertNoCriticalOrSeriousViolations(page, 'plants-nordic-guilds');
+
+    await page.getByTestId('guild_preview_apply_btn_root-allium-shield').click();
+    await expect(page.getByTestId('guild_apply_dialog')).toBeVisible();
+    await assertNoCriticalOrSeriousViolations(page, 'plants-guild-apply-dialog');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('guild_apply_dialog')).not.toBeVisible();
+
     await navigateToTab(page, 'calendar');
     await expect(page.getByTestId('weather_calendar_section')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'calendar-gantt');
@@ -178,9 +192,21 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await expect(page.getByTestId('planner_mode_yard_btn')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'garden-dark');
 
+    await page.getByTestId('planner_mode_bed_btn').click();
+    await expect(page.getByTestId('bed_detail_drawer')).toBeVisible();
+    await page.getByTestId('bed_designer_mode_growing').click();
+    await page.getByTestId('bed_designer_tab_arrange').click();
+    await expect(page.getByTestId('bed_auto_arrange_panel')).toBeVisible();
+    await assertNoCriticalOrSeriousViolations(page, 'garden-bed-optimizer-dark');
+    await page.getByTestId('close_bed_drawer_btn').click();
+
     await navigateToTab(page, 'plants');
     await expect(page.getByTestId('plant_search_field')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'plants-dark');
+
+    await page.getByTestId('plants_tab_companion_matrix').click();
+    await expect(page.getByTestId('companion_matrix_explorer')).toBeVisible();
+    await assertNoCriticalOrSeriousViolations(page, 'plants-companion-matrix-dark');
 
     await navigateToTab(page, 'calendar');
     await page.getByTestId('calendar_tab_seeds').click();

@@ -1342,5 +1342,100 @@ export const CompanionEngine = {
     }
 
     return interactions;
+  },
+
+  /**
+   * Builds a categorized companion profile (beneficial, incompatible, neutral) for a focal crop.
+   */
+  getPlantCompanionProfile(plantId: string, allPlants: Plant[], lang: 'et' | 'en' = 'et'): PlantCompanionProfile | null {
+    return getPlantCompanionProfile(plantId, allPlants, lang);
+  },
+
+  /**
+   * Compares two crops directly and returns the full scientific recommendation.
+   */
+  compareCropPair(plantAId: string, plantBId: string, allPlants: Plant[], lang: 'et' | 'en' = 'et'): CompanionRecommendation {
+    return evaluatePairRelationship(plantAId, plantBId, allPlants, lang);
   }
 };
+
+export interface CompanionMatrixEntry {
+  plant: Plant;
+  recommendation: CompanionRecommendation;
+}
+
+export interface PlantCompanionProfile {
+  focalPlant: Plant;
+  beneficial: CompanionMatrixEntry[];
+  incompatible: CompanionMatrixEntry[];
+  neutral: CompanionMatrixEntry[];
+  countsByCategory: Record<SynergyCategory, number>;
+}
+
+const CONFIDENCE_RANK: Record<EvidenceConfidence, number> = {
+  established: 0,
+  traditional: 1,
+  insufficient: 2
+};
+
+export function getPlantCompanionProfile(
+  plantId: string,
+  allPlants: Plant[],
+  lang: 'et' | 'en' = 'et'
+): PlantCompanionProfile | null {
+  const canonicalTarget = normalizePlantIdentifier(plantId, allPlants);
+  const focalPlant = allPlants.find(
+    (p) => p.id.toLowerCase() === plantId.toLowerCase() || normalizePlantIdentifier(p.id, allPlants) === canonicalTarget
+  );
+  if (!focalPlant) return null;
+
+  const beneficial: CompanionMatrixEntry[] = [];
+  const incompatible: CompanionMatrixEntry[] = [];
+  const neutral: CompanionMatrixEntry[] = [];
+  const countsByCategory: Record<SynergyCategory, number> = {
+    pest_control: 0,
+    nutrient_sharing: 0,
+    pollination: 0,
+    disease_vector: 0,
+    allelopathy: 0,
+    root_layering: 0,
+    general: 0
+  };
+
+  for (const candidate of allPlants) {
+    if (candidate.id === focalPlant.id) continue;
+    const recommendation = evaluatePairRelationship(focalPlant.id, candidate.id, allPlants, lang);
+    const entry: CompanionMatrixEntry = { plant: candidate, recommendation };
+
+    if (recommendation.classification === 'beneficial') {
+      beneficial.push(entry);
+      countsByCategory[recommendation.category] = (countsByCategory[recommendation.category] || 0) + 1;
+    } else if (recommendation.classification === 'incompatible') {
+      incompatible.push(entry);
+      countsByCategory[recommendation.category] = (countsByCategory[recommendation.category] || 0) + 1;
+    } else {
+      neutral.push(entry);
+    }
+  }
+
+  const sortEntries = (a: CompanionMatrixEntry, b: CompanionMatrixEntry) => {
+    const confDiff = CONFIDENCE_RANK[a.recommendation.confidence] - CONFIDENCE_RANK[b.recommendation.confidence];
+    if (confDiff !== 0) return confDiff;
+    const nameA = lang === 'en' && a.plant.nameEn ? a.plant.nameEn : a.plant.name;
+    const nameB = lang === 'en' && b.plant.nameEn ? b.plant.nameEn : b.plant.name;
+    return nameA.localeCompare(nameB, lang === 'en' ? 'en' : 'et');
+  };
+
+  beneficial.sort(sortEntries);
+  incompatible.sort(sortEntries);
+  neutral.sort(sortEntries);
+
+  return {
+    focalPlant,
+    beneficial,
+    incompatible,
+    neutral,
+    countsByCategory
+  };
+}
+

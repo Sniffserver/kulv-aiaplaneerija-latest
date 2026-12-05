@@ -44,11 +44,13 @@ import {
 
 interface YardMasterPlanCanvasProps {
   onSelectBedDetail?: (bedId: string) => void;
+  onOptimizeBedDetail?: (bedId: string) => void;
   onDropPreset?: (preset: EntityPreset, x: number, y: number) => void;
 }
 
 export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   onSelectBedDetail,
+  onOptimizeBedDetail,
   onDropPreset
 }) => {
   const { settings, weather, language, t, beds, plants } = useGarden();
@@ -739,6 +741,14 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                 onFilterChange={setCompanionFilter}
                 onClose={() => setShowCompanionOverlay(false)}
                 onSelectEntity={selection.setSelectedEntityId}
+                onOptimizeBed={(bedId) => {
+                  setShowCompanionOverlay(false);
+                  if (onOptimizeBedDetail) {
+                    onOptimizeBedDetail(bedId);
+                  } else {
+                    onSelectBedDetail?.(bedId);
+                  }
+                }}
               />
               <CompanionLegend language={language} visible={showCompanionOverlay} />
             </>

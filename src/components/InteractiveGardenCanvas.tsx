@@ -1,4 +1,4 @@
-import React, { useState, useMemo, Suspense, lazy } from 'react';
+import React, { useState, useMemo, useEffect, Suspense, lazy } from 'react';
 import {
   BedLayoutMode,
   BedPlantingCell,
@@ -74,6 +74,7 @@ interface InteractiveGardenCanvasProps {
   onPlantInCell: (bedId: string, plant: Plant, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
   onRemoveFromCell: (bedId: string, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
   onDuplicateBed?: () => void;
+  initialDesignerTab?: 'layout' | 'arrange' | 'agronomy';
 }
 
 export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = ({
@@ -81,7 +82,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   allPlants,
   onPlantInCell,
   onRemoveFromCell,
-  onDuplicateBed
+  onDuplicateBed,
+  initialDesignerTab
 }) => {
   const {
     beds,
@@ -104,8 +106,20 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   const rows = Math.max(2, Math.round(bed.width / 0.5));
 
   const selectedRegion = useCropRotationStore((s) => s.selectedRegion);
-  const [designerMode, setDesignerMode] = useState<DesignerMode>('layout');
-  const [activeTab, setActiveTab] = useState<DesignerTab>('layout');
+  const [designerMode, setDesignerMode] = useState<DesignerMode>(
+    initialDesignerTab === 'arrange' || initialDesignerTab === 'agronomy' ? 'growing' : 'layout'
+  );
+  const [activeTab, setActiveTab] = useState<DesignerTab>(initialDesignerTab || 'layout');
+
+  useEffect(() => {
+    if (initialDesignerTab === 'arrange' || initialDesignerTab === 'agronomy') {
+      setDesignerMode('growing');
+      setActiveTab(initialDesignerTab);
+    } else if (initialDesignerTab === 'layout') {
+      setDesignerMode('layout');
+      setActiveTab('layout');
+    }
+  }, [initialDesignerTab]);
   const [activeWave, setActiveWave] = useState<SeasonWaveFilter>('all');
   const [undoPlantingsSnapshot, setUndoPlantingsSnapshot] = useState<{
     plantings: BedPlantingCell[];
@@ -1489,15 +1503,10 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           mode={activeMode}
           northAngleDeg={yardPlan.northAngleDeg || 0}
           language={language}
-          onApplyArrangement={(nextPlantings, mode) => {
+          activeWave={activeWave}
+          onApplyArrangement={(nextPlantings, nextMode) => {
             captureUndoSnapshot();
-            if (activeWave !== 'all') {
-              const otherWaves = bed.plantings.filter((p) => resolvePlantingWave(p) !== activeWave);
-              const stamped = nextPlantings.map((p) => ({ ...p, seasonWave: activeWave }));
-              replaceBedPlantings(bed.id, [...otherWaves, ...stamped], mode);
-            } else {
-              replaceBedPlantings(bed.id, nextPlantings, mode);
-            }
+            replaceBedPlantings(bed.id, nextPlantings, nextMode);
             setInspectingCell(null);
             setInspectingFreeId(null);
           }}
@@ -1514,6 +1523,10 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           language={language}
           canUndo={Boolean(undoPlantingsSnapshot)}
           onUndo={handleUndoPlantings}
+          onOpenOptimizer={() => {
+            setDesignerMode('growing');
+            setActiveTab('arrange');
+          }}
           onJumpToWave={(wave) => {
             setActiveWave(wave);
             setDesignerMode('layout');

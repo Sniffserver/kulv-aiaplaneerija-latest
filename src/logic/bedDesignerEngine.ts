@@ -1,7 +1,10 @@
-import { BedLayoutMode, BedPlantingCell, GardenBed, Plant } from '../types';
-import { CompanionEngine, CompanionRecommendation, EvidenceConfidence } from './companionEngine';
+import { BedLayoutMode, BedPlantingCell, GardenBed, Plant, SeasonWaveFilter } from '../types';
+import { BedYearHistoryRecord } from '../types/rotation';
+import { BedHarmonyScore, CompanionEngine, CompanionRecommendation, EvidenceConfidence } from './companionEngine';
 import { computeGeometryMetrics } from './bedGeometryEngine';
 import { isBedCmInsideUsableSoil } from './bedPlantingGeometry';
+import { filterPlantingsByWave, resolvePlantingWave } from './bedRowPlantingEngine';
+import { evaluateCropsRotationSafety, GuildRotationWarning } from './companionGuildEngine';
 
 export type CanopyTier = 'tall' | 'medium' | 'low';
 
@@ -918,3 +921,595 @@ export function autoArrangeBed(params: {
     }
   };
 }
+
+export type LayoutOptimizationMode = 'preserve' | 'mix';
+
+export interface LayoutOptimizationPreview {
+  strategy: LayoutOptimizationMode;
+  layoutMode: BedLayoutMode;
+  activeWave: SeasonWaveFilter;
+  beforePlantings: BedPlantingCell[];
+  afterPlantings: BedPlantingCell[];
+  mergedPlantings: BedPlantingCell[];
+  beforeHarmony: BedHarmonyScore;
+  afterHarmony: BedHarmonyScore;
+  harmonyDelta: number;
+  conflictsResolved: number;
+  beneficialDelta: number;
+  movedCount: number;
+  preservedCount: number;
+  canopyOrderScorePct: number;
+  rotationWarnings: GuildRotationWarning[];
+  explanation: AutoArrangementExplanation;
+}
+
+const CANOPY_TIER_NUMERIC: Record<CanopyTier, number> = {
+  tall: 0,
+  medium: 1,
+  low: 2
+};
+
+function getPlantMap(allPlants: Plant[]): Map<string, Plant> {
+  const map = new Map<string, Plant>();
+  for (const p of allPlants) {
+    map.set(p.id, p);
+    map.set(p.id.toLowerCase(), p);
+  }
+  return map;
+}
+
+function getTierForPlantId(plantId: string, plantMap: Map<string, Plant>): CanopyTier {
+  const plant = plantMap.get(plantId) || plantMap.get(plantId.toLowerCase());
+  return plant ? resolveCropCanopyProfile(plant).tier : 'medium';
+}
+
+function evaluateGridObjective(
+  gridSlots: Array<BedPlantingCell | null>,
+  slotCoords: Array<{ gridX: number; gridY: number }>,
+  cols: number,
+  rows: number,
+  northEdge: 'top' | 'bottom',
+  plantMap: Map<string, Plant>,
+  pairWeightCache: Map<string, number>
+): number {
+  const coordToSlotIndex = new Map<string, number>();
+  for (let i = 0; i < slotCoords.length; i++) {
+    coordToSlotIndex.set(`${slotCoords[i].gridX}_${slotCoords[i].gridY}`, i);
+  }
+
+  let score = 0;
+  const maxRow = Math.max(1, rows - 1);
+
+  for (let i = 0; i < gridSlots.length; i++) {
+    const cellA = gridSlots[i];
+    if (!cellA) continue;
+    const { gridX, gridY } = slotCoords[i];
+
+    // Canopy tall-north preference: normalized row position from North (0 = north, 1 = south)
+    const northRatio = northEdge === 'top' ? gridY / maxRow : (maxRow - gridY) / maxRow;
+    const tier = getTierForPlantId(cellA.plantId, plantMap);
+    const idealRatio = tier === 'tall' ? 0 : tier === 'medium' ? 0.5 : 1;
+    score -= Math.abs(northRatio - idealRatio) * 18;
+
+    // Pairwise adjacency with neighbors (evaluate each unordered pair once via j > i)
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        if (dx === 0 && dy === 0) continue;
+        const nx = gridX + dx;
+        const ny = gridY + dy;
+        if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue;
+        const j = coordToSlotIndex.get(`${nx}_${ny}`);
+        if (j === undefined || j <= i) continue;
+        const cellB = gridSlots[j];
+        if (!cellB) continue;
+
+        if (cellA.plantId === cellB.plantId) {
+          score += 2;
+          continue;
+        }
+
+        const key = cellA.plantId < cellB.plantId ? `${cellA.plantId}__${cellB.plantId}` : `${cellB.plantId}__${cellA.plantId}`;
+        score += pairWeightCache.get(key) ?? 0;
+      }
+    }
+  }
+
+  return score;
+}
+
+function buildPairWeightCache(
+  plantIds: string[],
+  allPlants: Plant[],
+  language: 'et' | 'en'
+): Map<string, number> {
+  const unique = Array.from(new Set(plantIds));
+  const cache = new Map<string, number>();
+
+  for (let i = 0; i < unique.length; i++) {
+    for (let j = i + 1; j < unique.length; j++) {
+      const a = unique[i];
+      const b = unique[j];
+      const key = a < b ? `${a}__${b}` : `${b}__${a}`;
+      const rec = CompanionEngine.evaluatePair(a, b, allPlants, language);
+      let weight = 0;
+      if (rec.classification === 'beneficial') {
+        weight = rec.confidence === 'established' ? 42 : 28;
+      } else if (rec.classification === 'incompatible') {
+        weight = -240;
+      }
+      cache.set(key, weight);
+    }
+  }
+
+  return cache;
+}
+
+function runDeterministicGridSwapRefinement(
+  plantings: BedPlantingCell[],
+  bed: GardenBed,
+  allPlants: Plant[],
+  northEdge: 'top' | 'bottom',
+  language: 'et' | 'en'
+): BedPlantingCell[] {
+  if (plantings.length <= 1) return plantings;
+
+  const dims = getBedDimensionsCm(bed);
+  const plantMap = getPlantMap(allPlants);
+  const slotCoords: Array<{ gridX: number; gridY: number }> = [];
+
+  for (let gridY = 0; gridY < dims.rows; gridY++) {
+    for (let gridX = 0; gridX < dims.cols; gridX++) {
+      const cx = (gridX + 0.5) * dims.cellWidthCm;
+      const cy = (gridY + 0.5) * dims.cellHeightCm;
+      if (isBedCmInsideUsableSoil(bed, cx, cy)) {
+        slotCoords.push({ gridX, gridY });
+      }
+    }
+  }
+
+  if (slotCoords.length < plantings.length) {
+    // Fallback if non-rectangular bed has fewer usable cells than existing plantings
+    slotCoords.length = 0;
+    for (let gridY = 0; gridY < dims.rows; gridY++) {
+      for (let gridX = 0; gridX < dims.cols; gridX++) {
+        slotCoords.push({ gridX, gridY });
+      }
+    }
+  }
+
+  const slots: Array<BedPlantingCell | null> = new Array(slotCoords.length).fill(null);
+  const usedSlots = new Set<number>();
+
+  // Place each planting onto its current valid slot first; if outside or colliding, assign first free slot
+  for (const p of plantings) {
+    let idx = slotCoords.findIndex((c) => c.gridX === p.gridX && c.gridY === p.gridY);
+    if (idx === -1 || usedSlots.has(idx)) {
+      idx = slots.findIndex((s) => s === null);
+    }
+    if (idx >= 0) {
+      slots[idx] = { ...p };
+      usedSlots.add(idx);
+    }
+  }
+
+  const pairWeightCache = buildPairWeightCache(
+    plantings.map((p) => p.plantId),
+    allPlants,
+    language
+  );
+
+  let currentScore = evaluateGridObjective(
+    slots,
+    slotCoords,
+    dims.cols,
+    dims.rows,
+    northEdge,
+    plantMap,
+    pairWeightCache
+  );
+
+  // Deterministic 2-opt pairwise swap & empty-cell relocation hill climbing (bounded passes)
+  const MAX_PASSES = 36;
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    let bestDelta = 0.001;
+    let bestSwap: [number, number] | null = null;
+
+    for (let i = 0; i < slots.length; i++) {
+      for (let j = i + 1; j < slots.length; j++) {
+        const a = slots[i];
+        const b = slots[j];
+        if (!a && !b) continue;
+        if (a && b && a.plantId === b.plantId) continue;
+
+        slots[i] = b;
+        slots[j] = a;
+        const candidateScore = evaluateGridObjective(
+          slots,
+          slotCoords,
+          dims.cols,
+          dims.rows,
+          northEdge,
+          plantMap,
+          pairWeightCache
+        );
+        const delta = candidateScore - currentScore;
+        if (delta > bestDelta) {
+          bestDelta = delta;
+          bestSwap = [i, j];
+        }
+        // Revert
+        slots[i] = a;
+        slots[j] = b;
+      }
+    }
+
+    if (!bestSwap) break;
+    const [si, sj] = bestSwap;
+    const tmp = slots[si];
+    slots[si] = slots[sj];
+    slots[sj] = tmp;
+    currentScore += bestDelta;
+  }
+
+  const refined: BedPlantingCell[] = [];
+  for (let i = 0; i < slots.length; i++) {
+    const cell = slots[i];
+    if (!cell) continue;
+    const { gridX, gridY } = slotCoords[i];
+    refined.push({
+      ...cell,
+      gridX,
+      gridY,
+      xCm: Math.round((gridX + 0.5) * dims.cellWidthCm),
+      yCm: Math.round((gridY + 0.5) * dims.cellHeightCm),
+      placementMode: 'grid'
+    });
+  }
+
+  return refined;
+}
+
+function computeCanopyOrderScore(
+  plantings: BedPlantingCell[],
+  allPlants: Plant[],
+  northEdge: 'top' | 'bottom'
+): number {
+  if (plantings.length <= 1) return 100;
+  const plantMap = getPlantMap(allPlants);
+  let pairsCompared = 0;
+  let alignedPairs = 0;
+
+  for (let i = 0; i < plantings.length; i++) {
+    for (let j = i + 1; j < plantings.length; j++) {
+      const a = plantings[i];
+      const b = plantings[j];
+      const tierA = CANOPY_TIER_NUMERIC[getTierForPlantId(a.plantId, plantMap)];
+      const tierB = CANOPY_TIER_NUMERIC[getTierForPlantId(b.plantId, plantMap)];
+      if (tierA === tierB) continue;
+
+      pairsCompared++;
+      const posA = a.yCm ?? a.gridY * 50;
+      const posB = b.yCm ?? b.gridY * 50;
+      const northPosA = northEdge === 'top' ? posA : -posA;
+      const northPosB = northEdge === 'top' ? posB : -posB;
+
+      // Taller plant (smaller tier number) should have smaller or equal northPos
+      if ((tierA < tierB && northPosA <= northPosB) || (tierB < tierA && northPosB <= northPosA)) {
+        alignedPairs++;
+      }
+    }
+  }
+
+  if (pairsCompared === 0) return 100;
+  return Math.round((alignedPairs / pairsCompared) * 100);
+}
+
+/**
+ * Deterministic 2-stage Bed Auto-Layout Optimizer with non-destructive Before vs. After preview.
+ * - 'preserve' mode keeps exact current plant instances and counts (and respects active seasonal wave)
+ * - 'mix' mode fills the bed with selected crops/guild and polishes adjacencies via 2-opt swap refinement
+ */
+export function optimizeBedLayout(params: {
+  bed: GardenBed;
+  allPlants: Plant[];
+  strategy: LayoutOptimizationMode;
+  selectedPlants?: Plant[];
+  mode: BedLayoutMode;
+  northAngleDeg?: number;
+  activeWave?: SeasonWaveFilter;
+  bedHistory?: BedYearHistoryRecord[];
+  targetYear?: number;
+  language?: 'et' | 'en';
+}): LayoutOptimizationPreview {
+  const {
+    bed,
+    allPlants,
+    strategy,
+    selectedPlants = [],
+    mode,
+    northAngleDeg = 0,
+    activeWave = 'all',
+    bedHistory = [],
+    targetYear = new Date().getFullYear(),
+    language = 'et'
+  } = params;
+
+  const dims = getBedDimensionsCm(bed);
+  const { edge: northEdge, isEastWestRotated } = getNormalizedNorthEdge(northAngleDeg);
+  const plantMap = getPlantMap(allPlants);
+
+  const beforeWavePlantings = filterPlantingsByWave(bed.plantings, activeWave);
+  const untouchedWavePlantings =
+    activeWave === 'all'
+      ? []
+      : bed.plantings.filter((p) => resolvePlantingWave(p) !== activeWave);
+
+  const beforeHarmony = CompanionEngine.calculateBedHarmony(beforeWavePlantings, allPlants, language);
+
+  let afterWavePlantings: BedPlantingCell[] = [];
+  let explanation: AutoArrangementExplanation;
+
+  if (strategy === 'preserve') {
+    if (beforeWavePlantings.length === 0) {
+      afterWavePlantings = [];
+      explanation = {
+        northEdge,
+        northAngleDeg,
+        summaryEt: 'Peenras pole veel ühtegi taime, mida ümber paigutada. Vali kultuuride komplekt või kooslus.',
+        summaryEn: 'No plants in this bed yet to rearrange. Choose a Nordic guild or custom crop mix.',
+        assumptionsEt: [],
+        assumptionsEn: [],
+        bandAssignments: [],
+        beneficialPairs: [],
+        avoidedConflictsCount: 0,
+        remainingConflictsCount: 0,
+        overflowCrops: []
+      };
+    } else if (mode === 'grid') {
+      // Seed initial canopy-sorted grid placement on usable cells, then run 2-opt refinement
+      const sortedPreserve = [...beforeWavePlantings].sort((a, b) => {
+        const diff =
+          CANOPY_TIER_NUMERIC[getTierForPlantId(a.plantId, plantMap)] -
+          CANOPY_TIER_NUMERIC[getTierForPlantId(b.plantId, plantMap)];
+        if (diff !== 0) return diff;
+        return a.plantId.localeCompare(b.plantId);
+      });
+
+      const usableCoords: Array<{ gridX: number; gridY: number }> = [];
+      const rowOrder =
+        northEdge === 'top'
+          ? Array.from({ length: dims.rows }, (_, i) => i)
+          : Array.from({ length: dims.rows }, (_, i) => dims.rows - 1 - i);
+      for (const gridY of rowOrder) {
+        for (let gridX = 0; gridX < dims.cols; gridX++) {
+          const cx = (gridX + 0.5) * dims.cellWidthCm;
+          const cy = (gridY + 0.5) * dims.cellHeightCm;
+          if (isBedCmInsideUsableSoil(bed, cx, cy)) {
+            usableCoords.push({ gridX, gridY });
+          }
+        }
+      }
+
+      // Compare starting from current layout vs canopy-seeded layout and keep the strictly stronger optimum
+      const refinedFromCurrent = runDeterministicGridSwapRefinement(
+        beforeWavePlantings,
+        bed,
+        allPlants,
+        northEdge,
+        language
+      );
+
+      let candidateBest = refinedFromCurrent;
+      if (usableCoords.length >= sortedPreserve.length) {
+        // Spread crops evenly across usable slots when bed has spare room so antagonists can separate
+        const step = usableCoords.length / sortedPreserve.length;
+        const seeded = sortedPreserve.map((p, idx) => {
+          const coord = usableCoords[Math.min(usableCoords.length - 1, Math.floor(idx * step))];
+          return {
+            ...p,
+            gridX: coord.gridX,
+            gridY: coord.gridY,
+            xCm: Math.round((coord.gridX + 0.5) * dims.cellWidthCm),
+            yCm: Math.round((coord.gridY + 0.5) * dims.cellHeightCm),
+            placementMode: 'grid' as const
+          };
+        });
+        const refinedFromSeeded = runDeterministicGridSwapRefinement(
+          seeded,
+          bed,
+          allPlants,
+          northEdge,
+          language
+        );
+
+        const hCur = CompanionEngine.calculateBedHarmony(refinedFromCurrent, allPlants, language);
+        const hSeed = CompanionEngine.calculateBedHarmony(refinedFromSeeded, allPlants, language);
+        const cCur = computeCanopyOrderScore(refinedFromCurrent, allPlants, northEdge);
+        const cSeed = computeCanopyOrderScore(refinedFromSeeded, allPlants, northEdge);
+
+        const rank = (h: BedHarmonyScore, c: number) =>
+          -h.negativePairs * 1000 + h.positivePairs * 60 + h.harmonyPercentage * 4 + c;
+        if (rank(hSeed, cSeed) > rank(hCur, cCur)) {
+          candidateBest = refinedFromSeeded;
+        }
+      }
+
+      // Never return a layout strictly worse than the starting layout on conflicts or harmony
+      const candHarmony = CompanionEngine.calculateBedHarmony(candidateBest, allPlants, language);
+      const candCanopy = computeCanopyOrderScore(candidateBest, allPlants, northEdge);
+      const beforeCanopy = computeCanopyOrderScore(beforeWavePlantings, allPlants, northEdge);
+      const rankPair = (h: BedHarmonyScore, c: number) =>
+        -h.negativePairs * 1000 + h.positivePairs * 60 + h.harmonyPercentage * 4 + c;
+
+      afterWavePlantings =
+        rankPair(candHarmony, candCanopy) >= rankPair(beforeHarmony, beforeCanopy)
+          ? candidateBest
+          : beforeWavePlantings.map((p) => ({ ...p }));
+    } else {
+      // Free mode preserve: keep exact plant instances, refine via grid-slot approximation then map back to cm
+      const refined = runDeterministicGridSwapRefinement(
+        beforeWavePlantings,
+        bed,
+        allPlants,
+        northEdge,
+        language
+      );
+      afterWavePlantings = refined.map((cell) => ({
+        ...cell,
+        placementMode: 'free' as const
+      }));
+    }
+
+    // Build explanation for preserve mode
+    const countsByPlant = new Map<string, number>();
+    for (const cell of afterWavePlantings) {
+      countsByPlant.set(cell.plantId, (countsByPlant.get(cell.plantId) || 0) + 1);
+    }
+
+    const bandLabels: Record<CanopyTier, { et: string; en: string }> = {
+      tall: { et: 'Põhjaserv (kõrge rinne)', en: 'North edge (tall canopy)' },
+      medium: { et: 'Keskosa (keskmine rinne)', en: 'Middle band (medium canopy)' },
+      low: { et: 'Lõunaserv (madal rinne)', en: 'South edge (low canopy)' }
+    };
+
+    const bandAssignments: ArrangementBandSummary[] = Array.from(countsByPlant.entries())
+      .map(([plantId, placedCount]) => {
+        const plant = plantMap.get(plantId);
+        const canopy = plant
+          ? resolveCropCanopyProfile(plant)
+          : { tier: 'medium' as CanopyTier, estimatedHeightCm: 55, rationaleEt: '', rationaleEn: '' };
+        const fallbackName = afterWavePlantings.find((p) => p.plantId === plantId)?.plantName || plantId;
+        return {
+          plantId,
+          plantName: plant ? (language === 'en' && plant.nameEn ? plant.nameEn : plant.name) : fallbackName,
+          tier: canopy.tier,
+          estimatedHeightCm: canopy.estimatedHeightCm,
+          placedCount,
+          bandLabelEt: bandLabels[canopy.tier].et,
+          bandLabelEn: bandLabels[canopy.tier].en
+        };
+      })
+      .sort((a, b) => CANOPY_TIER_NUMERIC[a.tier] - CANOPY_TIER_NUMERIC[b.tier]);
+
+    const afterH = CompanionEngine.calculateBedHarmony(afterWavePlantings, allPlants, language);
+    const winMap = new Map<string, ArrangementCompanionWin>();
+    for (const rec of afterH.recommendations) {
+      if (rec.classification !== 'beneficial') continue;
+      const key = [rec.canonicalIdA, rec.canonicalIdB].sort().join('__');
+      if (!winMap.has(key)) {
+        winMap.set(key, {
+          plantA: rec.plantA,
+          plantB: rec.plantB,
+          mechanism: language === 'en' ? rec.explanationEn : rec.explanationEt,
+          source: rec.source,
+          confidence: rec.confidence
+        });
+      }
+    }
+
+    const resolvedCount = Math.max(0, beforeHarmony.negativePairs - afterH.negativePairs);
+    explanation = {
+      northEdge,
+      northAngleDeg,
+      summaryEt: `Säilitati kõik ${afterWavePlantings.length} olemasolevat taime. Koosmõju indeks ${beforeHarmony.harmonyPercentage}% → ${afterH.harmonyPercentage}%, lahendati ${resolvedCount} ebasoodsat naabrust.`,
+      summaryEn: `Preserved all ${afterWavePlantings.length} existing plants. Harmony improved ${beforeHarmony.harmonyPercentage}% → ${afterH.harmonyPercentage}%, resolving ${resolvedCount} incompatible adjacency(ies).`,
+      assumptionsEt: [
+        'Taimede kogused ja sordid on 100% säilitatud — ühtegi olemasolevat taime ei kustutata.',
+        `Päikesesuund: põhjaserv on ${northEdge === 'top' ? 'peenra ülemine serv' : 'peenra alumine serv'} (${Math.round(northAngleDeg)}°).${isEastWestRotated ? ' Kõrged taimed paigutatakse varjutuse vältimiseks ülemisse serva.' : ''}`,
+        'Deterministlik 2-opt kohavahetus eraldab ebasoodsad paarid (> 1 ruudu kaugusele) ja koondab teaduslikult kinnitatud kaaslastaimed.'
+      ],
+      assumptionsEn: [
+        'Existing crop counts and cultivars are 100% preserved — zero plants are removed.',
+        `Sun orientation: northern edge mapped to the ${northEdge} side (${Math.round(northAngleDeg)}°).${isEastWestRotated ? ' Tall crops align to the top edge to prevent shading.' : ''}`,
+        'Deterministic 2-opt swap refinement separates antagonistic pairs (> 1 cell apart) and pairs established beneficial companions.'
+      ],
+      bandAssignments,
+      beneficialPairs: Array.from(winMap.values()),
+      avoidedConflictsCount: resolvedCount,
+      remainingConflictsCount: afterH.negativePairs,
+      overflowCrops: []
+    };
+  } else {
+    // 'mix' strategy: generate fresh fill for selectedPlants (or guild), then polish grid layout with 2-opt swaps
+    const baseResult = autoArrangeBed({
+      bed,
+      selectedPlants,
+      allPlants,
+      mode,
+      northAngleDeg,
+      language
+    });
+
+    let candidatePlantings = baseResult.plantings.map((p) =>
+      activeWave === 'all' ? p : { ...p, seasonWave: activeWave }
+    );
+
+    if (mode === 'grid' && candidatePlantings.length > 1) {
+      const refined = runDeterministicGridSwapRefinement(
+        candidatePlantings,
+        bed,
+        allPlants,
+        northEdge,
+        language
+      );
+      const hBase = CompanionEngine.calculateBedHarmony(candidatePlantings, allPlants, language);
+      const hRef = CompanionEngine.calculateBedHarmony(refined, allPlants, language);
+      if (
+        hRef.negativePairs < hBase.negativePairs ||
+        (hRef.negativePairs === hBase.negativePairs && hRef.positivePairs >= hBase.positivePairs)
+      ) {
+        candidatePlantings = refined;
+      }
+    }
+
+    afterWavePlantings = candidatePlantings;
+    explanation = baseResult.explanation;
+  }
+
+  const afterHarmony = CompanionEngine.calculateBedHarmony(afterWavePlantings, allPlants, language);
+  const mergedPlantings = [...untouchedWavePlantings, ...afterWavePlantings];
+
+  // Count how many preserved plant instances actually changed cell coordinates
+  const beforePosById = new Map<string, string>();
+  for (const p of beforeWavePlantings) {
+    beforePosById.set(p.id, `${p.gridX}_${p.gridY}`);
+  }
+  let movedCount = 0;
+  for (const p of afterWavePlantings) {
+    const prev = beforePosById.get(p.id);
+    if (prev && prev !== `${p.gridX}_${p.gridY}`) {
+      movedCount++;
+    }
+  }
+
+  // Evaluate crop rotation safety for all unique candidate plants
+  const uniqueCandidatePlants: Plant[] = [];
+  const seenIds = new Set<string>();
+  for (const cell of afterWavePlantings) {
+    if (seenIds.has(cell.plantId)) continue;
+    seenIds.add(cell.plantId);
+    const plant = plantMap.get(cell.plantId);
+    if (plant) uniqueCandidatePlants.push(plant);
+  }
+  const rotationWarnings = evaluateCropsRotationSafety(uniqueCandidatePlants, bedHistory, targetYear);
+
+  return {
+    strategy,
+    layoutMode: mode,
+    activeWave,
+    beforePlantings: beforeWavePlantings,
+    afterPlantings: afterWavePlantings,
+    mergedPlantings,
+    beforeHarmony,
+    afterHarmony,
+    harmonyDelta: afterHarmony.harmonyPercentage - beforeHarmony.harmonyPercentage,
+    conflictsResolved: Math.max(0, beforeHarmony.negativePairs - afterHarmony.negativePairs),
+    beneficialDelta: afterHarmony.positivePairs - beforeHarmony.positivePairs,
+    movedCount,
+    preservedCount: strategy === 'preserve' ? afterWavePlantings.length : 0,
+    canopyOrderScorePct: computeCanopyOrderScore(afterWavePlantings, allPlants, northEdge),
+    rotationWarnings,
+    explanation
+  };
+}
+

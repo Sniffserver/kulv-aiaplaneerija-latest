@@ -15,6 +15,7 @@ interface BedDetailDrawerProps {
   allPlants: Plant[];
   onPlantInCell: (bedId: string, plant: Plant, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
   onRemoveFromCell: (bedId: string, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
+  initialDesignerTab?: 'layout' | 'arrange' | 'agronomy';
   language: 'et' | 'en';
 }
 
@@ -30,6 +31,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
   allPlants,
   onPlantInCell,
   onRemoveFromCell,
+  initialDesignerTab,
   language
 }) => {
   useEffect(() => {
@@ -309,6 +311,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
               onPlantInCell={onPlantInCell}
               onRemoveFromCell={onRemoveFromCell}
               onDuplicateBed={onDuplicateBed ? () => onDuplicateBed(currentBed.id) : undefined}
+              initialDesignerTab={initialDesignerTab}
             />
           ) : (
             <div

@@ -14,13 +14,20 @@ import {
   Sprout,
   Calendar,
   ArrowUpDown,
-  RotateCcw
+  RotateCcw,
+  BookOpen,
+  GitCompareArrows,
+  Layers
 } from 'lucide-react';
+import { CompanionMatrixExplorer } from '../components/plants/CompanionMatrixExplorer';
+import { NordicGuildsExplorer } from '../components/plants/NordicGuildsExplorer';
 
 interface PlantsCatalogScreenProps {
   onSelectPlant: (plant: Plant) => void;
   onOpenAddCustomPlant: () => void;
 }
+
+type PlantsScreenMode = 'catalog' | 'matrix' | 'guilds';
 
 type SunFilter = 'all' | 'full' | 'partial' | 'shade';
 type WaterFilter = 'all' | 'low' | 'medium' | 'high';
@@ -31,6 +38,7 @@ type SortOption = 'name-asc' | 'name-desc' | 'days-asc' | 'days-desc' | 'sow-asc
 export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSelectPlant, onOpenAddCustomPlant }) => {
   const { plants, language } = useGarden();
 
+  const [screenMode, setScreenMode] = useState<PlantsScreenMode>('catalog');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -221,43 +229,45 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
         </div>
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            aria-expanded={showAdvancedFilters}
-            onClick={() => setShowAdvancedFilters((prev) => !prev)}
-            data-testid="toggle_advanced_filters"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '10px 14px',
-              borderRadius: '8px',
-              backgroundColor: showAdvancedFilters ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-surface, #FFFDF8)',
-              color: showAdvancedFilters ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              minHeight: '44px'
-            }}
-          >
-            <SlidersHorizontal size={16} aria-hidden="true" />
-            <span>{language === 'en' ? 'Filters' : 'Filtrid'}</span>
-            {activeFilterCount > 0 && (
-              <span
-                style={{
-                  fontSize: '11px',
-                  backgroundColor: showAdvancedFilters ? 'var(--kulv-surface, #FFFDF8)' : 'var(--kulv-primary, #4F6B45)',
-                  color: showAdvancedFilters ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-button-text, #FFFFFF)',
-                  borderRadius: '999px',
-                  padding: '1px 6px',
-                  fontWeight: 700
-                }}
-              >
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
+          {screenMode === 'catalog' && (
+            <button
+              type="button"
+              aria-expanded={showAdvancedFilters}
+              onClick={() => setShowAdvancedFilters((prev) => !prev)}
+              data-testid="toggle_advanced_filters"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '10px 14px',
+                borderRadius: '8px',
+                backgroundColor: showAdvancedFilters ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-surface, #FFFDF8)',
+                color: showAdvancedFilters ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
+                border: '1px solid var(--kulv-border, #C9BFA9)',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                minHeight: '44px'
+              }}
+            >
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              <span>{language === 'en' ? 'Filters' : 'Filtrid'}</span>
+              {activeFilterCount > 0 && (
+                <span
+                  style={{
+                    fontSize: '11px',
+                    backgroundColor: showAdvancedFilters ? 'var(--kulv-surface, #FFFDF8)' : 'var(--kulv-primary, #4F6B45)',
+                    color: showAdvancedFilters ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-button-text, #FFFFFF)',
+                    borderRadius: '999px',
+                    padding: '1px 6px',
+                    fontWeight: 700
+                  }}
+                >
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+          )}
 
           <button
             type="button"
@@ -285,6 +295,67 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
         </div>
       </div>
 
+      {/* Mode Switcher: Encyclopedia | Companion Matrix | Nordic Guilds */}
+      <div
+        role="tablist"
+        aria-label={language === 'en' ? 'Plant encyclopedia views' : 'Taimede vaated'}
+        className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[var(--kulv-border,#C9BFA9)]/70"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={screenMode === 'catalog'}
+          data-testid="plants_tab_catalog"
+          onClick={() => setScreenMode('catalog')}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border transition-colors ${
+            screenMode === 'catalog'
+              ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+              : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
+          }`}
+        >
+          <BookOpen size={14} aria-hidden="true" />
+          <span>{language === 'en' ? 'Encyclopedia' : 'Entsüklopeedia'}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={screenMode === 'matrix'}
+          data-testid="plants_tab_companion_matrix"
+          onClick={() => setScreenMode('matrix')}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border transition-colors ${
+            screenMode === 'matrix'
+              ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+              : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
+          }`}
+        >
+          <GitCompareArrows size={14} aria-hidden="true" />
+          <span>{language === 'en' ? 'Companion Matrix' : 'Kaaslastaimede maatriks'}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={screenMode === 'guilds'}
+          data-testid="plants_tab_nordic_guilds"
+          onClick={() => setScreenMode('guilds')}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border transition-colors ${
+            screenMode === 'guilds'
+              ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+              : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
+          }`}
+        >
+          <Layers size={14} aria-hidden="true" />
+          <span>{language === 'en' ? 'Nordic Guilds' : 'Põhjamaised kooslused'}</span>
+        </button>
+      </div>
+
+      {screenMode === 'matrix' ? (
+        <CompanionMatrixExplorer plants={plants} language={language} onSelectPlant={onSelectPlant} />
+      ) : screenMode === 'guilds' ? (
+        <NordicGuildsExplorer plants={plants} language={language} />
+      ) : (
+        <>
       {/* Search Field & Sort Row */}
       <div
         style={{
@@ -903,6 +974,8 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
             <PlantCard key={plant.id} plant={plant} onClick={() => onSelectPlant(plant)} />
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   );

@@ -79,8 +79,17 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     addYardEntity(preset, x, y);
   };
 
+  const [drawerInitialTab, setDrawerInitialTab] = useState<'layout' | 'arrange' | 'agronomy'>('layout');
+
   const handleOpenBedDetail = (bedId: string) => {
     setSelectedBedId(bedId);
+    setDrawerInitialTab('layout');
+    setIsBedDrawerOpen(true);
+  };
+
+  const handleOptimizeBedDetail = (bedId: string) => {
+    setSelectedBedId(bedId);
+    setDrawerInitialTab('arrange');
     setIsBedDrawerOpen(true);
   };
 
@@ -258,7 +267,11 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             language={language}
           />
 
-          <YardMasterPlanCanvas onSelectBedDetail={handleOpenBedDetail} onDropPreset={handleDropPreset} />
+          <YardMasterPlanCanvas
+            onSelectBedDetail={handleOpenBedDetail}
+            onOptimizeBedDetail={handleOptimizeBedDetail}
+            onDropPreset={handleDropPreset}
+          />
         </div>
       )}
 
@@ -347,7 +360,10 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
         <Suspense fallback={null}>
           <BedDetailDrawer
             isOpen={isBedDrawerOpen}
-            onClose={() => setIsBedDrawerOpen(false)}
+            onClose={() => {
+              setIsBedDrawerOpen(false);
+              setDrawerInitialTab('layout');
+            }}
             beds={beds}
             currentBed={currentBed}
             onSelectBed={(bedId) => setSelectedBedId(bedId)}
@@ -360,6 +376,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             allPlants={plants}
             onPlantInCell={plantInBed}
             onRemoveFromCell={removePlantFromBed}
+            initialDesignerTab={drawerInitialTab}
             language={language}
           />
         </Suspense>
