@@ -1,7 +1,14 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { BedPlantingCell, GardenBed, Plant } from '../../../types';
 import { BedSpacingAnalysis, SpacingNode } from '../../../logic/bedDesignerEngine';
-import { CompanionEngine } from '../../../logic/companionEngine';
+import {
+  buildFreeCompanionConnections,
+  CompanionConnectionEdge
+} from '../../../logic/companionConnectionEngine';
+import {
+  CompanionConnectionSvgLayer,
+  CompanionConnectionTooltip
+} from '../CompanionConnectionOverlay';
 import {
   clampBedCmToUsableSoil,
   computeBedPlantingGuides,
@@ -18,6 +25,7 @@ interface FreePlacementBedCanvasProps {
   showSpacingRings: boolean;
   showStructureGuides?: boolean;
   heatmapActive: boolean;
+  showCompanionLinks?: boolean;
   northAngleDeg: number;
   inspectingPlantingId: string | null;
   language: 'et' | 'en';
@@ -36,6 +44,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
   showSpacingRings,
   showStructureGuides = true,
   heatmapActive,
+  showCompanionLinks,
   northAngleDeg,
   inspectingPlantingId,
   language,
@@ -66,7 +75,11 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
     inside: boolean;
     reason: PlacementEvaluation['reason'];
   } | null>(null);
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [hoveredEdge, setHoveredEdge] = useState<CompanionConnectionEdge | null>(null);
   const [boundaryNotice, setBoundaryNotice] = useState<string | null>(null);
+
+  const linksVisible = showCompanionLinks ?? heatmapActive;
 
   const guides = useMemo(() => computeBedPlantingGuides(bed), [bed]);
   const { lengthCm, widthCm } = spacingAnalysis.dimensions;
@@ -97,42 +110,26 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
       : 'Keelatud ala: väljaspool peenra piire.';
   };
 
-  // Compute companion adjacency links for Free mode when heatmapActive
-  const companionLinks = useMemo(() => {
-    if (!heatmapActive || spacingAnalysis.nodes.length < 2) return [];
-    const links: Array<{
-      key: string;
-      x1: number;
-      y1: number;
-      x2: number;
-      y2: number;
-      type: 'beneficial' | 'incompatible';
-    }> = [];
+  // Compute curved companion relationship arcs in cm coordinates (live-updated while dragging)
+  const companionEdges = useMemo(() => {
+    if (!linksVisible || spacingAnalysis.nodes.length < 2) return [];
+    const dragOverride = draggingState
+      ? { plantingId: draggingState.plantingId, xCm: draggingState.xCm, yCm: draggingState.yCm }
+      : null;
+    return buildFreeCompanionConnections(spacingAnalysis.nodes, allPlants, language, 'all', dragOverride);
+  }, [linksVisible, spacingAnalysis.nodes, allPlants, language, draggingState]);
 
-    for (let i = 0; i < spacingAnalysis.nodes.length; i++) {
-      for (let j = i + 1; j < spacingAnalysis.nodes.length; j++) {
-        const a = spacingAnalysis.nodes[i];
-        const b = spacingAnalysis.nodes[j];
-        if (a.planting.plantId === b.planting.plantId) continue;
-        const dist = Math.hypot(a.xCm - b.xCm, a.yCm - b.yCm);
-        const maxDist = Math.max(70, (a.spacingCm + b.spacingCm) * 1.4);
-        if (dist > maxDist) continue;
+  const spotlightNodeIds = useMemo(() => {
+    if (draggingState) return [draggingState.plantingId];
+    if (hoveredNodeId) return [hoveredNodeId];
+    if (inspectingPlantingId) return [inspectingPlantingId];
+    return [];
+  }, [draggingState, hoveredNodeId, inspectingPlantingId]);
 
-        const rec = CompanionEngine.evaluatePair(a.planting.plantId, b.planting.plantId, allPlants, language);
-        if (rec.classification === 'beneficial' || rec.classification === 'incompatible') {
-          links.push({
-            key: `${a.planting.id}_${b.planting.id}`,
-            x1: a.xCm,
-            y1: a.yCm,
-            x2: b.xCm,
-            y2: b.yCm,
-            type: rec.classification
-          });
-        }
-      }
-    }
-    return links;
-  }, [heatmapActive, spacingAnalysis.nodes, allPlants, language]);
+  const activeHoveredEdge = useMemo(() => {
+    if (!linksVisible || !hoveredEdge) return null;
+    return companionEdges.find((e) => e.id === hoveredEdge.id) ?? null;
+  }, [linksVisible, hoveredEdge, companionEdges]);
 
   const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const pt = clientToBedCm(e.clientX, e.clientY);
@@ -277,7 +274,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
 
       {/* True-scale shape-aware interactive SVG bed surface */}
       <div
-        className="w-full rounded-xl p-2 border border-[var(--kulv-border,#C9BFA9)] select-none"
+        className="relative w-full rounded-xl p-2 border border-[var(--kulv-border,#C9BFA9)] select-none"
         style={{ backgroundColor: guides.hasNonRectangularShape ? voidBg : isDarkMode ? '#2B211A' : '#5A4638' }}
       >
         <svg
@@ -559,21 +556,20 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
             </g>
           ))}
 
-          {/* Companion relationship links */}
-          {companionLinks.map((link) => (
-            <line
-              key={link.key}
-              x1={link.x1}
-              y1={link.y1}
-              x2={link.x2}
-              y2={link.y2}
-              stroke={link.type === 'beneficial' ? '#95C67E' : '#F28B66'}
-              strokeWidth={Math.max(1, lengthCm / 180)}
-              strokeDasharray={link.type === 'beneficial' ? '4 2' : '2 2'}
-              opacity={0.85}
-              pointerEvents="none"
+          {/* Curved, color-coded companion species connection overlay */}
+          {linksVisible && companionEdges.length > 0 && (
+            <CompanionConnectionSvgLayer
+              edges={companionEdges}
+              strokeUnit={Math.max(1.2, lengthCm / 160)}
+              surface="soil"
+              isDarkMode={isDarkMode}
+              language={language}
+              spotlightNodeIds={spotlightNodeIds}
+              hoveredEdgeId={activeHoveredEdge?.id ?? null}
+              onHoverEdge={setHoveredEdge}
+              testId="free_companion_connection_layer"
             />
-          ))}
+          )}
 
           {/* Overlap warning connectors */}
           {showSpacingRings &&
@@ -720,6 +716,8 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
                 className="cursor-grab active:cursor-grabbing"
                 onPointerDown={(e) => handleNodePointerDown(e, node)}
                 onClick={(e) => handleNodeClick(e, node)}
+                onMouseEnter={() => setHoveredNodeId(node.planting.id)}
+                onMouseLeave={() => setHoveredNodeId((prev) => (prev === node.planting.id ? null : prev))}
               >
                 <circle
                   r={markerR}
@@ -757,6 +755,15 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
             );
           })}
         </svg>
+
+        {activeHoveredEdge && (
+          <CompanionConnectionTooltip
+            edge={activeHoveredEdge}
+            anchorXRatio={activeHoveredEdge.midX / Math.max(1, lengthCm)}
+            anchorYRatio={activeHoveredEdge.midY / Math.max(1, widthCm)}
+            language={language}
+          />
+        )}
       </div>
 
       {/* Inline boundary enforcement status feedback (icon + text, never hue-only) */}

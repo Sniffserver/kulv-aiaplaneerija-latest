@@ -21,6 +21,11 @@ import { useGarden } from '../context/GardenContext';
 import { useCropRotationStore } from '../stores/cropRotationStore';
 import { MobileCellSheet } from './MobileCellSheet';
 import { FreePlacementBedCanvas } from './garden/bed-designer/FreePlacementBedCanvas';
+import { CompanionConnectionOverlay } from './garden/CompanionConnectionOverlay';
+import {
+  buildGridCompanionConnections,
+  CompanionConnectionEdge
+} from '../logic/companionConnectionEngine';
 import { BedCapacitySpacingPanel } from './garden/bed-designer/BedCapacitySpacingPanel';
 import { BedAutoArrangePanel } from './garden/bed-designer/BedAutoArrangePanel';
 import { BedAgronomyAdvisorPanel } from './garden/bed-designer/BedAgronomyAdvisorPanel';
@@ -61,7 +66,8 @@ import {
   Scale,
   Layers,
   PenTool,
-  Thermometer
+  Thermometer,
+  GitBranch
 } from 'lucide-react';
 import { BotanicalPlantIcon } from './icons/BotanicalPlantIcon';
 
@@ -145,6 +151,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   const [activeCellCoords, setActiveCellCoords] = useState<{ x: number; y: number } | null>(null);
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
   const [heatmapActive, setHeatmapActive] = useState(false);
+  const [showCompanionLinks, setShowCompanionLinks] = useState(false);
+  const [hoveredGridEdge, setHoveredGridEdge] = useState<CompanionConnectionEdge | null>(null);
   const [showSpacingRings, setShowSpacingRings] = useState(true);
   const [showStructureGuides, setShowStructureGuides] = useState(true);
   const [showDesktopGrowthChart, setShowDesktopGrowthChart] = useState(false);
@@ -178,6 +186,39 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   const companionConflicts: CompanionConflict[] = useMemo(
     () => CompanionEngine.evaluateBedCompanions(visiblePlantings, allPlants, language),
     [visiblePlantings, allPlants, language]
+  );
+
+  const linksOverlayActive = showCompanionLinks || heatmapActive;
+  const gridCompanionEdges = useMemo(() => {
+    if (!linksOverlayActive || activeMode !== 'grid' || visiblePlantings.length < 2) return [];
+    return buildGridCompanionConnections(visiblePlantings, cols, rows, allPlants, language);
+  }, [linksOverlayActive, activeMode, visiblePlantings, cols, rows, allPlants, language]);
+
+  const gridSpotlightNodeIds = useMemo(() => {
+    if (hoveredCell) {
+      const hoveredPlanting = visiblePlantings.find(
+        (p) => p.gridX === hoveredCell.x && p.gridY === hoveredCell.y
+      );
+      if (hoveredPlanting) return [hoveredPlanting.id];
+    }
+    if (inspectingCell) {
+      return [inspectingCell.planting.id];
+    }
+    return [];
+  }, [hoveredCell, inspectingCell, visiblePlantings]);
+
+  const activeHoveredGridEdge = useMemo(() => {
+    if (!linksOverlayActive || !hoveredGridEdge) return null;
+    return gridCompanionEdges.find((e) => e.id === hoveredGridEdge.id) ?? null;
+  }, [linksOverlayActive, hoveredGridEdge, gridCompanionEdges]);
+
+  const gridBeneficialLinkCount = useMemo(
+    () => gridCompanionEdges.filter((e) => e.classification === 'beneficial').length,
+    [gridCompanionEdges]
+  );
+  const gridConflictLinkCount = useMemo(
+    () => gridCompanionEdges.filter((e) => e.classification === 'incompatible').length,
+    [gridCompanionEdges]
   );
 
   const captureUndoSnapshot = () => {
@@ -654,6 +695,25 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               {showHarmonyDrawer ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}
             </button>
 
+            {/* Companion Curved Connection Links Toggle */}
+            <button
+              type="button"
+              aria-pressed={showCompanionLinks}
+              onClick={() => {
+                setShowCompanionLinks((prev) => !prev);
+                setHoveredGridEdge(null);
+              }}
+              data-testid="toggle_companion_links_btn"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                showCompanionLinks
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
+              }`}
+            >
+              <GitBranch size={13} aria-hidden="true" />
+              <span>{language === 'en' ? 'Companion Links' : 'Kaaslasjooned'}</span>
+            </button>
+
             {/* Companion Heatmap Toggle */}
             <button
               type="button"
@@ -873,6 +933,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
             showSpacingRings={showSpacingRings}
             showStructureGuides={showStructureGuides}
             heatmapActive={heatmapActive}
+            showCompanionLinks={linksOverlayActive}
             northAngleDeg={yardPlan.northAngleDeg || 0}
             inspectingPlantingId={inspectingFreeId}
             language={language}
@@ -891,22 +952,24 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           />
         ) : (
           <>
-            <div className="flex items-center justify-between w-full max-w-[480px] text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
-              <span>↔ {language === 'en' ? 'Length' : 'Pikkus'}: {bed.length} m</span>
+            <div className="flex items-center justify-between gap-2 min-h-[20px] w-full max-w-[480px] text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+              <span className="shrink-0 whitespace-nowrap">
+                ↔ {language === 'en' ? 'Length' : 'Pikkus'}: {bed.length} m
+              </span>
               {activeSynergy && activeSynergy.status !== 'neutral' && (
                 <span
-                  className={`inline-flex items-center gap-1 font-bold ${
+                  className={`inline-flex items-center gap-1 min-w-0 font-bold ${
                     activeSynergy.status === 'good'
                       ? 'text-[var(--kulv-primary,#4F6B45)]'
                       : 'text-[var(--kulv-accent-strong,#8F3E14)]'
                   }`}
                 >
                   {activeSynergy.status === 'good' ? (
-                    <CheckCircle size={13} aria-hidden="true" />
+                    <CheckCircle size={13} className="shrink-0" aria-hidden="true" />
                   ) : (
-                    <AlertTriangle size={13} aria-hidden="true" />
+                    <AlertTriangle size={13} className="shrink-0" aria-hidden="true" />
                   )}
-                  <span>{activeSynergy.reason}</span>
+                  <span className="truncate">{activeSynergy.reason}</span>
                 </span>
               )}
             </div>
@@ -919,22 +982,23 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 ↕ {bed.width} m
               </div>
 
-              <div
-                role="grid"
-                aria-label={`${bed.name} istutusruudustik`}
-                style={{
-                  flex: 1,
-                  backgroundColor: isDarkMode ? '#2B211A' : '#5A4638',
-                  border: '4px solid #79634F',
-                  boxShadow: 'inset 0 0 0 2px #433226, inset 0 2px 8px rgba(0,0,0,0.25)',
-                  borderRadius: '12px',
-                  padding: '10px',
-                  display: 'grid',
-                  gridTemplateColumns: `repeat(${cols}, 1fr)`,
-                  gap: '8px',
-                  minHeight: '150px'
-                }}
-              >
+              <div className="relative flex-1">
+                <div
+                  role="grid"
+                  aria-label={`${bed.name} istutusruudustik`}
+                  style={{
+                    width: '100%',
+                    backgroundColor: isDarkMode ? '#2B211A' : '#5A4638',
+                    border: '4px solid #79634F',
+                    boxShadow: 'inset 0 0 0 2px #433226, inset 0 2px 8px rgba(0,0,0,0.25)',
+                    borderRadius: '12px',
+                    padding: '10px',
+                    display: 'grid',
+                    gridTemplateColumns: `repeat(${cols}, 1fr)`,
+                    gap: '8px',
+                    minHeight: '150px'
+                  }}
+                >
                 {Array.from({ length: rows }).map((_, r) => (
                   <div key={`row_${r}`} role="row" style={{ display: 'contents' }}>
                     {Array.from({ length: cols }).map((_, c) => {
@@ -1298,8 +1362,64 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                     })}
                   </div>
                 ))}
+                </div>
+
+                {/* Curved Companion Species Connection Overlay (Grid 50 cm Mode) */}
+                {linksOverlayActive && gridCompanionEdges.length > 0 && (
+                  <CompanionConnectionOverlay
+                    edges={gridCompanionEdges}
+                    viewBoxWidth={cols * 100}
+                    viewBoxHeight={rows * 100}
+                    strokeUnit={3.4}
+                    surface="soil"
+                    isDarkMode={isDarkMode}
+                    language={language}
+                    spotlightNodeIds={gridSpotlightNodeIds}
+                    hoveredEdge={activeHoveredGridEdge}
+                    onHoverEdge={setHoveredGridEdge}
+                    insetPx={14}
+                    testId="grid_companion_connection_overlay"
+                  />
+                )}
               </div>
             </div>
+
+            {/* Quiet unboxed legend bar when curved companion links are active */}
+            {linksOverlayActive && (
+              <div
+                data-testid="grid_companion_links_legend"
+                className="flex items-center justify-between gap-3 flex-wrap w-full max-w-[480px] text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
+              >
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <span
+                      aria-hidden="true"
+                      className="inline-block w-4 h-0.5 rounded-full bg-emerald-600 dark:bg-emerald-400"
+                    />
+                    <span className="font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]">
+                      {gridBeneficialLinkCount}
+                    </span>{' '}
+                    {language === 'en' ? 'beneficial' : 'soodne'}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <span
+                      aria-hidden="true"
+                      className="inline-block w-4 border-t-2 border-dashed border-red-600 dark:border-red-400"
+                    />
+                    <span className="font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]">
+                      {gridConflictLinkCount}
+                    </span>{' '}
+                    {language === 'en' ? 'conflict' : 'konflikt'}
+                  </span>
+                </div>
+                <span className="text-[10.5px]">
+                  {language === 'en'
+                    ? 'Hover curve or plant to inspect'
+                    : 'Liiguta kursor joonele või taimele'}
+                </span>
+              </div>
+            )}
 
             {/* Occupied Grid Cell Inspector Card */}
             {inspectingCell && (

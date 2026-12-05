@@ -78,27 +78,26 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
           {/* Connection Lines */}
           <div className="flex flex-col gap-1 pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/50">
             <span className="font-bold text-[10px] text-[var(--kulv-text-muted,#5F675A)] uppercase tracking-wider">
-              {language === 'en' ? 'Proximity Links (≤1.5m)' : 'Naabrusseosed (≤1.5m)'}
+              {language === 'en' ? 'Species Connection Curves' : 'Taimede seosejooned'}
             </span>
             <div className="flex items-center gap-2">
-              <div className="w-6 h-0.5 bg-[#4F6B45]" />
+              <div className="w-6 h-0.5 bg-emerald-600 dark:bg-emerald-400" />
               <span className="text-[10.5px]">
-                {language === 'en' ? 'Solid green: Beneficial companion' : 'Täisjoon: Soodne kaaslane (+)'}
+                {language === 'en' ? 'Solid green: Beneficial companion (+)' : 'Täisjoon (roheline): Soodne kaaslane (+)'}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-6 h-0.5 border-t border-dashed border-[#D97A3D]" />
+              <div className="w-6 h-0.5 border-t-2 border-dashed border-red-600 dark:border-red-400" />
               <span className="text-[10.5px]">
                 {language === 'en'
-                  ? 'Dashed orange: Incompatible conflict (!)'
-                  : 'Katkendlik oranž: Ebasoodne seos (!)'}
+                  ? 'Dashed red: Incompatible conflict (!)'
+                  : 'Katkendlik punane: Ebasoodne konflikt (!)'}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-0.5 border-t border-dotted border-stone-400" />
-              <span className="text-[10.5px]">
-                {language === 'en' ? 'Dotted grey: Neutral / Uncertain (?)' : 'Punktirikas hall: Neutraalne (?)'}
-              </span>
+            <div className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
+              {language === 'en'
+                ? 'Hover any curve for pair details · Select a bed to spotlight.'
+                : 'Liiguta kursor joonele detailideks · Vali peenar esiletõstuks.'}
             </div>
           </div>
 

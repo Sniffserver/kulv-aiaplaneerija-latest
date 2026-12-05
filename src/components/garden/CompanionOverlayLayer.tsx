@@ -1,29 +1,47 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { GardenEntity, Plant, Point2D } from '../../types';
+import { GardenBed, GardenEntity, Plant } from '../../types';
 import {
   CompanionEngine,
-  CompanionClassification,
-  CrossBedInteraction,
   BedHarmonyScore
 } from '../../logic/companionEngine';
-import { ExternalLink, X, Sprout, AlertTriangle, CheckCircle, ShieldAlert, Sparkles } from 'lucide-react';
+import {
+  buildYardCompanionConnections,
+  CompanionConnectionEdge
+} from '../../logic/companionConnectionEngine';
+import { CompanionConnectionSvgLayer } from './CompanionConnectionOverlay';
+import { ExternalLink, X } from 'lucide-react';
 
 interface CompanionOverlayLayerProps {
   entities: GardenEntity[];
+  beds?: GardenBed[];
   selectedEntityId: string | null;
   hoveredEntityId: string | null;
   zoom: number; // pixels per metre
   allPlants: Plant[];
   language: 'et' | 'en';
   filter: 'all' | 'beneficial' | 'incompatible' | 'uncertain';
+  hoveredSpeciesEdgeId?: string | null;
+  onHoverSpeciesEdge?: (edge: CompanionConnectionEdge | null) => void;
   onSelectEntity: (entityId: string) => void;
   onOpenBedDetail?: (bedId: string) => void;
 }
 
 export const CompanionOverlayLayer: React.FC<CompanionOverlayLayerProps> = React.memo(
-  ({ entities, selectedEntityId, hoveredEntityId, zoom, allPlants, language, filter, onSelectEntity, onOpenBedDetail }) => {
+  ({
+    entities,
+    beds = [],
+    selectedEntityId,
+    hoveredEntityId,
+    zoom,
+    allPlants,
+    language,
+    filter,
+    hoveredSpeciesEdgeId = null,
+    onHoverSpeciesEdge,
+    onSelectEntity,
+    onOpenBedDetail
+  }) => {
     const [activePopoverBedId, setActivePopoverBedId] = useState<string | null>(null);
-    const [activeLinkPopoverId, setActiveLinkPopoverId] = useState<string | null>(null);
     const [hoveredBadgeId, setHoveredBadgeId] = useState<string | null>(null);
 
     // Responsive theme detection for dark mode styling
@@ -50,232 +68,68 @@ export const CompanionOverlayLayer: React.FC<CompanionOverlayLayerProps> = React
       );
     }, [entities]);
 
-    // Precompute bed harmony scores for all beds
+    // Precompute bed harmony scores for all beds (checking both entity.bedData and live beds store)
+    const bedLookup = useMemo(() => new Map(beds.map((b) => [b.id, b])), [beds]);
     const bedScores = useMemo(() => {
       const map = new Map<string, BedHarmonyScore>();
       for (const bed of bedEntities) {
-        const plantings = bed.bedData?.plantings || [];
+        const plantings =
+          bed.bedData?.plantings && bed.bedData.plantings.length > 0
+            ? bed.bedData.plantings
+            : bedLookup.get(bed.id)?.plantings || [];
         if (plantings.length > 0) {
           const harmony = CompanionEngine.calculateBedHarmony(plantings, allPlants, language);
           map.set(bed.id, harmony);
         }
       }
       return map;
-    }, [bedEntities, allPlants, language]);
+    }, [bedEntities, bedLookup, allPlants, language]);
 
-    // Compute cross-bed interactions within 1.5 meters
-    const crossBedInteractions = useMemo(() => {
-      return CompanionEngine.evaluateCrossBedInteractions(bedEntities, allPlants, 1.5, language);
-    }, [bedEntities, allPlants, language]);
+    // Compute curved species-to-species connections (intra-bed & nearby cross-bed within 1.8m)
+    const speciesEdges = useMemo(() => {
+      return buildYardCompanionConnections(bedEntities, beds, zoom, allPlants, language, filter, 1.8);
+    }, [bedEntities, beds, zoom, allPlants, language, filter]);
 
-    // Filter cross-bed interactions based on active filter
-    const filteredInteractions = useMemo(() => {
-      return crossBedInteractions.filter((interaction) => {
-        if (filter === 'all') return true;
-        if (filter === 'beneficial') {
-          return interaction.pairings.some((p) => p.classification === 'beneficial');
-        }
-        if (filter === 'incompatible') {
-          return interaction.pairings.some((p) => p.classification === 'incompatible');
-        }
-        if (filter === 'uncertain') {
-          return interaction.pairings.some((p) => p.confidence === 'insufficient' || p.confidence === 'traditional');
-        }
-        return true;
-      });
-    }, [crossBedInteractions, filter]);
+    const activeSpotlightBedId = hoveredEntityId || selectedEntityId || null;
 
     return (
       <g className="companion-intelligence-overlay" data-testid="companion_overlay_layer">
         {/* Luminous glowing filters for night garden canvas reading */}
         <defs>
           <filter id="luminous-glow-green" x="-40%" y="-40%" width="180%" height="180%">
-            <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#A7C080" floodOpacity="0.65" />
+            <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#4ADE80" floodOpacity="0.55" />
           </filter>
           <filter id="luminous-glow-amber" x="-40%" y="-40%" width="180%" height="180%">
-            <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#E5BD70" floodOpacity="0.65" />
+            <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#E5BD70" floodOpacity="0.6" />
           </filter>
           <filter id="luminous-glow-coral" x="-40%" y="-40%" width="180%" height="180%">
-            <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#F2A6A6" floodOpacity="0.65" />
+            <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#F87171" floodOpacity="0.6" />
           </filter>
           <filter id="luminous-glow-neutral" x="-40%" y="-40%" width="180%" height="180%">
             <feDropShadow dx="0" dy="0" stdDeviation="2.5" floodColor="#5A735C" floodOpacity="0.5" />
           </filter>
         </defs>
 
-        {/* 1. Curved connecting lines between interacting neighbor beds within 1.5m */}
-        {filteredInteractions.map((interaction) => {
-          const linkId = `link_${interaction.bedAId}_${interaction.bedBId}`;
-          const isConnectedToSelected =
-            selectedEntityId === interaction.bedAId || selectedEntityId === interaction.bedBId;
-          const isConnectedToHovered = hoveredEntityId === interaction.bedAId || hoveredEntityId === interaction.bedBId;
-          const isHighlighted = isConnectedToSelected || isConnectedToHovered || !selectedEntityId;
-
-          const x1 = interaction.centerA.x * zoom;
-          const y1 = interaction.centerA.y * zoom;
-          const x2 = interaction.centerB.x * zoom;
-          const y2 = interaction.centerB.y * zoom;
-
-          // Quadratic control point arched slightly for clear visual distinction
-          const midX = (x1 + x2) / 2;
-          const midY = (y1 + y2) / 2;
-          const dx = x2 - x1;
-          const dy = y2 - y1;
-          const normalX = -dy * 0.15;
-          const normalY = dx * 0.15;
-          const ctrlX = midX + normalX;
-          const ctrlY = midY + normalY;
-
-          const hasWarning = interaction.pairings.some((p) => p.classification === 'incompatible');
-          const hasBeneficial = interaction.pairings.some((p) => p.classification === 'beneficial');
-
-          const strokeColor = isDark
-            ? (hasWarning ? '#F2A6A6' : hasBeneficial ? '#A7C080' : '#708A72')
-            : (hasWarning ? '#D97A3D' : hasBeneficial ? '#4F6B45' : '#8A857B');
-          const strokeWidth = isConnectedToSelected ? 3.5 : isConnectedToHovered ? 2.5 : 1.8;
-          const strokeDash = hasWarning ? '6 4' : hasBeneficial ? 'none' : '3 3';
-          const opacity = isConnectedToSelected ? 1 : isConnectedToHovered ? 0.9 : selectedEntityId ? 0.25 : 0.75;
-
-          // Midpoint badge coordinates (bezier point at t=0.5)
-          const badgeX = 0.25 * x1 + 0.5 * ctrlX + 0.25 * x2;
-          const badgeY = 0.25 * y1 + 0.5 * ctrlY + 0.25 * y2;
-
-          const isLinkActive = activeLinkPopoverId === linkId;
-
-          return (
-            <g
-              key={linkId}
-              className="companion-relation-link"
-              opacity={opacity}
-              style={{ transition: 'opacity 0.2s ease' }}
-            >
-              {/* Shadow under curve for high contrast */}
-              <path
-                d={`M ${x1} ${y1} Q ${ctrlX} ${ctrlY} ${x2} ${y2}`}
-                fill="none"
-                stroke={isDark ? 'rgba(19, 25, 20, 0.95)' : '#FFFDF8'}
-                strokeWidth={strokeWidth + 2}
-                strokeLinecap="round"
-                opacity={0.8}
-              />
-
-              {/* Glowing / styled relation line */}
-              <path
-                d={`M ${x1} ${y1} Q ${ctrlX} ${ctrlY} ${x2} ${y2}`}
-                fill="none"
-                stroke={strokeColor}
-                strokeWidth={strokeWidth}
-                strokeDasharray={strokeDash}
-                strokeLinecap="round"
-              />
-
-              {/* Floating midpoint badge with interaction icon */}
-              {isHighlighted && (
-                <g
-                  transform={`translate(${badgeX}, ${badgeY})`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveLinkPopoverId(isLinkActive ? null : linkId);
-                    setActivePopoverBedId(null);
-                    onSelectEntity(interaction.bedAId);
-                  }}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <circle
-                    r={13}
-                    fill={isDark ? (hasWarning ? '#2D1C1D' : '#1A281C') : (hasWarning ? '#FFF4EE' : '#F0F7EE')}
-                    stroke={strokeColor}
-                    strokeWidth={2}
-                    filter={isDark ? (hasWarning ? 'url(#luminous-glow-coral)' : 'url(#luminous-glow-green)') : 'drop-shadow(0px 2px 4px rgba(0,0,0,0.25))'}
-                  />
-                  {hasWarning ? (
-                    <path
-                      d="M-5 4 L0 -5 L5 4 Z M0 0 L0 1.5 M0 3 L0 3.5"
-                      stroke={strokeColor}
-                      strokeWidth="1.2"
-                      fill="none"
-                      strokeLinecap="round"
-                    />
-                  ) : (
-                    <path
-                      d="M-4 3 C-4 -2, 0 -4, 4 -4 C4 1, 1 4, -4 3 Z M-4 3 L1 -1"
-                      stroke={strokeColor}
-                      strokeWidth="1.2"
-                      fill="none"
-                      strokeLinecap="round"
-                    />
-                  )}
-                </g>
-              )}
-
-              {/* Cross-bed link quick popover */}
-              {isLinkActive && (
-                <foreignObject
-                  x={badgeX - 120}
-                  y={badgeY + 16}
-                  width={240}
-                  height={150}
-                  style={{ overflow: 'visible', pointerEvents: 'auto', zIndex: 120 }}
-                >
-                  <div
-                    onClick={(e) => e.stopPropagation()}
-                    style={{
-                      backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                      border: `1.5px solid ${strokeColor}`,
-                      borderRadius: '10px',
-                      padding: '10px 12px',
-                      boxShadow: isDark ? '0 8px 24px rgba(0,0,0,0.5)' : '0 8px 24px rgba(0,0,0,0.18)',
-                      fontSize: '11px',
-                      fontFamily: 'inherit',
-                      color: 'var(--kulv-text, #2A2E24)',
-                      lineHeight: '1.4'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                      <span style={{ fontWeight: 700, fontSize: '11px', color: strokeColor }}>
-                        {hasWarning ? (language === 'en' ? 'Cross-Bed Conflict' : 'Peenarde vaheline konflikt') : (language === 'en' ? 'Cross-Bed Synergy' : 'Peenarde vaheline sünergia')}
-                      </span>
-                      <button
-                        onClick={() => setActiveLinkPopoverId(null)}
-                        style={{ border: 'none', background: 'none', cursor: 'pointer', padding: '2px', color: 'var(--kulv-text-muted, #5F675A)' }}
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
-                    <div style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)', marginBottom: '6px' }}>
-                      {language === 'en' ? 'Distance between beds:' : 'Peenarde vahekaugus:'} {interaction.distanceM.toFixed(1)} m
-                    </div>
-                    <div style={{ maxHeight: '75px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      {interaction.pairings.slice(0, 3).map((p, idx) => (
-                        <div
-                          key={idx}
-                          style={{
-                            fontSize: '10px',
-                            padding: '3px 6px',
-                            borderRadius: '4px',
-                            backgroundColor: isDark
-                              ? (p.classification === 'incompatible' ? 'rgba(242, 166, 166, 0.18)' : 'rgba(167, 192, 128, 0.18)')
-                              : (p.classification === 'incompatible' ? '#FDF0E9' : '#EBF4E8'),
-                            color: isDark
-                              ? (p.classification === 'incompatible' ? '#FFC4C4' : '#CDE6A8')
-                              : (p.classification === 'incompatible' ? '#9E3C12' : '#2F4F24')
-                          }}
-                        >
-                          <span style={{ fontWeight: 600 }}>{p.plantA} + {p.plantB}:</span> {p.explanation || (p.classification === 'incompatible' ? 'Mõjutavad teineteist ebasoodsalt' : 'Soodne naabrus')}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </foreignObject>
-              )}
-            </g>
-          );
-        })}
+        {/* 1. Curved, color-coded species-to-species connection arcs (green positive / red negative) */}
+        <CompanionConnectionSvgLayer
+          edges={speciesEdges}
+          strokeUnit={Math.max(1.8, Math.min(3.0, zoom * 0.085))}
+          surface="canvas"
+          isDarkMode={isDark}
+          language={language}
+          spotlightBedId={activeSpotlightBedId}
+          hoveredEdgeId={hoveredSpeciesEdgeId}
+          onHoverEdge={onHoverSpeciesEdge}
+          testId="yard_species_connection_layer"
+        />
 
         {/* 2. Floating status badges over all garden bed entities */}
         {bedEntities.map((bed) => {
           const harmony = bedScores.get(bed.id);
-          const plantings = bed.bedData?.plantings || [];
+          const plantings =
+            bed.bedData?.plantings && bed.bedData.plantings.length > 0
+              ? bed.bedData.plantings
+              : bedLookup.get(bed.id)?.plantings || [];
           const isSelected = selectedEntityId === bed.id;
           const isHovered = hoveredEntityId === bed.id || hoveredBadgeId === bed.id;
           const isPopoverOpen = activePopoverBedId === bed.id;
@@ -287,7 +141,6 @@ export const CompanionOverlayLayer: React.FC<CompanionOverlayLayerProps> = React
           // Badge values
           const percentage = harmony ? harmony.harmonyPercentage : null;
           const hasWarning = harmony && harmony.negativePairs > 0;
-          const hasBeneficial = harmony && harmony.positivePairs > 0;
 
           let badgeBg = isDark ? '#1A231B' : '#FAF6ED';
           let badgeBorder = isDark ? '#4B5F4C' : '#C9BFA9';
@@ -298,8 +151,8 @@ export const CompanionOverlayLayer: React.FC<CompanionOverlayLayerProps> = React
           if (percentage !== null) {
             if (percentage >= 80) {
               badgeBg = isDark ? '#1A281C' : '#EBF4E8';
-              badgeBorder = isDark ? '#A7C080' : '#4F6B45';
-              badgeTextColor = isDark ? '#CDE6A8' : '#2F4F24';
+              badgeBorder = isDark ? '#4ADE80' : '#16A34A';
+              badgeTextColor = isDark ? '#BBF7D0' : '#166534';
               badgeFilter = isDark ? 'url(#luminous-glow-green)' : 'drop-shadow(0px 2px 6px rgba(0,0,0,0.18))';
               iconType = 'leaf';
             } else if (percentage >= 50) {
@@ -309,9 +162,9 @@ export const CompanionOverlayLayer: React.FC<CompanionOverlayLayerProps> = React
               badgeFilter = isDark ? 'url(#luminous-glow-amber)' : 'drop-shadow(0px 2px 6px rgba(0,0,0,0.18))';
               iconType = 'scale';
             } else {
-              badgeBg = isDark ? '#2D1C1D' : '#FDF0E9';
-              badgeBorder = isDark ? '#F2A6A6' : '#D97A3D';
-              badgeTextColor = isDark ? '#FFC4C4' : '#9E3C12';
+              badgeBg = isDark ? '#2D1C1D' : '#FEF2F2';
+              badgeBorder = isDark ? '#F87171' : '#DC2626';
+              badgeTextColor = isDark ? '#FECACA' : '#991B1B';
               badgeFilter = isDark ? 'url(#luminous-glow-coral)' : 'drop-shadow(0px 2px 6px rgba(0,0,0,0.18))';
               iconType = 'alert';
             }
@@ -331,7 +184,6 @@ export const CompanionOverlayLayer: React.FC<CompanionOverlayLayerProps> = React
                 e.stopPropagation();
                 onSelectEntity(bed.id);
                 setActivePopoverBedId(isPopoverOpen ? null : bed.id);
-                setActiveLinkPopoverId(null);
               }}
             >
               {/* Badge container with dual cues: tactile pill, icon, and numerical percentage */}

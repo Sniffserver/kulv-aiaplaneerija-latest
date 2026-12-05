@@ -9,8 +9,10 @@ import { CadastralPlotSearchDialog } from '../dialogs/CadastralPlotSearchDialog'
 import { GardenBinderPrintDialog } from '../dialogs/GardenBinderPrintDialog';
 import { CanvasMinimap } from './CanvasMinimap';
 import { CompanionOverlayLayer } from './CompanionOverlayLayer';
+import { CompanionConnectionTooltip } from './CompanionConnectionOverlay';
 import { CompanionInspectorPanel } from './CompanionInspectorPanel';
 import { CompanionLegend } from './CompanionLegend';
+import { CompanionConnectionEdge } from '../../logic/companionConnectionEngine';
 import { SunHeatmapOverlayLayer, SunHeatmapLegend } from './SunHeatmapOverlayLayer';
 import { YardPlanToolbar } from './YardPlanToolbar';
 import { BedInspector } from './BedInspector';
@@ -99,6 +101,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   const [showSunHeatmap, setShowSunHeatmap] = useState<boolean>(false);
   const [showCompanionOverlay, setShowCompanionOverlay] = useState<boolean>(false);
   const [companionFilter, setCompanionFilter] = useState<'all' | 'beneficial' | 'incompatible' | 'uncertain'>('all');
+  const [hoveredSpeciesEdge, setHoveredSpeciesEdge] = useState<CompanionConnectionEdge | null>(null);
 
   const isAdvancedMode = Boolean(settings?.advancedMode);
 
@@ -677,12 +680,15 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
               {showCompanionOverlay && (
                 <CompanionOverlayLayer
                   entities={activeEntities}
+                  beds={beds}
                   selectedEntityId={selection.selectedEntityId}
                   hoveredEntityId={selection.hoveredEntityId}
                   zoom={camera.zoom}
                   allPlants={plants || []}
                   language={language}
                   filter={companionFilter}
+                  hoveredSpeciesEdgeId={hoveredSpeciesEdge?.id ?? null}
+                  onHoverSpeciesEdge={setHoveredSpeciesEdge}
                   onSelectEntity={selection.setSelectedEntityId}
                   onOpenBedDetail={onSelectBedDetail}
                 />
@@ -726,6 +732,22 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
               hoveredInfo={selection.hoveredHeatmapCell}
               language={language === 'en' ? 'en' : 'et'}
               topOffset={plan.cadastralCode ? '48px' : '12px'}
+            />
+          )}
+
+          {/* Concise floating tooltip for hovered species connection curve */}
+          {showCompanionOverlay && hoveredSpeciesEdge && (
+            <CompanionConnectionTooltip
+              edge={hoveredSpeciesEdge}
+              anchorXRatio={
+                (hoveredSpeciesEdge.midX + camera.panOffset.x) /
+                Math.max(1, camera.canvasDimensions.width)
+              }
+              anchorYRatio={
+                (hoveredSpeciesEdge.midY + camera.panOffset.y) /
+                Math.max(1, camera.canvasDimensions.height)
+              }
+              language={language}
             />
           )}
 

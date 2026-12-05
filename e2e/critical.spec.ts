@@ -336,7 +336,81 @@ test.describe('KÜLV Critical Flows', () => {
     );
     expect(drawerOverflow).toBe(false);
   });
+
+  test('11. Kaaslastaimede kõverad seosejooned (roheline/punane) töötavad peenrakujundajas (ruudustik & vabapaigutus) ja krundiplaanil', async ({
+    page
+  }) => {
+    await page.goto('/');
+    await navigateToScreen(page, 'garden');
+
+    // Open Bed Detail Designer (Grid 50cm mode)
+    await page.getByTestId('planner_mode_bed_btn').click();
+    await expect(page.getByTestId('bed_detail_drawer')).toBeVisible();
+
+    // Plant Tomat, Basiilik (beneficial), and Kartul (incompatible) in adjacent grid cells
+    const dockTomat = page.getByTestId('dock_plant_tomat');
+    const dockBasiilik = page.getByTestId('dock_plant_basiilik');
+    const dockKartul = page.getByTestId('dock_plant_kartul');
+
+    // Ensure target cells are cleared if occupied, then plant all three species
+    const plantAtCell = async (dockBtn: ReturnType<typeof page.getByTestId>, c: number, r: number) => {
+      await dockBtn.click();
+      const cell = page.getByTestId(`canvas_cell_${c}_${r}`);
+      const removeBtn = cell.locator('..').locator('button[title]').first();
+      if (await removeBtn.isVisible()) {
+        await removeBtn.click();
+      }
+      await cell.click();
+    };
+
+    await plantAtCell(dockTomat, 0, 0);
+    await plantAtCell(dockBasiilik, 1, 0);
+    await plantAtCell(dockKartul, 0, 1);
+
+    // Toggle Companion Links overlay ON
+    const linksToggle = page.getByTestId('toggle_companion_links_btn');
+    await expect(linksToggle).toBeVisible();
+    await linksToggle.click();
+    await expect(linksToggle).toHaveAttribute('aria-pressed', 'true');
+
+    // Verify curved green beneficial and red conflict edges render in Grid mode
+    const gridOverlay = page.getByTestId('grid_companion_connection_overlay');
+    await expect(gridOverlay).toBeVisible();
+    await expect(gridOverlay.locator('[data-classification="beneficial"]').first()).toBeVisible();
+    await expect(gridOverlay.locator('[data-classification="incompatible"]').first()).toBeVisible();
+    await expect(page.getByTestId('grid_companion_links_legend')).toBeVisible();
+
+    // Hover a curved edge hit-path -> concise floating tooltip appears
+    const firstConflictHit = gridOverlay
+      .locator('[data-classification="incompatible"] [data-testid^="companion_edge_hit_"]')
+      .first();
+    await firstConflictHit.dispatchEvent('mouseover');
+    await expect(page.getByTestId('companion_connection_tooltip')).toBeVisible();
+
+    // Switch to Free (cm) mode -> curved SVG layer renders seamlessly on Free canvas
+    await page.getByTestId('bed_mode_free_btn').click();
+    const freeLayer = page.getByTestId('free_companion_connection_layer');
+    await expect(freeLayer).toBeVisible();
+    await expect(freeLayer.locator('[data-classification="beneficial"]').first()).toBeVisible();
+    await expect(freeLayer.locator('[data-classification="incompatible"]').first()).toBeVisible();
+
+    // Close Bed Detail Drawer to return to Yard Master Plan 2D Canvas and toggle Companion Overlay
+    await page.getByTestId('close_bed_drawer_btn').click();
+    await expect(page.getByTestId('bed_detail_drawer')).not.toBeVisible();
+    const yardCompanionToggle = page.getByTestId('companion_overlay_toggle_btn');
+    await expect(yardCompanionToggle).toBeVisible();
+    await yardCompanionToggle.click();
+    await expect(page.getByTestId('companion_overlay_layer')).toBeVisible();
+    await expect(page.getByTestId('yard_species_connection_layer')).toBeVisible();
+    await expect(page.getByTestId('companion_legend_widget')).toBeVisible();
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(hasOverflow).toBe(false);
+  });
 });
+
 
 
 
