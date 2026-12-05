@@ -233,4 +233,76 @@ describe('Backup Import/Export Validation', () => {
     };
     expect(validateGardenBackup(JSON.stringify(badRotation)).success).toBe(false);
   });
+
+  it('preserves seedInventory packets, shoppingChecks, and customItems on backup round-trip and rejects malformed packets', () => {
+    const backupWithSeeds: GardenBackup = {
+      ...validBackup,
+      seedInventory: {
+        packets: [
+          {
+            id: 'pkt-1',
+            plantId: 'tomat',
+            cropName: 'Tomat',
+            cropNameEn: 'Tomato',
+            plantIcon: '🍅',
+            family: 'Solanaceae',
+            variety: 'Malle F1',
+            brand: 'ETKI',
+            packetsRemaining: 2,
+            seedsPerPacket: 30,
+            purchaseYear: 2025,
+            expiryYear: 2030,
+            storageLocation: 'Pantry box',
+            updatedAt: '2026-04-01T10:00:00.000Z'
+          }
+        ],
+        shoppingChecks: {
+          '2026:porgand': {
+            checked: true,
+            quantityOverride: 2,
+            unitPriceEur: 1.95
+          }
+        },
+        customItems: [
+          {
+            id: 'cust-1',
+            name: 'Katteloor 17g/m2',
+            category: 'supplies',
+            quantity: 1,
+            unit: 'rull',
+            unitPriceEur: 9.9,
+            checked: false
+          }
+        ]
+      }
+    };
+
+    const validRes = validateGardenBackup(JSON.stringify(backupWithSeeds));
+    expect(validRes.success).toBe(true);
+    expect(validRes.data?.seedInventory?.packets).toHaveLength(1);
+    expect(validRes.data?.seedInventory?.customItems).toHaveLength(1);
+    expect(validRes.data?.seedInventory?.shoppingChecks['2026:porgand']?.checked).toBe(true);
+
+    const negativePackets = {
+      ...validBackup,
+      seedInventory: {
+        packets: [
+          {
+            id: 'bad-pkt',
+            cropName: 'Tomat',
+            variety: 'Bad',
+            packetsRemaining: -3,
+            seedsPerPacket: 50,
+            purchaseYear: 2025,
+            expiryYear: 2030,
+            updatedAt: '2026-04-01T10:00:00.000Z'
+          }
+        ],
+        shoppingChecks: {},
+        customItems: []
+      }
+    };
+    expect(validateGardenBackup(JSON.stringify(negativePackets)).success).toBe(false);
+  });
 });
+

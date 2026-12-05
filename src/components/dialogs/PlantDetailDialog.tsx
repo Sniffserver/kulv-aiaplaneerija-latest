@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Plant } from '../../types';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Plant, SeedPacket } from '../../types';
 import {
   X,
   Sun,
@@ -18,10 +18,16 @@ import {
   Info,
   HeartHandshake,
   Scissors,
-  Check
+  Check,
+  Package,
+  Plus
 } from 'lucide-react';
 import { GddEngine } from '../../logic/gddEngine';
 import { useGarden } from '../../context/GardenContext';
+import { useCropRotationStore } from '../../stores/cropRotationStore';
+import { useSeedInventoryStore } from '../../stores/seedInventoryStore';
+import { getPlantVaultSummary } from '../../logic/seedInventoryEngine';
+import { SeedPacketEditorSheet } from './SeedPacketEditorSheet';
 import { getPlantEncyclopediaEntry } from '../../data/plantEncyclopedia';
 import { BOTANICAL_FAMILY_DETAILS } from '../../logic/cropRotationEngine';
 
@@ -43,22 +49,45 @@ type EncyclopediaDomain =
   | 'reliability';
 
 export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onDismiss }) => {
-  const { language, addTask, weather } = useGarden();
+  const { language, addTask, weather, plants } = useGarden();
+  const selectedYear = useCropRotationStore((s) => s.selectedYear);
+  const seedPackets = useSeedInventoryStore((s) => s.packets);
+  const addSeedPacket = useSeedInventoryStore((s) => s.addPacket);
   const [activeTab, setActiveTab] = useState<EncyclopediaDomain>('cultivation');
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [showSeedSheet, setShowSeedSheet] = useState<boolean>(false);
+
+  const vaultSummary = useMemo(
+    () =>
+      plant
+        ? getPlantVaultSummary(plant.id, plant.name, plant.nameEn, seedPackets, selectedYear)
+        : null,
+    [seedPackets, plant, selectedYear]
+  );
 
   useEffect(() => {
     if (!plant) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !showSeedSheet) {
         onDismiss();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [plant, onDismiss]);
+  }, [plant, onDismiss, showSeedSheet]);
 
   if (!plant) return null;
+
+  const handleSaveSeedPacket = (packetData: Omit<SeedPacket, 'id' | 'updatedAt'>) => {
+    addSeedPacket(packetData);
+    const label = language === 'en' && plant.nameEn ? plant.nameEn : plant.name;
+    setActionFeedback(
+      language === 'en'
+        ? `Added ${packetData.packetsRemaining} packet${packetData.packetsRemaining === 1 ? '' : 's'} of ${label} to your Seed Vault.`
+        : `Lisatud ${packetData.packetsRemaining} pakki (${label}) seemnevarusse.`
+    );
+    setTimeout(() => setActionFeedback(null), 4000);
+  };
 
   const entry = getPlantEncyclopediaEntry(plant.id || plant.name.toLowerCase(), plant.name);
   const displayName = language === 'en' && plant.nameEn ? plant.nameEn : plant.name;
@@ -103,6 +132,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
   ];
 
   return (
+    <>
     <div
       role="dialog"
       aria-modal="true"
@@ -118,7 +148,11 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
         padding: '16px',
         zIndex: 1000
       }}
-      onClick={onDismiss}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !showSeedSheet) {
+          onDismiss();
+        }
+      }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -190,11 +224,65 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                       ? 'Institutional Review'
                       : 'Institutsionaalne kontroll'}
                 </span>
+                <span aria-hidden="true">·</span>
+                <span
+                  data-testid="plant_detail_vault_status"
+                  className="font-mono tabular-nums"
+                  style={{
+                    fontWeight: 600,
+                    color:
+                      vaultSummary && vaultSummary.usablePackets > 0
+                        ? 'var(--kulv-primary, #4F6B45)'
+                        : vaultSummary && vaultSummary.expiredPackets > 0
+                          ? 'var(--kulv-danger-text, #8C1D18)'
+                          : 'var(--kulv-text-muted, #5F675A)'
+                  }}
+                >
+                  {vaultSummary && vaultSummary.usablePackets > 0
+                    ? isEn
+                      ? `${vaultSummary.usablePackets} packet${vaultSummary.usablePackets === 1 ? '' : 's'} in vault`
+                      : `${vaultSummary.usablePackets} pakki varus`
+                    : vaultSummary && vaultSummary.expiredPackets > 0
+                      ? isEn
+                        ? `${vaultSummary.expiredPackets} expired in vault`
+                        : `${vaultSummary.expiredPackets} aegunud pakki`
+                      : isEn
+                        ? 'Not in seed vault'
+                        : 'Pole seemnevarus'}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
+                <button
+                  type="button"
+                  data-testid="plant_detail_add_seed_vault_btn"
+                  onClick={() => setShowSeedSheet(true)}
+                  className="touch-target"
+                  style={{
+                    minHeight: '44px',
+                    padding: '6px 12px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--kulv-primary, #4F6B45)',
+                    backgroundColor: 'var(--kulv-primary-soft, #E2ECE3)',
+                    color: 'var(--kulv-primary-strong, #243D2B)',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <Package size={14} aria-hidden="true" />
+                  <Plus size={13} aria-hidden="true" />
+                  <span>{isEn ? 'Add to Seed Vault' : 'Lisa seemnevarusse'}</span>
+                </button>
               </div>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onDismiss}
             aria-label={language === 'en' ? 'Close window' : 'Sulge aken'}
             className="touch-target"
@@ -205,16 +293,37 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
               color: 'var(--kulv-text-muted, #5F675A)',
               padding: '6px',
               borderRadius: '8px',
-              minWidth: '40px',
-              minHeight: '40px',
+              minWidth: '44px',
+              minHeight: '44px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
             }}
           >
-            <X size={22} />
+            <X size={22} aria-hidden="true" />
           </button>
         </div>
+
+        {actionFeedback && (
+          <div
+            role="status"
+            data-testid="plant_detail_feedback_toast"
+            style={{
+              padding: '8px 20px',
+              backgroundColor: 'var(--kulv-primary-soft, #E2ECE3)',
+              borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
+              color: 'var(--kulv-primary-strong, #243D2B)',
+              fontSize: '12px',
+              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
+            }}
+          >
+            <Check size={14} aria-hidden="true" />
+            <span>{actionFeedback}</span>
+          </div>
+        )}
 
         {/* 10-Domain Scrollable Tab Navigation */}
         <div
@@ -1379,27 +1488,6 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                 </button>
               </div>
             </div>
-
-            {actionFeedback && (
-              <div
-                role="status"
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  border: '1px solid var(--kulv-primary, #4F6B45)',
-                  color: 'var(--kulv-primary, #4F6B45)',
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
-              >
-                <Check size={13} />
-                <span>{actionFeedback}</span>
-              </div>
-            )}
           </div>
         </div>
 
@@ -1418,9 +1506,10 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
             10-valdkondlik Põhjamaine Taimeentsüklopeedia
           </div>
           <button
+            type="button"
             onClick={onDismiss}
             style={{
-              minHeight: '40px',
+              minHeight: '44px',
               padding: '8px 24px',
               borderRadius: '8px',
               border: 'none',
@@ -1436,5 +1525,20 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
         </div>
       </div>
     </div>
+
+    {showSeedSheet && (
+      <SeedPacketEditorSheet
+        isOpen={showSeedSheet}
+        allPlants={plants || []}
+        initialPlant={plant}
+        referenceYear={selectedYear}
+        language={language}
+        onClose={() => setShowSeedSheet(false)}
+        onSave={(packetData) => {
+          handleSaveSeedPacket(packetData);
+        }}
+      />
+    )}
+    </>
   );
 };

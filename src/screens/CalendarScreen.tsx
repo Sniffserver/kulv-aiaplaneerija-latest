@@ -1,9 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useGarden } from '../context/GardenContext';
 import { PlantingCalendar, PlantTimeline } from '../logic/plantingCalendar';
 import { PlantDetailDialog } from '../components/dialogs/PlantDetailDialog';
 import { SeasonalSowingPrintDialog } from '../components/dialogs/SeasonalSowingPrintDialog';
-import { SeedTransplantShoppingPanel } from '../components/garden/bed-designer/SeedTransplantShoppingPanel';
+import { SeedPlannerTab, SeedTransplantShoppingPanel } from '../components/garden/bed-designer/SeedTransplantShoppingPanel';
 import { Plant } from '../types';
 import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateTime';
 import { getProvenanceAssumption, getProvenanceLabel, NORDIC_PROVENANCE } from '../logic/nordicProvenance';
@@ -108,15 +108,32 @@ const isPlantWarmDemanding = (plant: Plant): boolean => {
   return plant.weeksAfterFrostPlantOut != null && plant.weeksAfterFrostPlantOut > 0;
 };
 
-export const CalendarScreen: React.FC = () => {
+export interface CalendarSeedFocusRequest {
+  tab: SeedPlannerTab;
+  nonce: number;
+}
+
+interface CalendarScreenProps {
+  seedFocusRequest?: CalendarSeedFocusRequest | null;
+}
+
+export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest }) => {
   const { plants, beds, settings, weather, microclimateProfile, isWeatherLoading, refreshWeather, language } = useGarden();
 
-  const [viewMode, setViewMode] = useState<'gantt' | 'cards' | 'seeds'>('gantt');
+  const [viewMode, setViewMode] = useState<'gantt' | 'cards' | 'seeds'>(() =>
+    seedFocusRequest ? 'seeds' : 'gantt'
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedFrostFilter, setSelectedFrostFilter] = useState<'all' | 'safe_now' | 'fleece_needed' | 'warm_only'>(
     'all'
   );
+
+  useEffect(() => {
+    if (seedFocusRequest) {
+      setViewMode('seeds');
+    }
+  }, [seedFocusRequest]);
   const [selectedForecastDayIndex, setSelectedForecastDayIndex] = useState<number | null>(null);
   const [showForecastDetails, setShowForecastDetails] = useState(true);
   const [inspectingPlant, setInspectingPlant] = useState<Plant | null>(null);
@@ -355,7 +372,7 @@ export const CalendarScreen: React.FC = () => {
               }}
             >
               <Sprout size={15} aria-hidden="true" />
-              <span>{language === 'en' ? 'Seeds & Transplants' : 'Seemned & istikud'}</span>
+              <span>{language === 'en' ? 'Seed Vault & Shopping' : 'Seemnevaru & ost'}</span>
             </button>
           </div>
         </div>
@@ -826,7 +843,9 @@ export const CalendarScreen: React.FC = () => {
         )}
       </section>
 
-      {/* Filter and Search Bar with Frost Filter */}
+      {/* Filter and Search Bar with Frost Filter (Gantt & Cards views) */}
+      {viewMode !== 'seeds' && (
+      <>
       <div
         style={{
           display: 'flex',
@@ -978,8 +997,10 @@ export const CalendarScreen: React.FC = () => {
           </div>
         </div>
       </div>
+      </>
+      )}
 
-      {/* VIEW 3: YARD-WIDE SEED & TRANSPLANT SHOPPING LIST */}
+      {/* VIEW 3: YARD-WIDE SEED INVENTORY & SHOPPING PLANNER */}
       {viewMode === 'seeds' ? (
         <div data-testid="calendar_seed_shopping_view">
           <SeedTransplantShoppingPanel
@@ -988,6 +1009,9 @@ export const CalendarScreen: React.FC = () => {
             language={language}
             defaultScope="yard"
             showScopeToggle={false}
+            initialTab={seedFocusRequest?.tab || 'ledger'}
+            tabRequestNonce={seedFocusRequest?.nonce}
+            headingLevel={2}
           />
         </div>
       ) : filteredTimelines.length === 0 ? (

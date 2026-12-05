@@ -18,7 +18,9 @@ import {
   resolveGardenTimeZone
 } from '../logic/dateTime';
 import { useCropRotationStore } from '../stores/cropRotationStore';
+import { useSeedInventoryStore } from '../stores/seedInventoryStore';
 import { buildSeedShoppingReport, SeedActionType } from '../logic/seedTransplantShoppingEngine';
+import { reconcileSeedShopping } from '../logic/seedInventoryEngine';
 import { buildYardRotationAudit } from '../logic/yardRotationAuditEngine';
 import {
   AlertTriangle,
@@ -34,7 +36,9 @@ import {
   ArrowRight,
   ShieldAlert,
   CalendarClock,
-  Scale
+  Scale,
+  Package,
+  ShoppingCart
 } from 'lucide-react';
 
 const WeatherChart = React.lazy(() =>
@@ -56,6 +60,7 @@ interface HomeScreenProps {
   onOpenAddJournal: () => void;
   onOpenQuickHarvest?: (bedId?: string) => void;
   onOpenRotation?: (bedId?: string) => void;
+  onOpenSeedPlanner?: (tab?: 'ledger' | 'vault' | 'schedule') => void;
   onOpenSoilRecipes: () => void;
   onOpenGrowTent: () => void;
   onOpenSettings?: () => void;
@@ -74,6 +79,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenAddJournal,
   onOpenQuickHarvest,
   onOpenRotation,
+  onOpenSeedPlanner,
   onOpenSoilRecipes,
   onOpenGrowTent,
   onOpenSettings,
@@ -180,6 +186,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const successionSlots = useCropRotationStore((s) => s.successionSlots);
   const historyRecords = useCropRotationStore((s) => s.historyRecords);
 
+  const seedPackets = useSeedInventoryStore((s) => s.packets);
+  const shoppingChecks = useSeedInventoryStore((s) => s.shoppingChecks);
+  const customShoppingItems = useSeedInventoryStore((s) => s.customItems);
+
   const rotationAudit = useMemo(
     () =>
       buildYardRotationAudit({
@@ -199,6 +209,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const recentNotes = journal || [];
 
+  // Shared yard-wide seed demand report (used by both Seed Readiness Strip & Upcoming Sowing Windows)
+  const yardSeedReport = useMemo(
+    () =>
+      buildSeedShoppingReport({
+        beds,
+        allPlants: plants,
+        regionId: selectedRegion,
+        year: selectedYear,
+        scope: 'yard'
+      }),
+    [beds, plants, selectedRegion, selectedYear]
+  );
+
+  const seedReadiness = useMemo(
+    () =>
+      reconcileSeedShopping({
+        report: yardSeedReport,
+        packets: seedPackets,
+        shoppingChecks,
+        customItems: customShoppingItems,
+        referenceYear: selectedYear
+      }),
+    [yardSeedReport, seedPackets, shoppingChecks, customShoppingItems, selectedYear]
+  );
+
   // Live frost-adjusted sowing schedule preview derived from planted beds (graceful fallback when empty)
   const { upcomingSowings, hasLiveSchedule } = useMemo(() => {
     const formatActionLabel = (type: SeedActionType): string => {
@@ -208,20 +243,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       return isEn ? 'Direct sow' : 'Otsekülv';
     };
 
-    const report = buildSeedShoppingReport({
-      beds,
-      allPlants: plants,
-      regionId: selectedRegion,
-      year: selectedYear,
-      scope: 'yard'
-    });
-
-    if (report.schedule.length > 0) {
+    if (yardSeedReport.schedule.length > 0) {
       const now = new Date();
       const startOfYear = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
       const todayDoy = Math.floor((now.getTime() - startOfYear.getTime()) / 86400000) + 1;
-      const futureItems = report.schedule.filter((item) => item.actionDate.doy >= todayDoy - 7);
-      const chosen = (futureItems.length >= 3 ? futureItems : report.schedule).slice(0, 3);
+      const futureItems = yardSeedReport.schedule.filter((item) => item.actionDate.doy >= todayDoy - 7);
+      const chosen = (futureItems.length >= 3 ? futureItems : yardSeedReport.schedule).slice(0, 3);
 
       return {
         hasLiveSchedule: true,
@@ -245,7 +272,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         detail: p.family
       }))
     };
-  }, [beds, plants, selectedRegion, selectedYear, isEn]);
+  }, [yardSeedReport, plants, isEn]);
 
   const handleQuickWater = () => {
     const res = quickWaterAllPlants();
@@ -428,6 +455,84 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
         </aside>
       )}
+
+      {/* Seed Readiness Strip: Live Vault Stock & Shopping Gap Summary */}
+      <aside
+        role="note"
+        data-testid="home_seed_readiness_banner"
+        aria-label={isEn ? 'Seed readiness summary' : 'Seemnevaru ja ostuvalmiduse kokkuvõte'}
+        className="p-3.5 px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+      >
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+          <Package
+            size={17}
+            className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5 sm:mt-0"
+            aria-hidden="true"
+          />
+          <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-snug">
+            <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? 'Seed Readiness' : 'Seemnevalmidus'}
+            </span>
+            <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
+            <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary,#4F6B45)]">
+              {seedReadiness.toBuyCropCount}{' '}
+              {isEn
+                ? seedReadiness.toBuyCropCount === 1
+                  ? 'crop to buy'
+                  : 'crops to buy'
+                : 'sorti osta'}
+            </span>
+            <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
+            <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+              {seedReadiness.vaultUsablePackets}{' '}
+              {isEn ? 'packets in vault' : 'pakki varus'}
+            </span>
+            {(seedReadiness.vaultExpiringSoonCount > 0 || seedReadiness.vaultExpiredCount > 0) && (
+              <>
+                <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
+                <span className="font-mono tabular-nums font-semibold text-[var(--kulv-accent-strong,#8F3E14)]">
+                  {seedReadiness.vaultExpiringSoonCount > 0 && (
+                    <>
+                      {seedReadiness.vaultExpiringSoonCount}{' '}
+                      {isEn ? 'expiring soon' : 'aegub peagi'}
+                    </>
+                  )}
+                  {seedReadiness.vaultExpiringSoonCount > 0 &&
+                    seedReadiness.vaultExpiredCount > 0 &&
+                    ' / '}
+                  {seedReadiness.vaultExpiredCount > 0 && (
+                    <>
+                      {seedReadiness.vaultExpiredCount}{' '}
+                      {isEn ? 'expired' : 'aegunud'}
+                    </>
+                  )}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <button
+            type="button"
+            data-testid="home_open_seed_shopping_btn"
+            onClick={() => (onOpenSeedPlanner ? onOpenSeedPlanner('ledger') : onNavigateToCalendar())}
+            className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold hover:bg-[var(--kulv-primary-hover,#3D5636)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+          >
+            <ShoppingCart size={13} aria-hidden="true" />
+            <span>{isEn ? 'Shopping List' : 'Ostunimekiri'}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="home_open_seed_vault_btn"
+            onClick={() => (onOpenSeedPlanner ? onOpenSeedPlanner('vault') : onNavigateToCalendar())}
+            className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+          >
+            <Package size={13} aria-hidden="true" />
+            <span>{isEn ? 'Seed Vault' : 'Seemnevaru'}</span>
+          </button>
+        </div>
+      </aside>
 
       {/* Dismissible Getting Started Checklist */}
       {!isChecklistDismissed && (

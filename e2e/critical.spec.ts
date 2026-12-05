@@ -218,6 +218,75 @@ test.describe('KÜLV Critical Flows', () => {
       expect(hasOverflow).toBe(false);
     }
   });
+
+  test('9. Seemnevaru, ostunimekiri, pakkide lisamine ja taimedetailist varusse salvestamine töötavad laua- ja mobiilivaates', async ({
+    page
+  }) => {
+    await page.goto('/');
+
+    // Home displays Seed Readiness Strip and deep-links directly to Seed Vault
+    await expect(page.getByTestId('home_seed_readiness_banner')).toBeVisible();
+    await page.getByTestId('home_open_seed_vault_btn').click();
+
+    await expect(page.getByTestId('calendar_seed_shopping_view')).toBeVisible();
+    await expect(page.getByTestId('seed_vault_view')).toBeVisible();
+
+    // Add a new seed packet via SeedPacketEditorSheet
+    await page.getByTestId('seed_add_packet_btn').click();
+    await expect(page.getByTestId('seed_packet_editor_form')).toBeVisible();
+    await page.getByTestId('seed_packet_crop_input').fill('Suvikõrvits');
+    await page.getByTestId('seed_packet_variety_input').fill('Black Beauty');
+    await page.getByTestId('seed_packet_save_btn').click();
+    await expect(page.getByTestId('seed_packet_editor_form')).not.toBeVisible();
+    await expect(page.getByTestId('seed_planner_status_notice')).toBeVisible();
+    await expect(
+      page
+        .getByTestId('seed_vault_view')
+        .getByText('Black Beauty')
+        .locator('visible=true')
+        .first()
+    ).toBeVisible();
+
+    // Switch to Shopping List, filter to items needing purchase, check off one, add custom supply, and move purchased to vault
+    await page.getByTestId('seed_tab_ledger').click();
+    await expect(page.getByTestId('seed_shopping_list_view')).toBeVisible();
+    await page.getByTestId('seed_filter_only_missing_btn').click();
+
+    const desktopCheck = page.locator('[data-testid^="seed_check_"]').first();
+    const mobileCheck = page.locator('[data-testid^="seed_mobile_check_"]').first();
+    if (await desktopCheck.isVisible()) {
+      await desktopCheck.click();
+    } else if (await mobileCheck.isVisible()) {
+      await mobileCheck.click();
+    }
+
+    await page.getByTestId('custom_shopping_name_input').fill('Katteloor 10m');
+    await page.getByTestId('custom_shopping_add_btn').click();
+    await expect(
+      page.locator('[data-testid^="custom_shopping_item_"]').filter({ hasText: 'Katteloor 10m' })
+    ).toBeVisible();
+
+    const moveBtn = page.getByTestId('seed_move_purchased_to_vault_btn');
+    await expect(moveBtn).toBeVisible();
+    await moveBtn.click();
+    await expect(page.getByTestId('seed_planner_status_notice')).toBeVisible();
+
+    const hasSeedOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(hasSeedOverflow).toBe(false);
+
+    // Quick-add to Seed Vault from Plant Detail Dialog
+    await navigateToScreen(page, 'plants');
+    await page.locator('[data-testid^="plant_card_"]').first().click();
+    await expect(page.getByTestId('plant_detail_add_seed_vault_btn')).toBeVisible();
+    await page.getByTestId('plant_detail_add_seed_vault_btn').click();
+    await expect(page.getByTestId('seed_packet_editor_form')).toBeVisible();
+    await page.getByTestId('seed_packet_variety_input').fill('Nordic Select');
+    await page.getByTestId('seed_packet_save_btn').click();
+    await expect(page.getByTestId('plant_detail_feedback_toast')).toBeVisible();
+  });
 });
+
 
 

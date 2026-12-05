@@ -140,6 +140,14 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
 
     await page.getByRole('tab', { name: /Kaardid/i }).click();
     await assertNoCriticalOrSeriousViolations(page, 'calendar-cards');
+
+    await page.getByTestId('calendar_tab_seeds').click();
+    await expect(page.getByTestId('seed_shopping_list_view')).toBeVisible();
+    await assertNoCriticalOrSeriousViolations(page, 'calendar-seed-shopping');
+
+    await page.getByTestId('seed_tab_vault').click();
+    await expect(page.getByTestId('seed_vault_view')).toBeVisible();
+    await assertNoCriticalOrSeriousViolations(page, 'calendar-seed-vault');
   });
 
   test('aiapäevik ja blogi on ligipääsetavad', async ({ page }) => {
@@ -173,5 +181,10 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await navigateToTab(page, 'plants');
     await expect(page.getByTestId('plant_search_field')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'plants-dark');
+
+    await navigateToTab(page, 'calendar');
+    await page.getByTestId('calendar_tab_seeds').click();
+    await expect(page.getByTestId('seed_shopping_list_view')).toBeVisible();
+    await assertNoCriticalOrSeriousViolations(page, 'calendar-seed-shopping-dark');
   });
 });

@@ -177,11 +177,23 @@ export const AppShell: React.FC = () => {
     bedId?: string;
     nonce: number;
   } | null>(null);
+  const [calendarSeedFocusRequest, setCalendarSeedFocusRequest] = useState<{
+    tab: 'ledger' | 'vault' | 'schedule';
+    nonce: number;
+  } | null>(null);
 
   const openGardenRotation = useCallback(
     (bedId?: string) => {
       setRotationFocusRequest({ bedId, nonce: Date.now() });
       navigateTo('garden');
+    },
+    [navigateTo]
+  );
+
+  const openSeedPlanner = useCallback(
+    (tab: 'ledger' | 'vault' | 'schedule' = 'ledger') => {
+      setCalendarSeedFocusRequest({ tab, nonce: Date.now() });
+      navigateTo('calendar');
     },
     [navigateTo]
   );
@@ -658,6 +670,7 @@ export const AppShell: React.FC = () => {
                 onOpenAddJournal={() => setShowAddJournal(true)}
                 onOpenQuickHarvest={openQuickHarvest}
                 onOpenRotation={openGardenRotation}
+                onOpenSeedPlanner={openSeedPlanner}
                 onOpenSoilRecipes={() => setShowSoilRecipes(true)}
                 onOpenGrowTent={() => setShowGrowTent(true)}
                 onOpenSettings={() => setShowSettings(true)}
@@ -685,7 +698,9 @@ export const AppShell: React.FC = () => {
               />
             )}
 
-            {currentScreen === 'calendar' && <CalendarScreen />}
+            {currentScreen === 'calendar' && (
+              <CalendarScreen seedFocusRequest={calendarSeedFocusRequest} />
+            )}
 
             {currentScreen === 'journal' && (
               <JournalScreen

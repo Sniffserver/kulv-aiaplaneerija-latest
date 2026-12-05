@@ -368,6 +368,47 @@ export const microclimateBackupSchema = z.object({
   greenhouseAverageNightOffset: z.number().finite().nullable().optional()
 });
 
+export const seedPacketSchema = z.object({
+  id: z.string().min(1),
+  plantId: z.string().optional(),
+  cropName: z.string().min(1),
+  cropNameEn: z.string().optional(),
+  plantIcon: z.string().optional(),
+  family: z.string().optional(),
+  variety: z.string(),
+  brand: z.string().optional(),
+  packetsRemaining: z.number().int().min(0),
+  seedsPerPacket: z.number().int().min(0),
+  purchaseYear: z.number().int().min(1980).max(2100),
+  expiryYear: z.number().int().min(1980).max(2120),
+  storageLocation: z.string().optional(),
+  notes: z.string().optional(),
+  updatedAt: z.string()
+});
+
+export const shoppingItemCheckStateSchema = z.object({
+  checked: z.boolean(),
+  quantityOverride: z.number().int().min(0).optional(),
+  unitPriceEur: z.number().finite().min(0).optional()
+});
+
+export const customShoppingItemSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  category: z.enum(['seeds', 'seedlings', 'soil', 'supplies']),
+  quantity: z.number().int().min(1),
+  unit: z.string().min(1),
+  unitPriceEur: z.number().finite().min(0).optional(),
+  checked: z.boolean(),
+  notes: z.string().optional()
+});
+
+export const seedInventoryBackupSchema = z.object({
+  packets: z.array(seedPacketSchema),
+  shoppingChecks: z.record(z.string(), shoppingItemCheckStateSchema),
+  customItems: z.array(customShoppingItemSchema)
+});
+
 export const gardenBackupSchema = z.object({
   version: z.string(),
   exportedAt: z.string(),
@@ -379,7 +420,8 @@ export const gardenBackupSchema = z.object({
   customPlants: z.array(customPlantSchema).optional(),
   yardPlan: z.unknown().optional(),
   cropRotation: cropRotationBackupSchema.optional(),
-  microclimateProfile: microclimateBackupSchema.optional()
+  microclimateProfile: microclimateBackupSchema.optional(),
+  seedInventory: seedInventoryBackupSchema.optional()
 });
 
 export function validateGardenBackup(jsonString: string): {
