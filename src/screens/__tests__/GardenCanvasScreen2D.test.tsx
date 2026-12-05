@@ -69,10 +69,12 @@ describe('GardenCanvasScreen 2D Only', () => {
     const timelineBtn = screen.getByTestId('planner_mode_timeline_btn');
     await user.click(timelineBtn);
     expect(timelineBtn).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('garden_workspace_title')).toHaveTextContent(/Viljavaheldus/i);
 
     const yardBtn = screen.getByTestId('planner_mode_yard_btn');
     await user.click(yardBtn);
     expect(yardBtn).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('garden_workspace_title')).toHaveTextContent(/2D Aiakrundiplaan/i);
 
     const bedBtn = screen.getByTestId('planner_mode_bed_btn');
     await user.click(bedBtn);
@@ -90,6 +92,7 @@ describe('GardenCanvasScreen 2D Only', () => {
     const trackerBtn = screen.getByTestId('planner_mode_tracker_btn');
     await user.click(trackerBtn);
     expect(trackerBtn).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('garden_workspace_title')).toHaveTextContent(/Peenrad ja hooaja ülevaade/i);
     expect(screen.getByTestId('garden_bed_tracker_panel')).toBeInTheDocument();
     expect(screen.getByTestId('tracker_kpi_beds')).toHaveTextContent('0 / 1');
     expect(screen.getByTestId('tracker_bed_card_bed-1')).toBeInTheDocument();

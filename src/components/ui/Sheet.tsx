@@ -9,6 +9,7 @@ export interface SheetProps {
   children: ReactNode;
   footer?: ReactNode;
   width?: string;
+  closeLabel?: string;
 }
 
 export const Sheet: React.FC<SheetProps> = ({
@@ -18,7 +19,8 @@ export const Sheet: React.FC<SheetProps> = ({
   description,
   children,
   footer,
-  width = 'max-w-md'
+  width = 'max-w-md',
+  closeLabel = 'Close panel'
 }) => {
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -80,7 +82,7 @@ export const Sheet: React.FC<SheetProps> = ({
       aria-modal="true"
       aria-labelledby="sheet-title"
       aria-describedby={description ? 'sheet-description' : undefined}
-      className="fixed inset-0 z-50 flex justify-end"
+      className="fixed inset-0 z-[1120] flex justify-end"
     >
       {/* Backdrop */}
       <div
@@ -116,7 +118,7 @@ export const Sheet: React.FC<SheetProps> = ({
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Close panel"
+            aria-label={closeLabel}
             className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 flex items-center justify-center rounded-xl text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             <X size={18} aria-hidden="true" />
@@ -130,7 +132,7 @@ export const Sheet: React.FC<SheetProps> = ({
 
         {/* Footer */}
         {footer && (
-          <div className="p-4 sm:p-5 border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]">
+          <div className="p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]">
             {footer}
           </div>
         )}

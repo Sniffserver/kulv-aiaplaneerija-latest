@@ -218,7 +218,8 @@ export const CalendarScreen: React.FC = () => {
       >
         <div>
           <h1
-            className="font-serif-display"
+            data-testid="calendar_screen_title"
+            className="font-serif-display text-balance"
             style={{
               fontSize: '26px',
               fontWeight: 700,
@@ -227,11 +228,14 @@ export const CalendarScreen: React.FC = () => {
               letterSpacing: '-0.02em'
             }}
           >
-            Põhjamaine külvikalender & 7p ilmaprognoos
+            {language === 'en'
+              ? 'Nordic Sowing Calendar & 7-Day Forecast'
+              : 'Põhjamaine külvikalender & 7p ilmaprognoos'}
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--kulv-text-muted, #5F675A)', margin: '4px 0 0 0' }}>
-            Külvikalender koos kevadise öökülmapiiri ({settings.springFrostDate}) ja reaalajas 7-päevase
-            öökülmaradariga.
+            {language === 'en'
+              ? `Frost-adjusted sowing schedule (last spring frost ${settings.springFrostDate}) with live 7-day frost radar.`
+              : `Külvikalender koos kevadise öökülmapiiri (${settings.springFrostDate}) ja reaalajas 7-päevase öökülmaradariga.`}
           </p>
         </div>
 
@@ -246,14 +250,15 @@ export const CalendarScreen: React.FC = () => {
               alignItems: 'center',
               gap: '6px',
               padding: '8px 14px',
-              minHeight: '38px',
-              borderRadius: '8px',
+              minHeight: '44px',
+              borderRadius: '10px',
               border: '1px solid var(--kulv-border, #C9BFA9)',
               backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
               color: 'var(--kulv-text, #2A2E24)',
               cursor: 'pointer',
               fontSize: '12px',
               fontWeight: 600,
+              whiteSpace: 'nowrap',
               transition: 'all 0.15s ease'
             }}
           >
@@ -263,9 +268,10 @@ export const CalendarScreen: React.FC = () => {
 
           <div
             role="tablist"
-            aria-label="Külvikalendri vaade"
+            aria-label={language === 'en' ? 'Sowing calendar view' : 'Külvikalendri vaade'}
             style={{
               display: 'flex',
+              flexWrap: 'wrap',
               backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
               borderRadius: '10px',
               padding: '3px',
@@ -283,6 +289,7 @@ export const CalendarScreen: React.FC = () => {
                 alignItems: 'center',
                 gap: '6px',
                 padding: '6px 14px',
+                minHeight: '44px',
                 borderRadius: '8px',
                 fontSize: '12px',
                 fontWeight: 700,
@@ -290,11 +297,12 @@ export const CalendarScreen: React.FC = () => {
                 border: 'none',
                 backgroundColor: viewMode === 'gantt' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
                 color: viewMode === 'gantt' ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
+                whiteSpace: 'nowrap',
                 transition: 'all 0.15s ease'
               }}
             >
               <CalendarRange size={15} aria-hidden="true" />
-              <span>Gantt ajatelg</span>
+              <span>{language === 'en' ? 'Gantt Timeline' : 'Gantt ajatelg'}</span>
             </button>
             <button
               type="button"
@@ -307,6 +315,7 @@ export const CalendarScreen: React.FC = () => {
                 alignItems: 'center',
                 gap: '6px',
                 padding: '6px 14px',
+                minHeight: '44px',
                 borderRadius: '8px',
                 fontSize: '12px',
                 fontWeight: 700,
@@ -314,6 +323,7 @@ export const CalendarScreen: React.FC = () => {
                 border: 'none',
                 backgroundColor: viewMode === 'cards' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
                 color: viewMode === 'cards' ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
+                whiteSpace: 'nowrap',
                 transition: 'all 0.15s ease'
               }}
             >
@@ -332,6 +342,7 @@ export const CalendarScreen: React.FC = () => {
                 alignItems: 'center',
                 gap: '6px',
                 padding: '6px 14px',
+                minHeight: '44px',
                 borderRadius: '8px',
                 fontSize: '12px',
                 fontWeight: 700,
@@ -374,41 +385,50 @@ export const CalendarScreen: React.FC = () => {
             gap: '8px'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <CloudSun size={20} color="var(--kulv-primary, #4F6B45)" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <CloudSun size={20} color="var(--kulv-primary, #4F6B45)" aria-hidden="true" />
             <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-              7-päevane ilmaprognoos & öökülma radar
+              {language === 'en'
+                ? '7-Day Weather Forecast & Frost Radar'
+                : '7-päevane ilmaprognoos & öökülma radar'}
             </span>
             <span
               style={{
-                fontSize: '10px',
-                padding: '2px 8px',
-                borderRadius: '6px',
+                fontSize: '11px',
                 fontWeight: 600,
-                backgroundColor: weather.isLive ? 'var(--kulv-primary-soft, #E2ECE3)' : 'var(--kulv-accent-soft, #F3D8C2)',
-                color: weather.isLive ? 'var(--kulv-primary-strong, #243D2B)' : 'var(--kulv-accent-strong, #8F3E14)'
+                color: weather.isLive ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-accent-strong, #8F3E14)'
               }}
             >
-              {weather.isLive ? 'Open-Meteo otseallikas' : 'Kohalik aiaprognoos'}
+              ·{' '}
+              {weather.isLive
+                ? language === 'en'
+                  ? 'Live Open-Meteo'
+                  : 'Open-Meteo otseallikas'
+                : language === 'en'
+                  ? 'Local fallback'
+                  : 'Kohalik aiaprognoos'}
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-              {weather.locationName} ({weather.lat.toFixed(1)}°N) · Uuendatud {weather.lastUpdated || 'täna'}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span className="font-mono tabular-nums" style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
+              {weather.locationName} ({weather.lat.toFixed(1)}°N) ·{' '}
+              {language === 'en' ? 'Updated' : 'Uuendatud'}{' '}
+              {weather.lastUpdated || (language === 'en' ? 'today' : 'täna')}
             </span>
             <button
               type="button"
               onClick={() => refreshWeather(true)}
               disabled={isWeatherLoading}
-              title="Värskenda 7-päevast prognoosi"
-              aria-label="Värskenda 7-päevast prognoosi"
+              title={language === 'en' ? 'Refresh 7-day forecast' : 'Värskenda 7-päevast prognoosi'}
+              aria-label={language === 'en' ? 'Refresh 7-day forecast' : 'Värskenda 7-päevast prognoosi'}
               className="touch-target"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
-                padding: '6px 10px',
+                padding: '6px 12px',
+                minHeight: '44px',
                 borderRadius: '8px',
                 border: '1px solid var(--kulv-border, #C9BFA9)',
                 backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
@@ -419,18 +439,39 @@ export const CalendarScreen: React.FC = () => {
               }}
             >
               <RefreshCw size={12} aria-hidden="true" style={{ animation: isWeatherLoading ? 'spin 1s linear infinite' : 'none' }} />
-              <span>Värskenda</span>
+              <span>{language === 'en' ? 'Refresh' : 'Värskenda'}</span>
             </button>
             <button
               type="button"
               aria-expanded={showForecastDetails}
-              aria-label={showForecastDetails ? 'Peida detailne ilmapaneel' : 'Näita detailset ilmapaneeli'}
+              aria-label={
+                showForecastDetails
+                  ? language === 'en'
+                    ? 'Hide forecast details'
+                    : 'Peida detailne ilmapaneel'
+                  : language === 'en'
+                    ? 'Show forecast details'
+                    : 'Näita detailset ilmapaneeli'
+              }
               onClick={() => setShowForecastDetails(!showForecastDetails)}
-              title={showForecastDetails ? 'Peida detailne ilmapaneel' : 'Näita detailset ilmapaneeli'}
+              title={
+                showForecastDetails
+                  ? language === 'en'
+                    ? 'Hide forecast details'
+                    : 'Peida detailne ilmapaneel'
+                  : language === 'en'
+                    ? 'Show forecast details'
+                    : 'Näita detailset ilmapaneeli'
+              }
               className="touch-target"
               style={{
                 background: 'none',
                 border: 'none',
+                minWidth: '44px',
+                minHeight: '44px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 cursor: 'pointer',
                 color: 'var(--kulv-text-muted, #5F675A)'
               }}
@@ -456,13 +497,15 @@ export const CalendarScreen: React.FC = () => {
             <ShieldAlert size={20} color="var(--kulv-danger-text, #8C1D18)" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-danger-text, #8C1D18)' }}>
-                ❄️ Tähelepanu: eelseisva 7 päeva jooksul on tuvastatud öökülmaoht! (
-                {severeFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')})
+                {language === 'en'
+                  ? `Night frost risk detected in the next 7 days (${severeFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')})`
+                  : `Tähelepanu: eelseisva 7 päeva jooksul on tuvastatud öökülmaoht! (${severeFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')})`}
               </div>
               <div style={{ fontSize: '12px', color: 'var(--kulv-text, #2A2E24)', marginTop: '4px', lineHeight: 1.4 }}>
-                <strong>Külvisoovitus:</strong> Ära istuta avamaale soojust armastavaid taimi (tomat, kurk, kõrvits,
-                basiilik, paprika). Sulge kindlasti kasvuhoone uksed ja luugid õhtul ning kata tärkavad varajased
-                peenrad kahekordse kattelooriga.
+                <strong>{language === 'en' ? 'Sowing advice:' : 'Külvisoovitus:'}</strong>{' '}
+                {language === 'en'
+                  ? 'Hold off planting heat-loving crops outdoors (tomato, cucumber, squash, basil, pepper). Close greenhouse vents in the evening and cover emerging beds with double fleece.'
+                  : 'Ära istuta avamaale soojust armastavaid taimi (tomat, kurk, kõrvits, basiilik, paprika). Sulge kindlasti kasvuhoone uksed ja luugid õhtul ning kata tärkavad varajased peenrad kahekordse kattelooriga.'}
               </div>
             </div>
           </div>
@@ -481,12 +524,15 @@ export const CalendarScreen: React.FC = () => {
             <AlertTriangle size={20} color="var(--kulv-accent-strong, #8F3E14)" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-accent-strong, #8F3E14)' }}>
-                ⚠️ Hallaoht maapinnal: öised miinimumid langevad +1..+3°C juurde (
-                {lightFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')})
+                {language === 'en'
+                  ? `Ground frost risk: night lows drop to +1..+3°C (${lightFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')})`
+                  : `Hallaoht maapinnal: öised miinimumid langevad +1..+3°C juurde (${lightFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')})`}
               </div>
               <div style={{ fontSize: '12px', color: 'var(--kulv-text, #2A2E24)', marginTop: '4px', lineHeight: 1.4 }}>
-                <strong>Külvisoovitus:</strong> Maapinna lähedal võib tekkida kerge halla. Külmakindlad kultuurid
-                (hernes, porgand, redis, lehtpeet) saavad hakkama; õrnemad istikud vajavad katteloori kaitset.
+                <strong>{language === 'en' ? 'Sowing advice:' : 'Külvisoovitus:'}</strong>{' '}
+                {language === 'en'
+                  ? 'Light ground frost is possible near soil level. Hardy crops (peas, carrots, radish, chard) tolerate it well; tender seedlings need fleece protection.'
+                  : 'Maapinna lähedal võib tekkida kerge halla. Külmakindlad kultuurid (hernes, porgand, redis, lehtpeet) saavad hakkama; õrnemad istikud vajavad katteloori kaitset.'}
               </div>
             </div>
           </div>
@@ -502,14 +548,18 @@ export const CalendarScreen: React.FC = () => {
               gap: '10px'
             }}
           >
-            <ShieldCheck size={20} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0, marginTop: '2px' }} />
+            <ShieldCheck size={20} color="var(--kulv-primary, #4F6B45)" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-primary, #4F6B45)' }}>
-                🌱 Soodne öökülmavaba nädal (madalaim öö +{lowestNightTemp}°C, sademeid {totalRain7Days.toFixed(1)}mm)
+              <div className="font-mono tabular-nums" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-primary, #4F6B45)' }}>
+                {language === 'en'
+                  ? `Frost-free week ahead (lowest night +${lowestNightTemp}°C, rainfall ${totalRain7Days.toFixed(1)} mm)`
+                  : `Soodne öökülmavaba nädal (madalaim öö +${lowestNightTemp}°C, sademeid ${totalRain7Days.toFixed(1)}mm)`}
               </div>
               <div style={{ fontSize: '12px', color: 'var(--kulv-text, #2A2E24)', marginTop: '4px', lineHeight: 1.4 }}>
-                <strong>Külvisoovitus:</strong> Järgmised 7 ööd püsivad soodsalt soojad. Hea aeg taimede karastamiseks
-                õues ja jahedamate kultuuride avamaale viimiseks.
+                <strong>{language === 'en' ? 'Sowing advice:' : 'Külvisoovitus:'}</strong>{' '}
+                {language === 'en'
+                  ? 'The next 7 nights stay mild. Great window for hardening off seedlings outdoors and direct-sowing cool-season crops.'
+                  : 'Järgmised 7 ööd püsivad soodsalt soojad. Hea aeg taimede karastamiseks õues ja jahedamate kultuuride avamaale viimiseks.'}
               </div>
             </div>
           </div>

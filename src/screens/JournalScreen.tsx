@@ -78,16 +78,21 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  const isEn = language === 'en';
+
   const getCategoryInfo = (category: JournalEntry['category']) => {
     switch (category) {
       case 'harvest':
-        return { label: 'Saagikoristus', color: 'var(--kulv-accent-strong, #8F3E14)' };
+        return { label: isEn ? 'Harvest' : 'Saagikoristus', color: 'var(--kulv-accent-strong, #8F3E14)' };
       case 'problem':
-        return { label: 'Kahjurid & probleemid', color: 'var(--kulv-danger-text, #8C1D18)' };
+        return {
+          label: isEn ? 'Pests & Problems' : 'Kahjurid & probleemid',
+          color: 'var(--kulv-danger-text, #8C1D18)'
+        };
       case 'weather':
-        return { label: 'Ilmamärkmed', color: 'var(--kulv-info-text, #0F556D)' };
+        return { label: isEn ? 'Weather' : 'Ilmamärkmed', color: 'var(--kulv-info-text, #0F556D)' };
       default:
-        return { label: 'Vaatlus', color: 'var(--kulv-primary, #4F6B45)' };
+        return { label: isEn ? 'Observation' : 'Vaatlus', color: 'var(--kulv-primary, #4F6B45)' };
     }
   };
 
@@ -109,8 +114,6 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [journal, selectedCategory, searchQuery]);
 
-  const isEn = language === 'en';
-
   const categories: { id: string; label: string }[] = [
     { id: 'all', label: isEn ? 'All Entries' : 'Kõik sissekanded' },
     { id: 'harvest', label: isEn ? 'Harvest' : 'Saagikoristus' },
@@ -122,55 +125,28 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
       {/* Top Header & Primary Actions */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-          gap: '12px'
-        }}
-      >
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div className="min-w-0">
           <h1
-            className="font-serif-display text-balance"
-            style={{
-              fontSize: '26px',
-              fontWeight: 700,
-              color: 'var(--kulv-text, #2A2E24)',
-              margin: 0,
-              letterSpacing: '-0.02em'
-            }}
+            data-testid="journal_screen_title"
+            className="font-serif-display text-balance text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] m-0"
           >
             {isEn ? 'Garden Journal & Harvest Timeline' : 'Aiapäevik ja saagikuse ajatelg'}
           </h1>
-          <p style={{ fontSize: '13px', color: 'var(--kulv-text-muted, #5F675A)', margin: '4px 0 0 0' }}>
+          <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0">
             {isEn
               ? 'Track crop growth progress, logged harvest yields, and seasonal garden observations.'
               : 'Visualiseeri taimede kasvuprogressi, korjatud saaki kilogrammides ja fenoloogilisi vaatlusi.'}
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={exportBackup}
             title={isEn ? 'Export garden and journal backup (JSON)' : 'Ekspordi aia ja päeviku varukoopia (JSON)'}
             aria-label={isEn ? 'Export garden and journal backup' : 'Ekspordi aia ja päeviku varukoopia'}
-            className="whitespace-nowrap rounded-xl transition-colors"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '10px 14px',
-              backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-              color: 'var(--kulv-text, #2A2E24)',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              minHeight: '44px'
-            }}
+            className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
           >
             <Download size={15} aria-hidden="true" />
             <span>{isEn ? 'Backup' : 'Varukoopia'}</span>
@@ -186,20 +162,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                 : 'Ekspordi saagikoristuse kirjed CSV formaadis tabelarvutusse (Excel/Google Sheets)'
             }
             aria-label={isEn ? 'Export harvests as CSV' : 'Ekspordi saagikus CSV-na'}
-            className="whitespace-nowrap rounded-xl transition-colors"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '10px 14px',
-              backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-              color: 'var(--kulv-accent-strong, #8F3E14)',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              minHeight: '44px'
-            }}
+            className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-accent-strong,#8F3E14)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
           >
             <FileSpreadsheet size={15} aria-hidden="true" />
             <span>{isEn ? 'Harvests (CSV)' : 'Saagikus (CSV)'}</span>
@@ -209,21 +172,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             type="button"
             onClick={() => handleOpenQuickHarvest()}
             data-testid="journal_quick_harvest_btn"
-            className="whitespace-nowrap rounded-xl transition-colors"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '10px 14px',
-              backgroundColor: 'var(--kulv-primary-soft, #E2ECE3)',
-              color: 'var(--kulv-primary-strong, #243D2B)',
-              border: '1px solid var(--kulv-primary, #4F6B45)',
-              fontSize: '13px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              flexShrink: 0,
-              minHeight: '44px'
-            }}
+            className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs sm:text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-surface,#FFFDF8)] transition-colors"
           >
             <Scale size={15} aria-hidden="true" />
             <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
@@ -233,21 +182,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             type="button"
             onClick={onOpenAddEntry}
             data-testid="fab_add_journal"
-            className="whitespace-nowrap rounded-xl transition-colors"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '10px 16px',
-              backgroundColor: 'var(--kulv-primary, #4F6B45)',
-              color: 'var(--kulv-button-text, #FFFFFF)',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              flexShrink: 0,
-              minHeight: '44px'
-            }}
+            className="min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors"
           >
             <Plus size={16} aria-hidden="true" />
             <span>{isEn ? 'New Entry' : 'Uus sissekanne'}</span>
@@ -303,25 +238,12 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
           <JournalTimelineChart entries={journal} plants={plants} />
 
       {/* Search & Filter Bar */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '10px',
-          marginTop: '6px'
-        }}
-      >
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 mt-1">
         {/* Category Tabs */}
         <div
           role="tablist"
           aria-label={isEn ? 'Filter journal entries' : 'Päevikukirjete filter'}
-          style={{
-            display: 'flex',
-            gap: '6px',
-            flexWrap: 'wrap'
-          }}
+          className="flex flex-wrap gap-1.5"
         >
           {categories.map((cat) => {
             const active = selectedCategory === cat.id;
@@ -332,18 +254,11 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedCategory(cat.id)}
-                className="min-h-[40px] whitespace-nowrap"
-                style={{
-                  padding: '7px 12px',
-                  borderRadius: '8px',
-                  fontSize: '12px',
-                  fontWeight: active ? 700 : 500,
-                  cursor: 'pointer',
-                  border: active ? '1px solid var(--kulv-primary, #4F6B45)' : '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: active ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-surface, #FFFDF8)',
-                  color: active ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
-                  transition: 'all 0.15s ease'
-                }}
+                className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer transition-colors border ${
+                  active
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
+                }`}
               >
                 {cat.label}
               </button>
@@ -352,28 +267,19 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
         </div>
 
         {/* Search Input */}
-        <div style={{ position: 'relative', minWidth: '220px', flex: '1 1 220px', maxWidth: '360px' }}>
+        <div className="relative w-full md:max-w-xs">
           <Search
             size={15}
-            color="var(--kulv-text-muted, #5F675A)"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--kulv-text-muted,#5F675A)] pointer-events-none"
             aria-hidden="true"
-            style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }}
           />
           <input
-            type="text"
-            aria-label="Otsi päeviku sissekannetest"
+            type="search"
+            aria-label={isEn ? 'Search journal entries' : 'Otsi päeviku sissekannetest'}
             value={searchQuery}
-            placeholder="Otsi sissekannetest, taimedest..."
+            placeholder={isEn ? 'Search entries, plants...' : 'Otsi sissekannetest, taimedest...'}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '8px 10px 8px 32px',
-              borderRadius: '8px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-              color: 'var(--kulv-text, #2A2E24)',
-              fontSize: '13px'
-            }}
+            className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px]"
           />
         </div>
       </div>

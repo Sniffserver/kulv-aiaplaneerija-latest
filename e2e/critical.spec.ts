@@ -159,6 +159,59 @@ test.describe('KÜLV Critical Flows', () => {
     );
     expect(hasOverflow).toBe(false);
   });
+
+  test('8. Mobiilse sahtli z-index, dünaamiline Aia pealkiri, tabelivaade ja EN keel töötavad ilma ülevooluta', async ({
+    page
+  }) => {
+    await page.goto('/');
+
+    // Switch language to English via Settings modal (works identically on desktop & mobile)
+    await openSettingsModal(page);
+    await page.getByRole('button', { name: /English/i }).click();
+    await page.getByTestId('settings_save_btn').click();
+
+    // Verify Garden dynamic workspace title & elevated BedDetailDrawer z-index (> bottom nav 100)
+    await navigateToScreen(page, 'garden');
+    await expect(page.getByTestId('garden_workspace_title')).toHaveText(/2D Yard Master Plan/i);
+
+    await page.getByTestId('planner_mode_bed_btn').click();
+    const drawerBackdrop = page.getByTestId('bed_detail_drawer_backdrop');
+    await expect(drawerBackdrop).toBeVisible();
+    const drawerZ = await drawerBackdrop.evaluate((el) => Number(window.getComputedStyle(el).zIndex));
+    expect(drawerZ).toBeGreaterThanOrEqual(1120);
+    await page.getByTestId('close_bed_drawer_btn').click();
+    await expect(page.getByTestId('bed_detail_drawer')).not.toBeVisible();
+
+    // Switch to Beds & Tracker -> Table view and verify Harvest & Rotation actions
+    await page.getByTestId('planner_mode_tracker_btn').click();
+    await expect(page.getByTestId('garden_workspace_title')).toHaveText(/Beds & Season Tracker/i);
+    await page.getByTestId('tracker_layout_table_btn').click();
+    await expect(page.getByTestId('tracker_table_view')).toBeVisible();
+    const tableHarvestBtn = page.locator('[data-testid^="tracker_table_harvest_"]').first();
+    await expect(tableHarvestBtn).toBeVisible();
+    await tableHarvestBtn.click();
+    await expect(page.getByTestId('quick_harvest_sheet')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('quick_harvest_sheet')).not.toBeVisible();
+
+    // Switch to Crop Rotation tab and verify dynamic heading
+    await page.getByTestId('planner_mode_timeline_btn').click();
+    await expect(page.getByTestId('garden_workspace_title')).toHaveText(/Crop Rotation/i);
+
+    // Verify Calendar, Journal, and Plants Catalog English titles & zero horizontal overflow
+    for (const check of [
+      { screen: 'calendar' as const, titleId: 'calendar_screen_title', expected: /Nordic Sowing Calendar & 7-Day Forecast/i },
+      { screen: 'journal' as const, titleId: 'journal_screen_title', expected: /Garden Journal & Harvest Timeline/i },
+      { screen: 'plants' as const, titleId: 'plants_catalog_title', expected: /Plant Encyclopedia & Cultivars/i }
+    ]) {
+      await navigateToScreen(page, check.screen);
+      await expect(page.getByTestId(check.titleId)).toHaveText(check.expected);
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 2
+      );
+      expect(hasOverflow).toBe(false);
+    }
+  });
 });
 
 

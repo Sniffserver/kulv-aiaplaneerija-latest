@@ -153,11 +153,11 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <h4 className="m-0 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+              <h3 className="m-0 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
                 {language === 'en'
                   ? `Bed Capacity & Smart Row Fill: ${selectedPlant.name}`
                   : `Peenra mahutavus ja nutikas ridaistutus: ${selectedPlant.name}`}
-              </h4>
+              </h3>
               <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums mt-0.5">
                 {language === 'en' ? 'In-row' : 'Taimede vahe'}: {capacity.spacingCm} cm ·{' '}
                 {language === 'en' ? 'Row spacing' : 'Reavahe'}: {capacity.rowSpacingCm} cm ·{' '}

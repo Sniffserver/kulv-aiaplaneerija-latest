@@ -112,6 +112,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
       >
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           <h1
+            data-testid="garden_workspace_title"
             className="font-serif-display"
             style={{
               fontSize: '20px',
@@ -121,7 +122,17 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               letterSpacing: '-0.02em'
             }}
           >
-            {language === 'en' ? '2D Yard Master Plan' : '2D Aiakrundiplaan'}
+            {plannerMode === 'tracker'
+              ? language === 'en'
+                ? 'Beds & Season Tracker'
+                : 'Peenrad ja hooaja ülevaade'
+              : plannerMode === 'timeline'
+                ? language === 'en'
+                  ? 'Crop Rotation & Bed History'
+                  : 'Viljavaheldus ja peenarde ajalugu'
+                : language === 'en'
+                  ? '2D Yard Master Plan'
+                  : '2D Aiakrundiplaan'}
           </h1>
 
           <div
@@ -188,7 +199,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               type="button"
               onClick={() => setPlannerMode('yard')}
               className="kulv-button kulv-button--secondary"
-              style={{ minHeight: '40px', padding: '6px 12px', fontSize: '0.85rem' }}
+              style={{ minHeight: '44px', padding: '8px 12px', fontSize: '0.85rem' }}
             >
               <ArrowLeft size={14} aria-hidden="true" />
               <span>{language === 'en' ? 'Back to Yard Plan' : 'Tagasi krundiplaanile'}</span>
@@ -206,7 +217,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             data-testid="planner_mode_bed_btn"
             aria-expanded={isBedDrawerOpen}
             className="kulv-button kulv-button--secondary"
-            style={{ minHeight: '40px', padding: '6px 14px', fontSize: '0.85rem' }}
+            style={{ minHeight: '44px', padding: '8px 14px', fontSize: '0.85rem' }}
           >
             <Grid size={15} aria-hidden="true" />
             <span>
@@ -224,7 +235,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             type="button"
             onClick={() => window.print()}
             className="kulv-button kulv-button--secondary"
-            style={{ minHeight: '40px', padding: '6px 12px', fontSize: '0.85rem' }}
+            style={{ minHeight: '44px', padding: '8px 12px', fontSize: '0.85rem' }}
           >
             <Printer size={15} aria-hidden="true" />
             <span>{language === 'en' ? 'Print Report' : 'Trüki raport'}</span>
@@ -281,7 +292,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                 aria-selected={rotationSubMode === 'matrix'}
                 data-testid="rotation_subtab_matrix"
                 onClick={() => setRotationSubMode('matrix')}
-                className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                   rotationSubMode === 'matrix'
                     ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xs'
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
@@ -295,7 +306,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                 aria-selected={rotationSubMode === 'gantt'}
                 data-testid="rotation_subtab_gantt"
                 onClick={() => setRotationSubMode('gantt')}
-                className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                   rotationSubMode === 'gantt'
                     ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xs'
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'

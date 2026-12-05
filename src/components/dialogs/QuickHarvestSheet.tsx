@@ -512,7 +512,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
         </form>
 
         {/* Sticky Thumb-Zone Footer */}
-        <div className="px-4 py-3 border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)]/85 flex items-center gap-2">
+        <div className="px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)]/85 flex items-center gap-2">
           <button
             type="button"
             data-testid="quick_harvest_save_another_btn"

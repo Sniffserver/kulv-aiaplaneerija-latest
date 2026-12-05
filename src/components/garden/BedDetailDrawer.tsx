@@ -54,12 +54,12 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
         inset: 0,
         backgroundColor: 'rgba(28, 34, 24, 0.38)',
         backdropFilter: 'blur(2px)',
-        zIndex: 80,
+        zIndex: 1120,
         display: 'flex',
         justifyContent: 'flex-end'
       }}
     >
-      <aside
+      <div
         data-testid="bed_detail_drawer"
         role="dialog"
         aria-modal="true"
@@ -147,8 +147,8 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
             data-testid="close_bed_drawer_btn"
             aria-label={language === 'en' ? 'Close bed drawer' : 'Sulge peenra sahtel'}
             style={{
-              minWidth: '40px',
-              minHeight: '40px',
+              minWidth: '44px',
+              minHeight: '44px',
               borderRadius: '8px',
               border: '1px solid var(--kulv-border, #C9BFA9)',
               backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
@@ -365,7 +365,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
             </div>
           )}
         </div>
-      </aside>
+      </div>
     </div>
   );
 };

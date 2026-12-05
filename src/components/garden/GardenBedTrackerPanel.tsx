@@ -586,7 +586,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                   type="button"
                   data-testid={`tracker_open_designer_${item.bedId}`}
                   onClick={() => onOpenBedDesigner(item.bedId)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap cursor-pointer"
                 >
                   <Grid size={14} aria-hidden="true" />
                   <span>{isEn ? 'Open Designer' : 'Ava peenar'}</span>
@@ -597,7 +597,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                     data-testid={`tracker_log_harvest_${item.bedId}`}
                     onClick={() => onOpenQuickHarvest(item.bedId)}
                     aria-label={isEn ? `Log harvest for ${item.bedName}` : `Lisa saak: ${item.bedName}`}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-accent-strong,#8F3E14)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-accent-strong,#8F3E14)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Scale size={14} aria-hidden="true" />
                     <span>{isEn ? 'Harvest' : 'Saak'}</span>
@@ -607,7 +607,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                   type="button"
                   data-testid={`tracker_locate_map_${item.bedId}`}
                   onClick={() => onLocateBedOnMap(item.bedId)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <MapPin size={14} aria-hidden="true" />
                   <span>{isEn ? 'On Map' : 'Kaardil'}</span>
@@ -625,62 +625,156 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
           <table className="w-full text-xs border-collapse">
             <thead>
               <tr className="border-b border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-bg,#FAF6ED)]/65 text-[11px] text-[var(--kulv-text-muted,#5F675A)] text-left">
-                <th className="py-2.5 px-3 font-semibold">{isEn ? 'Bed' : 'Peenar'}</th>
-                <th className="py-2.5 px-2 font-semibold text-right">{isEn ? 'Net Area & Soil' : 'Pindala ja muld'}</th>
-                <th className="py-2.5 px-2 font-semibold text-center">{isEn ? 'Sp / Su / Au' : 'Ke / Su / Sü'}</th>
-                <th className="py-2.5 px-2 font-semibold">{isEn ? 'Next Action' : 'Järgmine töö'}</th>
-                <th className="py-2.5 px-3 font-semibold text-right">{isEn ? 'Actions' : 'Tegevused'}</th>
+                <th scope="col" className="py-2.5 px-3 font-semibold">{isEn ? 'Bed' : 'Peenar'}</th>
+                <th scope="col" className="py-2.5 px-2 font-semibold text-right">{isEn ? 'Net Area & Soil' : 'Pindala ja muld'}</th>
+                <th scope="col" className="py-2.5 px-2 font-semibold text-center">{isEn ? 'Sp / Su / Au' : 'Ke / Su / Sü'}</th>
+                <th scope="col" className="py-2.5 px-2 font-semibold text-right">{isEn ? 'Yield' : 'Saak'}</th>
+                <th scope="col" className="py-2.5 px-2 font-semibold">{isEn ? 'Rotation' : 'Viljavaheldus'}</th>
+                <th scope="col" className="py-2.5 px-2 font-semibold">{isEn ? 'Next Action' : 'Järgmine töö'}</th>
+                <th scope="col" className="py-2.5 px-3 font-semibold text-right">{isEn ? 'Actions' : 'Tegevused'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--kulv-border,#C9BFA9)]/50">
-              {visibleBeds.map((item) => (
-                <tr key={item.bedId}>
-                  <td className="py-2.5 px-3">
-                    <div className="font-bold text-[var(--kulv-text,#2A2E24)]">{item.bedName}</div>
-                    <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                      {isEn ? item.structureLabelEn : item.structureLabelEt} ·{' '}
-                      {isEn ? item.coverLabelEn : item.coverLabelEt}
-                    </div>
-                  </td>
-                  <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-[var(--kulv-text,#2A2E24)]">
-                    <div>{item.netAreaM2.toFixed(2)} m²</div>
-                    <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">{item.totalVolumeLiters} L</div>
-                  </td>
-                  <td className="py-2.5 px-2 text-center font-mono tabular-nums whitespace-nowrap text-[var(--kulv-text,#2A2E24)]">
-                    {item.waves.spring.cellCount} / {item.waves.summer.cellCount} / {item.waves.autumn.cellCount}
-                  </td>
-                  <td className="py-2.5 px-2 text-[var(--kulv-text-muted,#5F675A)]">
-                    {item.nextAction ? (
-                      <span className="whitespace-nowrap">
-                        <strong className="font-mono tabular-nums text-[var(--kulv-primary,#385A40)]">
-                          {isEn ? item.nextAction.labelEn : item.nextAction.labelEt}
-                        </strong>{' '}
-                        · {isEn ? item.nextAction.plantNameEn : item.nextAction.plantName}
-                      </span>
-                    ) : (
-                      <span>—</span>
-                    )}
-                  </td>
-                  <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onOpenBedDesigner(item.bedId)}
-                        className="px-2.5 py-1.5 min-h-[36px] rounded-md border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold cursor-pointer"
-                      >
-                        {isEn ? 'Open' : 'Ava'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onLocateBedOnMap(item.bedId)}
-                        className="px-2.5 py-1.5 min-h-[36px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer"
-                      >
-                        {isEn ? 'Map' : 'Kaart'}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {visibleBeds.map((item) => {
+                const h = harvestByBedId.get(item.bedId);
+                const rot = rotationByBedId.get(item.bedId);
+                const isConflict = rot?.status === 'conflict';
+                const isCaution = rot?.status === 'caution';
+                const isSynergy = rot?.status === 'synergy';
+                const rotClass = isConflict
+                  ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                  : isCaution
+                    ? 'text-[var(--kulv-warning-text,#92400E)]'
+                    : isSynergy || rot?.status === 'safe'
+                      ? 'text-[var(--kulv-primary,#385A40)]'
+                      : 'text-[var(--kulv-text-muted,#5F675A)]';
+                const rotLabel = !rot
+                  ? '—'
+                  : isConflict
+                    ? isEn
+                      ? `Conflict (${rot.dangerCount})`
+                      : `Konflikt (${rot.dangerCount})`
+                    : isCaution
+                      ? isEn
+                        ? 'Caution'
+                        : 'Ettevaatust'
+                      : isSynergy
+                        ? isEn
+                          ? 'Nitrogen boost'
+                          : 'Lämmastikusünergia'
+                        : rot.status === 'no_history'
+                          ? isEn
+                            ? 'No history'
+                            : 'Ajalugu puudub'
+                          : isEn
+                            ? 'Balanced'
+                            : 'Tasakaalus';
+                const topRec = rot?.recommendations[0];
+
+                return (
+                  <tr key={item.bedId}>
+                    <td className="py-2.5 px-3">
+                      <div className="font-bold text-[var(--kulv-text,#2A2E24)]">{item.bedName}</div>
+                      <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                        {isEn ? item.structureLabelEn : item.structureLabelEt} ·{' '}
+                        {isEn ? item.coverLabelEn : item.coverLabelEt}
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-[var(--kulv-text,#2A2E24)]">
+                      <div>{item.netAreaM2.toFixed(2)} m²</div>
+                      <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">{item.totalVolumeLiters} L</div>
+                    </td>
+                    <td className="py-2.5 px-2 text-center font-mono tabular-nums whitespace-nowrap text-[var(--kulv-text,#2A2E24)]">
+                      {item.waves.spring.cellCount} / {item.waves.summer.cellCount} / {item.waves.autumn.cellCount}
+                    </td>
+                    <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                      {h && (h.totalHarvests > 0 || h.expectedYieldKg > 0) ? (
+                        <div>
+                          <div className="font-semibold text-[var(--kulv-text,#2A2E24)]">
+                            {h.totalWeightKg.toFixed(2)} kg
+                          </div>
+                          <div className="text-[11px] text-[var(--kulv-primary,#385A40)]">
+                            {h.yieldPerSqmKg.toFixed(2)} kg/m²
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-[var(--kulv-text-muted,#5F675A)]">—</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-2 whitespace-nowrap">
+                      <div className={`inline-flex items-center gap-1 font-semibold ${rotClass}`}>
+                        {isConflict ? (
+                          <AlertTriangle size={12} aria-hidden="true" className="shrink-0" />
+                        ) : isCaution ? (
+                          <ShieldAlert size={12} aria-hidden="true" className="shrink-0" />
+                        ) : isSynergy ? (
+                          <Sparkles size={12} aria-hidden="true" className="shrink-0" />
+                        ) : rot?.status === 'no_history' ? (
+                          <History size={12} aria-hidden="true" className="shrink-0" />
+                        ) : (
+                          <CheckCircle2 size={12} aria-hidden="true" className="shrink-0" />
+                        )}
+                        <span>{rotLabel}</span>
+                      </div>
+                      {topRec && (
+                        <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                          {isEn ? `Next: ${topRec.familyNameEn}` : `Järgmine: ${topRec.familyNameEt}`}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-2 text-[var(--kulv-text-muted,#5F675A)]">
+                      {item.nextAction ? (
+                        <span className="whitespace-nowrap">
+                          <strong className="font-mono tabular-nums text-[var(--kulv-primary,#385A40)]">
+                            {isEn ? item.nextAction.labelEn : item.nextAction.labelEt}
+                          </strong>{' '}
+                          · {isEn ? item.nextAction.plantNameEn : item.nextAction.plantName}
+                        </span>
+                      ) : (
+                        <span>—</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onOpenBedDesigner(item.bedId)}
+                          className="px-2.5 py-1.5 min-h-[40px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold cursor-pointer"
+                        >
+                          {isEn ? 'Open' : 'Ava'}
+                        </button>
+                        {onOpenQuickHarvest && (
+                          <button
+                            type="button"
+                            data-testid={`tracker_table_harvest_${item.bedId}`}
+                            onClick={() => onOpenQuickHarvest(item.bedId)}
+                            className="px-2.5 py-1.5 min-h-[40px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-accent-strong,#8F3E14)] text-xs font-semibold cursor-pointer"
+                          >
+                            {isEn ? 'Harvest' : 'Saak'}
+                          </button>
+                        )}
+                        {onOpenRotationForBed && (
+                          <button
+                            type="button"
+                            data-testid={`tracker_table_rotation_${item.bedId}`}
+                            onClick={() => onOpenRotationForBed(item.bedId)}
+                            className="px-2.5 py-1.5 min-h-[40px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary,#385A40)] text-xs font-semibold cursor-pointer"
+                          >
+                            {isEn ? 'Rotation' : 'Viljavaheldus'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onLocateBedOnMap(item.bedId)}
+                          className="px-2.5 py-1.5 min-h-[40px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer"
+                        >
+                          {isEn ? 'Map' : 'Kaart'}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

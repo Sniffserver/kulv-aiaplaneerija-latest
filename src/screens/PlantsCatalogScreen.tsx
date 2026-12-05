@@ -14,7 +14,6 @@ import {
   Sprout,
   Calendar,
   ArrowUpDown,
-  Sparkles,
   RotateCcw
 } from 'lucide-react';
 
@@ -30,7 +29,7 @@ type SowTimingFilter = 'all' | 'early-spring' | 'late-spring' | 'summer' | 'autu
 type SortOption = 'name-asc' | 'name-desc' | 'days-asc' | 'days-desc' | 'sow-asc';
 
 export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSelectPlant, onOpenAddCustomPlant }) => {
-  const { plants, language, t } = useGarden();
+  const { plants, language } = useGarden();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -203,33 +202,18 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
         }}
       >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
             <h1
-              className="font-serif-display"
-              style={{
-                fontSize: '26px',
-                fontWeight: 700,
-                color: 'var(--kulv-text, #2A2E24)',
-                margin: 0,
-                letterSpacing: '-0.02em'
-              }}
+              data-testid="plants_catalog_title"
+              className="font-serif-display m-0 text-[26px] font-bold tracking-[-0.02em] text-[var(--kulv-text,#2A2E24)]"
             >
               {language === 'en' ? 'Plant Encyclopedia & Cultivars' : 'Taimede entsüklopeedia & sordid'}
             </h1>
-            <span
-              style={{
-                fontSize: '11px',
-                padding: '2px 8px',
-                borderRadius: '6px',
-                backgroundColor: 'rgba(79, 107, 69, 0.12)',
-                color: 'var(--kulv-primary, #4F6B45)',
-                fontWeight: 700
-              }}
-            >
-              {plants.length} {language === 'en' ? 'species' : 'liiki'}
+            <span className="font-mono text-xs font-semibold tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+              · {plants.length} {language === 'en' ? 'species' : 'liiki'}
             </span>
           </div>
-          <p style={{ fontSize: '13px', color: 'var(--kulv-text-muted, #5F675A)', margin: '4px 0 0 0' }}>
+          <p className="mt-1 mb-0 text-[13px] text-[var(--kulv-text-muted,#5F675A)]">
             {language === 'en'
               ? 'Nordic climate cultivars, Estonian heirloom varieties, frost requirements, and companion synergies.'
               : 'Eesti ja Põhjamaade kliimasse aretatud pärandsordid, idanemis- ja saagiajad ning sobivad naabrid.'}
@@ -312,8 +296,9 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
       >
         <div
           style={{
-            flex: 1,
-            minWidth: '260px',
+            flex: '1 1 220px',
+            minWidth: 0,
+            width: '100%',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
@@ -501,9 +486,9 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   borderRadius: '6px',
                   border: '1px solid var(--kulv-border, #C9BFA9)',
                   backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                  fontSize: '12px',
+                  fontSize: '13px',
                   color: 'var(--kulv-text, #2A2E24)',
-                  minHeight: '38px'
+                  minHeight: '44px'
                 }}
               >
                 <option value="all">{language === 'en' ? 'All sun conditions' : 'Kõik tingimused'}</option>
@@ -540,9 +525,9 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   borderRadius: '6px',
                   border: '1px solid var(--kulv-border, #C9BFA9)',
                   backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                  fontSize: '12px',
+                  fontSize: '13px',
                   color: 'var(--kulv-text, #2A2E24)',
-                  minHeight: '38px'
+                  minHeight: '44px'
                 }}
               >
                 <option value="all">{language === 'en' ? 'All water requirements' : 'Kõik kastmisvajadused'}</option>
@@ -579,17 +564,17 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   borderRadius: '6px',
                   border: '1px solid var(--kulv-border, #C9BFA9)',
                   backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                  fontSize: '12px',
+                  fontSize: '13px',
                   color: 'var(--kulv-text, #2A2E24)',
-                  minHeight: '38px'
+                  minHeight: '44px'
                 }}
               >
                 <option value="all">{language === 'en' ? 'All sowing methods' : 'Kõik külviviisid'}</option>
                 <option value="indoor">
-                  {language === 'en' ? '🌱 Indoor Pre-grow (Ettekasvatus)' : '🌱 Ettekasvatus toas/kasvuhoones'}
+                  {language === 'en' ? '🌱 Indoor pre-grow' : '🌱 Ettekasvatus toas/kasvuhoones'}
                 </option>
                 <option value="direct">
-                  {language === 'en' ? '🌾 Direct Sow outdoors' : '🌾 Otsekülv avamaale'}
+                  {language === 'en' ? '🌾 Direct sow outdoors' : '🌾 Otsekülv avamaale'}
                 </option>
               </select>
             </div>
@@ -621,23 +606,23 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   borderRadius: '6px',
                   border: '1px solid var(--kulv-border, #C9BFA9)',
                   backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                  fontSize: '12px',
+                  fontSize: '13px',
                   color: 'var(--kulv-text, #2A2E24)',
-                  minHeight: '38px'
+                  minHeight: '44px'
                 }}
               >
                 <option value="all">{language === 'en' ? 'All seasons' : 'Kõik perioodid'}</option>
                 <option value="early-spring">
-                  {language === 'en' ? 'Varakevad (Märts–Aprill)' : 'Varakevad (Märts–Aprill)'}
+                  {language === 'en' ? 'Early Spring (Mar–Apr)' : 'Varakevad (Märts–Aprill)'}
                 </option>
                 <option value="late-spring">
-                  {language === 'en' ? 'Hiliskevad (Mai)' : 'Hiliskevad (Mai)'}
+                  {language === 'en' ? 'Late Spring (May)' : 'Hiliskevad (Mai)'}
                 </option>
                 <option value="summer">
-                  {language === 'en' ? 'Suvi (Juuni–Juuli)' : 'Suvi (Juuni–Juuli)'}
+                  {language === 'en' ? 'Summer (Jun–Jul)' : 'Suvi (Juuni–Juuli)'}
                 </option>
                 <option value="autumn">
-                  {language === 'en' ? 'Sügiskülv (August–Oktoober)' : 'Sügiskülv (August–Oktoober)'}
+                  {language === 'en' ? 'Autumn Sow (Aug–Oct)' : 'Sügiskülv (August–Oktoober)'}
                 </option>
               </select>
             </div>
@@ -652,13 +637,14 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
-                padding: '6px 12px',
+                padding: '8px 12px',
                 backgroundColor: 'transparent',
                 border: 'none',
                 color: 'var(--kulv-text-muted, #5F675A)',
                 fontSize: '12px',
                 fontWeight: 600,
-                cursor: 'pointer'
+                cursor: 'pointer',
+                minHeight: '44px'
               }}
             >
               <RotateCcw size={13} aria-hidden="true" />
@@ -713,7 +699,19 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                 color: 'var(--kulv-text, #2A2E24)'
               }}
             >
-              <span>{sunFilter === 'full' ? 'Täispäike' : sunFilter === 'partial' ? 'Poolvari' : 'Vari'}</span>
+              <span>
+                {sunFilter === 'full'
+                  ? language === 'en'
+                    ? 'Full Sun'
+                    : 'Täispäike'
+                  : sunFilter === 'partial'
+                    ? language === 'en'
+                      ? 'Part Shade'
+                      : 'Poolvari'
+                    : language === 'en'
+                      ? 'Shade'
+                      : 'Vari'}
+              </span>
               <button
                 type="button"
                 aria-label={language === 'en' ? 'Remove sunlight filter' : 'Eemalda valguse filter'}
@@ -738,7 +736,19 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                 color: 'var(--kulv-text, #2A2E24)'
               }}
             >
-              <span>{waterFilter === 'low' ? 'Madal vesi' : waterFilter === 'medium' ? 'Mõõdukas vesi' : 'Kõrge vesi'}</span>
+              <span>
+                {waterFilter === 'low'
+                  ? language === 'en'
+                    ? 'Low water'
+                    : 'Madal vesi'
+                  : waterFilter === 'medium'
+                    ? language === 'en'
+                      ? 'Moderate water'
+                      : 'Mõõdukas vesi'
+                    : language === 'en'
+                      ? 'High water'
+                      : 'Kõrge vesi'}
+              </span>
               <button
                 type="button"
                 aria-label={language === 'en' ? 'Remove water filter' : 'Eemalda kastmise filter'}
@@ -763,7 +773,15 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                 color: 'var(--kulv-text, #2A2E24)'
               }}
             >
-              <span>{sowMethodFilter === 'indoor' ? 'Ettekasvatus' : 'Otsekülv'}</span>
+              <span>
+                {sowMethodFilter === 'indoor'
+                  ? language === 'en'
+                    ? 'Indoor pre-grow'
+                    : 'Ettekasvatus'
+                  : language === 'en'
+                    ? 'Direct sow'
+                    : 'Otsekülv'}
+              </span>
               <button
                 type="button"
                 aria-label={language === 'en' ? 'Remove sowing method filter' : 'Eemalda külviviisi filter'}
@@ -788,7 +806,23 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                 color: 'var(--kulv-text, #2A2E24)'
               }}
             >
-              <span>{sowTimingFilter}</span>
+              <span>
+                {sowTimingFilter === 'early-spring'
+                  ? language === 'en'
+                    ? 'Early Spring'
+                    : 'Varakevad'
+                  : sowTimingFilter === 'late-spring'
+                    ? language === 'en'
+                      ? 'Late Spring'
+                      : 'Hiliskevad'
+                    : sowTimingFilter === 'summer'
+                      ? language === 'en'
+                        ? 'Summer'
+                        : 'Suvi'
+                      : language === 'en'
+                        ? 'Autumn Sow'
+                        : 'Sügiskülv'}
+              </span>
               <button
                 type="button"
                 aria-label={language === 'en' ? 'Remove sowing window filter' : 'Eemalda külviperioodi filter'}
@@ -805,11 +839,12 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
             style={{
               background: 'none',
               border: 'none',
-              fontSize: '11px',
+              fontSize: '12px',
               color: 'var(--kulv-accent-strong, #8F3E14)',
               fontWeight: 700,
               cursor: 'pointer',
-              padding: '2px 4px'
+              padding: '6px 8px',
+              minHeight: '36px'
             }}
           >
             {language === 'en' ? 'Clear all' : 'Puhasta kõik'}
@@ -860,7 +895,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
             gap: '16px'
           }}
         >
