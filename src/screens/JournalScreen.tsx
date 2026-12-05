@@ -65,13 +65,14 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
   };
 
   const exportHarvestCSV = () => {
-    const csvContent = generateHarvestCSV(journal);
+    const lang = language === 'en' ? 'en' : 'et';
+    const csvContent = generateHarvestCSV(journal, lang);
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     const dateStamp = new Date().toISOString().split('T')[0];
     link.href = url;
-    link.download = `kulv_saagikus_${dateStamp}.csv`;
+    link.download = lang === 'en' ? `kulv_harvest_${dateStamp}.csv` : `kulv_saagikus_${dateStamp}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

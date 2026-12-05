@@ -53,6 +53,16 @@ async function matchInCache(cacheName, request, options) {
   return cache.match(request, options);
 }
 
+const MAX_WEATHER_CACHE_ENTRIES = 25;
+
+async function pruneCache(cacheName, maxEntries) {
+  const cache = await caches.open(cacheName);
+  const keys = await cache.keys();
+  if (keys.length <= maxEntries) return;
+  const excess = keys.slice(0, keys.length - maxEntries);
+  await Promise.all(excess.map((req) => cache.delete(req)));
+}
+
 async function matchCurrentCaches(request, options) {
   for (const cacheName of Object.values(CACHE_NAMES)) {
     const response = await matchInCache(cacheName, request, options);
@@ -244,7 +254,9 @@ self.addEventListener('fetch', (event) => {
             swWeatherCooldownUntil = 0;
             const clone = response.clone();
             caches.open(CACHE_NAMES.WEATHER).then((cache) => {
-              cache.put(event.request, clone);
+              return cache.put(event.request, clone).then(() =>
+                pruneCache(CACHE_NAMES.WEATHER, MAX_WEATHER_CACHE_ENTRIES)
+              );
             });
             return response;
           }
@@ -336,10 +348,13 @@ self.addEventListener('fetch', (event) => {
             const cachedScope = await matchInCache(CACHE_NAMES.APP_SHELL, SCOPE);
             if (cachedScope) return cachedScope;
 
-            return new Response('KÜLV on võrguühenduseta ja rakenduse vahemälu pole saadaval.', {
-              status: 503,
-              headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-            });
+            return new Response(
+              'KÜLV on võrguühenduseta ja rakenduse vahemälu pole saadaval. / KÜLV is offline and the cached app shell is unavailable.',
+              {
+                status: 503,
+                headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+              }
+            );
           }
         })()
       );

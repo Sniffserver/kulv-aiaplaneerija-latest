@@ -281,5 +281,77 @@ describe('harvestAnalytics', () => {
     expect(csv).toContain('"\'=Kasvuhoone"'); // formula-injection neutralized
     expect(csv).toContain('Season');
   });
+
+  it('scopes expected bed yield to the selected year and never double-counts legacy entries across same-named beds', () => {
+    const bed1: GardenBed = {
+      ...BED,
+      id: 'bed_dup_1',
+      name: 'Peenar',
+      plantings: [
+        {
+          id: 'p_2025',
+          bedId: 'bed_dup_1',
+          plantId: 'tomat',
+          plantName: 'Tomat',
+          plantIcon: '🍅',
+          gridX: 0,
+          gridY: 0,
+          year: 2025,
+          dateAdded: '2025-05-15'
+        },
+        {
+          id: 'p_2026',
+          bedId: 'bed_dup_1',
+          plantId: 'tomat',
+          plantName: 'Tomat',
+          plantIcon: '🍅',
+          gridX: 1,
+          gridY: 0,
+          year: 2026,
+          dateAdded: '2026-05-15'
+        }
+      ]
+    };
+    const bed2: GardenBed = {
+      ...BED,
+      id: 'bed_dup_2',
+      name: 'Peenar',
+      plantings: []
+    };
+
+    const expectedAllYears = estimateBedExpectedYieldKg(bed1, DEFAULT_PLANTS);
+    const expected2026Only = estimateBedExpectedYieldKg(bed1, DEFAULT_PLANTS, 2026);
+    expect(expected2026Only).toBeGreaterThan(0);
+    expect(expected2026Only).toBeLessThan(expectedAllYears);
+
+    // Legacy harvest entry has bedName matching both beds, but no bedId
+    const entries: JournalEntry[] = [
+      {
+        id: 'legacy_name_only',
+        title: 'Legacy harvest',
+        content: '',
+        category: 'harvest',
+        date: '2026-08-01',
+        plantId: 'tomat',
+        plantName: 'Tomat',
+        yieldAmount: 2.0,
+        yieldUnit: 'kg',
+        bedName: 'Peenar'
+      }
+    ];
+
+    const report = buildYardYieldReport({
+      beds: [bed1, bed2],
+      journal: entries,
+      allPlants: DEFAULT_PLANTS,
+      year: 2026
+    });
+
+    const summedBedKg = report.bedSummaries.reduce((acc, b) => acc + b.totalWeightKg, 0);
+    expect(report.totalWeightKg).toBe(2.0);
+    expect(summedBedKg).toBe(2.0);
+    expect(report.bedSummaries.find((b) => b.bedId === 'bed_dup_1')?.totalWeightKg).toBe(2.0);
+    expect(report.bedSummaries.find((b) => b.bedId === 'bed_dup_2')?.totalWeightKg).toBe(0);
+  });
 });
 

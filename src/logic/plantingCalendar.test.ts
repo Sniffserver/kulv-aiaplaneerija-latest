@@ -25,4 +25,25 @@ describe('PlantingCalendar', () => {
     expect(PlantingCalendar.getMonthNameEstonian(5)).toBe('Mai');
     expect(PlantingCalendar.getMonthNameEstonian(6)).toBe('Juuni');
   });
+
+  it('clamps out-of-range frost dates and non-finite daysToMaturity to valid ISO calendar dates', () => {
+    const tomato = DEFAULT_PLANTS.find((p) => p.id === 'tomat')!;
+    const isoRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+    const outOfRange = PlantingCalendar.calculateTimeline(
+      { ...tomato, daysToMaturity: -15 },
+      '13-45',
+      2026
+    );
+    expect(outOfRange.outdoorPlantStart).toMatch(isoRegex);
+    expect(outOfRange.harvestStart).toMatch(isoRegex);
+
+    const emptyFrost = PlantingCalendar.calculateTimeline(
+      { ...tomato, daysToMaturity: Number.NaN },
+      '',
+      2026
+    );
+    expect(emptyFrost.outdoorPlantStart).toMatch(isoRegex);
+    expect(emptyFrost.harvestStart).toMatch(isoRegex);
+  });
 });

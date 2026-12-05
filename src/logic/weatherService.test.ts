@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mapWmoCode, getFallbackWeather, fetchLiveWeather, resetWeatherServiceState } from './weatherService';
+import {
+  mapWmoCode,
+  getFallbackWeather,
+  fetchLiveWeather,
+  resetWeatherServiceState,
+  localizeWeatherInfo
+} from './weatherService';
 
 const mockOpenMeteoPayload = {
   current: {
@@ -133,5 +139,25 @@ describe('WeatherService & Meteorological Warnings', () => {
     const secondAttempt = await fetchLiveWeather(58.378, 26.729, 'Tartu', true);
     expect(secondAttempt.temperature).toBe(17.4);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('localizes weather descriptions, forecast days, hourly labels, alerts, and tips in English while keeping Estonian intact', () => {
+    expect(mapWmoCode(0, 'en').description).toBe('Clear sky');
+    expect(mapWmoCode(63, 'en').description).toBe('Moderate rain');
+    expect(mapWmoCode(95, 'en').description).toBe('Thunderstorm');
+
+    const fallbackEt = getFallbackWeather(58.378, 26.729, 'Tartu');
+    expect(localizeWeatherInfo(fallbackEt, 'et')).toBe(fallbackEt);
+
+    const localizedEn = localizeWeatherInfo(fallbackEt, 'en');
+    expect(localizedEn.weatherDescription).toBe('Partly cloudy, good for garden work');
+    expect(localizedEn.dailyForecast?.[0].dayName).toBe('Today');
+    expect(localizedEn.dailyForecast?.[1].dayName).toBe('Tomorrow');
+    expect(localizedEn.hourlyForecast?.[0].time).toBe('Today 09:00');
+    expect(localizedEn.hourlyForecast?.[5].time).toBe('Tomorrow 00:00');
+    expect(localizedEn.alerts[0].title).toMatch(/Frost risk on/i);
+    expect(localizedEn.alerts[0].affectedCrops).toContain('Tomato');
+    expect(localizedEn.tips[0]).toMatch(/Water beds early in the morning/i);
+    expect(localizedEn.weatherDescription).not.toMatch(/Vahelduv pilvisus/i);
   });
 });

@@ -22,14 +22,14 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
         role="status"
         aria-live="polite"
         data-testid="pwa_update_banner"
-        className="flex items-center justify-between gap-3 px-4 py-2.5 border-b text-xs sm:text-sm"
+        className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 border-b text-xs sm:text-sm"
         style={{
           backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
           borderColor: 'var(--kulv-border, #C9BFA9)',
           color: 'var(--kulv-text, #2A2E24)'
         }}
       >
-        <div className="flex items-center gap-2 font-medium">
+        <div className="flex items-center gap-2 font-medium min-w-0">
           <RefreshCw
             size={15}
             className={`shrink-0 ${state.isUpdating ? 'animate-spin' : ''}`}
@@ -54,7 +54,7 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
               void pwaLifecycle.applyUpdate();
             }}
             data-testid="pwa_apply_update_btn"
-            className="px-3 py-1.5 rounded-md font-semibold text-xs cursor-pointer disabled:opacity-60"
+            className="min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-md font-semibold text-xs cursor-pointer disabled:opacity-60"
             style={{
               backgroundColor: 'var(--kulv-primary, #4F6B45)',
               color: 'var(--kulv-button-text, #FFFFFF)',
@@ -74,14 +74,14 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
               type="button"
               onClick={() => setDismissedUpdate(true)}
               aria-label={language === 'en' ? 'Dismiss update notice' : 'Sulge uuenduse teade'}
-              className="p-1 rounded cursor-pointer"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md cursor-pointer"
               style={{
                 background: 'none',
                 border: 'none',
                 color: 'var(--kulv-text-muted, #5F675A)'
               }}
             >
-              <X size={15} aria-hidden="true" />
+              <X size={16} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -120,14 +120,14 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
         role="region"
         aria-label={language === 'en' ? 'Install application' : 'Paigalda rakendus'}
         data-testid="pwa_install_banner"
-        className="flex items-center justify-between gap-3 px-4 py-2 border-b text-xs sm:text-sm"
+        className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 border-b text-xs sm:text-sm"
         style={{
           backgroundColor: 'var(--kulv-surface, #FFFDF8)',
           borderColor: 'var(--kulv-border, #C9BFA9)',
           color: 'var(--kulv-text, #2A2E24)'
         }}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <Download size={15} className="shrink-0" style={{ color: 'var(--kulv-primary, #4F6B45)' }} aria-hidden="true" />
           <span>
             {language === 'en'
@@ -142,7 +142,7 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
               void pwaLifecycle.triggerInstall();
             }}
             data-testid="pwa_install_btn"
-            className="px-3 py-1.5 rounded-md font-semibold text-xs cursor-pointer"
+            className="min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-md font-semibold text-xs cursor-pointer"
             style={{
               backgroundColor: 'var(--kulv-primary, #4F6B45)',
               color: 'var(--kulv-button-text, #FFFFFF)',
@@ -155,14 +155,14 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
             type="button"
             onClick={() => pwaLifecycle.dismissInstallPrompt()}
             aria-label={language === 'en' ? 'Dismiss install prompt' : 'Sulge paigalduse teade'}
-            className="p-1 rounded cursor-pointer"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md cursor-pointer"
             style={{
               background: 'none',
               border: 'none',
               color: 'var(--kulv-text-muted, #5F675A)'
             }}
           >
-            <X size={15} aria-hidden="true" />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -182,8 +182,8 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
           color: 'var(--kulv-text, #2A2E24)'
         }}
       >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
             <Download size={15} className="shrink-0" style={{ color: 'var(--kulv-primary, #4F6B45)' }} aria-hidden="true" />
             <span>
               {language === 'en'
@@ -195,7 +195,7 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
             <button
               type="button"
               onClick={() => setShowIosGuide((prev) => !prev)}
-              className="px-2.5 py-1 rounded-md font-semibold text-xs cursor-pointer border"
+              className="min-h-[44px] inline-flex items-center justify-center px-3 py-2 rounded-md font-semibold text-xs cursor-pointer border"
               style={{
                 borderColor: 'var(--kulv-border, #C9BFA9)',
                 color: 'var(--kulv-text, #2A2E24)',
@@ -214,14 +214,14 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
               type="button"
               onClick={() => setDismissedIos(true)}
               aria-label={language === 'en' ? 'Dismiss iOS install guide' : 'Sulge paigalduse juhis'}
-              className="p-1 rounded cursor-pointer"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md cursor-pointer"
               style={{
                 background: 'none',
                 border: 'none',
                 color: 'var(--kulv-text-muted, #5F675A)'
               }}
             >
-              <X size={15} aria-hidden="true" />
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
         </div>

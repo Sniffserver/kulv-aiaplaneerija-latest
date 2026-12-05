@@ -163,4 +163,27 @@ describe('CSV Sanitization and Export (CSV Injection Prevention)', () => {
     expect(csvEn).toContain('"Carrot"');
     expect(csvEn).toContain('"8 wks before frost"');
   });
+
+  it('supports bilingual harvest CSV headers, Bed column, and harvestWeightKg fallback when yieldAmount is omitted', () => {
+    const entries: JournalEntry[] = [
+      {
+        id: 'j-kg-fallback',
+        title: 'Morning pick',
+        content: 'Sweet fruits',
+        category: 'harvest',
+        date: '2026-08-12',
+        plantName: 'Tomato',
+        bedName: 'Greenhouse Bed 1',
+        harvestWeightKg: 1.75
+      }
+    ];
+
+    const csvEn = generateHarvestCSV(entries, 'en');
+    expect(csvEn.startsWith('\uFEFF')).toBe(true);
+    expect(csvEn).toContain('"Date","Crop","Amount","Unit","Notes","Bed"');
+    expect(csvEn).toContain('"2026-08-12","Tomato","1.75","kg","Morning pick: Sweet fruits","Greenhouse Bed 1"');
+
+    const csvEt = generateHarvestCSV(entries, 'et');
+    expect(csvEt).toContain('"Kuupäev","Kultuur","Kogus","Ühik","Märkmed","Peenar"');
+  });
 });

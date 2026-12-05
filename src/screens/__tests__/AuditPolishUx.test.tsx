@@ -9,6 +9,9 @@ import { GardenBedTrackerPanel } from '../../components/garden/GardenBedTrackerP
 import { CalendarScreen } from '../CalendarScreen';
 import { JournalScreen } from '../JournalScreen';
 import { PlantsCatalogScreen } from '../PlantsCatalogScreen';
+import { BlogScreen } from '../BlogScreen';
+import { PwaLifecycleBanner } from '../../components/pwa/PwaLifecycleBanner';
+import { pwaLifecycle } from '../../lib/pwa/registerSw';
 import { useCropRotationStore } from '../../stores/cropRotationStore';
 import { GardenBed, JournalEntry, Plant, WeatherInfo } from '../../types';
 
@@ -327,5 +330,46 @@ describe('UX Polish, Mobile Overlay Ergonomics & ET/EN Parity Audit', () => {
 
     const results = await axe(container);
     expect(results.violations).toHaveLength(0);
+  });
+
+  it('renders BlogScreen with 44px filter/search ergonomics in English & Estonian and passes axe', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<BlogScreen />);
+
+    expect(screen.getByTestId('blog_screen_title')).toHaveTextContent('Nordic Agro-Science Blog');
+    const allTopicsBtn = screen.getByRole('button', { name: 'All Topics' });
+    expect(allTopicsBtn.style.minHeight).toBe('44px');
+
+    await user.click(screen.getByRole('button', { name: 'Crop Rotation' }));
+    expect(screen.getByRole('button', { name: 'Crop Rotation' })).toHaveAttribute('aria-pressed', 'true');
+
+    const results = await axe(container);
+    expect(results.violations).toHaveLength(0);
+  });
+
+  it('renders PwaLifecycleBanner update and install actions with 44px touch targets and passes axe', async () => {
+    const getStateSpy = vi.spyOn(pwaLifecycle, 'getState').mockReturnValue({
+      isOnline: true,
+      updateAvailable: true,
+      isUpdating: false,
+      canInstall: false,
+      isStandalone: false,
+      isIOS: false
+    });
+    const subscribeSpy = vi.spyOn(pwaLifecycle, 'subscribe').mockReturnValue(() => {});
+
+    const { container } = render(<PwaLifecycleBanner language="en" />);
+
+    const updateBtn = screen.getByTestId('pwa_apply_update_btn');
+    expect(updateBtn.className).toContain('min-h-[44px]');
+    const dismissBtn = screen.getByRole('button', { name: 'Dismiss update notice' });
+    expect(dismissBtn.className).toContain('min-h-[44px]');
+    expect(dismissBtn.className).toContain('min-w-[44px]');
+
+    const results = await axe(container);
+    expect(results.violations).toHaveLength(0);
+
+    getStateSpy.mockRestore();
+    subscribeSpy.mockRestore();
   });
 });

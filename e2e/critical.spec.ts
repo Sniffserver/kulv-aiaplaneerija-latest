@@ -198,14 +198,20 @@ test.describe('KÜLV Critical Flows', () => {
     await page.getByTestId('planner_mode_timeline_btn').click();
     await expect(page.getByTestId('garden_workspace_title')).toHaveText(/Crop Rotation/i);
 
-    // Verify Calendar, Journal, and Plants Catalog English titles & zero horizontal overflow
+    // Verify Calendar (including English weather forecast), Journal, Plants Catalog, and Blog titles & zero overflow
     for (const check of [
       { screen: 'calendar' as const, titleId: 'calendar_screen_title', expected: /Nordic Sowing Calendar & 7-Day Forecast/i },
       { screen: 'journal' as const, titleId: 'journal_screen_title', expected: /Garden Journal & Harvest Timeline/i },
-      { screen: 'plants' as const, titleId: 'plants_catalog_title', expected: /Plant Encyclopedia & Cultivars/i }
+      { screen: 'plants' as const, titleId: 'plants_catalog_title', expected: /Plant Encyclopedia & Cultivars/i },
+      { screen: 'blog' as const, titleId: 'blog_screen_title', expected: /Nordic Agro-Science Blog/i }
     ]) {
       await navigateToScreen(page, check.screen);
       await expect(page.getByTestId(check.titleId)).toHaveText(check.expected);
+      if (check.screen === 'calendar') {
+        await expect(page.getByText('Today').first()).toBeVisible();
+        await expect(page.getByText('Tomorrow').first()).toBeVisible();
+        await expect(page.getByText(/Vahelduv pilvisus/i)).toHaveCount(0);
+      }
       const hasOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth + 2
       );

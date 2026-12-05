@@ -151,9 +151,14 @@ export function resolveBedAreaMetrics(
  */
 export function estimateBedExpectedYieldKg(
   bed: Partial<Pick<GardenBed, 'plantings' | 'coverType'>>,
-  allPlants: Plant[] = []
+  allPlants: Plant[] = [],
+  year?: number
 ): number {
-  const plantings = bed.plantings || [];
+  const allCells = bed.plantings || [];
+  const plantings =
+    year !== undefined
+      ? allCells.filter((cell) => typeof cell.year !== 'number' || !Number.isFinite(cell.year) || cell.year === year)
+      : allCells;
   if (plantings.length === 0) return 0;
 
   const plantMap = new Map<string, Plant>(allPlants.map((p) => [p.id, p]));
@@ -275,7 +280,7 @@ export function calculateBedHarvestSummary(
 
   const totalWeightKg = round2(totalWeightRaw);
   const yieldPerSqmKg = bedAreaSqm > 0 ? round2(totalWeightKg / bedAreaSqm) : 0;
-  const expectedYieldKg = estimateBedExpectedYieldKg(bed, options?.allPlants || []);
+  const expectedYieldKg = estimateBedExpectedYieldKg(bed, options?.allPlants || [], targetYear);
   const targetProgressPct =
     expectedYieldKg > 0 ? Math.min(999, Math.round((totalWeightKg / expectedYieldKg) * 100)) : null;
 
@@ -338,16 +343,7 @@ export function buildYardYieldReport(params: {
   const year = params.year ?? availableYears[0] ?? new Date().getFullYear();
   const compareYear = params.compareYear ?? year - 1;
 
-  const bedSummaries = beds
-    .map((bed) => calculateBedHarvestSummary(bed, journal, { year, allPlants }))
-    .sort(
-      (a, b) =>
-        b.totalWeightKg - a.totalWeightKg ||
-        b.expectedYieldKg - a.expectedYieldKg ||
-        a.bedName.localeCompare(b.bedName)
-    );
-
-  // Tally all harvests for the selected year (including any without a matching bedId)
+  // Tally all harvests for the selected year (assigning each entry to at most one bed to prevent double-counting)
   const yearHarvests = journal.filter((e) => {
     if (e.category !== 'harvest' || !e.date) return false;
     return parseInt(e.date.substring(0, 4), 10) === year;
@@ -357,6 +353,11 @@ export function buildYardYieldReport(params: {
     if (e.category !== 'harvest' || !e.date) return false;
     return parseInt(e.date.substring(0, 4), 10) === compareYear;
   });
+
+  const harvestsByBedId = new Map<string, JournalEntry[]>();
+  for (const bed of beds) {
+    harvestsByBedId.set(bed.id, []);
+  }
 
   let unassignedWeightRaw = 0;
   let unassignedHarvests = 0;
@@ -374,12 +375,28 @@ export function buildYardYieldReport(params: {
     } else {
       qualityTotals.unrated += 1;
     }
-    const matched = beds.some((b) => isHarvestEntryForBed(entry, b));
-    if (!matched) {
+
+    // Prefer exact bedId match first, then first name-matched bed so same-named beds never double-count
+    const matchedBed =
+      (entry.bedId ? beds.find((b) => b.id === entry.bedId) : undefined) ||
+      beds.find((b) => isHarvestEntryForBed(entry, b));
+
+    if (matchedBed) {
+      harvestsByBedId.get(matchedBed.id)!.push(entry);
+    } else {
       unassignedHarvests += 1;
       unassignedWeightRaw += normalizeHarvestWeightKg(entry);
     }
   }
+
+  const bedSummaries = beds
+    .map((bed) => calculateBedHarvestSummary(bed, harvestsByBedId.get(bed.id) || [], { year, allPlants }))
+    .sort(
+      (a, b) =>
+        b.totalWeightKg - a.totalWeightKg ||
+        b.expectedYieldKg - a.expectedYieldKg ||
+        a.bedName.localeCompare(b.bedName)
+    );
 
   const bedWeightKg = bedSummaries.reduce((sum, b) => sum + b.totalWeightKg, 0);
   const totalWeightKg = round2(bedWeightKg + unassignedWeightRaw);

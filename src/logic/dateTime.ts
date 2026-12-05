@@ -20,6 +20,18 @@ const ESTONIAN_WEEKDAYS_ADESSIVE = [
   'laupäeval'
 ] as const;
 
+const ENGLISH_WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const ENGLISH_WEEKDAYS_FULL = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday'
+] as const;
+const ENGLISH_WEEKDAYS_LETTER = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
+
 export interface CalendarDateParts {
   year: number;
   month: number; // 1..12
@@ -86,6 +98,24 @@ export function getEstonianWeekdayAdessive(dateStr: string): string {
   const weekday = getCalendarWeekday(dateStr);
   if (weekday === null) return dateStr;
   return ESTONIAN_WEEKDAYS_ADESSIVE[weekday];
+}
+
+export function getEnglishWeekdayShort(dateStr: string): string {
+  const weekday = getCalendarWeekday(dateStr);
+  if (weekday === null) return dateStr;
+  return ENGLISH_WEEKDAYS_SHORT[weekday];
+}
+
+export function getEnglishWeekdayFull(dateStr: string): string {
+  const weekday = getCalendarWeekday(dateStr);
+  if (weekday === null) return dateStr;
+  return ENGLISH_WEEKDAYS_FULL[weekday];
+}
+
+export function getEnglishWeekdayLetter(dateStr: string): string {
+  const weekday = getCalendarWeekday(dateStr);
+  if (weekday === null) return '';
+  return ENGLISH_WEEKDAYS_LETTER[weekday];
 }
 
 /**

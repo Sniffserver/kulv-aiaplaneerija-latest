@@ -1,18 +1,14 @@
 import React, { useState, useMemo } from 'react';
-import { BLOG_ARTICLES, BlogArticle, BlogCategory } from '../data/blogArticles';
+import { BLOG_ARTICLES, BlogArticle } from '../data/blogArticles';
 import { useGarden } from '../context/GardenContext';
 import {
   BookOpen,
   Clock,
   Calendar,
   Search,
-  Filter,
   ArrowRight,
   ShieldCheck,
-  Tag,
-  ChevronLeft,
-  Share2,
-  Sparkles
+  ChevronLeft
 } from 'lucide-react';
 
 export const BlogScreen: React.FC = () => {
@@ -189,6 +185,7 @@ export const BlogScreen: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
               <BookOpen size={24} color="var(--kulv-primary, #4F6B45)" />
               <h1
+                data-testid="blog_screen_title"
                 className="font-serif-display"
                 style={{ margin: 0, fontSize: '26px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
               >
@@ -238,6 +235,9 @@ export const BlogScreen: React.FC = () => {
                     aria-pressed={isSelected}
                     onClick={() => setSelectedCategory(cat.id)}
                     style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      minHeight: '44px',
                       padding: '8px 14px',
                       borderRadius: '8px',
                       border: isSelected
@@ -267,7 +267,11 @@ export const BlogScreen: React.FC = () => {
                 border: '1px solid var(--kulv-border, #C9BFA9)',
                 borderRadius: '8px',
                 padding: '6px 12px',
-                minWidth: '240px'
+                minHeight: '44px',
+                minWidth: 0,
+                flex: '1 1 220px',
+                maxWidth: '340px',
+                width: '100%'
               }}
             >
               <Search size={16} color="var(--kulv-text-muted, #5F675A)" aria-hidden="true" />
@@ -280,10 +284,11 @@ export const BlogScreen: React.FC = () => {
                 style={{
                   border: 'none',
                   background: 'transparent',
-                  fontSize: '12px',
+                  fontSize: '13px',
                   color: 'var(--kulv-text, #2A2E24)',
                   outline: 'none',
-                  width: '100%'
+                  width: '100%',
+                  minWidth: 0
                 }}
               />
             </div>
@@ -293,7 +298,7 @@ export const BlogScreen: React.FC = () => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
               gap: '16px'
             }}
           >

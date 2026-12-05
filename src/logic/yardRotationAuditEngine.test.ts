@@ -333,4 +333,67 @@ describe('yardRotationAuditEngine', () => {
     expect(payloads[0].bedId).toBe('bed_a');
     expect(payloads[0].plantings.map((p) => p.plantId).sort()).toEqual(['hernes', 'porgand']);
   });
+
+  it('quotes every CSV cell per RFC 4180 so commas inside bed names or crop lists never shift columns', () => {
+    const bedWithComma = makeBed({
+      id: 'bed_comma',
+      name: 'South Bed, Zone A',
+      plantings: [
+        {
+          id: 'c_comma',
+          bedId: 'bed_comma',
+          plantId: 'tomat',
+          plantName: 'Tomat',
+          plantIcon: '🍅',
+          gridX: 0,
+          gridY: 0,
+          year: 2026,
+          dateAdded: '2026-05-15'
+        }
+      ]
+    });
+
+    const report = buildYardRotationAudit({
+      beds: [bedWithComma],
+      allPlants: PLANTS,
+      successionSlots: [],
+      historyRecords: [],
+      selectedYear: 2026
+    });
+
+    const csv = generateYardRotationCSV(report, 'en').replace(/^\uFEFF/, '');
+    const lines = csv.split('\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toContain('"South Bed, Zone A"');
+
+    // Parse RFC 4180 quoted CSV row and verify exact column count parity with header
+    const parseQuotedRow = (line: string): string[] => {
+      const cells: string[] = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          cells.push(current);
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      cells.push(current);
+      return cells;
+    };
+
+    const headerCells = parseQuotedRow(lines[0]);
+    const rowCells = parseQuotedRow(lines[1]);
+    expect(rowCells).toHaveLength(headerCells.length);
+    expect(rowCells[0]).toBe('South Bed, Zone A');
+  });
 });

@@ -769,9 +769,9 @@ export function generateYardRotationCSV(summary: YardRotationAuditSummary, langu
       alertText,
       recText
     ]
-      .map(sanitizeCsvCell)
+      .map((cell) => `"${sanitizeCsvCell(cell)}"`)
       .join(',');
   });
 
-  return `\uFEFF${[headers.map(sanitizeCsvCell).join(','), ...rows].join('\n')}`;
+  return `\uFEFF${[headers.map((cell) => `"${sanitizeCsvCell(cell)}"`).join(','), ...rows].join('\n')}`;
 }

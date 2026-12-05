@@ -219,12 +219,16 @@ export function createWeatherLimiter(trustProxyHops: number = getTrustProxyHops(
       return ipKeyGenerator(clientIp);
     },
     handler: (req: Request, res: Response) => {
+      const requestId =
+        typeof res.locals.requestId === 'string'
+          ? res.locals.requestId
+          : sanitizeRequestId(req.header('x-request-id'));
       console.warn(
         JSON.stringify({
           timestamp: new Date().toISOString(),
           level: 'warn',
           type: 'rate_limit_exceeded',
-          requestId: req.header('x-request-id') ?? 'unknown',
+          requestId,
           endpoint: '/api/weather'
         })
       );
@@ -268,6 +272,18 @@ export function createApiLimiter(trustProxyHops: number = getTrustProxyHops()): 
   });
 }
 
+const SAFE_REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
+
+export function sanitizeRequestId(raw: string | undefined): string {
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (SAFE_REQUEST_ID_RE.test(trimmed)) {
+      return trimmed;
+    }
+  }
+  return crypto.randomUUID();
+}
+
 function requestLogger(req: Request, res: Response, next: NextFunction) {
   // Skip logging internal Vite dev server module and static asset requests
   if (
@@ -287,8 +303,8 @@ function requestLogger(req: Request, res: Response, next: NextFunction) {
     return next();
   }
 
-  const requestId = req.header('x-request-id') ?? crypto.randomUUID();
-
+  const requestId = sanitizeRequestId(req.header('x-request-id'));
+  res.locals.requestId = requestId;
   res.setHeader('x-request-id', requestId);
 
   const startedAt = process.hrtime.bigint();
@@ -443,7 +459,10 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   const weatherCacheHitMiddleware: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
     const parsedQuery = weatherQuerySchema.safeParse(req.query);
-    const requestId = req.header('x-request-id') ?? 'unknown';
+    const requestId =
+      typeof res.locals.requestId === 'string'
+        ? res.locals.requestId
+        : sanitizeRequestId(req.header('x-request-id'));
 
     if (!parsedQuery.success) {
       return res.status(400).json({

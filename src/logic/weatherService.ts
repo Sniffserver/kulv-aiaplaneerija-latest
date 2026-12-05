@@ -3,6 +3,8 @@ import {
   DEFAULT_GARDEN_TIMEZONE,
   addCalendarDays,
   formatTimeInTimeZone,
+  getEnglishWeekdayFull,
+  getEnglishWeekdayShort,
   getEstonianWeekdayAdessive,
   getEstonianWeekdayShort,
   getTodayInTimeZone,
@@ -11,58 +13,62 @@ import {
 } from './dateTime';
 import { readWeatherCacheEntry, writeWeatherCacheEntry } from './storageDb';
 
-export function mapWmoCode(code: number): { description: string; icon: string } {
+export function mapWmoCode(
+  code: number,
+  language: 'et' | 'en' = 'et'
+): { description: string; icon: string } {
+  const isEn = language === 'en';
   switch (code) {
     case 0:
-      return { description: 'Selge taevas', icon: '☀️' };
+      return { description: isEn ? 'Clear sky' : 'Selge taevas', icon: '☀️' };
     case 1:
-      return { description: 'Peamiselt selge', icon: '🌤️' };
+      return { description: isEn ? 'Mainly clear' : 'Peamiselt selge', icon: '🌤️' };
     case 2:
-      return { description: 'Vahelduv pilvisus', icon: '⛅' };
+      return { description: isEn ? 'Partly cloudy' : 'Vahelduv pilvisus', icon: '⛅' };
     case 3:
-      return { description: 'Pilves', icon: '☁️' };
+      return { description: isEn ? 'Overcast' : 'Pilves', icon: '☁️' };
     case 45:
     case 48:
-      return { description: 'Udu ja härmatis', icon: '🌫️' };
+      return { description: isEn ? 'Fog and rime' : 'Udu ja härmatis', icon: '🌫️' };
     case 51:
     case 53:
     case 55:
-      return { description: 'Kerge uduvihm', icon: '🌦️' };
+      return { description: isEn ? 'Light drizzle' : 'Kerge uduvihm', icon: '🌦️' };
     case 56:
     case 57:
-      return { description: 'Külmuv uduvihm', icon: '🌧️' };
+      return { description: isEn ? 'Freezing drizzle' : 'Külmuv uduvihm', icon: '🌧️' };
     case 61:
-      return { description: 'Nõrk vihmasadu', icon: '🌦️' };
+      return { description: isEn ? 'Light rain' : 'Nõrk vihmasadu', icon: '🌦️' };
     case 63:
-      return { description: 'Mõõdukas vihmasadu', icon: '🌧️' };
+      return { description: isEn ? 'Moderate rain' : 'Mõõdukas vihmasadu', icon: '🌧️' };
     case 65:
-      return { description: 'Tugev vihmasadu', icon: '🌧️' };
+      return { description: isEn ? 'Heavy rain' : 'Tugev vihmasadu', icon: '🌧️' };
     case 66:
     case 67:
-      return { description: 'Jäätuv vihm', icon: '🌨️' };
+      return { description: isEn ? 'Freezing rain' : 'Jäätuv vihm', icon: '🌨️' };
     case 71:
-      return { description: 'Kerge lumesadu', icon: '🌨️' };
+      return { description: isEn ? 'Light snow' : 'Kerge lumesadu', icon: '🌨️' };
     case 73:
-      return { description: 'Mõõdukas lumesadu', icon: '❄️' };
+      return { description: isEn ? 'Moderate snow' : 'Mõõdukas lumesadu', icon: '❄️' };
     case 75:
-      return { description: 'Tugev lumesadu', icon: '❄️' };
+      return { description: isEn ? 'Heavy snow' : 'Tugev lumesadu', icon: '❄️' };
     case 77:
-      return { description: 'Lumeterad', icon: '🌨️' };
+      return { description: isEn ? 'Snow grains' : 'Lumeterad', icon: '🌨️' };
     case 80:
     case 81:
-      return { description: 'Hoovihm', icon: '🌦️' };
+      return { description: isEn ? 'Rain showers' : 'Hoovihm', icon: '🌦️' };
     case 82:
-      return { description: 'Tugev paduvihm', icon: '🌧️' };
+      return { description: isEn ? 'Heavy rain showers' : 'Tugev paduvihm', icon: '🌧️' };
     case 85:
     case 86:
-      return { description: 'Lumehood', icon: '🌨️' };
+      return { description: isEn ? 'Snow showers' : 'Lumehood', icon: '🌨️' };
     case 95:
-      return { description: 'Äike', icon: '⛈️' };
+      return { description: isEn ? 'Thunderstorm' : 'Äike', icon: '⛈️' };
     case 96:
     case 99:
-      return { description: 'Äikesevihm rahega', icon: '⛈️' };
+      return { description: isEn ? 'Thunderstorm with hail' : 'Äikesevihm rahega', icon: '⛈️' };
     default:
-      return { description: 'Vahelduv ilm', icon: '⛅' };
+      return { description: isEn ? 'Variable weather' : 'Vahelduv ilm', icon: '⛅' };
   }
 }
 
@@ -70,6 +76,19 @@ export function getEstonianDayName(dateStr: string, index: number): string {
   if (index === 0) return 'Täna';
   if (index === 1) return 'Homme';
   return getEstonianWeekdayShort(dateStr);
+}
+
+export function getLocalizedDayName(
+  dateStr: string,
+  index: number,
+  language: 'et' | 'en' = 'et'
+): string {
+  if (language === 'en') {
+    if (index === 0) return 'Today';
+    if (index === 1) return 'Tomorrow';
+    return getEnglishWeekdayShort(dateStr);
+  }
+  return getEstonianDayName(dateStr, index);
 }
 
 interface CachedWeatherRecord {
@@ -600,3 +619,155 @@ export function getFallbackWeather(
     lastUpdated: formatTimeInTimeZone(fetchedAtIso, tz)
   };
 }
+
+const ESTONIAN_TO_ENGLISH_DAY_LETTER: Record<string, string> = {
+  P: 'Su',
+  E: 'Mo',
+  T: 'Tu',
+  K: 'We',
+  N: 'Th',
+  R: 'Fr',
+  L: 'Sa'
+};
+
+const FALLBACK_DESC_EN: Record<string, string> = {
+  'Vahelduv pilvisus, soodne aiatöödeks': 'Partly cloudy, good for garden work',
+  'Vahelduv pilvisus, jahe öö': 'Partly cloudy, cool night',
+  'Selge ja öökülmaoht': 'Clear with frost risk',
+  'Päikeseline ja soe': 'Sunny and warm'
+};
+
+const TIP_TRANSLATIONS_EN: Record<string, string> = {
+  'Öökülmaohu korral: kasta mulda kergelt enne õhtut, sest niiske pinnas hoiab soojust paremini kui kuiv muld.':
+    'Before a frost night: lightly water soil in late afternoon, as moist soil retains heat better than dry soil.',
+  'Kõrge õhuniiskus soodustab seenhaigusi – taga kasvuhoones hea õhuvahetus.':
+    'High humidity encourages fungal disease – ensure strong airflow inside your greenhouse.',
+  'Päikeseline ilm sobib hästi peenarde rohimiseks ja mulla kobestamiseks.':
+    'Sunny weather is ideal for weeding beds and loosening the soil surface.',
+  'Kuival perioodil kasta sügavalt ja harvemini, et juured areneksid sügavamale.':
+    'During dry spells, water deeply and less often to encourage deeper root growth.',
+  'Kasta peenraid varahommikul, et vältida liigset aurustumist ja seenhaigusi.':
+    'Water beds early in the morning to minimize evaporation and fungal disease.',
+  'Õhuta kasvuhoonet keskpäeval, kui temperatuur ületab 24°C.':
+    'Ventilate your greenhouse around midday whenever temperatures exceed 24°C.'
+};
+
+function localizeHourlyTimeLabel(timeLabel: string, language: 'et' | 'en'): string {
+  if (language !== 'en') return timeLabel;
+  if (timeLabel.startsWith('Täna ')) return `Today ${timeLabel.slice(5)}`;
+  if (timeLabel.startsWith('Homme ')) return `Tomorrow ${timeLabel.slice(6)}`;
+  const match = /^([PETKNRL])\s+(\d{2}:\d{2})$/.exec(timeLabel);
+  if (match) {
+    const enLetter = ESTONIAN_TO_ENGLISH_DAY_LETTER[match[1]] ?? match[1];
+    return `${enLetter} ${match[2]}`;
+  }
+  return timeLabel;
+}
+
+function localizeTipText(tip: string, language: 'et' | 'en'): string {
+  if (language !== 'en') return tip;
+  if (TIP_TRANSLATIONS_EN[tip]) return TIP_TRANSLATIONS_EN[tip];
+  const rainMatch = /^Täna on oodata sademeid \(([\d.]+) mm\)/.exec(tip);
+  if (rainMatch) {
+    return `Rain expected today (${rainMatch[1]} mm) – rainwater will fill your rain barrels!`;
+  }
+  return tip;
+}
+
+export function localizeWeatherInfo(
+  weather: WeatherInfo,
+  language: 'et' | 'en' = 'et'
+): WeatherInfo {
+  if (language !== 'en') return weather;
+
+  const localizedDaily: DailyForecastItem[] = (weather.dailyForecast ?? []).map((day, index) => ({
+    ...day,
+    dayName: getLocalizedDayName(day.date, index, 'en'),
+    weatherDescription:
+      FALLBACK_DESC_EN[day.weatherDescription] ??
+      mapWmoCode(day.weatherCode, 'en').description
+  }));
+
+  const localizedHourly: HourlyForecastPoint[] = (weather.hourlyForecast ?? []).map((point) => ({
+    ...point,
+    time: localizeHourlyTimeLabel(point.time, 'en')
+  }));
+
+  const severeFrostDays = localizedDaily.filter((d) => d.tempMin <= 0);
+  const lightFrostDays = localizedDaily.filter((d) => d.tempMin > 0 && d.tempMin <= 3);
+  const maxUpcomingTemp =
+    localizedDaily.length > 0
+      ? Math.max(...localizedDaily.map((d) => d.tempMax))
+      : Math.round(weather.tempMax);
+
+  const localizedAlerts: WeatherAlert[] = weather.alerts.map((alert) => {
+    if (alert.id === 'frost_freeze_7d') {
+      const count = severeFrostDays.length;
+      const frostDates = severeFrostDays.map((d) => `${d.dayName} (${d.tempMin}°C)`).join(', ');
+      return {
+        ...alert,
+        title: `❄️ Frost risk detected (${count} ${count === 1 ? 'night' : 'nights'})`,
+        advice: `Forecast night temperatures drop below freezing: ${frostDates}. Do not transplant warm-season crops outdoors (tomato, cucumber, squash, basil). Close greenhouse doors and cover outdoor beds with frost fleece!`,
+        affectedCrops: 'Tomato, cucumber, basil, zucchini, pepper, beans'
+      };
+    }
+
+    if (alert.id === 'frost_warning_7d') {
+      const count = lightFrostDays.length;
+      const frostDates = lightFrostDays.map((d) => `${d.dayName} (+${d.tempMin}°C)`).join(', ');
+      return {
+        ...alert,
+        title: `⚠️ Ground frost risk this week (${count} ${count === 1 ? 'night' : 'nights'})`,
+        advice: `Night temperatures may approach freezing at ground level: ${frostDates}. Keep frost fleece ready for both greenhouse and outdoor beds.`,
+        affectedCrops: 'Tomato, cucumber, basil, squash, young seedlings'
+      };
+    }
+
+    if (alert.id === 'frost_safe_window_7d') {
+      return {
+        ...alert,
+        title: '🌱 Frost-free week ahead',
+        advice: `All 7 upcoming nights are forecast above +4°C (lowest ${weather.lowestUpcomingNightTemp}°C). Good window for hardening off seedlings and transplanting outdoors.`,
+        affectedCrops: 'All garden and greenhouse crops'
+      };
+    }
+
+    if (alert.id === 'heat_warning') {
+      return {
+        ...alert,
+        title: 'Garden heatwave warning',
+        advice: `Daytime highs reach ${maxUpcomingTemp}°C. Water early in the morning or late evening and maximize greenhouse ventilation.`,
+        affectedCrops: 'Greenhouse crops, lettuce, peas'
+      };
+    }
+
+    if (alert.id === 'a1') {
+      const frostDayName = localizedDaily[4]?.date
+        ? getEnglishWeekdayFull(localizedDaily[4].date)
+        : 'this week';
+      const frostTemp = localizedDaily[4]?.tempMin ?? -1;
+      return {
+        ...alert,
+        title: `❄️ Frost risk on ${frostDayName} (${frostTemp}°C)`,
+        advice: `Sub-zero temperatures are forecast for ${frostDayName} night. Keep frost fleece ready in your greenhouse and hold off transplanting tender crops outdoors!`,
+        affectedCrops: 'Tomato, cucumber, basil, squash'
+      };
+    }
+
+    return alert;
+  });
+
+  const localizedDescription =
+    FALLBACK_DESC_EN[weather.weatherDescription] ??
+    mapWmoCode(weather.weatherCode ?? 2, 'en').description;
+
+  return {
+    ...weather,
+    weatherDescription: localizedDescription,
+    dailyForecast: weather.dailyForecast ? localizedDaily : undefined,
+    hourlyForecast: weather.hourlyForecast ? localizedHourly : undefined,
+    alerts: localizedAlerts,
+    tips: weather.tips.map((tip) => localizeTipText(tip, 'en'))
+  };
+}
+

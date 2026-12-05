@@ -92,4 +92,145 @@ describe('Backup Import/Export Validation', () => {
     expect(result.success).toBe(false);
     expect(result.errorMessage).toContain('5 MB');
   });
+
+  it('preserves custom bed geometry, holes, soilLayers, features, seasonWave, typed customPlants, and cropRotation on round-trip', () => {
+    const richBackup: GardenBackup = {
+      ...validBackup,
+      beds: [
+        {
+          ...validBackup.beds[0],
+          growingMethod: 'hugelkultur',
+          structure: 'raised',
+          dimensions: { wallHeightCm: 45, soilDepthCm: 40 },
+          geometry: {
+            type: 'rectangle',
+            width: 2.0,
+            length: 2.0,
+            holes: [
+              [
+                { x: 0.7, y: 0.7 },
+                { x: 1.3, y: 0.7 },
+                { x: 1.3, y: 1.3 },
+                { x: 0.7, y: 1.3 }
+              ]
+            ]
+          },
+          soilLayers: [
+            { id: 'sl-1', type: 'logs', labelEt: 'Palgid', labelEn: 'Logs', thicknessCm: 15, color: '#6b4c35' },
+            { id: 'sl-2', type: 'compost', labelEt: 'Kompost', labelEn: 'Compost', thicknessCm: 25, color: '#3f2e21' }
+          ],
+          features: {
+            material: 'larch',
+            irrigationEnabled: true,
+            irrigationType: 'drip'
+          },
+          plantings: [
+            {
+              id: 'cell-1',
+              bedId: 'bed-test-1',
+              plantId: 'custom-radish',
+              plantName: 'Redise sort',
+              plantIcon: '🌱',
+              gridX: 0,
+              gridY: 0,
+              year: 2026,
+              seasonWave: 'spring',
+              dateAdded: '2026-04-15'
+            }
+          ]
+        }
+      ],
+      customPlants: [
+        {
+          id: 'custom-radish',
+          name: 'Redise sort',
+          scientificName: 'Raphanus sativus',
+          family: 'Brassicaceae',
+          icon: '🌱',
+          varieties: ['Sora'],
+          optimalSowDateStart: '04-15',
+          optimalPlantOutDate: '04-15',
+          optimalHarvestDate: '05-20',
+          spacingCm: 5,
+          rowSpacingCm: 15,
+          depthCm: 1.5,
+          daysToMaturity: 28,
+          sunNeed: 'full',
+          sunHoursMin: 5,
+          waterNeed: 'medium',
+          weeksBeforeFrostSowIndoors: null,
+          weeksAfterFrostPlantOut: -3,
+          greenhouseShiftWeeks: null,
+          companionsGood: ['porgand'],
+          companionsBad: [],
+          description: 'Kiire kevadine redis.',
+          isNordicSuitable: true
+        }
+      ],
+      cropRotation: {
+        selectedYear: 2026,
+        selectedRegion: 'central',
+        defaultProtection: 'none',
+        successionSlots: [
+          {
+            id: 'slot-1',
+            bedId: 'bed-test-1',
+            year: 2026,
+            seasonSlot: 'early_spring',
+            plantId: 'custom-radish',
+            plantName: 'Redise sort',
+            botanicalFamily: 'Brassicaceae',
+            guild: 'light_feeder',
+            sowDate: '04-15',
+            harvestDate: '05-20',
+            daysToMaturity: 28,
+            protectionType: 'none'
+          }
+        ],
+        historyRecords: [
+          {
+            bedId: 'bed-test-1',
+            year: 2025,
+            plantings: [
+              {
+                plantId: 'hernes',
+                plantName: 'Aedhernes',
+                family: 'Fabaceae',
+                guild: 'nitrogen_fixer'
+              }
+            ]
+          }
+        ]
+      }
+    };
+
+    const result = validateGardenBackup(JSON.stringify(richBackup));
+    expect(result.success).toBe(true);
+    expect(result.data?.beds[0].geometry?.holes).toHaveLength(1);
+    expect(result.data?.beds[0].soilLayers).toHaveLength(2);
+    expect(result.data?.beds[0].features?.material).toBe('larch');
+    expect(result.data?.beds[0].plantings[0].seasonWave).toBe('spring');
+    expect(result.data?.customPlants).toHaveLength(1);
+    expect(result.data?.cropRotation?.historyRecords).toHaveLength(1);
+  });
+
+  it('rejects malformed customPlants and invalid cropRotation.historyRecords', () => {
+    const badCustomPlant = {
+      ...validBackup,
+      customPlants: [{ id: 'bad-plant', name: 12345 }]
+    };
+    expect(validateGardenBackup(JSON.stringify(badCustomPlant)).success).toBe(false);
+
+    const badRotation = {
+      ...validBackup,
+      cropRotation: {
+        selectedYear: 2026,
+        selectedRegion: 'central',
+        defaultProtection: 'none',
+        successionSlots: [],
+        historyRecords: [{ bedId: 'bed-test-1', year: 1800, plantings: 'not-an-array' }]
+      }
+    };
+    expect(validateGardenBackup(JSON.stringify(badRotation)).success).toBe(false);
+  });
 });

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Plant,
   GardenBed,
@@ -26,7 +26,7 @@ import {
   INITIAL_SETTINGS,
   INITIAL_YARD_PLAN
 } from '../data/defaultData';
-import { fetchLiveWeather, getFallbackWeather } from '../logic/weatherService';
+import { fetchLiveWeather, getFallbackWeather, localizeWeatherInfo } from '../logic/weatherService';
 import { readStoredEntry, runStorageMigrationAndRecovery } from '../logic/storageDb';
 import { formatTimeInTimeZone, getTodayInTimeZone } from '../logic/dateTime';
 import { MicroclimateEngine, MicroclimateProfile } from '../logic/microclimateEngine';
@@ -1510,6 +1510,11 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     replaceGardenState(defaultBackup, { source: 'restore' }).catch(() => {});
   };
 
+  const localizedWeather = useMemo(
+    () => localizeWeatherInfo(weather, language),
+    [weather, language]
+  );
+
   return (
     <GardenContext.Provider
       value={{
@@ -1519,7 +1524,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         journal,
         settings,
         yardPlan,
-        weather,
+        weather: localizedWeather,
         isWeatherLoading,
         saveStatus,
         saveState,

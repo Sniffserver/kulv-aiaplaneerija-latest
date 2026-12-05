@@ -74,9 +74,12 @@ export const PlantingCalendar = {
     year: number = 2026,
     coverType: 'none' | 'greenhouse' | 'fleece' | 'coldFrame' = 'none'
   ): PlantTimeline {
-    const parts = springFrostDateStr.split('-').map(Number);
-    const frostMonth = parts[0] || 5;
-    const frostDay = parts[1] || 20;
+    const parts = (springFrostDateStr || '').split('-').map(Number);
+    const rawMonth = Number.isFinite(parts[0]) && parts[0] > 0 ? Math.trunc(parts[0]) : 5;
+    const rawDay = Number.isFinite(parts[1]) && parts[1] > 0 ? Math.trunc(parts[1]) : 20;
+    const frostMonth = Math.min(12, Math.max(1, rawMonth));
+    const maxDayInMonth = new Date(Date.UTC(year, frostMonth, 0)).getUTCDate();
+    const frostDay = Math.min(maxDayInMonth, Math.max(1, rawDay));
     const frostDate = formatCalendarDateUTC(year, frostMonth, frostDay);
 
     const indoorSowStart =
@@ -102,7 +105,9 @@ export const PlantingCalendar = {
       outdoorPlantStart = addCalendarDays(baseOut, coverShiftDays);
     }
 
-    const harvestStart = addCalendarDays(outdoorPlantStart, plant.daysToMaturity);
+    const safeDaysToMaturity =
+      Number.isFinite(plant.daysToMaturity) && plant.daysToMaturity > 0 ? Math.round(plant.daysToMaturity) : 0;
+    const harvestStart = addCalendarDays(outdoorPlantStart, safeDaysToMaturity);
 
     return {
       plant,

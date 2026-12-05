@@ -6,6 +6,7 @@ import {
   createApp,
   createWeatherLimiter,
   isModuleOrAssetPath,
+  sanitizeRequestId,
   setWeatherCache,
   setupGracefulShutdown,
   type CacheEntry
@@ -540,5 +541,28 @@ describe('KÜLV server', () => {
     expect(isModuleOrAssetPath('/')).toBe(false);
     expect(isModuleOrAssetPath('/garden')).toBe(false);
     expect(isModuleOrAssetPath('/plants')).toBe(false);
+  });
+
+  it('sanitizes malformed or oversized x-request-id headers while preserving safe request IDs', async () => {
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    expect(sanitizeRequestId('req-123.abc_9')).toBe('req-123.abc_9');
+    expect(sanitizeRequestId('bad\r\nX-Injected: true')).toMatch(uuidPattern);
+    expect(sanitizeRequestId('has spaces and ; semicolons')).toMatch(uuidPattern);
+    expect(sanitizeRequestId('a'.repeat(65))).toMatch(uuidPattern);
+
+    const app = createApp();
+
+    const safeRes = await request(app).get('/health').set('X-Request-Id', 'req-123.abc');
+    expect(safeRes.status).toBe(200);
+    expect(safeRes.headers['x-request-id']).toBe('req-123.abc');
+
+    const badRes = await request(app).get('/health').set('X-Request-Id', 'evil value; injected=1');
+    expect(badRes.status).toBe(200);
+    expect(badRes.headers['x-request-id']).toMatch(uuidPattern);
+
+    const oversizedRes = await request(app).get('/health').set('X-Request-Id', 'x'.repeat(120));
+    expect(oversizedRes.status).toBe(200);
+    expect(oversizedRes.headers['x-request-id']).toMatch(uuidPattern);
   });
 });

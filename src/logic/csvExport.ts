@@ -27,19 +27,30 @@ export const sanitizeCSVField = sanitizeCsvCell;
  * - Formula injection sanitization on every cell
  * - Double-quote wrapping
  */
-export function generateHarvestCSV(journal: JournalEntry[]): string {
+export function generateHarvestCSV(journal: JournalEntry[], language: 'et' | 'en' = 'et'): string {
   const harvestEntries = journal.filter((e) => e.category === 'harvest');
-  const headers = ['Kuupäev', 'Kultuur', 'Kogus', 'Ühik', 'Märkmed'];
+  const headers =
+    language === 'en'
+      ? ['Date', 'Crop', 'Amount', 'Unit', 'Notes', 'Bed']
+      : ['Kuupäev', 'Kultuur', 'Kogus', 'Ühik', 'Märkmed', 'Peenar'];
 
   const rows = [
     headers,
-    ...harvestEntries.map((e) => [
-      e.date,
-      e.plantName || '',
-      e.yieldAmount !== null && e.yieldAmount !== undefined ? String(e.yieldAmount) : '',
-      e.yieldUnit || 'kg',
-      e.title ? `${e.title}${e.content ? ': ' + e.content : ''}` : e.content || ''
-    ])
+    ...harvestEntries.map((e) => {
+      const hasYieldAmount = e.yieldAmount !== null && e.yieldAmount !== undefined && Number.isFinite(e.yieldAmount);
+      const hasWeightKg =
+        e.harvestWeightKg !== null && e.harvestWeightKg !== undefined && Number.isFinite(e.harvestWeightKg);
+      const amountStr = hasYieldAmount ? String(e.yieldAmount) : hasWeightKg ? String(e.harvestWeightKg) : '';
+      const unitStr = hasYieldAmount ? e.yieldUnit || 'kg' : hasWeightKg ? 'kg' : e.yieldUnit || 'kg';
+      return [
+        e.date,
+        e.plantName || '',
+        amountStr,
+        unitStr,
+        e.title ? `${e.title}${e.content ? ': ' + e.content : ''}` : e.content || '',
+        e.bedName || ''
+      ];
+    })
   ];
 
   return '\uFEFF' + rows.map((row) => row.map((cell) => `"${sanitizeCsvCell(cell)}"`).join(',')).join('\n');
