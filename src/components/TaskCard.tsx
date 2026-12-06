@@ -1,105 +1,155 @@
 import React from 'react';
 import { Task } from '../types';
-import { Trash2 } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 
 interface TaskCardProps {
   task: Task;
   onToggle: (taskId: string) => void;
   onDelete: (taskId: string) => void;
+  language?: 'et' | 'en';
+  isBulkMode?: boolean;
+  isSelected?: boolean;
+  onToggleSelect?: (taskId: string) => void;
 }
 
-export const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete }) => {
-  const getBadgeInfo = (category: Task['category']) => {
-    switch (category) {
-      case 'sow':
-        return { label: 'Külvamine', color: 'var(--kulv-primary, #4F6B45)' };
-      case 'water':
-        return { label: 'Kastmine', color: 'var(--kulv-info, #4F6B45)' };
-      case 'feed':
-        return { label: 'Väetamine', color: 'var(--kulv-accent-strong, #8F3E14)' };
-      case 'plant':
-        return { label: 'Istutamine', color: 'var(--kulv-primary, #4F6B45)' };
-      case 'harvest':
-        return { label: 'Koristus', color: 'var(--kulv-warning-text, #7A4B00)' };
-      default:
-        return { label: 'Üldine', color: 'var(--kulv-text-muted, #5F675A)' };
-    }
-  };
-
-  const badge = getBadgeInfo(task.category);
-
-  return (
-    <div
-      data-testid={`task_card_${task.id}`}
-      style={{
-        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-        border: '1px solid var(--kulv-border, #C9BFA9)',
-        borderRadius: '12px',
-        padding: '12px 14px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '12px',
-        boxShadow: 'var(--kulv-shadow-card, 0 1px 2px rgba(0,0,0,0.05))'
-      }}
-    >
-      <input
-        type="checkbox"
-        checked={task.completed}
-        onChange={() => onToggle(task.id)}
-        data-testid={`task_checkbox_${task.id}`}
-        aria-label={`Märgi ülesanne tehtuks: ${task.title}`}
-        style={{
-          width: '18px',
-          height: '18px',
-          accentColor: 'var(--kulv-primary, #4F6B45)',
-          cursor: 'pointer'
-        }}
-      />
-
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            fontSize: '14px',
-            fontWeight: 600,
-            color: task.completed ? 'var(--kulv-text-muted, #5F675A)' : 'var(--kulv-text, #2A2E24)',
-            textDecoration: task.completed ? 'line-through' : 'none',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          {task.title}
-        </div>
-        <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: '2px', fontSize: '11px' }}>
-          <span style={{ fontWeight: 600, color: badge.color }}>{badge.label}</span>
-          <span aria-hidden="true" style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>
-            ·
-          </span>
-          <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>Tähtaeg: {task.dueDate}</span>
-        </div>
-      </div>
-
-      <button
-        onClick={() => onDelete(task.id)}
-        data-testid={`task_delete_${task.id}`}
-        title="Kustuta ülesanne"
-        aria-label={`Kustuta ülesanne ${task.title}`}
-        className="touch-target"
-        style={{
-          background: 'none',
-          border: 'none',
-          cursor: 'pointer',
-          color: 'var(--kulv-text-muted, #5F675A)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: '6px',
-          minWidth: '40px',
-          minHeight: '40px'
-        }}
-      >
-        <Trash2 size={16} />
-      </button>
-    </div>
-  );
+const CATEGORY_META: Record<Task['category'], { et: string; en: string; colorClass: string }> = {
+  sow: { et: 'Külvamine', en: 'Sow', colorClass: 'text-[var(--kulv-primary,#4F6B45)]' },
+  water: { et: 'Kastmine', en: 'Water', colorClass: 'text-[var(--kulv-info-text,#0F556D)]' },
+  feed: { et: 'Väetamine', en: 'Feed', colorClass: 'text-[var(--kulv-accent-strong,#8F3E14)]' },
+  plant: { et: 'Istutamine', en: 'Plant', colorClass: 'text-[var(--kulv-primary,#4F6B45)]' },
+  harvest: { et: 'Koristus', en: 'Harvest', colorClass: 'text-[var(--kulv-warning-text,#7A4B00)]' },
+  general: { et: 'Üldine', en: 'Care', colorClass: 'text-[var(--kulv-text-muted,#5F675A)]' }
 };
+
+export const TaskCard: React.FC<TaskCardProps> = React.memo(
+  ({
+    task,
+    onToggle,
+    onDelete,
+    language = 'et',
+    isBulkMode = false,
+    isSelected = false,
+    onToggleSelect
+  }) => {
+    const isEn = language === 'en';
+    const meta = CATEGORY_META[task.category] || CATEGORY_META.general;
+    const categoryLabel = isEn ? meta.en : meta.et;
+    const isSelectableInBulk = isBulkMode && !task.completed;
+
+    return (
+      <div
+        data-testid={`task_card_${task.id}`}
+        className={`rounded-xl border px-3 py-2.5 flex items-center gap-2.5 transition-colors shadow-xs ${
+          isSelectableInBulk && isSelected
+            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/45'
+            : isBulkMode && task.completed
+              ? 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55'
+              : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]'
+        }`}
+      >
+        {isBulkMode ? (
+          isSelectableInBulk ? (
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={isSelected}
+              data-testid={`home_bulk_select_${task.id}`}
+              onClick={() => onToggleSelect?.(task.id)}
+              aria-label={
+                isSelected
+                  ? isEn
+                    ? `Deselect task ${task.title}`
+                    : `Tühista ülesande valik: ${task.title}`
+                  : isEn
+                    ? `Select task ${task.title}`
+                    : `Vali ülesanne: ${task.title}`
+              }
+              className={`min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
+                isSelected
+                  ? 'bg-[var(--kulv-primary,#4F6B45)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                  : 'bg-[var(--kulv-surface-muted,#EFE6D4)] border-[var(--kulv-border,#C9BFA9)] text-transparent hover:border-[var(--kulv-primary,#4F6B45)]'
+              }`}
+            >
+              <Check className="w-4 h-4" aria-hidden="true" />
+            </button>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] flex items-center justify-center"
+            >
+              <Check className="w-4 h-4" />
+            </div>
+          )
+        ) : (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={task.completed}
+            onClick={() => onToggle(task.id)}
+            data-testid={`task_checkbox_${task.id}`}
+            aria-label={
+              task.completed
+                ? isEn
+                  ? `Mark task incomplete: ${task.title}`
+                  : `Märgi ülesanne tegemata: ${task.title}`
+                : isEn
+                  ? `Mark task complete: ${task.title}`
+                  : `Märgi ülesanne tehtuks: ${task.title}`
+            }
+            className={`min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
+              task.completed
+                ? 'bg-[var(--kulv-primary,#4F6B45)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                : 'bg-[var(--kulv-surface-muted,#EFE6D4)] border-[var(--kulv-border,#C9BFA9)] text-transparent hover:border-[var(--kulv-primary,#4F6B45)]'
+            }`}
+          >
+            <Check className="w-4 h-4" aria-hidden="true" />
+          </button>
+        )}
+
+        <div className="flex-1 min-w-0">
+          <div
+            className={`text-sm font-semibold truncate ${
+              task.completed
+                ? 'line-through text-[var(--kulv-text-muted,#5F675A)]'
+                : 'text-[var(--kulv-text,#2A2E24)]'
+            }`}
+          >
+            {task.title}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 text-xs">
+            <span className={`font-semibold ${meta.colorClass}`}>{categoryLabel}</span>
+            <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">
+              ·
+            </span>
+            <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Due:' : 'Tähtaeg:'} {task.dueDate}
+            </span>
+            {task.bedName && (
+              <>
+                <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">
+                  ·
+                </span>
+                <span className="text-[var(--kulv-text-muted,#5F675A)] truncate">{task.bedName}</span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {!isBulkMode && (
+          <button
+            type="button"
+            onClick={() => onDelete(task.id)}
+            data-testid={`task_delete_${task.id}`}
+            title={isEn ? 'Delete task' : 'Kustuta ülesanne'}
+            aria-label={isEn ? `Delete task ${task.title}` : `Kustuta ülesanne ${task.title}`}
+            className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-0 bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <Trash2 size={16} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    );
+  }
+);
+
+TaskCard.displayName = 'TaskCard';

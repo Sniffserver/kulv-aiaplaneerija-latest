@@ -462,7 +462,80 @@ test.describe('KÜLV Critical Flows', () => {
     );
     expect(hasOverflow).toBe(false);
   });
+
+  test('13. Hulgivalik: mitme ootel aiatöö korraga märkimine tehtuks ja edasilükkamine (+3p/+7p) koos tagasivõtmisega avalehel ja nädala planeerijas', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    // 1. Home Tasks bulk selection: Select all pending -> Defer +3d -> Undo -> Complete -> Undo
+    const homeBulkToggle = page.getByTestId('home_bulk_toggle_btn');
+    await expect(homeBulkToggle).toBeVisible();
+    await homeBulkToggle.click();
+
+    await expect(page.getByTestId('home_bulk_action_bar')).toBeVisible();
+    await page.getByTestId('home_bulk_select_all_btn').click();
+    await page.getByTestId('home_bulk_defer_3d_btn').click();
+
+    await expect(page.getByTestId('home_bulk_notice')).toBeVisible();
+    await page.getByTestId('home_bulk_undo_btn').click();
+    await expect(page.getByTestId('home_bulk_notice')).not.toBeVisible();
+
+    await homeBulkToggle.click();
+    await page.getByTestId('home_bulk_select_all_btn').click();
+    await page.getByTestId('home_bulk_complete_btn').click();
+
+    await expect(page.getByTestId('home_bulk_notice')).toBeVisible();
+    await page.getByTestId('home_bulk_undo_btn').click();
+    await expect(homeBulkToggle).toBeVisible();
+
+    // Verify no horizontal overflow on Home with bulk bar open
+    await homeBulkToggle.click();
+    const homeOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(homeOverflow).toBe(false);
+    await page.getByTestId('home_bulk_cancel_btn').click();
+
+    // 2. Weekly Task Scheduler bulk selection: Quick-add 2 tasks in current week -> Defer +7d -> Undo -> Complete
+    await page.getByTestId('home_open_weekly_scheduler_btn').click();
+    await expect(page.getByTestId('weekly_task_scheduler')).toBeVisible();
+
+    await page.getByTestId('weekly_quick_add_title').fill('Hulgi kasta taimi');
+    await page.getByTestId('weekly_quick_add_submit').click();
+    const bulkRow1 = page.locator('[data-testid^="weekly_task_row_"]', { hasText: 'Hulgi kasta taimi' });
+    await expect(bulkRow1).toBeVisible();
+
+    await page.getByTestId('weekly_quick_add_title').fill('Hulgi rohi peenart');
+    await page.getByTestId('weekly_quick_add_submit').click();
+    const bulkRow2 = page.locator('[data-testid^="weekly_task_row_"]', { hasText: 'Hulgi rohi peenart' });
+    await expect(bulkRow2).toBeVisible();
+
+    await page.getByTestId('weekly_bulk_toggle_btn').click();
+    await expect(page.getByTestId('weekly_bulk_action_bar')).toBeVisible();
+    await page.getByTestId('weekly_bulk_select_all_btn').click();
+
+    const weeklyOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(weeklyOverflow).toBe(false);
+
+    await page.getByTestId('weekly_bulk_defer_7d_btn').click();
+    await expect(page.getByTestId('weekly_scheduler_notice')).toBeVisible();
+    await expect(bulkRow1).not.toBeVisible();
+
+    // Undo restores both tasks back into the active week
+    await page.getByTestId('weekly_scheduler_undo_btn').click();
+    await expect(bulkRow1).toBeVisible();
+    await expect(bulkRow2).toBeVisible();
+
+    // Complete both in one action
+    await page.getByTestId('weekly_bulk_toggle_btn').click();
+    await page.getByTestId('weekly_bulk_select_all_btn').click();
+    await page.getByTestId('weekly_bulk_complete_btn').click();
+    await expect(page.getByTestId('weekly_scheduler_notice')).toBeVisible();
+  });
 });
+
 
 
 

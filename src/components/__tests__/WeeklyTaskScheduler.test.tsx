@@ -5,6 +5,11 @@ import { axe } from 'vitest-axe';
 import { WeeklyTaskScheduler } from '../calendar/WeeklyTaskScheduler';
 import { DEFAULT_PLANTS } from '../../data/defaultPlants';
 import { DailyForecastItem, GardenBed, Task } from '../../types';
+import {
+  applyBatchComplete,
+  applyBatchDefer,
+  applyTasksSnapshotRestore
+} from '../../logic/taskBatchEngine';
 
 const TEST_BED: GardenBed = {
   id: 'bed_south',
@@ -142,6 +147,19 @@ const StatefulSchedulerHarness: React.FC<{ initialTasks?: Task[] }> = ({ initial
         const set = new Set(ids);
         setTasks((prev) => prev.filter((t) => !set.has(t.id)));
       }}
+      onCompleteTasksBatch={(ids) => {
+        const res = applyBatchComplete(tasks, ids);
+        setTasks(res.nextTasks);
+        return res.snapshots;
+      }}
+      onDeferTasksBatch={(ids, days) => {
+        const res = applyBatchDefer(tasks, ids, days, INITIAL_TODAY);
+        setTasks(res.nextTasks);
+        return res.snapshots;
+      }}
+      onRestoreTasksSnapshot={(snapshots) => {
+        setTasks((prev) => applyTasksSnapshotRestore(prev, snapshots));
+      }}
     />
   );
 };
@@ -192,6 +210,59 @@ describe('WeeklyTaskScheduler', () => {
     fireEvent.submit(screen.getByTestId('weekly_quick_add_form'));
 
     expect(screen.getByText('Check greenhouse vents')).toBeInTheDocument();
+  });
+
+  it('supports bulk selection mode for completing and deferring (+3d) multiple pending tasks with Undo', async () => {
+    const multiTasks: Task[] = [
+      ...INITIAL_TASKS,
+      {
+        id: 'task_w22_2',
+        title: 'Water cucumber bed',
+        completed: false,
+        dueDate: '2026-05-28',
+        category: 'water',
+        createdAt: '2026-05-20T09:30:00Z'
+      }
+    ];
+
+    const { container } = render(<StatefulSchedulerHarness initialTasks={multiTasks} />);
+
+    // Enter bulk mode
+    fireEvent.click(screen.getByTestId('weekly_bulk_toggle_btn'));
+    expect(screen.getByTestId('weekly_bulk_action_bar')).toBeInTheDocument();
+
+    // Select both pending tasks
+    fireEvent.click(screen.getByTestId('weekly_bulk_select_all_btn'));
+    expect(screen.getByTestId('weekly_bulk_count')).toHaveTextContent('2 / 2 selected');
+
+    // Run axe audit while bulk action bar is open
+    const axeResults = await axe(container);
+    expect(axeResults).toHaveNoViolations();
+
+    // Defer +7d moves both tasks out of W22 into W23
+    fireEvent.click(screen.getByTestId('weekly_bulk_defer_7d_btn'));
+    expect(screen.queryByTestId('weekly_task_row_task_frost_1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('weekly_task_row_task_w22_2')).not.toBeInTheDocument();
+    expect(screen.getByTestId('weekly_scheduler_notice')).toBeInTheDocument();
+
+    // 1-tap Undo restores both tasks back into W22
+    fireEvent.click(screen.getByTestId('weekly_scheduler_undo_btn'));
+    expect(screen.getByTestId('weekly_task_row_task_frost_1')).toBeInTheDocument();
+    expect(screen.getByTestId('weekly_task_row_task_w22_2')).toBeInTheDocument();
+
+    // Re-enter bulk mode and mark both complete
+    fireEvent.click(screen.getByTestId('weekly_bulk_toggle_btn'));
+    fireEvent.click(screen.getByTestId('weekly_bulk_select_task_frost_1'));
+    fireEvent.click(screen.getByTestId('weekly_bulk_select_task_w22_2'));
+    fireEvent.click(screen.getByTestId('weekly_bulk_complete_btn'));
+
+    expect(screen.getByTestId('weekly_task_toggle_task_frost_1')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('weekly_task_toggle_task_w22_2')).toHaveAttribute('aria-pressed', 'true');
+
+    // Undo restores both back to pending
+    fireEvent.click(screen.getByTestId('weekly_scheduler_undo_btn'));
+    expect(screen.getByTestId('weekly_task_toggle_task_frost_1')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('weekly_task_toggle_task_w22_2')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('passes vitest-axe WCAG accessibility checks with zero violations', async () => {

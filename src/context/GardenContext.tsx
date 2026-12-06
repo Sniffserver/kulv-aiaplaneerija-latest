@@ -30,6 +30,12 @@ import {
 import { fetchLiveWeather, getFallbackWeather, localizeWeatherInfo } from '../logic/weatherService';
 import { readStoredEntry, runStorageMigrationAndRecovery } from '../logic/storageDb';
 import { formatTimeInTimeZone, getTodayInTimeZone } from '../logic/dateTime';
+import {
+  applyBatchComplete,
+  applyBatchDefer,
+  applyTasksSnapshotRestore,
+  TaskBatchSnapshot
+} from '../logic/taskBatchEngine';
 import { MicroclimateEngine, MicroclimateProfile } from '../logic/microclimateEngine';
 import { migratePlan } from '../lib/migrations';
 import {
@@ -137,6 +143,9 @@ interface GardenContextType {
   ) => string[];
   rescheduleTask: (taskId: string, newDueDate: string) => void;
   removeTasksByIds: (taskIds: string[]) => void;
+  completeTasksBatch: (taskIds: string[]) => TaskBatchSnapshot[];
+  deferTasksBatch: (taskIds: string[], days: number) => TaskBatchSnapshot[];
+  restoreTasksSnapshot: (snapshots: TaskBatchSnapshot[]) => void;
   toggleTask: (taskId: string) => void;
   deleteTask: (taskId: string) => void;
   addJournalEntry: (
@@ -1498,19 +1507,53 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, dueDate: newDueDate } : t)));
   };
 
-  const removeTasksByIds = (taskIds: string[]) => {
+  const removeTasksByIds = useCallback((taskIds: string[]) => {
     if (taskIds.length === 0) return;
     const idSet = new Set(taskIds);
     setTasks((prev) => prev.filter((t) => !idSet.has(t.id)));
-  };
+  }, []);
 
-  const toggleTask = (taskId: string) => {
+  const completeTasksBatch = useCallback(
+    (taskIds: string[]): TaskBatchSnapshot[] => {
+      const { nextTasks, snapshots } = applyBatchComplete(tasks, taskIds);
+      if (snapshots.length > 0) {
+        setTasks(nextTasks);
+      }
+      return snapshots;
+    },
+    [tasks]
+  );
+
+  const deferTasksBatch = useCallback(
+    (taskIds: string[], days: number): TaskBatchSnapshot[] => {
+      const fallbackDate = getTodayInTimeZone(weather.timezone);
+      const { nextTasks, snapshots } = applyBatchDefer(tasks, taskIds, days, fallbackDate);
+      if (snapshots.length > 0) {
+        setTasks(nextTasks);
+      }
+      return snapshots;
+    },
+    [tasks, weather.timezone]
+  );
+
+  const restoreTasksSnapshot = useCallback((snapshots: TaskBatchSnapshot[]) => {
+    if (snapshots.length === 0) return;
+    setTasks((prev) => applyTasksSnapshotRestore(prev, snapshots));
+  }, []);
+
+  const toggleTask = useCallback((taskId: string) => {
     setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, completed: !t.completed } : t)));
-  };
+  }, []);
 
-  const deleteTask = (taskId: string) => {
+  const deleteTask = useCallback((taskId: string) => {
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
-  };
+  }, []);
+
+  // Synchronize <html lang> with live user language preference
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.lang = language;
+  }, [language]);
 
   const addJournalEntry = (
     title: string,
@@ -1609,6 +1652,14 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return false;
   });
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]:not([media])');
+    if (themeMeta) {
+      themeMeta.content = isDarkMode ? '#131914' : '#F7F1E8';
+    }
+  }, [isDarkMode]);
+
   const toggleDarkMode = () => {
     setIsDarkMode((prev) => {
       const next = !prev;
@@ -1699,6 +1750,9 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         addTasksBatch,
         rescheduleTask,
         removeTasksByIds,
+        completeTasksBatch,
+        deferTasksBatch,
+        restoreTasksSnapshot,
         toggleTask,
         deleteTask,
         addJournalEntry,

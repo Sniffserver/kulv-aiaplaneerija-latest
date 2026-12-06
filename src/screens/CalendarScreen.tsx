@@ -9,6 +9,7 @@ import { GardenBed, Plant } from '../types';
 import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateTime';
 import {
   buildCropMilestones,
+  CropMilestone,
   getCoverLabel,
   milestoneToTaskPayload
 } from '../logic/plantingTimelineScheduler';
@@ -42,7 +43,8 @@ import { GddEngine } from '../logic/gddEngine';
 import { EmptyState } from '../components/common/EmptyState';
 import { CalendarEmptyIllustration } from '../components/common/EmptyStateIllustrations';
 
-const MONTH_NAMES = ['Jaan', 'Veebr', 'Märts', 'Apr', 'Mai', 'Juuni', 'Juuli', 'Aug', 'Sept', 'Okt', 'Nov', 'Dets'];
+const MONTH_NAMES_ET = ['Jaan', 'Veebr', 'Märts', 'Apr', 'Mai', 'Juuni', 'Juuli', 'Aug', 'Sept', 'Okt', 'Nov', 'Dets'];
+const MONTH_NAMES_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const DAYS_IN_MONTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
@@ -154,8 +156,14 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
     toggleTask,
     deleteTask,
     rescheduleTask,
-    removeTasksByIds
+    removeTasksByIds,
+    completeTasksBatch,
+    deferTasksBatch,
+    restoreTasksSnapshot
   } = useGarden();
+
+  const isEn = language === 'en';
+  const monthNames = isEn ? MONTH_NAMES_EN : MONTH_NAMES_ET;
 
   const [viewMode, setViewMode] = useState<'gantt' | 'weekly' | 'cards' | 'seeds'>(() =>
     weeklyFocusRequest ? 'weekly' : seedFocusRequest ? 'seeds' : 'gantt'
@@ -267,59 +275,57 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
     return keys;
   }, [tasks]);
 
-  const getNextMilestoneForRow = (entry: TimelineRowEntry) => {
-    const fakeBed: GardenBed[] = entry.bedId
-      ? [
-          {
-            id: entry.bedId,
-            name: entry.bedName || '',
-            type: entry.coverType === 'greenhouse' ? 'greenhouse' : 'raisedBed',
-            x: 0,
-            y: 0,
-            width: 1,
-            length: 1,
-            height: 0.3,
-            rotation: 0,
-            coverType: entry.coverType,
-            notes: '',
-            calculatedSunHours: 8,
-            plantings: [
-              {
-                id: 'tmp',
-                bedId: entry.bedId,
-                plantId: entry.timeline.plant.id,
-                plantName: entry.timeline.plant.name,
-                plantIcon: entry.timeline.plant.icon,
-                gridX: 0,
-                gridY: 0,
-                year: tallinnToday.year,
-                dateAdded: tallinnToday.isoDate
-              }
-            ]
-          }
-        ]
-      : [];
-
+  const rowNextMilestoneMap = useMemo(() => {
     const { milestones } = buildCropMilestones({
-      beds: fakeBed,
-      allPlants: [entry.timeline.plant],
+      beds,
+      allPlants: plants,
       springFrostDate: settings.springFrostDate,
       autumnFrostDate: settings.autumnFrostDate,
       year: tallinnToday.year,
-      scope: entry.bedId ? 'beds' : 'catalog',
+      scope: ganttScope === 'beds' ? 'beds' : 'catalog',
       dailyForecast,
       localNightOffsetC: microclimateProfile?.averageNightOffset ?? 0,
       syncedMilestoneKeys
     });
 
-    const upcoming = milestones.find((m) => m.date >= tallinnToday.isoDate && !m.isSynced);
-    const anyUnsynced = milestones.find((m) => !m.isSynced);
-    const fallback = milestones.find((m) => m.stage === 'transplant' || m.stage === 'direct_sow') || milestones[0];
-    return upcoming || anyUnsynced || fallback || null;
-  };
+    const grouped = new Map<string, CropMilestone[]>();
+    for (const m of milestones) {
+      const key = ganttScope === 'beds' && m.bedId ? `${m.bedId}::${m.plantId}` : m.plantId;
+      const list = grouped.get(key);
+      if (list) {
+        list.push(m);
+      } else {
+        grouped.set(key, [m]);
+      }
+    }
+
+    const nextByRow = new Map<string, CropMilestone | null>();
+    grouped.forEach((rowMilestones, key) => {
+      const upcoming = rowMilestones.find((m) => m.date >= tallinnToday.isoDate && !m.isSynced);
+      const anyUnsynced = rowMilestones.find((m) => !m.isSynced);
+      const fallback =
+        rowMilestones.find((m) => m.stage === 'transplant' || m.stage === 'direct_sow') ||
+        rowMilestones[0] ||
+        null;
+      nextByRow.set(key, upcoming || anyUnsynced || fallback);
+    });
+
+    return nextByRow;
+  }, [
+    beds,
+    plants,
+    settings.springFrostDate,
+    settings.autumnFrostDate,
+    tallinnToday.year,
+    tallinnToday.isoDate,
+    ganttScope,
+    dailyForecast,
+    microclimateProfile?.averageNightOffset,
+    syncedMilestoneKeys
+  ]);
 
   const handleScheduleGanttRow = (entry: TimelineRowEntry) => {
-    const milestone = getNextMilestoneForRow(entry);
+    const milestone = rowNextMilestoneMap.get(entry.rowKey) ?? null;
     if (!milestone) return;
     const payload = milestoneToTaskPayload(milestone, language);
     addTask(payload.title, payload.dueDate, payload.category, {
@@ -329,9 +335,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
       milestoneKey: payload.milestoneKey,
       source: 'milestone'
     });
-    const label = language === 'en' ? milestone.titleEn : milestone.titleEt;
+    const label = isEn ? milestone.titleEn : milestone.titleEt;
     setGanttScheduleNotice(
-      language === 'en'
+      isEn
         ? `Scheduled "${label}" for ${milestone.date}.`
         : `Lisatud töödesse: "${label}" (${milestone.date}).`
     );
@@ -939,7 +945,17 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                             : 'var(--kulv-primary-strong, #243D2B)'
                       }}
                     >
-                      {isFreezing ? '❄️ Öökülm' : isChilly ? '⚠️ Hallaoht' : '🌙 Ohutu'}
+                      {isFreezing
+                        ? isEn
+                          ? '❄️ Frost'
+                          : '❄️ Öökülm'
+                        : isChilly
+                          ? isEn
+                            ? '⚠️ Chilly'
+                            : '⚠️ Hallaoht'
+                          : isEn
+                            ? '🌙 Safe'
+                            : '🌙 Ohutu'}
                     </span>
 
                     {/* Precipitation info */}
@@ -975,7 +991,8 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-                    📅 {selectedDay.dayName} ({formatDateDisplay(selectedDay.date)}) ilmastikutingimused aias:
+                    📅 {selectedDay.dayName} ({formatDateDisplay(selectedDay.date)}){' '}
+                    {isEn ? 'garden conditions:' : 'ilmastikutingimused aias:'}
                   </span>
                   <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--kulv-primary, #4F6B45)' }}>
                     {selectedDay.weatherDescription}
@@ -990,39 +1007,51 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                   }}
                 >
                   <div>
-                    🌡️ <strong>Temperatuur:</strong> Päeval kuni {selectedDay.tempMax}°C · Öösel min{' '}
-                    {selectedDay.tempMin}°C
-                    {selectedDay.apparentTempMin != null && ` (tajutav öösel ${selectedDay.apparentTempMin}°C)`}
+                    🌡️ <strong>{isEn ? 'Temperature:' : 'Temperatuur:'}</strong>{' '}
+                    {isEn
+                      ? `Day high ${selectedDay.tempMax}°C · Night low ${selectedDay.tempMin}°C`
+                      : `Päeval kuni ${selectedDay.tempMax}°C · Öösel min ${selectedDay.tempMin}°C`}
+                    {selectedDay.apparentTempMin != null &&
+                      (isEn
+                        ? ` (feels like ${selectedDay.apparentTempMin}°C overnight)`
+                        : ` (tajutav öösel ${selectedDay.apparentTempMin}°C)`)}
                   </div>
                   <div>
-                    💧 <strong>Sademed:</strong> {selectedDay.precipitationSum} mm
+                    💧 <strong>{isEn ? 'Precipitation:' : 'Sademed:'}</strong> {selectedDay.precipitationSum} mm
                     {selectedDay.precipitationProbability
-                      ? ` (${selectedDay.precipitationProbability}% tõenäosus)`
+                      ? isEn
+                        ? ` (${selectedDay.precipitationProbability}% chance)`
+                        : ` (${selectedDay.precipitationProbability}% tõenäosus)`
                       : ''}
                   </div>
                 </div>
                 <div
                   style={{ fontSize: '12px', color: 'var(--kulv-text, #2A2E24)', marginTop: '2px', lineHeight: 1.4 }}
                 >
-                  <strong>Aiatööde soovitus:</strong>{' '}
+                  <strong>{isEn ? 'Garden advice:' : 'Aiatööde soovitus:'}</strong>{' '}
                   {selectedDay.tempMin <= 0 ? (
                     <span style={{ color: 'var(--kulv-danger-text, #8C1D18)' }}>
-                      Öökülmaoht! Ära istuta välja soojanõudlikke taimi. Kata avamaa varajased saagid ja sulge
-                      kasvuhoone uksed.
+                      {isEn
+                        ? 'Frost danger! Hold off on transplanting warm-season crops. Cover early outdoor beds and close greenhouse doors.'
+                        : 'Öökülmaoht! Ära istuta välja soojanõudlikke taimi. Kata avamaa varajased saagid ja sulge kasvuhoone uksed.'}
                     </span>
                   ) : selectedDay.tempMin <= 3 ? (
                     <span style={{ color: 'var(--kulv-accent-strong, #8F3E14)' }}>
-                      Jahe öö ja hallaoht maapinnal. Külmakindlad juurikad ja herned sobivad külvamiseks, õrnad istikud
-                      kata kattelooriga.
+                      {isEn
+                        ? 'Chilly night with ground-frost risk. Cold-hardy roots and peas are safe to sow; protect tender seedlings with fleece.'
+                        : 'Jahe öö ja hallaoht maapinnal. Külmakindlad juurikad ja herned sobivad külvamiseks, õrnad istikud kata kattelooriga.'}
                     </span>
                   ) : selectedDay.precipitationSum > 5 ? (
                     <span style={{ color: 'var(--kulv-info-text, #0F556D)' }}>
-                      Märgatav vihmasadu. Hea päev vihmavee kogumiseks ja toas ettekasvatuseks; peenramuld võib olla
-                      töötlemiseks liiga märg.
+                      {isEn
+                        ? 'Notable rainfall expected. Great day for rainwater harvesting and indoor starts; bed soil may be too wet to work.'
+                        : 'Märgatav vihmasadu. Hea päev vihmavee kogumiseks ja toas ettekasvatuseks; peenramuld võib olla töötlemiseks liiga märg.'}
                     </span>
                   ) : (
                     <span style={{ color: 'var(--kulv-primary, #4F6B45)' }}>
-                      Väga soodsad aiatööde tingimused! Sobib peenarde harimiseks, rohimiseks ja istikute karastamiseks.
+                      {isEn
+                        ? 'Favorable gardening conditions! Ideal for bed prep, weeding, and hardening off seedlings.'
+                        : 'Väga soodsad aiatööde tingimused! Sobib peenarde harimiseks, rohimiseks ja istikute karastamiseks.'}
                     </span>
                   )}
                 </div>
@@ -1237,11 +1266,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 600 }}>
             <div style={{ width: '12px', height: '12px', borderRadius: '3px', backgroundColor: '#2E5A36' }} />
-            <span>Külv toas</span>
+            <span>{isEn ? 'Indoor start' : 'Külv toas'}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 600 }}>
             <div style={{ width: '12px', height: '12px', borderRadius: '3px', backgroundColor: '#70856A' }} />
-            <span>Kasvuhoone</span>
+            <span>{isEn ? 'Greenhouse' : 'Kasvuhoone'}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 600 }}>
             <div
@@ -1252,7 +1281,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                 backgroundColor: 'var(--kulv-primary, #4F6B45)'
               }}
             />
-            <span>Avamaale istutus</span>
+            <span>{isEn ? 'Outdoor planting' : 'Avamaale istutus'}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 600 }}>
             <div
@@ -1263,7 +1292,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                 backgroundColor: 'var(--kulv-accent, #D97A3D)'
               }}
             />
-            <span>Saagikoristus</span>
+            <span>{isEn ? 'Harvest' : 'Saagikoristus'}</span>
           </div>
         </div>
 
@@ -1279,13 +1308,13 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
             <Snowflake size={13} color="#2A6F97" />
             <span>
-              Öökülmavaba: <strong>{settings.springFrostDate}</strong>
+              {isEn ? 'Frost-free:' : 'Öökülmavaba:'} <strong>{settings.springFrostDate}</strong>
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
             <Snowflake size={13} color="#D97A3D" />
             <span>
-              Sügiskülm: <strong>{settings.autumnFrostDate}</strong>
+              {isEn ? 'Autumn frost:' : 'Sügiskülm:'} <strong>{settings.autumnFrostDate}</strong>
             </span>
           </div>
         </div>
@@ -1311,6 +1340,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
           onDeleteTask={deleteTask}
           onRescheduleTask={rescheduleTask}
           onRemoveTasksByIds={removeTasksByIds}
+          onCompleteTasksBatch={completeTasksBatch}
+          onDeferTasksBatch={deferTasksBatch}
+          onRestoreTasksSnapshot={restoreTasksSnapshot}
         />
       ) : viewMode === 'seeds' ? (
         <div data-testid="calendar_seed_shopping_view">
@@ -1400,7 +1432,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                 <div style={{ textAlign: 'left', paddingLeft: '14px' }}>
                   {language === 'en' ? 'Crop & bed' : 'Taim & peenar'}
                 </div>
-                {MONTH_NAMES.map((mName, i) => (
+                {monthNames.map((mName, i) => (
                   <div
                     key={mName}
                     style={{
@@ -1413,7 +1445,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                   </div>
                 ))}
                 <div style={{ textAlign: 'center', paddingRight: '8px' }}>
-                  {language === 'en' ? 'Tasks' : 'Tööd'}
+                  {isEn ? 'Tasks' : 'Tööd'}
                 </div>
               </div>
 
@@ -1436,7 +1468,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                   const harvestStartPct = dayToPercent(harvestDay);
                   const harvestEndPct = dayToPercent(harvestEndDay);
 
-                  const nextMilestone = getNextMilestoneForRow(entry);
+                  const nextMilestone = rowNextMilestoneMap.get(rowKey) ?? null;
                   const isRowScheduled = Boolean(nextMilestone && syncedMilestoneKeys.has(nextMilestone.milestoneKey));
 
                   return (
@@ -1457,7 +1489,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                         type="button"
                         onClick={() => setInspectingPlant(plant)}
                         title={
-                          language === 'en'
+                          isEn
                             ? `Open details for ${plant.nameEn || plant.name}`
                             : `Klõpsa ${plant.name} detailide avamiseks`
                         }
@@ -1486,7 +1518,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                               overflow: 'hidden'
                             }}
                           >
-                            {language === 'en' ? plant.nameEn || plant.name : plant.name}
+                            {isEn ? plant.nameEn || plant.name : plant.name}
                           </div>
                           <div
                             style={{
@@ -1499,7 +1531,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                           >
                             {bedName
                               ? `${bedName} · ${getCoverLabel(coverType, language)}`
-                              : `${plant.family} · ~${plant.daysToMaturity}p`}
+                              : `${plant.family} · ~${plant.daysToMaturity}${isEn ? 'd' : 'p'}`}
                           </div>
                         </div>
                       </button>
@@ -1517,7 +1549,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                         }}
                       >
                         {/* Month grid column markers */}
-                        {MONTH_NAMES.map((_, i) => (
+                        {monthNames.map((_, i) => (
                           <div
                             key={i}
                             style={{
@@ -1534,7 +1566,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
 
                         {/* Spring Frost Guideline */}
                         <div
-                          title={`Kevadine öökülmavaba piir (${settings.springFrostDate})`}
+                          title={
+                            isEn
+                              ? `Spring last frost threshold (${settings.springFrostDate})`
+                              : `Kevadine öökülmavaba piir (${settings.springFrostDate})`
+                          }
                           style={{
                             position: 'absolute',
                             left: `${springFrostPct}%`,
@@ -1550,7 +1586,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
 
                         {/* Autumn Frost Guideline */}
                         <div
-                          title={`Sügisene öökülm (${settings.autumnFrostDate})`}
+                          title={
+                            isEn
+                              ? `Autumn first frost (${settings.autumnFrostDate})`
+                              : `Sügisene öökülm (${settings.autumnFrostDate})`
+                          }
                           style={{
                             position: 'absolute',
                             left: `${autumnFrostPct}%`,
@@ -1566,7 +1606,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
 
                         {/* Live 7-day Forecast Window on Gantt */}
                         <div
-                          title={`Praegune 7-päevane ilmaprognoosi aken (min öösel ${lowestNightTemp}°C)`}
+                          title={
+                            isEn
+                              ? `Current 7-day forecast window (night low ${lowestNightTemp}°C)`
+                              : `Praegune 7-päevane ilmaprognoosi aken (min öösel ${lowestNightTemp}°C)`
+                          }
                           style={{
                             position: 'absolute',
                             left: `${todayPct}%`,
@@ -1593,7 +1637,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                         {/* Phase 1: Indoor Sowing Bar */}
                         {indoorDay && (
                           <div
-                            title={`Ettekülv toas: ${formatDateDisplay(indoorSowStart!)} kuni ${formatDateDisplay(ghDay ? greenhousePlantStart! : outdoorPlantStart)}`}
+                            title={
+                              isEn
+                                ? `Indoor start: ${formatDateDisplay(indoorSowStart!)} to ${formatDateDisplay(ghDay ? greenhousePlantStart! : outdoorPlantStart)}`
+                                : `Ettekülv toas: ${formatDateDisplay(indoorSowStart!)} kuni ${formatDateDisplay(ghDay ? greenhousePlantStart! : outdoorPlantStart)}`
+                            }
                             style={{
                               position: 'absolute',
                               left: `${indoorStartPct}%`,
@@ -1611,7 +1659,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                         {/* Phase 2: Greenhouse Shift Bar */}
                         {ghDay && (
                           <div
-                            title={`Kasvuhoonesse: ${formatDateDisplay(greenhousePlantStart!)} kuni ${formatDateDisplay(outdoorPlantStart)}`}
+                            title={
+                              isEn
+                                ? `Greenhouse: ${formatDateDisplay(greenhousePlantStart!)} to ${formatDateDisplay(outdoorPlantStart)}`
+                                : `Kasvuhoonesse: ${formatDateDisplay(greenhousePlantStart!)} kuni ${formatDateDisplay(outdoorPlantStart)}`
+                            }
                             style={{
                               position: 'absolute',
                               left: `${ghStartPct}%`,
@@ -1626,7 +1678,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
 
                         {/* Phase 3: Outdoor Vegetative Growth Bar */}
                         <div
-                          title={`Avamaale istutus: ${formatDateDisplay(outdoorPlantStart)} kuni valmimiseni ${formatDateDisplay(harvestStart)}`}
+                          title={
+                            isEn
+                              ? `Outdoor planting: ${formatDateDisplay(outdoorPlantStart)} until harvest ${formatDateDisplay(harvestStart)}`
+                              : `Avamaale istutus: ${formatDateDisplay(outdoorPlantStart)} kuni valmimiseni ${formatDateDisplay(harvestStart)}`
+                          }
                           style={{
                             position: 'absolute',
                             left: `${outdoorStartPct}%`,
@@ -1641,7 +1697,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
 
                         {/* Phase 4: Harvest Period Bar */}
                         <div
-                          title={`Saagikoristuse periood: alates ${formatDateDisplay(harvestStart)} (~${plant.daysToMaturity}p külvist)`}
+                          title={
+                            isEn
+                              ? `Harvest window: from ${formatDateDisplay(harvestStart)} (~${plant.daysToMaturity}d from sowing)`
+                              : `Saagikoristuse periood: alates ${formatDateDisplay(harvestStart)} (~${plant.daysToMaturity}p külvist)`
+                          }
                           style={{
                             position: 'absolute',
                             left: `${harvestStartPct}%`,
@@ -1733,7 +1793,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-                        {timeline.plant.name}
+                        {isEn ? timeline.plant.nameEn || timeline.plant.name : timeline.plant.name}
                       </span>
                       <span style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
                         ({timeline.plant.family})
@@ -1751,7 +1811,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                             fontWeight: 600
                           }}
                         >
-                          🟢 Külmakindel (ohutu jahedaga)
+                          {isEn ? '🟢 Cold-hardy (safe in cool weather)' : '🟢 Külmakindel (ohutu jahedaga)'}
                         </span>
                       ) : isPlantWarmDemanding(timeline.plant) ? (
                         <span
@@ -1764,7 +1824,13 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                             fontWeight: 600
                           }}
                         >
-                          {hasSevereFrost ? '❄️ Öökülmaoht! Hoia toas/kasvuhoones' : '⚠️ Soojanõudlik kultuur'}
+                          {hasSevereFrost
+                            ? isEn
+                              ? '❄️ Frost danger! Keep indoors / greenhouse'
+                              : '❄️ Öökülmaoht! Hoia toas/kasvuhoones'
+                            : isEn
+                              ? '⚠️ Warm-season crop'
+                              : '⚠️ Soojanõudlik kultuur'}
                         </span>
                       ) : (
                         <span
@@ -1777,38 +1843,47 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                             fontWeight: 600
                           }}
                         >
-                          Mõõdukas külmataluvus
+                          {isEn ? 'Moderate cold tolerance' : 'Mõõdukas külmataluvus'}
                         </span>
                       )}
                     </div>
                   </div>
                 </div>
                 <span style={{ fontSize: '12px', color: 'var(--kulv-text-muted, #5F675A)', fontWeight: 600 }}>
-                  ~{timeline.plant.daysToMaturity}p
+                  ~{timeline.plant.daysToMaturity}
+                  {isEn ? 'd' : 'p'}
                 </span>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px' }}>
                 {timeline.indoorSowStart && (
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>Ettekülv toas:</span>
+                    <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>
+                      {isEn ? 'Indoor start:' : 'Ettekülv toas:'}
+                    </span>
                     <span style={{ fontWeight: 600, color: 'var(--kulv-primary-strong, #243D2B)' }}>{timeline.indoorSowStart}</span>
                   </div>
                 )}
                 {timeline.greenhousePlantStart && (
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>Kasvuhoonesse:</span>
+                    <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>
+                      {isEn ? 'Greenhouse:' : 'Kasvuhoonesse:'}
+                    </span>
                     <span style={{ fontWeight: 600, color: 'var(--kulv-primary, #4F6B45)' }}>{timeline.greenhousePlantStart}</span>
                   </div>
                 )}
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>Avamaale istutus:</span>
+                  <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>
+                    {isEn ? 'Outdoor planting:' : 'Avamaale istutus:'}
+                  </span>
                   <span style={{ fontWeight: 600, color: 'var(--kulv-primary, #4F6B45)' }}>
                     {timeline.outdoorPlantStart}
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>Oodatav saak:</span>
+                  <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>
+                    {isEn ? 'Expected harvest:' : 'Oodatav saak:'}
+                  </span>
                   <span style={{ fontWeight: 600, color: 'var(--kulv-accent-strong, #8F3E14)' }}>{timeline.harvestStart}</span>
                 </div>
               </div>

@@ -252,6 +252,14 @@ export default defineConfig({
             return 'vendor-lucide';
           }
           if (
+            id.includes('node_modules/zustand') ||
+            id.includes('node_modules/immer') ||
+            id.includes('node_modules/zod') ||
+            id.includes('node_modules/zundo')
+          ) {
+            return 'vendor-state';
+          }
+          if (
             id.includes('node_modules/react') ||
             id.includes('node_modules/react-dom') ||
             id.includes('node_modules/scheduler')

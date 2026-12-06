@@ -105,6 +105,14 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await assertAllVisibleImagesLoaded(page, 'home');
     await assertNoCriticalOrSeriousViolations(page, 'home');
+
+    const bulkToggle = page.getByTestId('home_bulk_toggle_btn');
+    if (await bulkToggle.isVisible()) {
+      await bulkToggle.click();
+      await expect(page.getByTestId('home_bulk_action_bar')).toBeVisible();
+      await assertNoCriticalOrSeriousViolations(page, 'home-bulk-selection');
+      await page.getByTestId('home_bulk_cancel_btn').click();
+    }
   });
 
   test('2D aiakrundiplaan, soojuskaart ja peenra sahtel on ligipääsetavad', async ({ page }) => {
@@ -191,6 +199,14 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await assertAllVisibleImagesLoaded(page, 'home-dark');
     await assertNoCriticalOrSeriousViolations(page, 'home-dark');
+
+    const bulkToggleDark = page.getByTestId('home_bulk_toggle_btn');
+    if (await bulkToggleDark.isVisible()) {
+      await bulkToggleDark.click();
+      await expect(page.getByTestId('home_bulk_action_bar')).toBeVisible();
+      await assertNoCriticalOrSeriousViolations(page, 'home-bulk-selection-dark');
+      await page.getByTestId('home_bulk_cancel_btn').click();
+    }
 
     await navigateToTab(page, 'garden');
     await expect(page.getByTestId('planner_mode_yard_btn')).toBeVisible();

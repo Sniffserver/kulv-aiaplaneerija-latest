@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CalendarDays,
   Check,
   CheckCircle2,
+  CheckSquare,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -24,6 +25,13 @@ import {
   ScheduleCategoryFilter,
   ScheduleScope
 } from '../../logic/plantingTimelineScheduler';
+import {
+  BulkDeferPresetDays,
+  pruneSelectedTaskIds,
+  TaskBatchSnapshot
+} from '../../logic/taskBatchEngine';
+import { addCalendarDays } from '../../logic/dateTime';
+import { TaskBulkActionBar } from '../tasks/TaskBulkActionBar';
 
 export interface WeeklyTaskSchedulerProps {
   beds: GardenBed[];
@@ -63,6 +71,9 @@ export interface WeeklyTaskSchedulerProps {
   onDeleteTask: (taskId: string) => void;
   onRescheduleTask: (taskId: string, newDueDate: string) => void;
   onRemoveTasksByIds: (taskIds: string[]) => void;
+  onCompleteTasksBatch?: (taskIds: string[]) => TaskBatchSnapshot[];
+  onDeferTasksBatch?: (taskIds: string[], days: number) => TaskBatchSnapshot[];
+  onRestoreTasksSnapshot?: (snapshots: TaskBatchSnapshot[]) => void;
 }
 
 type SchedulerUndoAction =
@@ -75,6 +86,11 @@ type SchedulerUndoAction =
       kind: 'restore_date';
       taskId: string;
       previousDate: string;
+      message: string;
+    }
+  | {
+      kind: 'restore_snapshots';
+      snapshots: TaskBatchSnapshot[];
       message: string;
     };
 
@@ -102,7 +118,10 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
   onToggleTask,
   onDeleteTask,
   onRescheduleTask,
-  onRemoveTasksByIds
+  onRemoveTasksByIds,
+  onCompleteTasksBatch,
+  onDeferTasksBatch,
+  onRestoreTasksSnapshot
 }) => {
   const isEn = language === 'en';
 
@@ -114,6 +133,8 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
   const [scope, setScope] = useState<ScheduleScope>(() => (hasPlantedBeds ? 'beds' : 'catalog'));
   const [categoryFilter, setCategoryFilter] = useState<ScheduleCategoryFilter>('all');
   const [undoAction, setUndoAction] = useState<SchedulerUndoAction | null>(null);
+  const [isBulkMode, setIsBulkMode] = useState<boolean>(false);
+  const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(() => new Set());
 
   const schedule = useMemo(
     () =>
@@ -191,6 +212,139 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
     if (!activeWeek) return [];
     return activeWeek.tasks.filter((item) => matchesScheduleCategoryFilter(item.task.category, categoryFilter));
   }, [activeWeek, categoryFilter]);
+
+  const filteredPendingTasks = useMemo(
+    () => filteredTasks.filter((item) => !item.task.completed),
+    [filteredTasks]
+  );
+
+  // Clear selection when switching week or category filter
+  useEffect(() => {
+    setSelectedTaskIds(new Set());
+  }, [activeWeek?.weekKey, categoryFilter]);
+
+  // Prune stale selections and exit bulk mode if no pending tasks remain in view
+  useEffect(() => {
+    setSelectedTaskIds((prev) =>
+      pruneSelectedTaskIds(
+        prev,
+        filteredPendingTasks.map((item) => item.task.id)
+      )
+    );
+    if (filteredPendingTasks.length === 0) {
+      setIsBulkMode(false);
+    }
+  }, [filteredPendingTasks]);
+
+  const allPendingSelected =
+    filteredPendingTasks.length > 0 &&
+    filteredPendingTasks.every((item) => selectedTaskIds.has(item.task.id));
+
+  const handleToggleBulkMode = useCallback(() => {
+    setIsBulkMode((prev) => {
+      if (prev) {
+        setSelectedTaskIds(new Set());
+      }
+      return !prev;
+    });
+  }, []);
+
+  const handleCancelBulkMode = useCallback(() => {
+    setIsBulkMode(false);
+    setSelectedTaskIds(new Set());
+  }, []);
+
+  const handleToggleSelectTask = useCallback((taskId: string) => {
+    setSelectedTaskIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(taskId)) {
+        next.delete(taskId);
+      } else {
+        next.add(taskId);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleToggleSelectAllPending = useCallback(() => {
+    setSelectedTaskIds((prev) => {
+      const everySelected =
+        filteredPendingTasks.length > 0 &&
+        filteredPendingTasks.every((item) => prev.has(item.task.id));
+      if (everySelected) {
+        return new Set();
+      }
+      return new Set(filteredPendingTasks.map((item) => item.task.id));
+    });
+  }, [filteredPendingTasks]);
+
+  const handleBulkComplete = useCallback(() => {
+    const ids = Array.from(selectedTaskIds);
+    if (ids.length === 0) return;
+
+    let snapshots: TaskBatchSnapshot[] = [];
+    if (onCompleteTasksBatch) {
+      snapshots = onCompleteTasksBatch(ids);
+    } else {
+      const idSet = new Set(ids);
+      const targets = filteredPendingTasks.filter((item) => idSet.has(item.task.id));
+      snapshots = targets.map((item) => ({
+        id: item.task.id,
+        completed: item.task.completed,
+        dueDate: item.task.dueDate
+      }));
+      targets.forEach((item) => onToggleTask(item.task.id));
+    }
+
+    if (snapshots.length > 0) {
+      setUndoAction({
+        kind: 'restore_snapshots',
+        snapshots,
+        message: isEn
+          ? `Marked ${snapshots.length} task${snapshots.length === 1 ? '' : 's'} complete.`
+          : `Märgiti ${snapshots.length} ülesanne${snapshots.length === 1 ? '' : 't'} tehtuks.`
+      });
+    }
+    setSelectedTaskIds(new Set());
+    setIsBulkMode(false);
+  }, [selectedTaskIds, onCompleteTasksBatch, filteredPendingTasks, onToggleTask, isEn]);
+
+  const handleBulkDefer = useCallback(
+    (days: BulkDeferPresetDays) => {
+      const ids = Array.from(selectedTaskIds);
+      if (ids.length === 0) return;
+
+      let snapshots: TaskBatchSnapshot[] = [];
+      if (onDeferTasksBatch) {
+        snapshots = onDeferTasksBatch(ids, days);
+      } else {
+        const idSet = new Set(ids);
+        const targets = filteredPendingTasks.filter((item) => idSet.has(item.task.id));
+        snapshots = targets.map((item) => ({
+          id: item.task.id,
+          completed: item.task.completed,
+          dueDate: item.task.dueDate
+        }));
+        targets.forEach((item) => {
+          const base = item.task.dueDate || todayIso;
+          onRescheduleTask(item.task.id, addCalendarDays(base, days));
+        });
+      }
+
+      if (snapshots.length > 0) {
+        setUndoAction({
+          kind: 'restore_snapshots',
+          snapshots,
+          message: isEn
+            ? `Deferred ${snapshots.length} task${snapshots.length === 1 ? '' : 's'} by +${days}d.`
+            : `Lükati ${snapshots.length} ülesanne${snapshots.length === 1 ? '' : 't'} edasi +${days}p.`
+        });
+      }
+      setSelectedTaskIds(new Set());
+      setIsBulkMode(false);
+    },
+    [selectedTaskIds, onDeferTasksBatch, filteredPendingTasks, onRescheduleTask, todayIso, isEn]
+  );
 
   const filteredUnsyncedMilestones = useMemo(() => {
     if (!activeWeek) return [];
@@ -282,6 +436,22 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
       onRemoveTasksByIds(undoAction.taskIds);
     } else if (undoAction.kind === 'restore_date') {
       onRescheduleTask(undoAction.taskId, undoAction.previousDate);
+    } else if (undoAction.kind === 'restore_snapshots') {
+      if (onRestoreTasksSnapshot) {
+        onRestoreTasksSnapshot(undoAction.snapshots);
+      } else {
+        const taskById = new Map(tasks.map((t) => [t.id, t]));
+        undoAction.snapshots.forEach((snap) => {
+          const current = taskById.get(snap.id);
+          if (!current) return;
+          if (current.dueDate !== snap.dueDate) {
+            onRescheduleTask(snap.id, snap.dueDate);
+          }
+          if (current.completed !== snap.completed) {
+            onToggleTask(snap.id);
+          }
+        });
+      }
     }
     setUndoAction(null);
   };
@@ -578,9 +748,41 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
 
           {/* Persisted Tasks for this week */}
           <div className="space-y-2.5">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
-              {isEn ? 'Scheduled Garden Tasks' : 'Planeeritud aiatööd'}
-            </h4>
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Scheduled Garden Tasks' : 'Planeeritud aiatööd'}
+              </h4>
+              {filteredPendingTasks.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="weekly_bulk_toggle_btn"
+                  aria-pressed={isBulkMode}
+                  onClick={handleToggleBulkMode}
+                  className={`min-h-[44px] px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+                    isBulkMode
+                      ? 'bg-[var(--kulv-primary,#4F6B45)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                      : 'bg-[var(--kulv-surface-muted,#EFE6D4)] border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                  }`}
+                >
+                  <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{isEn ? 'Select' : 'Vali'}</span>
+                </button>
+              )}
+            </div>
+
+            {isBulkMode && filteredPendingTasks.length > 0 && (
+              <TaskBulkActionBar
+                selectedCount={selectedTaskIds.size}
+                totalPendingCount={filteredPendingTasks.length}
+                allPendingSelected={allPendingSelected}
+                language={language}
+                testIdPrefix="weekly"
+                onToggleSelectAll={handleToggleSelectAllPending}
+                onBulkComplete={handleBulkComplete}
+                onBulkDefer={handleBulkDefer}
+                onCancel={handleCancelBulkMode}
+              />
+            )}
 
             {filteredTasks.length > 0 ? (
               <ul className="divide-y divide-[var(--kulv-border,#C9BFA9)] border border-[var(--kulv-border,#C9BFA9)] rounded-xl overflow-hidden">
@@ -588,36 +790,79 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                   const { task } = item;
                   const catLabel = CATEGORY_LABELS[task.category]?.[language] ?? task.category;
                   const frostReason = isEn ? item.frostReasonEn : item.frostReasonEt;
+                  const isSelectableInBulk = isBulkMode && !task.completed;
+                  const isSelected = selectedTaskIds.has(task.id);
 
                   return (
                     <li
                       key={task.id}
                       data-testid={`weekly_task_row_${task.id}`}
-                      className="p-3 bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2"
+                      className={`p-3 flex flex-col gap-2 transition-colors ${
+                        isSelectableInBulk && isSelected
+                          ? 'bg-[var(--kulv-primary-soft,#E2ECE3)]/45'
+                          : isBulkMode && task.completed
+                            ? 'bg-[var(--kulv-surface-muted,#EFE6D4)]/55'
+                            : 'bg-[var(--kulv-surface,#FFFDF8)]'
+                      }`}
                     >
                       <div className="flex items-start gap-2.5">
-                        <button
-                          type="button"
-                          data-testid={`weekly_task_toggle_${task.id}`}
-                          aria-label={
-                            task.completed
-                              ? isEn
-                                ? `Mark "${task.title}" incomplete`
-                                : `Märgi "${task.title}" tegemata`
-                              : isEn
-                                ? `Complete "${task.title}"`
-                                : `Märgi "${task.title}" tehtuks`
-                          }
-                          aria-pressed={task.completed}
-                          onClick={() => onToggleTask(task.id)}
-                          className={`min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center transition-colors ${
-                            task.completed
-                              ? 'bg-[var(--kulv-primary,#4F6B45)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                              : 'bg-[var(--kulv-surface-muted,#EFE6D4)] border-[var(--kulv-border,#C9BFA9)] text-transparent hover:border-[var(--kulv-primary,#4F6B45)]'
-                          }`}
-                        >
-                          <Check className="w-4 h-4" aria-hidden="true" />
-                        </button>
+                        {isBulkMode ? (
+                          isSelectableInBulk ? (
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={isSelected}
+                              data-testid={`weekly_bulk_select_${task.id}`}
+                              aria-label={
+                                isSelected
+                                  ? isEn
+                                    ? `Deselect "${task.title}"`
+                                    : `Tühista "${task.title}" valik`
+                                  : isEn
+                                    ? `Select "${task.title}"`
+                                    : `Vali "${task.title}"`
+                              }
+                              onClick={() => handleToggleSelectTask(task.id)}
+                              className={`min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
+                                isSelected
+                                  ? 'bg-[var(--kulv-primary,#4F6B45)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                                  : 'bg-[var(--kulv-surface-muted,#EFE6D4)] border-[var(--kulv-border,#C9BFA9)] text-transparent hover:border-[var(--kulv-primary,#4F6B45)]'
+                              }`}
+                            >
+                              <Check className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          ) : (
+                            <div
+                              aria-hidden="true"
+                              className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] flex items-center justify-center"
+                            >
+                              <Check className="w-4 h-4" />
+                            </div>
+                          )
+                        ) : (
+                          <button
+                            type="button"
+                            data-testid={`weekly_task_toggle_${task.id}`}
+                            aria-label={
+                              task.completed
+                                ? isEn
+                                  ? `Mark "${task.title}" incomplete`
+                                  : `Märgi "${task.title}" tegemata`
+                                : isEn
+                                  ? `Complete "${task.title}"`
+                                  : `Märgi "${task.title}" tehtuks`
+                            }
+                            aria-pressed={task.completed}
+                            onClick={() => onToggleTask(task.id)}
+                            className={`min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center transition-colors ${
+                              task.completed
+                                ? 'bg-[var(--kulv-primary,#4F6B45)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                                : 'bg-[var(--kulv-surface-muted,#EFE6D4)] border-[var(--kulv-border,#C9BFA9)] text-transparent hover:border-[var(--kulv-primary,#4F6B45)]'
+                            }`}
+                          >
+                            <Check className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
 
                         <div className="flex-1 min-w-0 pt-1">
                           <p
@@ -635,18 +880,20 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                           </p>
                         </div>
 
-                        <button
-                          type="button"
-                          data-testid={`weekly_task_delete_${task.id}`}
-                          aria-label={isEn ? `Delete "${task.title}"` : `Kustuta "${task.title}"`}
-                          onClick={() => onDeleteTask(task.id)}
-                          className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                        </button>
+                        {!isBulkMode && (
+                          <button
+                            type="button"
+                            data-testid={`weekly_task_delete_${task.id}`}
+                            aria-label={isEn ? `Delete "${task.title}"` : `Kustuta "${task.title}"`}
+                            onClick={() => onDeleteTask(task.id)}
+                            className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
 
-                      {item.frostRisk !== 'none' && frostReason && item.suggestedDelayDate && (
+                      {!isBulkMode && item.frostRisk !== 'none' && frostReason && item.suggestedDelayDate && (
                         <div className="pl-12 flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span
                             className={`inline-flex items-center gap-1.5 font-semibold ${

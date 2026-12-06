@@ -1,11 +1,17 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useGarden } from '../context/GardenContext';
 import { WeatherWidget } from '../components/WeatherWidget';
 import { TaskCard } from '../components/TaskCard';
+import { TaskBulkActionBar } from '../components/tasks/TaskBulkActionBar';
 import { HomeOverview } from '../components/home/HomeOverview';
 import { NordicClimatePanel } from '../components/home/NordicClimatePanel';
 import { HomeOnboardingChecklist } from '../components/onboarding/HomeOnboardingChecklist';
 import { BotanicalImage } from '../components/common/BotanicalImage';
+import {
+  BulkDeferPresetDays,
+  pruneSelectedTaskIds,
+  TaskBatchSnapshot
+} from '../logic/taskBatchEngine';
 import {
   computeOnboardingMilestones,
   dismissOnboardingChecklist,
@@ -36,9 +42,12 @@ import {
   Plus,
   FlaskConical,
   Check,
+  CheckCircle2,
+  CheckSquare,
   Printer,
   FileText,
   ArrowRight,
+  RotateCcw,
   ShieldAlert,
   CalendarClock,
   Scale,
@@ -109,6 +118,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     removeMicroclimateSample,
     toggleTask,
     deleteTask,
+    completeTasksBatch,
+    deferTasksBatch,
+    restoreTasksSnapshot,
     isWeatherLoading,
     refreshWeather,
     quickWaterAllPlants
@@ -117,6 +129,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [feedbackToast, setFeedbackToast] = useState<{ title: string; subtitle: string } | null>(null);
   const [showPrintDialog, setShowPrintDialog] = useState<boolean>(false);
   const [showBinderDialog, setShowBinderDialog] = useState<boolean>(false);
+  const [isBulkMode, setIsBulkMode] = useState<boolean>(false);
+  const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(() => new Set());
+  const [bulkUndoState, setBulkUndoState] = useState<{
+    snapshots: TaskBatchSnapshot[];
+    message: string;
+  } | null>(null);
   const [localOnboardingDismissed, setLocalOnboardingDismissed] = useState<boolean>(
     () => loadOnboardingPrefs().checklistDismissed
   );
@@ -191,8 +209,97 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const isEn = language === 'en';
   const totalPlantings = beds.reduce((sum, b) => sum + b.plantings.length, 0);
-  const activeTasks = tasks.filter((t) => !t.completed);
-  const completedTasks = tasks.filter((t) => t.completed);
+  const activeTasks = useMemo(() => tasks.filter((t) => !t.completed), [tasks]);
+  const completedTasks = useMemo(() => tasks.filter((t) => t.completed), [tasks]);
+
+  useEffect(() => {
+    setSelectedTaskIds((prev) => pruneSelectedTaskIds(prev, activeTasks.map((t) => t.id)));
+    if (activeTasks.length === 0) {
+      setIsBulkMode(false);
+    }
+  }, [activeTasks]);
+
+  const handleToggleBulkMode = useCallback(() => {
+    setIsBulkMode((prev) => {
+      if (prev) {
+        setSelectedTaskIds(new Set());
+      }
+      return !prev;
+    });
+  }, []);
+
+  const handleCancelBulkMode = useCallback(() => {
+    setIsBulkMode(false);
+    setSelectedTaskIds(new Set());
+  }, []);
+
+  const handleToggleSelectTask = useCallback((taskId: string) => {
+    setSelectedTaskIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(taskId)) {
+        next.delete(taskId);
+      } else {
+        next.add(taskId);
+      }
+      return next;
+    });
+  }, []);
+
+  const allPendingSelected =
+    activeTasks.length > 0 && activeTasks.every((t) => selectedTaskIds.has(t.id));
+
+  const handleToggleSelectAllPending = useCallback(() => {
+    setSelectedTaskIds((prev) => {
+      const everySelected = activeTasks.length > 0 && activeTasks.every((t) => prev.has(t.id));
+      if (everySelected) {
+        return new Set();
+      }
+      return new Set(activeTasks.map((t) => t.id));
+    });
+  }, [activeTasks]);
+
+  const handleBulkComplete = useCallback(() => {
+    const ids = Array.from(selectedTaskIds);
+    if (ids.length === 0) return;
+    const snapshots = completeTasksBatch ? completeTasksBatch(ids) : [];
+    if (snapshots.length > 0) {
+      setBulkUndoState({
+        snapshots,
+        message: isEn
+          ? `Marked ${snapshots.length} task${snapshots.length === 1 ? '' : 's'} complete.`
+          : `Märgiti ${snapshots.length} ülesanne${snapshots.length === 1 ? '' : 't'} tehtuks.`
+      });
+    }
+    setSelectedTaskIds(new Set());
+    setIsBulkMode(false);
+  }, [selectedTaskIds, completeTasksBatch, isEn]);
+
+  const handleBulkDefer = useCallback(
+    (days: BulkDeferPresetDays) => {
+      const ids = Array.from(selectedTaskIds);
+      if (ids.length === 0) return;
+      const snapshots = deferTasksBatch ? deferTasksBatch(ids, days) : [];
+      if (snapshots.length > 0) {
+        setBulkUndoState({
+          snapshots,
+          message: isEn
+            ? `Deferred ${snapshots.length} task${snapshots.length === 1 ? '' : 's'} by +${days}d.`
+            : `Lükati ${snapshots.length} ülesanne${snapshots.length === 1 ? '' : 't'} edasi +${days}p.`
+        });
+      }
+      setSelectedTaskIds(new Set());
+      setIsBulkMode(false);
+    },
+    [selectedTaskIds, deferTasksBatch, isEn]
+  );
+
+  const handleBulkUndo = useCallback(() => {
+    if (!bulkUndoState) return;
+    if (restoreTasksSnapshot) {
+      restoreTasksSnapshot(bulkUndoState.snapshots);
+    }
+    setBulkUndoState(null);
+  }, [bulkUndoState, restoreTasksSnapshot]);
 
   const gardenTimeZone = resolveGardenTimeZone(weather.timezone || DEFAULT_GARDEN_TIMEZONE);
 
@@ -499,146 +606,149 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </aside>
       )}
 
-      {/* Seed Readiness Strip: Live Vault Stock & Shopping Gap Summary */}
-      <aside
-        role="note"
-        data-testid="home_seed_readiness_banner"
-        aria-label={isEn ? 'Seed readiness summary' : 'Seemnevaru ja ostuvalmiduse kokkuvõte'}
-        className="p-3.5 px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-      >
-        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-          <Package
-            size={17}
-            className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5 sm:mt-0"
-            aria-hidden="true"
-          />
-          <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-snug">
-            <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
-              {isEn ? 'Seed Readiness' : 'Seemnevalmidus'}
-            </span>
-            <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
-            <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary,#4F6B45)]">
-              {seedReadiness.toBuyCropCount}{' '}
-              {isEn
-                ? seedReadiness.toBuyCropCount === 1
-                  ? 'crop to buy'
-                  : 'crops to buy'
-                : 'sorti osta'}
-            </span>
-            <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
-            <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-              {seedReadiness.vaultUsablePackets}{' '}
-              {isEn ? 'packets in vault' : 'pakki varus'}
-            </span>
-            {(seedReadiness.vaultExpiringSoonCount > 0 || seedReadiness.vaultExpiredCount > 0) && (
-              <>
-                <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
-                <span className="font-mono tabular-nums font-semibold text-[var(--kulv-accent-strong,#8F3E14)]">
-                  {seedReadiness.vaultExpiringSoonCount > 0 && (
-                    <>
-                      {seedReadiness.vaultExpiringSoonCount}{' '}
-                      {isEn ? 'expiring soon' : 'aegub peagi'}
-                    </>
-                  )}
-                  {seedReadiness.vaultExpiringSoonCount > 0 &&
-                    seedReadiness.vaultExpiredCount > 0 &&
-                    ' / '}
-                  {seedReadiness.vaultExpiredCount > 0 && (
-                    <>
-                      {seedReadiness.vaultExpiredCount}{' '}
-                      {isEn ? 'expired' : 'aegunud'}
-                    </>
-                  )}
-                </span>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          <button
-            type="button"
-            data-testid="home_open_seed_shopping_btn"
-            onClick={() => (onOpenSeedPlanner ? onOpenSeedPlanner('ledger') : onNavigateToCalendar())}
-            className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold hover:bg-[var(--kulv-primary-hover,#3D5636)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-          >
-            <ShoppingCart size={13} aria-hidden="true" />
-            <span>{isEn ? 'Shopping List' : 'Ostunimekiri'}</span>
-          </button>
-          <button
-            type="button"
-            data-testid="home_open_seed_vault_btn"
-            onClick={() => (onOpenSeedPlanner ? onOpenSeedPlanner('vault') : onNavigateToCalendar())}
-            className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-          >
-            <Package size={13} aria-hidden="true" />
-            <span>{isEn ? 'Seed Vault' : 'Seemnevaru'}</span>
-          </button>
-        </div>
-      </aside>
-
-      {/* Weekly Planting Schedule Strip */}
-      {weeklyStripModel.currentBucket && (
+      {/* Operational Cockpit Strip Grid: Seed Readiness & Weekly Schedule */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+        {/* Seed Readiness Strip: Live Vault Stock & Shopping Gap Summary */}
         <aside
           role="note"
-          data-testid="home_weekly_schedule_card"
-          aria-label={isEn ? 'This week planting schedule summary' : 'Selle nädala külvi- ja töökava kokkuvõte'}
-          className="p-3.5 px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+          data-testid="home_seed_readiness_banner"
+          aria-label={isEn ? 'Seed readiness summary' : 'Seemnevaru ja ostuvalmiduse kokkuvõte'}
+          className="p-3.5 px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col sm:flex-row xl:flex-col 2xl:flex-row sm:items-center xl:items-stretch 2xl:items-center justify-between gap-3 text-xs"
         >
           <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-            <ListChecks
+            <Package
               size={17}
               className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5 sm:mt-0"
               aria-hidden="true"
             />
             <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-snug">
               <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
-                {isEn ? 'Weekly Schedule' : 'Nädala töökava'}
+                {isEn ? 'Seed Readiness' : 'Seemnevalmidus'}
               </span>
               <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
               <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary,#4F6B45)]">
-                {isEn ? 'W' : 'N'}
-                {weeklyStripModel.currentBucket.weekNumber} (
-                {formatShortWeekRange(
-                  weeklyStripModel.currentBucket.startDate,
-                  weeklyStripModel.currentBucket.endDate,
-                  isEn ? 'en' : 'et'
-                )}
-                )
+                {seedReadiness.toBuyCropCount}{' '}
+                {isEn
+                  ? seedReadiness.toBuyCropCount === 1
+                    ? 'crop to buy'
+                    : 'crops to buy'
+                  : 'sorti osta'}
               </span>
               <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
               <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                {weeklyStripModel.currentBucket.pendingTaskCount}{' '}
-                {isEn ? 'open tasks' : 'avatud tööd'}
+                {seedReadiness.vaultUsablePackets}{' '}
+                {isEn ? 'packets in vault' : 'pakki varus'}
               </span>
-              <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
-              <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                {weeklyStripModel.currentBucket.unsyncedCount}{' '}
-                {isEn ? 'crop milestones ready' : 'verstaposti ootel'}
-              </span>
-              {weeklyStripModel.currentBucket.frostAlertCount > 0 && (
+              {(seedReadiness.vaultExpiringSoonCount > 0 || seedReadiness.vaultExpiredCount > 0) && (
                 <>
                   <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
                   <span className="font-mono tabular-nums font-semibold text-[var(--kulv-accent-strong,#8F3E14)]">
-                    {weeklyStripModel.currentBucket.frostAlertCount}{' '}
-                    {isEn ? 'frost caution' : 'öökülma hoiatus'}
+                    {seedReadiness.vaultExpiringSoonCount > 0 && (
+                      <>
+                        {seedReadiness.vaultExpiringSoonCount}{' '}
+                        {isEn ? 'expiring soon' : 'aegub peagi'}
+                      </>
+                    )}
+                    {seedReadiness.vaultExpiringSoonCount > 0 &&
+                      seedReadiness.vaultExpiredCount > 0 &&
+                      ' / '}
+                    {seedReadiness.vaultExpiredCount > 0 && (
+                      <>
+                        {seedReadiness.vaultExpiredCount}{' '}
+                        {isEn ? 'expired' : 'aegunud'}
+                      </>
+                    )}
                   </span>
                 </>
               )}
             </div>
           </div>
 
-          <button
-            type="button"
-            data-testid="home_open_weekly_scheduler_btn"
-            onClick={() => (onOpenWeeklyScheduler ? onOpenWeeklyScheduler() : onNavigateToCalendar())}
-            className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold hover:bg-[var(--kulv-primary-hover,#3D5636)] shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-          >
-            <span>{isEn ? 'Open Weekly Scheduler' : 'Ava nädala planeerija'}</span>
-            <ArrowRight size={13} aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <button
+              type="button"
+              data-testid="home_open_seed_shopping_btn"
+              onClick={() => (onOpenSeedPlanner ? onOpenSeedPlanner('ledger') : onNavigateToCalendar())}
+              className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold hover:bg-[var(--kulv-primary-hover,#3D5636)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <ShoppingCart size={13} aria-hidden="true" />
+              <span>{isEn ? 'Shopping List' : 'Ostunimekiri'}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="home_open_seed_vault_btn"
+              onClick={() => (onOpenSeedPlanner ? onOpenSeedPlanner('vault') : onNavigateToCalendar())}
+              className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <Package size={13} aria-hidden="true" />
+              <span>{isEn ? 'Seed Vault' : 'Seemnevaru'}</span>
+            </button>
+          </div>
         </aside>
-      )}
+
+        {/* Weekly Planting Schedule Strip */}
+        {weeklyStripModel.currentBucket && (
+          <aside
+            role="note"
+            data-testid="home_weekly_schedule_card"
+            aria-label={isEn ? 'This week planting schedule summary' : 'Selle nädala külvi- ja töökava kokkuvõte'}
+            className="p-3.5 px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col sm:flex-row xl:flex-col 2xl:flex-row sm:items-center xl:items-stretch 2xl:items-center justify-between gap-3 text-xs"
+          >
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+              <ListChecks
+                size={17}
+                className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5 sm:mt-0"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-snug">
+                <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                  {isEn ? 'Weekly Schedule' : 'Nädala töökava'}
+                </span>
+                <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
+                <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary,#4F6B45)]">
+                  {isEn ? 'W' : 'N'}
+                  {weeklyStripModel.currentBucket.weekNumber} (
+                  {formatShortWeekRange(
+                    weeklyStripModel.currentBucket.startDate,
+                    weeklyStripModel.currentBucket.endDate,
+                    isEn ? 'en' : 'et'
+                  )}
+                  )
+                </span>
+                <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
+                <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                  {weeklyStripModel.currentBucket.pendingTaskCount}{' '}
+                  {isEn ? 'open tasks' : 'avatud tööd'}
+                </span>
+                <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
+                <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                  {weeklyStripModel.currentBucket.unsyncedCount}{' '}
+                  {isEn ? 'crop milestones ready' : 'verstaposti ootel'}
+                </span>
+                {weeklyStripModel.currentBucket.frostAlertCount > 0 && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
+                    <span className="font-mono tabular-nums font-semibold text-[var(--kulv-accent-strong,#8F3E14)]">
+                      {weeklyStripModel.currentBucket.frostAlertCount}{' '}
+                      {isEn ? 'frost caution' : 'öökülma hoiatus'}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              data-testid="home_open_weekly_scheduler_btn"
+              onClick={() => (onOpenWeeklyScheduler ? onOpenWeeklyScheduler() : onNavigateToCalendar())}
+              className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold hover:bg-[var(--kulv-primary-hover,#3D5636)] shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <span>{isEn ? 'Open Weekly Scheduler' : 'Ava nädala planeerija'}</span>
+              <ArrowRight size={13} aria-hidden="true" />
+            </button>
+          </aside>
+        )}
+      </div>
 
       {/* Dismissible Getting Started Checklist */}
       {!isChecklistDismissed && (
@@ -794,7 +904,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           className="p-5 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] shadow-sm flex flex-col gap-4"
           aria-labelledby="tasks-heading"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2
                 id="tasks-heading"
@@ -802,7 +912,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               >
                 {isEn ? 'Garden Tasks' : 'Aiatööd ja meelespead'}
               </h2>
-              <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-0.5">
+              <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-0.5 font-mono tabular-nums">
                 {activeTasks.length > 0
                   ? isEn
                     ? `${activeTasks.length} pending · ${completedTasks.length} done`
@@ -812,16 +922,80 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   : 'Kõik ülesanded tehtud'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onOpenAddTask}
-              aria-label={isEn ? 'Add new task' : 'Lisa uus aiatöö'}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Plus size={14} aria-hidden="true" />
-              <span>{isEn ? 'Add task' : 'Lisa ülesanne'}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              {activeTasks.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="home_bulk_toggle_btn"
+                  aria-pressed={isBulkMode}
+                  onClick={handleToggleBulkMode}
+                  className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                    isBulkMode
+                      ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                  }`}
+                >
+                  <CheckSquare size={14} aria-hidden="true" />
+                  <span>{isEn ? 'Select' : 'Vali'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenAddTask}
+                aria-label={isEn ? 'Add new task' : 'Lisa uus aiatöö'}
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Plus size={14} aria-hidden="true" />
+                <span>{isEn ? 'Add task' : 'Lisa ülesanne'}</span>
+              </button>
+            </div>
           </div>
+
+          {bulkUndoState && (
+            <div
+              role="status"
+              aria-live="polite"
+              data-testid="home_bulk_notice"
+              className="rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface-muted,#EFE6D4)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+            >
+              <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                <span>{bulkUndoState.message}</span>
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="home_bulk_undo_btn"
+                  onClick={handleBulkUndo}
+                  className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{isEn ? 'Undo' : 'Võta tagasi'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBulkUndoState(null)}
+                  className="min-h-[44px] px-2.5 rounded-lg text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                >
+                  {isEn ? 'Dismiss' : 'Sulge'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {isBulkMode && activeTasks.length > 0 && (
+            <TaskBulkActionBar
+              selectedCount={selectedTaskIds.size}
+              totalPendingCount={activeTasks.length}
+              allPendingSelected={allPendingSelected}
+              language={isEn ? 'en' : 'et'}
+              testIdPrefix="home"
+              onToggleSelectAll={handleToggleSelectAllPending}
+              onBulkComplete={handleBulkComplete}
+              onBulkDefer={handleBulkDefer}
+              onCancel={handleCancelBulkMode}
+            />
+          )}
 
           {tasks.length === 0 ? (
             <div className="p-6 rounded-2xl bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-center text-sm text-[var(--kulv-text-muted,#5F675A)] flex flex-col items-center justify-center gap-3">
@@ -854,7 +1028,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           ) : (
             <div className="flex flex-col gap-2">
               {tasks.map((task) => (
-                <TaskCard key={task.id} task={task} onToggle={toggleTask} onDelete={deleteTask} />
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  onToggle={toggleTask}
+                  onDelete={deleteTask}
+                  language={isEn ? 'en' : 'et'}
+                  isBulkMode={isBulkMode}
+                  isSelected={selectedTaskIds.has(task.id)}
+                  onToggleSelect={handleToggleSelectTask}
+                />
               ))}
             </div>
           )}
