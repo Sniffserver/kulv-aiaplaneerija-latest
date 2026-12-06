@@ -91,7 +91,7 @@ async function assertAllVisibleImagesLoaded(page: Page, viewLabel: string) {
 
 test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
   test.beforeEach(async ({ page }) => {
-    await page.route('**/api.open-meteo.com/**', async (route) => {
+    await page.context().route(/api\.open-meteo\.com/, async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -105,6 +105,13 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await assertAllVisibleImagesLoaded(page, 'home');
     await assertNoCriticalOrSeriousViolations(page, 'home');
+
+    const frostCalBtn = page.getByTestId('frost_toggle_calibrator_btn');
+    await expect(frostCalBtn).toBeVisible();
+    await frostCalBtn.click();
+    await expect(page.getByTestId('frost_inline_calibrator')).toBeVisible();
+    await assertNoCriticalOrSeriousViolations(page, 'home-frost-microclimate-calibrator');
+    await frostCalBtn.click();
 
     const bulkToggle = page.getByTestId('home_bulk_toggle_btn');
     if (await bulkToggle.isVisible()) {
@@ -205,6 +212,13 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await assertAllVisibleImagesLoaded(page, 'home-dark');
     await assertNoCriticalOrSeriousViolations(page, 'home-dark');
+
+    const frostCalBtnDark = page.getByTestId('frost_toggle_calibrator_btn');
+    await expect(frostCalBtnDark).toBeVisible();
+    await frostCalBtnDark.click();
+    await expect(page.getByTestId('frost_inline_calibrator')).toBeVisible();
+    await assertNoCriticalOrSeriousViolations(page, 'home-frost-microclimate-calibrator-dark');
+    await frostCalBtnDark.click();
 
     const bulkToggleDark = page.getByTestId('home_bulk_toggle_btn');
     if (await bulkToggleDark.isVisible()) {

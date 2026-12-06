@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import { useGarden } from '../context/GardenContext';
 import { useYardStore } from '../stores/yardStore';
 import { YardObjectDock } from '../components/garden/YardObjectDock';
@@ -9,12 +9,13 @@ import { EntityPreset } from '../data/gardenEntityPresets';
 import { PrintableGardenReport } from '../components/garden/PrintableGardenReport';
 import { GardenBedTrackerPanel } from '../components/garden/GardenBedTrackerPanel';
 import { MultiYearRotationMatrixPanel } from '../components/garden/MultiYearRotationMatrixPanel';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { Map, Grid, ArrowLeft, Calendar, Printer, ClipboardList } from 'lucide-react';
 
-const BedDetailDrawer = lazy(() =>
+const BedDetailDrawer = lazyWithRetry(() =>
   import('../components/garden/BedDetailDrawer').then((m) => ({ default: m.BedDetailDrawer }))
 );
-const CropRotationTimeline = lazy(() =>
+const CropRotationTimeline = lazyWithRetry(() =>
   import('../components/garden/CropRotationTimeline').then((m) => ({ default: m.CropRotationTimeline }))
 );
 

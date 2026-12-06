@@ -49,7 +49,7 @@ export async function mockWeatherApis(page: Page): Promise<void> {
     });
   });
 
-  await page.route('**/api.open-meteo.com/**', async (route) => {
+  await page.context().route(/api\.open-meteo\.com/, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',

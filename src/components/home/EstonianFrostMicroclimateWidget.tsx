@@ -1,0 +1,733 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Snowflake,
+  ShieldCheck,
+  ShieldAlert,
+  Thermometer,
+  RefreshCw,
+  CheckCircle2,
+  Undo2,
+  Plus,
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+  MapPin,
+  ArrowDown
+} from 'lucide-react';
+import { AppSettings, GardenBed, Plant, Task, WeatherInfo } from '../../types';
+import { CropProtectionType, EstonianRegionId } from '../../types/rotation';
+import { PROTECTION_OFFSETS } from '../../logic/estonianFrostEngine';
+import { MicroclimateProfile } from '../../logic/microclimateEngine';
+import {
+  buildHomeFrostMicroclimateAdvisory,
+  FrostSeverityLevel
+} from '../../logic/homeFrostMicroclimateEngine';
+import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../../logic/dateTime';
+
+export interface EstonianFrostMicroclimateWidgetProps {
+  regionId: EstonianRegionId;
+  onChangeRegion: (regionId: EstonianRegionId) => void;
+  weather?: WeatherInfo;
+  isWeatherLoading?: boolean;
+  onRefreshWeather?: () => void;
+  beds: GardenBed[];
+  plants: Plant[];
+  tasks: Task[];
+  settings?: AppSettings;
+  microclimateProfile?: MicroclimateProfile;
+  onAddMicroclimateSample: (input: {
+    forecastMin: number;
+    measuredMin: number;
+    environment: 'open_bed' | 'greenhouse' | 'cold_frame';
+    date?: string;
+  }) => void;
+  onRemoveMicroclimateSample: (sampleId: string) => void;
+  onCreateFrostTask: (draft: {
+    title: string;
+    dueDate: string;
+    milestoneKey: string;
+    bedId: string | null;
+    bedName: string | null;
+  }) => string;
+  onUndoFrostTask: (taskId: string) => void;
+  onScrollToClimateDetails?: () => void;
+  language: 'et' | 'en';
+  now?: Date;
+}
+
+const REGION_ORDER: EstonianRegionId[] = ['north_coast', 'central', 'southeast', 'islands'];
+const PROTECTION_ORDER: CropProtectionType[] = ['none', 'fleece', 'cold_frame', 'greenhouse'];
+
+export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimateWidgetProps> = ({
+  regionId,
+  onChangeRegion,
+  weather,
+  isWeatherLoading = false,
+  onRefreshWeather,
+  beds,
+  plants,
+  tasks,
+  microclimateProfile,
+  onAddMicroclimateSample,
+  onRemoveMicroclimateSample,
+  onCreateFrostTask,
+  onUndoFrostTask,
+  onScrollToClimateDetails,
+  language,
+  now
+}) => {
+  const isEn = language === 'en';
+  const timeZone = weather?.timezone || DEFAULT_GARDEN_TIMEZONE;
+  const today = useMemo(() => getTodayPartsInTimeZone(timeZone, now), [timeZone, now]);
+
+  const [simulatedProtection, setSimulatedProtection] = useState<CropProtectionType>('none');
+  const [showCalibrator, setShowCalibrator] = useState<boolean>(false);
+  const [sampleEnv, setSampleEnv] = useState<'open_bed' | 'greenhouse' | 'cold_frame'>('open_bed');
+  const [forecastMinInput, setForecastMinInput] = useState<string>(() =>
+    String(weather?.dailyForecast?.[0]?.tempMin ?? weather?.tempMin ?? 2)
+  );
+  const [measuredMinInput, setMeasuredMinInput] = useState<string>(() =>
+    String(weather?.dailyForecast?.[0]?.tempMin ?? weather?.tempMin ?? 1)
+  );
+  const [calibrationError, setCalibrationError] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<{
+    message: string;
+    undoTaskId?: string;
+  } | null>(null);
+
+  const advisory = useMemo(
+    () =>
+      buildHomeFrostMicroclimateAdvisory({
+        regionId,
+        dailyForecast: weather?.dailyForecast || [],
+        microclimateProfile,
+        simulatedProtection,
+        beds,
+        allPlants: plants,
+        tasks,
+        todayIso: today.isoDate,
+        language,
+        weatherSource: weather?.source,
+        year: today.year,
+        timeZone
+      }),
+    [
+      regionId,
+      weather?.dailyForecast,
+      weather?.source,
+      microclimateProfile,
+      simulatedProtection,
+      beds,
+      plants,
+      tasks,
+      today.isoDate,
+      today.year,
+      language,
+      timeZone
+    ]
+  );
+
+  const formatTemp = (val: number | null): string => {
+    if (val === null) return '—';
+    return `${val > 0 ? '+' : ''}${val.toFixed(1)}°C`;
+  };
+
+  const severityMeta = (level: FrostSeverityLevel): { label: string; textClass: string; icon: React.ReactNode } => {
+    switch (level) {
+      case 'severe':
+        return {
+          label: isEn ? 'Severe Frost Risk' : 'Tugev öökülmarisk',
+          textClass: 'text-[var(--kulv-danger-text,#8C1D18)]',
+          icon: <ShieldAlert size={15} className="shrink-0" aria-hidden="true" />
+        };
+      case 'moderate':
+        return {
+          label: isEn ? 'Moderate Frost Risk' : 'Mõõdukas öökülmaoht',
+          textClass: 'text-[var(--kulv-danger-text,#8C1D18)]',
+          icon: <Snowflake size={15} className="shrink-0" aria-hidden="true" />
+        };
+      case 'light':
+        return {
+          label: isEn ? 'Light Ground Frost' : 'Kerge maapinnakülm',
+          textClass: 'text-[var(--kulv-warning-text,#7A4B00)]',
+          icon: <Snowflake size={15} className="shrink-0" aria-hidden="true" />
+        };
+      case 'watch':
+        return {
+          label: isEn ? 'Chilly Night Watch' : 'Jahe öö · jälgi õrnu',
+          textClass: 'text-[var(--kulv-warning-text,#7A4B00)]',
+          icon: <Thermometer size={15} className="shrink-0" aria-hidden="true" />
+        };
+      default:
+        return {
+          label: isEn ? 'Low Frost Risk' : 'Öökülmaoht madal',
+          textClass: 'text-[var(--kulv-primary-strong,#243D2B)]',
+          icon: <ShieldCheck size={15} className="shrink-0" aria-hidden="true" />
+        };
+    }
+  };
+
+  const shortRegionName = (id: EstonianRegionId): string => {
+    if (id === 'north_coast') return isEn ? 'North Coast (5b)' : 'Põhja-Eesti (5b)';
+    if (id === 'central') return isEn ? 'Central (5a)' : 'Kesk-Eesti (5a)';
+    if (id === 'southeast') return isEn ? 'South / SE (5a)' : 'Lõuna- & Kagu (5a)';
+    return isEn ? 'West & Islands (6a)' : 'Lääne & Saared (6a)';
+  };
+
+  const shortProtectionLabel = (type: CropProtectionType): string => {
+    if (type === 'none') return isEn ? 'Open (0°)' : 'Avamaa (0°)';
+    if (type === 'fleece') return isEn ? 'Fleece (+2°)' : 'Katteloor (+2°)';
+    if (type === 'cold_frame') return isEn ? 'Tunnel (+3°)' : 'Kiletunnel (+3°)';
+    return isEn ? 'Greenhouse (+2.5°)' : 'Kasvuhoone (+2.5°)';
+  };
+
+  const handleScheduleFrostTask = () => {
+    if (advisory.taskDraft.alreadyScheduled) {
+      setStatusNotice({
+        message: isEn
+          ? 'A frost protection task for this window is already in your task list.'
+          : 'Selle perioodi öökülma kaitse ülesanne on juba sinu tööde nimekirjas.'
+      });
+      return;
+    }
+
+    const title = isEn ? advisory.taskDraft.titleEn : advisory.taskDraft.titleEt;
+    const createdId = onCreateFrostTask({
+      title,
+      dueDate: advisory.taskDraft.dueDate,
+      milestoneKey: advisory.taskDraft.milestoneKey,
+      bedId: advisory.taskDraft.bedId,
+      bedName: advisory.taskDraft.bedName
+    });
+
+    setStatusNotice({
+      message: isEn
+        ? `Added frost protection task for ${advisory.taskDraft.dueDate}.`
+        : `Lisati öökülma kaitse ülesanne (${advisory.taskDraft.dueDate}).`,
+      undoTaskId: createdId
+    });
+  };
+
+  const handleUndoTask = () => {
+    if (!statusNotice?.undoTaskId) return;
+    onUndoFrostTask(statusNotice.undoTaskId);
+    setStatusNotice({
+      message: isEn ? 'Removed frost protection task.' : 'Öökülma kaitse ülesanne eemaldati.'
+    });
+  };
+
+  const handleSaveThermometer = (e: React.FormEvent) => {
+    e.preventDefault();
+    const forecastNum = Number(forecastMinInput.replace(',', '.'));
+    const measuredNum = Number(measuredMinInput.replace(',', '.'));
+    if (!Number.isFinite(forecastNum) || !Number.isFinite(measuredNum)) {
+      setCalibrationError(
+        isEn ? 'Enter valid numeric temperatures in °C.' : 'Sisesta kehtivad temperatuurid (°C).'
+      );
+      return;
+    }
+    if (forecastNum < -45 || forecastNum > 45 || measuredNum < -45 || measuredNum > 55) {
+      setCalibrationError(
+        isEn
+          ? 'Temperatures must be within -45°C to +55°C.'
+          : 'Temperatuurid peavad jääma vahemikku -45°C kuni +55°C.'
+      );
+      return;
+    }
+    setCalibrationError(null);
+    onAddMicroclimateSample({
+      forecastMin: forecastNum,
+      measuredMin: measuredNum,
+      environment: sampleEnv,
+      date: today.isoDate
+    });
+    const delta = Number((measuredNum - forecastNum).toFixed(1));
+    setStatusNotice({
+      message: isEn
+        ? `Saved backyard reading (${delta >= 0 ? '+' : ''}${delta.toFixed(1)}°C offset). All 7 nights recalibrated.`
+        : `Termomeetri lugem salvestatud (${delta >= 0 ? '+' : ''}${delta.toFixed(1)}°C nihe). 7 öö prognoos on uuendatud.`
+    });
+  };
+
+  const activeSeverity = severityMeta(advisory.simulatedRiskLevel);
+  const samples = microclimateProfile?.samples || [];
+
+  return (
+    <section
+      id="estonian-frost-microclimate-widget"
+      data-testid="estonian_frost_microclimate_widget"
+      aria-labelledby="frost-widget-heading"
+      className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-4 sm:p-5 flex flex-col gap-4"
+    >
+      {/* Top Row: Title, Region Metadata, & Live Risk Verdict */}
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 pb-3 border-b border-[var(--kulv-border,#C9BFA9)]/70">
+        <div className="min-w-0 flex flex-col gap-1">
+          <div className="flex items-center gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)] flex-wrap">
+            <span className={`inline-flex items-center gap-1 font-bold ${activeSeverity.textClass}`} data-testid="frost_risk_status_label">
+              {activeSeverity.icon}
+              <span>{activeSeverity.label}</span>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? `Zone ${advisory.region.hardinessZone}` : `Tsoon ${advisory.region.hardinessZone}`}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums">
+              {isEn
+                ? `Frost-free ${advisory.climatology.springFrostDate}–${advisory.climatology.autumnFrostDate} (${advisory.climatology.frostFreeDays}d)`
+                : `Öökülmavaba ${advisory.climatology.springFrostDate}–${advisory.climatology.autumnFrostDate} (${advisory.climatology.frostFreeDays} p)`}
+            </span>
+          </div>
+
+          <h2
+            id="frost-widget-heading"
+            className="font-serif-display m-0 text-lg sm:text-xl font-bold text-[var(--kulv-text,#2A2E24)] text-balance"
+          >
+            {isEn ? 'Estonian Frost Alerts & Microclimate' : 'Eesti öökülma valve ja mikrokliima'}
+          </h2>
+        </div>
+
+        {/* Region Selector & Forecast Refresh */}
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          <label className="inline-flex items-center gap-1.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+            <MapPin size={14} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+            <span className="sr-only">
+              {isEn ? 'Estonian frost region' : 'Eesti öökülmapiirkond'}
+            </span>
+            <select
+              data-testid="frost_region_select"
+              aria-label={isEn ? 'Estonian frost region' : 'Eesti öökülmapiirkond'}
+              value={regionId}
+              onChange={(e) => onChangeRegion(e.target.value as EstonianRegionId)}
+              className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+            >
+              {REGION_ORDER.map((id) => (
+                <option key={id} value={id}>
+                  {shortRegionName(id)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {onRefreshWeather && (
+            <button
+              type="button"
+              data-testid="frost_refresh_weather_btn"
+              onClick={onRefreshWeather}
+              disabled={isWeatherLoading}
+              aria-label={isEn ? 'Refresh frost forecast' : 'Värskenda öökülmaprognoosi'}
+              className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw size={14} className={isWeatherLoading ? 'animate-spin' : ''} aria-hidden="true" />
+              <span className="hidden sm:inline">{isEn ? 'Refresh' : 'Värskenda'}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Inline Status / Undo Notice */}
+      {statusNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="frost_widget_notice"
+          className="rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/55 px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs"
+        >
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--kulv-text,#2A2E24)]">
+            <CheckCircle2 size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+            <span>{statusNotice.message}</span>
+          </span>
+          <div className="flex items-center gap-1.5">
+            {statusNotice.undoTaskId && (
+              <button
+                type="button"
+                data-testid="frost_task_undo_btn"
+                onClick={handleUndoTask}
+                className="min-h-[40px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Undo2 size={13} aria-hidden="true" />
+                <span>{isEn ? 'Undo' : 'Võta tagasi'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setStatusNotice(null)}
+              className="min-h-[40px] px-2.5 rounded-lg text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none cursor-pointer"
+            >
+              {isEn ? 'Dismiss' : 'Sulge'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Key Metrics Strip: Tonight, 7-Night Low, Ground Chill, Local Offset */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/35 px-3 py-2.5">
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? 'Tonight (local min)' : 'Täna öösel (kohalik)'}
+          </div>
+          <div
+            data-testid="frost_tonight_min"
+            className="font-mono tabular-nums text-base font-bold text-[var(--kulv-text,#2A2E24)] mt-0.5"
+          >
+            {formatTemp(advisory.tonight?.simulatedMinC ?? null)}
+          </div>
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
+            {advisory.tonight
+              ? isEn
+                ? `Ground ~${formatTemp(advisory.tonight.groundChillMinC)}`
+                : `Maapinnal ~${formatTemp(advisory.tonight.groundChillMinC)}`
+              : isEn
+                ? 'Awaiting forecast'
+                : 'Ootab prognoosi'}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/35 px-3 py-2.5">
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? 'Coldest in 7 nights' : 'Külmim 7 öö jooksul'}
+          </div>
+          <div
+            data-testid="frost_coldest_7d_min"
+            className={`font-mono tabular-nums text-base font-bold mt-0.5 ${activeSeverity.textClass}`}
+          >
+            {formatTemp(advisory.simulatedColdestMinC)}
+          </div>
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            {advisory.coldestNight
+              ? `${advisory.coldestNight.dayName} · ${advisory.coldestNight.date.slice(5)}`
+              : isEn
+                ? 'Climatology fallback'
+                : 'Kliimanormi järgi'}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/35 px-3 py-2.5">
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? 'Yard Microclimate' : 'Aia mikrokliima'}
+          </div>
+          <div
+            data-testid="frost_yard_offset_value"
+            className="font-mono tabular-nums text-base font-bold text-[var(--kulv-text,#2A2E24)] mt-0.5"
+          >
+            {advisory.microclimate.offsetC >= 0 ? '+' : ''}
+            {advisory.microclimate.offsetC.toFixed(1)}°C
+          </div>
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+            {isEn ? advisory.microclimate.labelEn : advisory.microclimate.labelEt}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/35 px-3 py-2.5">
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? 'Planted Beds at Risk' : 'Ohustatud peenrad'}
+          </div>
+          <div
+            data-testid="frost_at_risk_beds_count"
+            className={`font-mono tabular-nums text-base font-bold mt-0.5 ${
+              advisory.atRiskBeds.length > 0
+                ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                : 'text-[var(--kulv-primary-strong,#243D2B)]'
+            }`}
+          >
+            {advisory.atRiskBeds.length}/{advisory.totalPlantedBeds}
+          </div>
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+            {advisory.atRiskBeds.length > 0
+              ? isEn
+                ? 'Cover tender crops'
+                : 'Kata õrnad taimed'
+              : isEn
+                ? 'Planted beds protected'
+                : 'Peenrad on kaitstud'}
+          </div>
+        </div>
+      </div>
+
+      {/* Interactive Cover Protection Simulator */}
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
+          <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">
+            {isEn ? 'Simulate Passive Cover Buffer' : 'Proovi katte mõju öötemperatuurile'}
+          </span>
+          <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? advisory.simulatedProtection.descriptionEn : advisory.simulatedProtection.description}
+          </span>
+        </div>
+
+        <div
+          role="group"
+          aria-label={isEn ? 'Passive cover protection simulator' : 'Katte kaitse simulaator'}
+          className="flex items-center gap-1.5 flex-wrap"
+        >
+          {PROTECTION_ORDER.map((type) => {
+            const active = simulatedProtection === type;
+            return (
+              <button
+                key={type}
+                type="button"
+                data-testid={`frost_cover_sim_${type}`}
+                aria-pressed={active}
+                onClick={() => setSimulatedProtection(type)}
+                className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer border whitespace-nowrap ${
+                  active
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                }`}
+              >
+                {shortProtectionLabel(type)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 7-Night Calibrated Frost Timeline Strip */}
+      {advisory.nights.length > 0 ? (
+        <div
+          data-testid="frost_7night_strip"
+          aria-label={isEn ? '7-night calibrated minimum temperature outlook' : '7 öö kalibreeritud miinimumtemperatuurid'}
+          className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"
+        >
+          {advisory.nights.map((night) => {
+            const meta = severityMeta(night.riskLevel);
+            const isFreezing = night.simulatedMinC <= 0.5;
+            // Normalized bar width from -8°C (10%) to +14°C (100%)
+            const barPct = Math.min(100, Math.max(12, Math.round(((night.simulatedMinC + 8) / 22) * 100)));
+            return (
+              <div
+                key={night.date}
+                data-testid={`frost_night_cell_${night.date}`}
+                className={`rounded-xl border p-2.5 flex flex-col gap-1 ${
+                  isFreezing
+                    ? 'border-[var(--kulv-danger,#B85C33)]/60 bg-[var(--kulv-accent-soft,#F3D8C2)]/35'
+                    : 'border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/25'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                  <span className="font-semibold text-[var(--kulv-text,#2A2E24)] truncate">
+                    {night.isTonight ? (isEn ? 'Tonight' : 'Täna') : night.dayName}
+                  </span>
+                  <span className="font-mono tabular-nums">{night.date.slice(5)}</span>
+                </div>
+                <div className={`font-mono tabular-nums text-sm font-bold ${meta.textClass}`}>
+                  {formatTemp(night.simulatedMinC)}
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="h-1.5 w-full rounded-full bg-[var(--kulv-border,#C9BFA9)]/40 overflow-hidden"
+                >
+                  <div
+                    className={`h-full rounded-full ${
+                      isFreezing
+                        ? 'bg-[var(--kulv-danger,#B85C33)]'
+                        : night.simulatedMinC <= 3.0
+                          ? 'bg-[var(--kulv-warning,#B8761B)]'
+                          : 'bg-[var(--kulv-primary,#4F6B45)]'
+                    }`}
+                    style={{ width: `${barPct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div
+          data-testid="frost_no_forecast_fallback"
+          className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/35 p-3.5 text-xs text-[var(--kulv-text,#2A2E24)] leading-relaxed"
+        >
+          <strong>{isEn ? 'Forecast offline:' : 'Prognoos pole saadaval:'}</strong>{' '}
+          {isEn ? advisory.forecastAssessment.summaryEn : advisory.forecastAssessment.summaryEt}
+        </div>
+      )}
+
+      {/* Bed-Specific Frost Exposure Breakdown */}
+      {advisory.atRiskBeds.length > 0 ? (
+        <div
+          data-testid="frost_vulnerable_beds_list"
+          className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/35 divide-y divide-[var(--kulv-border,#C9BFA9)]/60 overflow-hidden"
+        >
+          {advisory.atRiskBeds.map((bed) => (
+            <div key={bed.bedId} className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-bold text-[var(--kulv-text,#2A2E24)]">{bed.bedName}</span>
+                  <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">·</span>
+                  <span className="font-mono tabular-nums font-bold text-[var(--kulv-danger-text,#8C1D18)]">
+                    {formatTemp(bed.projectedMinC)}
+                  </span>
+                  <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">·</span>
+                  <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                    {isEn
+                      ? PROTECTION_OFFSETS[bed.coverType].labelEn
+                      : PROTECTION_OFFSETS[bed.coverType].labelEt}
+                  </span>
+                </div>
+                <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
+                  {bed.tenderPlants.length > 0
+                    ? `${isEn ? 'Tender crops' : 'Õrnad taimed'}: ${bed.tenderPlants.join(', ')}`
+                    : `${isEn ? 'Crops' : 'Kultuurid'}: ${bed.halfHardyPlants.concat(bed.coldHardyPlants).slice(0, 4).join(', ')}`}
+                  {' · '}
+                  {isEn ? bed.recommendedActionEn : bed.recommendedActionEt}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+          {isEn ? advisory.forecastAssessment.adviceEn : advisory.forecastAssessment.adviceEt}{' '}
+          <span className="font-medium text-[var(--kulv-text,#2A2E24)]">
+            {isEn ? advisory.region.descriptionEn : advisory.region.description}
+          </span>
+        </p>
+      )}
+
+      {/* Action Row: 1-Tap Frost Task Shortcut, Inline Thermometer Calibrator, & Scroll to Full Climate */}
+      <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/70">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            data-testid="frost_schedule_task_btn"
+            onClick={handleScheduleFrostTask}
+            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] whitespace-nowrap"
+          >
+            <Plus size={14} aria-hidden="true" />
+            <span>
+              {advisory.taskDraft.alreadyScheduled
+                ? isEn
+                  ? 'Frost Task Scheduled'
+                  : 'Kaitseülesanne lisatud'
+                : isEn
+                  ? 'Add Frost Cover Task'
+                  : 'Lisa öökülma kaitse ülesanne'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="frost_toggle_calibrator_btn"
+            aria-expanded={showCalibrator}
+            onClick={() => setShowCalibrator((prev) => !prev)}
+            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Thermometer size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+            <span>{isEn ? 'Calibrate Thermometer' : 'Kalibreeri termomeeter'}</span>
+            {showCalibrator ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+          </button>
+        </div>
+
+        {onScrollToClimateDetails && (
+          <button
+            type="button"
+            onClick={onScrollToClimateDetails}
+            className="min-h-[44px] px-3 py-2 rounded-xl border border-transparent bg-transparent text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+          >
+            <span>{isEn ? 'Solar, Greenhouse & GDD' : 'Päike, kasvuhoone & GDD'}</span>
+            <ArrowDown size={13} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {/* Inline Quick Backyard Thermometer Calibration Drawer */}
+      {showCalibrator && (
+        <div
+          data-testid="frost_inline_calibrator"
+          className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/35 p-3.5 flex flex-col gap-3"
+        >
+          <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+            {isEn
+              ? 'Compare your backyard thermometer morning low against the forecast to measure your local frost pocket or warm slope offset.'
+              : 'Võrdle hommikust aia termomeetri näitu ilmaprognoosiga, et arvutada oma aia külmalohu või sooja nõlva nihe.'}
+          </p>
+
+          <form onSubmit={handleSaveThermometer} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+            <label className="flex flex-col gap-1 text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+              <span>{isEn ? 'Sensor Spot' : 'Mõõtekoht'}</span>
+              <select
+                data-testid="frost_cal_env_select"
+                value={sampleEnv}
+                onChange={(e) => setSampleEnv(e.target.value as 'open_bed' | 'greenhouse' | 'cold_frame')}
+                className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs text-[var(--kulv-text,#2A2E24)]"
+              >
+                <option value="open_bed">{isEn ? 'Open yard / Bed' : 'Avamaa peenar'}</option>
+                <option value="greenhouse">{isEn ? 'Greenhouse' : 'Kasvuhoone'}</option>
+                <option value="cold_frame">{isEn ? 'Cold frame' : 'Kiletunnel'}</option>
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1 text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+              <span>{isEn ? 'Forecast min (°C)' : 'Prognoosi min (°C)'}</span>
+              <input
+                data-testid="frost_cal_forecast_input"
+                type="number"
+                step="any"
+                value={forecastMinInput}
+                onChange={(e) => setForecastMinInput(e.target.value)}
+                className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] font-mono tabular-nums text-xs text-[var(--kulv-text,#2A2E24)]"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1 text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+              <span>{isEn ? 'Your thermometer (°C)' : 'Sinu termomeeter (°C)'}</span>
+              <input
+                data-testid="frost_cal_measured_input"
+                type="number"
+                step="any"
+                value={measuredMinInput}
+                onChange={(e) => setMeasuredMinInput(e.target.value)}
+                className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] font-mono tabular-nums text-xs text-[var(--kulv-text,#2A2E24)]"
+              />
+            </label>
+
+            <button
+              type="submit"
+              data-testid="frost_cal_save_btn"
+              className="min-h-[44px] px-3.5 rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold border-none cursor-pointer"
+            >
+              {isEn ? 'Save Reading' : 'Salvesta lugem'}
+            </button>
+          </form>
+
+          {calibrationError && (
+            <div role="alert" className="text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]">
+              {calibrationError}
+            </div>
+          )}
+
+          {samples.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <div className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn
+                  ? `Recent thermometer logs (${samples.length})`
+                  : `Viimased termomeetri lugemid (${samples.length})`}
+              </div>
+              <div className="flex flex-col gap-1">
+                {samples.slice(-3).reverse().map((s) => (
+                  <div
+                    key={s.id}
+                    className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]"
+                  >
+                    <span className="font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] truncate">
+                      {s.date} · {formatTemp(s.forecastMin)} → {formatTemp(s.measuredMin)} ({s.offset >= 0 ? '+' : ''}
+                      {s.offset.toFixed(1)}°C)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onRemoveMicroclimateSample(s.id)}
+                      aria-label={isEn ? 'Remove thermometer log' : 'Eemalda termomeetri lugem'}
+                      className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] cursor-pointer shrink-0"
+                    >
+                      <Trash2 size={13} aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+};

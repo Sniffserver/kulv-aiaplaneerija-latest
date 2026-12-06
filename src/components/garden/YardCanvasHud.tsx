@@ -11,7 +11,7 @@ import {
   Trash2
 } from 'lucide-react';
 import { GardenEntity } from '../../types';
-import { OverlapWarning } from '../../logic/planner/geometryValidation';
+import type { OverlapWarning } from '../../logic/planner/geometryValidation';
 import { GardenEmptyIllustration } from '../common/EmptyStateIllustrations';
 
 export interface YardDrawingStatusBannersProps {

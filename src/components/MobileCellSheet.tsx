@@ -1,9 +1,10 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { BedPlantingCell, GardenBed, Plant } from '../types';
 import { CompanionEngine, CellSynergyDetails } from '../logic/companionEngine';
 import { CropRotationEngine } from '../logic/cropRotationEngine';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 
-const PlantGrowthProgressChart = lazy(() =>
+const PlantGrowthProgressChart = lazyWithRetry(() =>
   import('./PlantGrowthProgressChart').then((m) => ({ default: m.PlantGrowthProgressChart }))
 );
 import {

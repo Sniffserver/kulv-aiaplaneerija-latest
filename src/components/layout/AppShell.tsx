@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useGarden } from '../../context/GardenContext';
 import { Plant, ColorPalette } from '../../types';
 import { HomeScreen } from '../../screens/HomeScreen';
 import { applyPaletteToDOM } from '../../lib/theme';
+import { lazyWithRetry } from '../../lib/lazyWithRetry';
+import { ScreenErrorBoundary } from '../common/ScreenErrorBoundary';
 import { PwaLifecycleBanner } from '../pwa/PwaLifecycleBanner';
 import { MobileMoreSheet } from './MobileMoreSheet';
 import { GuidedTourModal } from '../onboarding/GuidedTourModal';
@@ -28,52 +30,52 @@ import {
   Plus
 } from 'lucide-react';
 
-// Lazy-loaded secondary screens for bundle optimization
-const GardenCanvasScreen = lazy(() =>
+// Lazy-loaded secondary screens with automatic retry on transient module load errors
+const GardenCanvasScreen = lazyWithRetry(() =>
   import('../../screens/GardenCanvasScreen').then((m) => ({ default: m.GardenCanvasScreen }))
 );
-const PlantsCatalogScreen = lazy(() =>
+const PlantsCatalogScreen = lazyWithRetry(() =>
   import('../../screens/PlantsCatalogScreen').then((m) => ({ default: m.PlantsCatalogScreen }))
 );
-const CalendarScreen = lazy(() =>
+const CalendarScreen = lazyWithRetry(() =>
   import('../../screens/CalendarScreen').then((m) => ({ default: m.CalendarScreen }))
 );
-const JournalScreen = lazy(() =>
+const JournalScreen = lazyWithRetry(() =>
   import('../../screens/JournalScreen').then((m) => ({ default: m.JournalScreen }))
 );
-const BlogScreen = lazy(() =>
+const BlogScreen = lazyWithRetry(() =>
   import('../../screens/BlogScreen').then((m) => ({ default: m.BlogScreen }))
 );
 
-// Lazy-loaded on-demand dialogs
-const AddBedDialog = lazy(() =>
+// Lazy-loaded on-demand dialogs with automatic retry on transient module load errors
+const AddBedDialog = lazyWithRetry(() =>
   import('../dialogs/AddBedDialog').then((m) => ({ default: m.AddBedDialog }))
 );
-const AddTaskDialog = lazy(() =>
+const AddTaskDialog = lazyWithRetry(() =>
   import('../dialogs/AddTaskDialog').then((m) => ({ default: m.AddTaskDialog }))
 );
-const AddPlantDialog = lazy(() =>
+const AddPlantDialog = lazyWithRetry(() =>
   import('../dialogs/AddPlantDialog').then((m) => ({ default: m.AddPlantDialog }))
 );
-const AddJournalDialog = lazy(() =>
+const AddJournalDialog = lazyWithRetry(() =>
   import('../dialogs/AddJournalDialog').then((m) => ({ default: m.AddJournalDialog }))
 );
-const PlantDetailDialog = lazy(() =>
+const PlantDetailDialog = lazyWithRetry(() =>
   import('../dialogs/PlantDetailDialog').then((m) => ({ default: m.PlantDetailDialog }))
 );
-const SettingsModal = lazy(() =>
+const SettingsModal = lazyWithRetry(() =>
   import('../SettingsModal').then((m) => ({ default: m.SettingsModal }))
 );
-const GardenBinderPrintDialog = lazy(() =>
+const GardenBinderPrintDialog = lazyWithRetry(() =>
   import('../dialogs/GardenBinderPrintDialog').then((m) => ({ default: m.GardenBinderPrintDialog }))
 );
-const SoilRecipesDialog = lazy(() =>
+const SoilRecipesDialog = lazyWithRetry(() =>
   import('../dialogs/SoilRecipesDialog').then((m) => ({ default: m.SoilRecipesDialog }))
 );
-const GrowTentDialog = lazy(() =>
+const GrowTentDialog = lazyWithRetry(() =>
   import('../dialogs/GrowTentDialog').then((m) => ({ default: m.GrowTentDialog }))
 );
-const QuickHarvestSheet = lazy(() =>
+const QuickHarvestSheet = lazyWithRetry(() =>
   import('../dialogs/QuickHarvestSheet').then((m) => ({ default: m.QuickHarvestSheet }))
 );
 
@@ -663,68 +665,74 @@ export const AppShell: React.FC = () => {
 
         <PwaLifecycleBanner language={language} />
 
-        {/* Main Content Area with Skip-Link Target & Suspense boundary */}
+        {/* Main Content Area with Skip-Link Target, Error Boundary & Suspense */}
         <main id="main-content" tabIndex={-1} className="app-main-content" style={{ flex: 1 }}>
-          <Suspense
-            fallback={
-              <ScreenSkeletonFallback label={isEn ? 'Loading view...' : 'Laadin vaadet...'} />
-            }
+          <ScreenErrorBoundary
+            resetKey={currentScreen}
+            language={isEn ? 'en' : 'et'}
+            onGoHome={currentScreen !== 'home' ? () => navigateTo('home') : undefined}
           >
-            {currentScreen === 'home' && (
-              <HomeScreen
-                onNavigateToGarden={() => navigateTo('garden')}
-                onNavigateToPlants={() => navigateTo('plants')}
-                onNavigateToJournal={() => navigateTo('journal')}
-                onNavigateToCalendar={() => navigateTo('calendar')}
-                onOpenAddTask={() => setShowAddTask(true)}
-                onOpenAddJournal={() => setShowAddJournal(true)}
-                onOpenQuickHarvest={openQuickHarvest}
-                onOpenRotation={openGardenRotation}
-                onOpenSeedPlanner={openSeedPlanner}
-                onOpenWeeklyScheduler={openWeeklyScheduler}
-                onOpenSoilRecipes={() => setShowSoilRecipes(true)}
-                onOpenGrowTent={() => setShowGrowTent(true)}
-                onOpenSettings={() => setShowSettings(true)}
-                onStartTour={() => setShowGuidedTour(true)}
-                onboardingDismissed={onboardingPrefs.checklistDismissed}
-                tourCompleted={onboardingPrefs.tourCompleted}
-                onDismissOnboarding={() => {
-                  setOnboardingPrefs((prev) => dismissOnboardingChecklist(prev));
-                }}
-              />
-            )}
+            <Suspense
+              fallback={
+                <ScreenSkeletonFallback label={isEn ? 'Loading view...' : 'Laadin vaadet...'} />
+              }
+            >
+              {currentScreen === 'home' && (
+                <HomeScreen
+                  onNavigateToGarden={() => navigateTo('garden')}
+                  onNavigateToPlants={() => navigateTo('plants')}
+                  onNavigateToJournal={() => navigateTo('journal')}
+                  onNavigateToCalendar={() => navigateTo('calendar')}
+                  onOpenAddTask={() => setShowAddTask(true)}
+                  onOpenAddJournal={() => setShowAddJournal(true)}
+                  onOpenQuickHarvest={openQuickHarvest}
+                  onOpenRotation={openGardenRotation}
+                  onOpenSeedPlanner={openSeedPlanner}
+                  onOpenWeeklyScheduler={openWeeklyScheduler}
+                  onOpenSoilRecipes={() => setShowSoilRecipes(true)}
+                  onOpenGrowTent={() => setShowGrowTent(true)}
+                  onOpenSettings={() => setShowSettings(true)}
+                  onStartTour={() => setShowGuidedTour(true)}
+                  onboardingDismissed={onboardingPrefs.checklistDismissed}
+                  tourCompleted={onboardingPrefs.tourCompleted}
+                  onDismissOnboarding={() => {
+                    setOnboardingPrefs((prev) => dismissOnboardingChecklist(prev));
+                  }}
+                />
+              )}
 
-            {currentScreen === 'garden' && (
-              <GardenCanvasScreen
-                onOpenAddBed={() => setShowAddBed(true)}
-                onOpenQuickHarvest={openQuickHarvest}
-                rotationFocusRequest={rotationFocusRequest}
-              />
-            )}
+              {currentScreen === 'garden' && (
+                <GardenCanvasScreen
+                  onOpenAddBed={() => setShowAddBed(true)}
+                  onOpenQuickHarvest={openQuickHarvest}
+                  rotationFocusRequest={rotationFocusRequest}
+                />
+              )}
 
-            {currentScreen === 'plants' && (
-              <PlantsCatalogScreen
-                onSelectPlant={(plant) => setSelectedPlantDetail(plant)}
-                onOpenAddCustomPlant={() => setShowAddPlant(true)}
-              />
-            )}
+              {currentScreen === 'plants' && (
+                <PlantsCatalogScreen
+                  onSelectPlant={(plant) => setSelectedPlantDetail(plant)}
+                  onOpenAddCustomPlant={() => setShowAddPlant(true)}
+                />
+              )}
 
-            {currentScreen === 'calendar' && (
-              <CalendarScreen
-                seedFocusRequest={calendarSeedFocusRequest}
-                weeklyFocusRequest={calendarWeeklyFocusRequest}
-              />
-            )}
+              {currentScreen === 'calendar' && (
+                <CalendarScreen
+                  seedFocusRequest={calendarSeedFocusRequest}
+                  weeklyFocusRequest={calendarWeeklyFocusRequest}
+                />
+              )}
 
-            {currentScreen === 'journal' && (
-              <JournalScreen
-                onOpenAddEntry={() => setShowAddJournal(true)}
-                onOpenQuickHarvest={openQuickHarvest}
-              />
-            )}
+              {currentScreen === 'journal' && (
+                <JournalScreen
+                  onOpenAddEntry={() => setShowAddJournal(true)}
+                  onOpenQuickHarvest={openQuickHarvest}
+                />
+              )}
 
-            {currentScreen === 'blog' && <BlogScreen />}
-          </Suspense>
+              {currentScreen === 'blog' && <BlogScreen />}
+            </Suspense>
+          </ScreenErrorBoundary>
         </main>
 
         {/* Mobile 5-Tab Bottom Navigation Bar (4 primary screens + More sheet) */}
@@ -847,7 +855,11 @@ export const AppShell: React.FC = () => {
       />
 
       {/* Lazy Dialogs Boundary */}
-      <Suspense fallback={null}>
+      <ScreenErrorBoundary
+        resetKey={`${currentScreen}-${showAddBed}-${showAddTask}-${showAddPlant}-${showAddJournal}-${showSettings}-${showBinderDialog}-${showSoilRecipes}-${showGrowTent}-${quickHarvestState.isOpen}-${Boolean(selectedPlantDetail)}`}
+        language={isEn ? 'en' : 'et'}
+      >
+        <Suspense fallback={null}>
         {showAddBed && (
           <AddBedDialog
             isOpen={showAddBed}
@@ -989,7 +1001,8 @@ export const AppShell: React.FC = () => {
             onSaveSettings={handleSaveSettings}
           />
         )}
-      </Suspense>
+        </Suspense>
+      </ScreenErrorBoundary>
     </div>
   );
 };

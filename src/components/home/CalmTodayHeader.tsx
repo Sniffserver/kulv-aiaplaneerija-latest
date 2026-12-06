@@ -1,0 +1,195 @@
+import React from 'react';
+import { Calendar as CalendarIcon, Plus, Scale, CloudSun, CheckCircle2 } from 'lucide-react';
+
+export interface CalmTodayHeaderProps {
+  formattedDate: string;
+  locationName: string;
+  temperature?: number;
+  weatherDescription?: string;
+  frostAlertCount?: number;
+  activeTaskCount: number;
+  completedTaskCount: number;
+  language: 'et' | 'en';
+  onOpenAddTask: () => void;
+  onOpenQuickHarvest?: () => void;
+  onOpenClimateDrawer: () => void;
+}
+
+export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
+  formattedDate,
+  locationName,
+  temperature,
+  weatherDescription,
+  frostAlertCount = 0,
+  activeTaskCount,
+  completedTaskCount,
+  language,
+  onOpenAddTask,
+  onOpenQuickHarvest,
+  onOpenClimateDrawer
+}) => {
+  const isEn = language === 'en';
+  const totalTasks = activeTaskCount + completedTaskCount;
+  const completionPct =
+    totalTasks > 0 ? Math.round((completedTaskCount / totalTasks) * 100) : 0;
+  const allDone = totalTasks > 0 && activeTaskCount === 0;
+
+  const progressCopy = (() => {
+    if (totalTasks === 0) {
+      return isEn
+        ? 'A quiet garden day — add one small task whenever you are ready.'
+        : 'Rahulik aiapäev — lisa üks väike samm siis, kui oled valmis.';
+    }
+    if (allDone) {
+      return isEn
+        ? 'All daily garden tasks complete. Enjoy the calm of the garden.'
+        : 'Kõik tänased aiatööd on tehtud. Naudi rahulikku aiapäeva.';
+    }
+    if (completedTaskCount === 0) {
+      return isEn
+        ? 'One calm step at a time — start with the first highlighted task below.'
+        : 'Üks rahulik samm korraga — alusta allpool esimesest esile tõstetud tööst.';
+    }
+    return isEn
+      ? `Steady rhythm — ${activeTaskCount} ${activeTaskCount === 1 ? 'task' : 'tasks'} left at your own pace.`
+      : `Hea rütm — veel ${activeTaskCount} ${activeTaskCount === 1 ? 'töö' : 'tööd'} omas tempos.`;
+  })();
+
+  const orientationSubtitle =
+    activeTaskCount > 0
+      ? isEn
+        ? `You have ${activeTaskCount} open ${activeTaskCount === 1 ? 'task' : 'tasks'} waiting gently in Today's Focus.`
+        : `Tänases fookuses ootab sind rahulikult ${activeTaskCount} ${activeTaskCount === 1 ? 'aiatöö' : 'aiatööd'}.`
+      : isEn
+        ? 'Your garden checklist is clear. Check the beds or log a field note anytime.'
+        : 'Tänane nimekiri on klaar. Vaata peenraid või pane kirja aiavaatlus.';
+
+  return (
+    <header
+      data-testid="home_calm_header"
+      className="p-5 sm:p-6 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-5"
+    >
+      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          {/* Quiet unboxed date, location & live weather glance */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--kulv-text-muted,#5F675A)] mb-2">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+              <CalendarIcon size={13} aria-hidden="true" />
+              <span>{formattedDate}</span>
+            </span>
+            <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
+              ·
+            </span>
+            <span>{locationName}</span>
+            {temperature !== undefined && (
+              <>
+                <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
+                  ·
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenClimateDrawer}
+                  data-testid="home_header_weather_glance"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary,#4F6B45)] hover:underline cursor-pointer bg-transparent border-0 p-0 transition-colors"
+                >
+                  <CloudSun size={13} aria-hidden="true" />
+                  <span className="tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)]">
+                    {temperature}°C
+                  </span>
+                  {weatherDescription && <span>{weatherDescription}</span>}
+                </button>
+              </>
+            )}
+            {frostAlertCount > 0 && (
+              <>
+                <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
+                  ·
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenClimateDrawer}
+                  className="text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] hover:underline cursor-pointer bg-transparent border-0 p-0"
+                >
+                  {isEn ? 'Frost caution' : 'Öökülma tähelepanek'}
+                </button>
+              </>
+            )}
+          </div>
+
+          <h1 className="font-serif-display text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)] m-0 tracking-tight text-balance">
+            {isEn ? 'Welcome to the Garden' : 'Tere tulemast aeda!'}
+          </h1>
+          <p className="text-sm text-[var(--kulv-text-muted,#5F675A)] mt-1.5 mb-0 max-w-2xl leading-relaxed">
+            {orientationSubtitle}
+          </p>
+        </div>
+
+        {/* Single Dominant Primary CTA + Calm Secondary Action */}
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenAddTask}
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[var(--kulv-primary-hover,#3D5636)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Plus size={16} aria-hidden="true" />
+            <span>{isEn ? 'Add Task' : 'Lisa ülesanne'}</span>
+          </button>
+
+          {onOpenQuickHarvest && (
+            <button
+              type="button"
+              data-testid="home_quick_harvest_btn"
+              onClick={onOpenQuickHarvest}
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Scale size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+              <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Gentle Daily Progress Bar (ADHD-friendly momentum feedback) */}
+      <div
+        data-testid="home_daily_progress_section"
+        className="pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/65 flex flex-col gap-2"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 text-[var(--kulv-text-muted,#5F675A)] font-medium">
+            {allDone && (
+              <CheckCircle2
+                size={14}
+                className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                aria-hidden="true"
+              />
+            )}
+            <span>{progressCopy}</span>
+          </span>
+          {totalTasks > 0 && (
+            <span
+              data-testid="home_daily_progress_ratio"
+              className="font-mono tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)] shrink-0"
+            >
+              {completedTaskCount} / {totalTasks} {isEn ? 'done' : 'tehtud'} · {completionPct}%
+            </span>
+          )}
+        </div>
+
+        <div
+          role="progressbar"
+          data-testid="home_daily_progress_bar"
+          aria-label={isEn ? 'Daily garden tasks progress' : 'Tänaste aiatööde edenemine'}
+          aria-valuemin={0}
+          aria-valuemax={Math.max(1, totalTasks)}
+          aria-valuenow={totalTasks > 0 ? completedTaskCount : 0}
+          className="w-full h-2 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
+        >
+          <div
+            className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200 ease-out motion-reduce:transition-none"
+            style={{ width: `${totalTasks === 0 ? 0 : completionPct}%` }}
+          />
+        </div>
+      </div>
+    </header>
+  );
+};

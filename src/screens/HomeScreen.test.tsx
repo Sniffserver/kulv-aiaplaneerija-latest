@@ -164,6 +164,61 @@ describe('HomeScreen Component', () => {
     expect(screen.getByText('1 taim kastetud')).toBeInTheDocument();
   });
 
+  it('shows gentle daily progress bar and calm completion feedback when checking off a task', async () => {
+    const user = userEvent.setup();
+    render(
+      <HomeScreen
+        onNavigateToGarden={() => {}}
+        onNavigateToPlants={() => {}}
+        onNavigateToJournal={() => {}}
+        onNavigateToCalendar={() => {}}
+        onOpenAddTask={() => {}}
+        onOpenAddJournal={() => {}}
+        onOpenSoilRecipes={() => {}}
+        onOpenGrowTent={() => {}}
+      />
+    );
+
+    const progressBar = screen.getByTestId('home_daily_progress_bar');
+    expect(progressBar).toHaveAttribute('aria-valuenow', '0');
+    expect(progressBar).toHaveAttribute('aria-valuemax', '1');
+    expect(screen.getByTestId('home_daily_progress_ratio')).toHaveTextContent('0 / 1 tehtud');
+
+    await user.click(screen.getByTestId('task_checkbox_task-1'));
+    expect(screen.getByTestId('home_calm_feedback_toast')).toBeInTheDocument();
+    expect(screen.getByText('Kõik tänased tööd on tehtud')).toBeInTheDocument();
+  });
+
+  it('keeps deep-dive climate, notes, and tools collapsed by default and opens on tab selection', async () => {
+    const user = userEvent.setup();
+    render(
+      <HomeScreen
+        onNavigateToGarden={() => {}}
+        onNavigateToPlants={() => {}}
+        onNavigateToJournal={() => {}}
+        onNavigateToCalendar={() => {}}
+        onOpenAddTask={() => {}}
+        onOpenAddJournal={() => {}}
+        onOpenSoilRecipes={() => {}}
+        onOpenGrowTent={() => {}}
+      />
+    );
+
+    const toggleBtn = screen.getByTestId('home_deep_dive_toggle_btn');
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('quick_action_soil_recipes')).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId('home_deep_dive_tab_tools'));
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('quick_action_soil_recipes')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('home_deep_dive_tab_journal'));
+    expect(screen.getByText('Hiljutised aiamärkmed')).toBeInTheDocument();
+
+    await user.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('passes axe accessibility checks without violations', async () => {
     const { axe } = await import('vitest-axe');
     const { container } = render(

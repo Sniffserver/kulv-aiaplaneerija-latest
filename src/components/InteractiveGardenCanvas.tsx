@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import {
   BedLayoutMode,
   BedPlantingCell,
@@ -43,7 +43,9 @@ import {
 } from '../logic/bedPlantingGeometry';
 import { filterPlantingsByWave, resolvePlantingWave } from '../logic/bedRowPlantingEngine';
 
-const PlantGrowthProgressChart = lazy(() =>
+import { lazyWithRetry } from '../lib/lazyWithRetry';
+
+const PlantGrowthProgressChart = lazyWithRetry(() =>
   import('./PlantGrowthProgressChart').then((m) => ({ default: m.PlantGrowthProgressChart }))
 );
 

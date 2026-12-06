@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { GardenBed, GardenEntity, Plant, YardLayer } from '../../types';
 import { CompanionEngine } from '../../logic/companionEngine';
-import { OverlapWarning } from '../../logic/planner/geometryValidation';
+import type { OverlapWarning } from '../../logic/planner/geometryValidation';
 import { YardTrashDrawer } from './YardPlanModals';
 
 export interface YardSidebarInspectorProps {

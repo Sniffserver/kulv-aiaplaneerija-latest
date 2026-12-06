@@ -189,7 +189,8 @@ interface GardenContextType {
     themeMode?: string,
     soilType?: 'sandy' | 'loam' | 'clay',
     microclimateOffset?: number,
-    advancedMode?: boolean
+    advancedMode?: boolean,
+    nordicRegion?: AppSettings['nordicRegion']
   ) => void;
   addYardEntity: (preset: any, x?: number, y?: number) => string;
   updateYardEntity: (id: string, updates: Partial<GardenEntity>) => void;
@@ -1628,7 +1629,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     themeMode?: string,
     newSoilType?: 'sandy' | 'loam' | 'clay',
     newMicroclimateOffset?: number,
-    newAdvancedMode?: boolean
+    newAdvancedMode?: boolean,
+    newNordicRegion?: AppSettings['nordicRegion']
   ) => {
     if (newSoilType) setSoilTypeState(newSoilType);
     setSettings((prev) => ({
@@ -1641,7 +1643,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       themeMode: themeMode || prev.themeMode,
       soilType: newSoilType || prev.soilType,
       microclimateOffset: newMicroclimateOffset !== undefined ? newMicroclimateOffset : prev.microclimateOffset,
-      advancedMode: newAdvancedMode !== undefined ? newAdvancedMode : prev.advancedMode
+      advancedMode: newAdvancedMode !== undefined ? newAdvancedMode : prev.advancedMode,
+      nordicRegion: newNordicRegion || prev.nordicRegion
     }));
   };
 

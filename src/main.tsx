@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { z } from 'zod';
 import type { GardenEntity } from './types';
+import { ScreenErrorBoundary } from './components/common/ScreenErrorBoundary';
 import './index.css';
 
 z.config({ jitless: true });
@@ -236,9 +237,11 @@ async function bootstrapApp(): Promise<void> {
 
     ReactDOM.createRoot(rootElement).render(
       <React.StrictMode>
-        <GardenProvider>
-          <App />
-        </GardenProvider>
+        <ScreenErrorBoundary fullScreen>
+          <GardenProvider>
+            <App />
+          </GardenProvider>
+        </ScreenErrorBoundary>
       </React.StrictMode>
     );
   } catch (error) {

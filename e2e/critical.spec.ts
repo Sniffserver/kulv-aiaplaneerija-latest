@@ -594,6 +594,55 @@ test.describe('KÜLV Critical Flows', () => {
     await page.getByTestId('blog_back_btn').click();
     await expect(page.getByTestId('blog_screen_title')).toBeVisible();
   });
+
+  test('15. Avalehe Eesti öökülma hoiatused, mikrokliima kalibreerimine ja katte simulaator', async ({
+    page
+  }) => {
+    await page.goto('/');
+
+    const widget = page.getByTestId('estonian_frost_microclimate_widget');
+    await expect(widget).toBeVisible();
+    await expect(page.getByTestId('frost_7night_strip')).toBeVisible();
+    await expect(page.getByTestId('frost_coldest_7d_min')).toHaveText('-1.0°C');
+
+    // Switch Estonian region to Central Estonia and verify climatology updates
+    const regionSelect = page.getByTestId('frost_region_select');
+    await regionSelect.selectOption('central');
+    await expect(regionSelect).toHaveValue('central');
+    await expect(widget).toContainText('05-24');
+
+    // Simulate Fleece (+2.0°C) and verify coldest 7d minimum rises from -1.0°C to +1.0°C
+    await page.getByTestId('frost_cover_sim_fleece').click();
+    await expect(page.getByTestId('frost_cover_sim_fleece')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('frost_coldest_7d_min')).toHaveText('+1.0°C');
+
+    // Reset cover simulation to Open (0°)
+    await page.getByTestId('frost_cover_sim_none').click();
+    await expect(page.getByTestId('frost_coldest_7d_min')).toHaveText('-1.0°C');
+
+    // Open inline thermometer calibration drawer and log a -2.0°C frost-pocket reading
+    await page.getByTestId('frost_toggle_calibrator_btn').click();
+    await expect(page.getByTestId('frost_inline_calibrator')).toBeVisible();
+    await page.getByTestId('frost_cal_forecast_input').fill('3');
+    await page.getByTestId('frost_cal_measured_input').fill('1');
+    await page.getByTestId('frost_cal_save_btn').click();
+
+    await expect(page.getByTestId('frost_yard_offset_value')).toHaveText('-2.0°C');
+    await expect(page.getByTestId('frost_coldest_7d_min')).toHaveText('-3.0°C');
+
+    // 1-tap schedule frost cover task + Undo
+    await page.getByTestId('frost_schedule_task_btn').click();
+    await expect(page.getByTestId('frost_widget_notice')).toBeVisible();
+    await page.getByTestId('frost_task_undo_btn').click();
+    await expect(page.getByTestId('frost_schedule_task_btn')).toBeEnabled();
+
+    // Quick Actions Frost & Climate shortcut is visible and layout has zero horizontal overflow
+    await expect(page.getByTestId('quick_action_frost_alerts')).toBeVisible();
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(hasOverflow).toBe(false);
+  });
 });
 
 
