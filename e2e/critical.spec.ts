@@ -534,6 +534,66 @@ test.describe('KÜLV Critical Flows', () => {
     await page.getByTestId('weekly_bulk_complete_btn').click();
     await expect(page.getByTestId('weekly_scheduler_notice')).toBeVisible();
   });
+
+  test('14. Põhjamaised kooslused, Eesti rahvatarkus ja illustreeritud aiandusblogi (kiirlugemine ja nipid)', async ({
+    page
+  }) => {
+    await page.goto('/');
+
+    // 1. Navigate to Plants -> Nordic Guilds and filter by Rahvatarkus
+    await navigateToScreen(page, 'plants');
+    await page.getByTestId('plants_tab_nordic_guilds').click();
+    await expect(page.getByTestId('nordic_guilds_explorer')).toBeVisible();
+
+    await page.getByTestId('guild_filter_folk').click();
+    await expect(page.getByTestId('guild_filter_folk')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('guild_card_folk-homestead-potato-calendula')).toBeVisible();
+    await expect(page.getByTestId('guild_folk_badge_folk-homestead-potato-calendula')).toBeVisible();
+
+    // Preview a traditional Estonian guild in the bed dialog
+    await page.getByTestId('guild_preview_apply_btn_folk-homestead-potato-calendula').click();
+    await expect(page.getByTestId('guild_apply_dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('guild_apply_dialog')).not.toBeVisible();
+
+    // 2. Navigate to Blog -> filter by Rahvatarkus -> open illustrated Nettle & Horsetail article
+    await navigateToScreen(page, 'blog');
+    await expect(page.getByTestId('blog_screen_title')).toBeVisible();
+
+    await page.getByTestId('blog_filter_folk_wisdom').click();
+    await expect(page.getByTestId('blog_filter_folk_wisdom')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('blog_card_folk-nettle-horsetail-brews')).toBeVisible();
+    await expect(page.getByTestId('blog_folk_badge_folk-nettle-horsetail-brews')).toBeVisible();
+    await expect(page.getByTestId('blog_card_folk-moon-wind-bird-cherry-lore')).toBeVisible();
+
+    await page.getByTestId('blog_card_folk-nettle-horsetail-brews').click();
+    await expect(page.locator('article')).toBeVisible();
+    await expect(page.getByTestId('article_folk_label')).toBeVisible();
+    await expect(page.getByTestId('blog_quick_takeaways')).toBeVisible();
+    await expect(page.getByTestId('blog_tips_tricks')).toBeVisible();
+
+    // Verify botanical hero illustration actually loaded
+    const heroImgLoaded = await page.locator('article img').first().evaluate((img: HTMLImageElement) => {
+      return img.complete && img.naturalWidth > 0;
+    });
+    expect(heroImgLoaded).toBe(true);
+
+    // Toggle ADHD-friendly Quick Skim mode and verify zero horizontal overflow
+    await page.getByTestId('blog_mode_skim').click();
+    await expect(page.getByTestId('blog_mode_skim')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('blog_skim_outline')).toBeVisible();
+    await expect(page.getByTestId('blog_quick_takeaways')).toBeVisible();
+    await expect(page.getByTestId('blog_tips_tricks')).toBeVisible();
+
+    const blogOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(blogOverflow).toBe(false);
+
+    // Return to list via Back button
+    await page.getByTestId('blog_back_btn').click();
+    await expect(page.getByTestId('blog_screen_title')).toBeVisible();
+  });
 });
 
 

@@ -20,15 +20,17 @@ import {
   X,
   Undo2,
   CheckCircle2,
-  Compass
+  Compass,
+  Feather
 } from 'lucide-react';
+import nordicGuildBannerImg from '../../assets/images/nordic_companion_guild_1796581289250.jpg';
 
 interface NordicGuildsExplorerProps {
   plants: Plant[];
   language: 'et' | 'en';
 }
 
-type EnvFilter = 'all' | 'open_bed' | 'greenhouse' | 'perennial';
+type EnvFilter = 'all' | 'folk' | 'open_bed' | 'greenhouse' | 'perennial';
 
 export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plants, language }) => {
   const { beds, yardPlan, replaceBedPlantings } = useGarden();
@@ -41,6 +43,7 @@ export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plan
   const [envFilter, setEnvFilter] = useState<EnvFilter>('all');
   const [previewGuild, setPreviewGuild] = useState<NordicCompanionGuild | null>(null);
   const [targetBedId, setTargetBedId] = useState<string>(() => beds[0]?.id || '');
+  const [bannerImgFailed, setBannerImgFailed] = useState(false);
   const [statusBanner, setStatusBanner] = useState<{
     message: string;
     undoBedId?: string;
@@ -65,6 +68,7 @@ export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plan
 
   const filteredGuilds = useMemo(() => {
     if (envFilter === 'all') return NORDIC_COMPANION_GUILDS;
+    if (envFilter === 'folk') return NORDIC_COMPANION_GUILDS.filter((g) => g.confidence === 'traditional');
     return NORDIC_COMPANION_GUILDS.filter((g) => g.environment === envFilter);
   }, [envFilter]);
 
@@ -159,9 +163,62 @@ export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plan
     return language === 'en' ? 'South' : 'Lõuna';
   };
 
+  const folkCount = useMemo(
+    () => NORDIC_COMPANION_GUILDS.filter((g) => g.confidence === 'traditional').length,
+    []
+  );
+  const scienceCount = NORDIC_COMPANION_GUILDS.length - folkCount;
+
   return (
     <>
       <div data-testid="nordic_guilds_explorer" className="flex flex-col gap-4">
+        {/* Illustrated Editorial Intro Banner */}
+        <section
+          aria-label={language === 'en' ? 'Nordic Companion Guilds Guide' : 'Põhjamaiste koosluste tutvustus'}
+          className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden grid grid-cols-1 md:grid-cols-[minmax(0,220px)_1fr]"
+        >
+          <div className="bg-[var(--kulv-surface-muted,#EFE6D4)] aspect-[4/3] md:aspect-auto md:h-full overflow-hidden flex items-center justify-center">
+            {!bannerImgFailed ? (
+              <img
+                src={nordicGuildBannerImg}
+                alt={
+                  language === 'en'
+                    ? 'Botanical illustration of a Nordic raised garden bed with tomatoes, marigolds, basil, dill, and chives'
+                    : 'Botaaniline illustratsioon põhjamaisest kõrgpeenrast tomatite, peiulillede, basiiliku, tilli ja murulauguga'
+                }
+                referrerPolicy="no-referrer"
+                onError={() => setBannerImgFailed(true)}
+                className="w-full h-full object-cover block"
+              />
+            ) : (
+              <Sparkles size={32} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+            )}
+          </div>
+          <div className="p-4 sm:p-5 flex flex-col justify-center gap-2">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)] flex items-center gap-2 flex-wrap">
+              <span>{language === 'en' ? 'Zones 4–6 · Estonia & Nordics' : 'Tsoonid 4–6 · Eesti ja Põhjamaad'}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)]">
+                {scienceCount} {language === 'en' ? 'Science-Backed' : 'Teaduspõhist'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums text-[var(--kulv-warning-text,#7A4B00)]">
+                {folkCount} {language === 'en' ? 'Folk Wisdom' : 'Rahvatarkus'}
+              </span>
+            </div>
+            <h2 className="font-serif-display m-0 text-lg sm:text-xl font-bold text-[var(--kulv-text,#2A2E24)] text-balance">
+              {language === 'en'
+                ? 'Nordic Companion Guilds & Estonian Folk Pairings'
+                : 'Põhjamaised kooslused ja Eesti taluaia naabrid'}
+            </h2>
+            <p className="m-0 text-xs sm:text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)] max-w-prose">
+              {language === 'en'
+                ? 'Ready-to-apply raised bed, spring fleece, berry understory, and traditional Estonian homestead guilds. Every traditional pairing is clearly labeled as Folk Wisdom.'
+                : 'Valmis peenrakooslused avamaale, katteloori alla, marjapõõsaste ümber ja vanast Eesti taluaiast. Kõik rahvapärased kooslused on selgelt märgistatud sildiga Rahvatarkus.'}
+            </p>
+          </div>
+        </section>
+
         {/* Status / Undo Banner */}
         {statusBanner && (
           <div
@@ -187,35 +244,38 @@ export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plan
           </div>
         )}
 
-        {/* Environment Filter Bar */}
+        {/* Environment & Rahvatarkus Filter Bar */}
         <div
-          role="tablist"
-          aria-label={language === 'en' ? 'Filter guilds by environment' : 'Filtreeri kooslusi kasvukoha järgi'}
+          role="group"
+          aria-label={language === 'en' ? 'Filter guilds by type' : 'Filtreeri kooslusi tüübi järgi'}
           className="flex items-center gap-1.5 overflow-x-auto pb-1"
         >
           {(
             [
-              { id: 'all', et: 'Kõik kooslused', en: 'All Guilds' },
-              { id: 'open_bed', et: 'Avamaa peenrad', en: 'Open Beds' },
-              { id: 'greenhouse', et: 'Kasvuhoone & soe', en: 'Greenhouse & Warm' },
-              { id: 'perennial', et: 'Püsipeenrad', en: 'Perennial Beds' }
+              { id: 'all', et: 'Kõik kooslused', en: 'All Guilds', testId: 'guild_filter_all' },
+              { id: 'folk', et: 'Rahvatarkus', en: 'Folk Wisdom', testId: 'guild_filter_folk' },
+              { id: 'open_bed', et: 'Avamaa peenrad', en: 'Open Beds', testId: 'guild_filter_open_bed' },
+              { id: 'greenhouse', et: 'Kasvuhoone & soe', en: 'Greenhouse & Warm', testId: 'guild_filter_greenhouse' },
+              { id: 'perennial', et: 'Püsipeenrad', en: 'Perennial Beds', testId: 'guild_filter_perennial' }
             ] as const
           ).map((tab) => {
             const active = envFilter === tab.id;
+            const isFolkTab = tab.id === 'folk';
             return (
               <button
                 key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
+                data-testid={tab.testId}
                 onClick={() => setEnvFilter(tab.id)}
-                className={`px-3.5 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border transition-colors ${
                   active
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
                 }`}
               >
-                {language === 'en' ? tab.en : tab.et}
+                {isFolkTab && <Feather size={13} aria-hidden="true" />}
+                <span>{language === 'en' ? tab.en : tab.et}</span>
               </button>
             );
           })}
@@ -227,6 +287,7 @@ export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plan
             const resolvedPlants = resolveGuildPlants(guild, plants);
             const readiness = evaluateGuildSeedReadiness(guild, plants, seedPackets);
             const missingCount = readiness.missingPlantIds.length + readiness.expiredOnlyPlantIds.length;
+            const isFolk = guild.confidence === 'traditional';
 
             return (
               <article
@@ -235,14 +296,38 @@ export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plan
                 className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-4 flex flex-col gap-3"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap mb-1 text-[11px]">
+                      {isFolk ? (
+                        <span
+                          data-testid={`guild_folk_badge_${guild.id}`}
+                          className="inline-flex items-center gap-1 font-bold text-[var(--kulv-warning-text,#7A4B00)]"
+                        >
+                          <Feather size={12} aria-hidden="true" />
+                          <span>{language === 'en' ? 'Folk Wisdom' : 'Rahvatarkus'}</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
+                          <ShieldCheck size={12} aria-hidden="true" />
+                          <span>{language === 'en' ? 'Science-Backed' : 'Teaduspõhine'}</span>
+                        </span>
+                      )}
+                      <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">
+                        ·
+                      </span>
+                      <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                        {language === 'en' ? guild.environmentLabelEn : guild.environmentLabelEt}
+                      </span>
+                      <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">
+                        ·
+                      </span>
+                      <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                        {language === 'en' ? guild.seasonWindowEn : guild.seasonWindowEt}
+                      </span>
+                    </div>
+                    <h3 className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)] text-balance">
                       {language === 'en' ? guild.nameEn : guild.nameEt}
                     </h3>
-                    <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
-                      {language === 'en' ? guild.environmentLabelEn : guild.environmentLabelEt} ·{' '}
-                      {language === 'en' ? guild.seasonWindowEn : guild.seasonWindowEt}
-                    </div>
                   </div>
                   <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] shrink-0">
                     {readiness.inStockPlantIds.length}/{readiness.totalCrops}{' '}
@@ -287,10 +372,17 @@ export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plan
                 </div>
 
                 <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)] pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/50 flex-wrap">
-                  <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-text,#2A2E24)]">
-                    <ShieldCheck size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
-                    <span>{language === 'en' ? 'Established Science' : 'Teaduslikult kinnitatud'}</span>
-                  </span>
+                  {isFolk ? (
+                    <span className="inline-flex items-center gap-1 font-bold text-[var(--kulv-warning-text,#7A4B00)]">
+                      <Feather size={13} aria-hidden="true" />
+                      <span>{language === 'en' ? 'Folk Wisdom' : 'Rahvatarkus'}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-text,#2A2E24)]">
+                      <ShieldCheck size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                      <span>{language === 'en' ? 'Science-Backed' : 'Teaduspõhine'}</span>
+                    </span>
+                  )}
                   <span className="font-mono">{guild.source}</span>
                 </div>
 
@@ -347,6 +439,23 @@ export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plan
           >
             <div className="flex items-start justify-between gap-3">
               <div>
+                <div className="flex items-center gap-2 text-[11px] mb-1">
+                  {previewGuild.confidence === 'traditional' ? (
+                    <span className="inline-flex items-center gap-1 font-bold text-[var(--kulv-warning-text,#7A4B00)]">
+                      <Feather size={12} aria-hidden="true" />
+                      <span>{language === 'en' ? 'Folk Wisdom' : 'Rahvatarkus'}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
+                      <ShieldCheck size={12} aria-hidden="true" />
+                      <span>{language === 'en' ? 'Science-Backed' : 'Teaduspõhine'}</span>
+                    </span>
+                  )}
+                  <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">
+                    ·
+                  </span>
+                  <span className="font-mono text-[var(--kulv-text-muted,#5F675A)]">{previewGuild.source}</span>
+                </div>
                 <h2
                   id="guild-apply-dialog-title"
                   className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)]"

@@ -78,11 +78,13 @@ describe('Companion Matrix & Pair Comparator helpers', () => {
 });
 
 describe('Nordic Companion Guild blueprints & Seed Vault readiness', () => {
-  it('resolves all 6 Nordic guilds to real catalog species', () => {
-    expect(NORDIC_COMPANION_GUILDS.length).toBe(6);
+  it('resolves all 15 Nordic & Estonian Rahvatarkus guilds to real catalog species', () => {
+    expect(NORDIC_COMPANION_GUILDS.length).toBe(15);
+    const folkGuilds = NORDIC_COMPANION_GUILDS.filter((g) => g.confidence === 'traditional');
+    expect(folkGuilds.length).toBeGreaterThanOrEqual(4);
     for (const guild of NORDIC_COMPANION_GUILDS) {
       const resolved = resolveGuildPlants(guild, DEFAULT_PLANTS);
-      expect(resolved.length).toBeGreaterThanOrEqual(3);
+      expect(resolved.length).toBe(guild.crops.length);
     }
   });
 

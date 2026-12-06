@@ -304,10 +304,11 @@ export const BedAutoArrangePanel: React.FC<BedAutoArrangePanelProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-0.5">
                 {NORDIC_COMPANION_GUILDS.map((guild) => {
                   const isSelected = activeGuildId === guild.id;
                   const readiness = evaluateGuildSeedReadiness(guild, allPlants, seedPackets);
+                  const isFolk = guild.confidence === 'traditional';
                   return (
                     <button
                       key={guild.id}
@@ -331,6 +332,11 @@ export const BedAutoArrangePanel: React.FC<BedAutoArrangePanelProps> = ({
                         </span>
                       </div>
                       <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+                        {isFolk ? (
+                          <span className="font-bold text-[var(--kulv-warning-text,#7A4B00)]">
+                            {language === 'en' ? 'Folk Wisdom' : 'Rahvatarkus'} ·{' '}
+                          </span>
+                        ) : null}
                         {language === 'en' ? guild.subtitleEn : guild.subtitleEt}
                       </span>
                     </button>

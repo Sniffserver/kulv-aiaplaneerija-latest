@@ -338,7 +338,7 @@ describe('UX Polish, Mobile Overlay Ergonomics & ET/EN Parity Audit', () => {
 
     expect(screen.getByTestId('blog_screen_title')).toHaveTextContent('Nordic Agro-Science Blog');
     const allTopicsBtn = screen.getByRole('button', { name: 'All Topics' });
-    expect(allTopicsBtn.style.minHeight).toBe('44px');
+    expect(allTopicsBtn.className).toContain('min-h-[44px]');
 
     await user.click(screen.getByRole('button', { name: 'Crop Rotation' }));
     expect(screen.getByRole('button', { name: 'Crop Rotation' })).toHaveAttribute('aria-pressed', 'true');

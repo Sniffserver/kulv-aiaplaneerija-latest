@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { BLOG_ARTICLES, BlogArticle } from '../data/blogArticles';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { BLOG_ARTICLES, BlogArticle, BlogCategory } from '../data/blogArticles';
 import { useGarden } from '../context/GardenContext';
 import {
   BookOpen,
@@ -8,22 +8,123 @@ import {
   Search,
   ArrowRight,
   ShieldCheck,
-  ChevronLeft
+  ChevronLeft,
+  Feather,
+  Sparkles,
+  CheckCircle2,
+  ListChecks,
+  FileText,
+  Zap,
+  X
 } from 'lucide-react';
+
+type ReadingMode = 'full' | 'skim';
+type FilterCategory = 'all' | BlogCategory;
+
+interface IllustrationFrameProps {
+  src: string;
+  alt: string;
+  caption?: string;
+  aspectClass?: string;
+  eager?: boolean;
+}
+
+const IllustrationFrame: React.FC<IllustrationFrameProps> = ({
+  src,
+  alt,
+  caption,
+  aspectClass = 'aspect-[4/3]',
+  eager = false
+}) => {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  return (
+    <figure className="m-0 flex flex-col gap-2">
+      <div
+        className={`${aspectClass} w-full overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center`}
+      >
+        {!failed ? (
+          <img
+            src={src}
+            alt={alt}
+            loading={eager ? 'eager' : 'lazy'}
+            referrerPolicy="no-referrer"
+            onError={() => setFailed(true)}
+            className="w-full h-full object-cover block"
+          />
+        ) : (
+          <div className="flex flex-col items-center justify-center gap-2 p-4 text-[var(--kulv-text-muted,#5F675A)]">
+            <BookOpen size={28} aria-hidden="true" />
+            <span className="text-xs font-medium text-center">{alt}</span>
+          </div>
+        )}
+      </div>
+      {caption && (
+        <figcaption className="text-xs italic text-[var(--kulv-text-muted,#5F675A)] leading-snug">
+          {caption}
+        </figcaption>
+      )}
+    </figure>
+  );
+};
 
 export const BlogScreen: React.FC = () => {
   const { language } = useGarden();
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedCategory, setSelectedCategory] = useState<FilterCategory>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeArticle, setActiveArticle] = useState<BlogArticle | null>(null);
+  const [readingMode, setReadingMode] = useState<ReadingMode>('full');
+  const [scrollProgress, setScrollProgress] = useState<number>(0);
 
-  const categories: { id: string; labelEt: string; labelEn: string }[] = [
-    { id: 'all', labelEt: 'Kõik teemad', labelEn: 'All Topics' },
-    { id: 'crop_rotation', labelEt: 'Viljavaheldus', labelEn: 'Crop Rotation' },
-    { id: 'soil_health', labelEt: 'Mullatervis', labelEn: 'Soil Health' },
-    { id: 'climate', labelEt: 'Kliima & Öökülm', labelEn: 'Climate & Frost' },
-    { id: 'ipm', labelEt: 'Taimekaitse & IPM', labelEn: 'Plant Health & IPM' }
+  const categories: { id: FilterCategory; labelEt: string; labelEn: string; testId: string }[] = [
+    { id: 'all', labelEt: 'Kõik teemad', labelEn: 'All Topics', testId: 'blog_filter_all' },
+    { id: 'folk_wisdom', labelEt: 'Rahvatarkus', labelEn: 'Folk Wisdom', testId: 'blog_filter_folk_wisdom' },
+    { id: 'companion', labelEt: 'Kaaslastaimed & nipid', labelEn: 'Companions & Tips', testId: 'blog_filter_companion' },
+    { id: 'crop_rotation', labelEt: 'Viljavaheldus', labelEn: 'Crop Rotation', testId: 'blog_filter_crop_rotation' },
+    { id: 'soil_health', labelEt: 'Mullatervis', labelEn: 'Soil Health', testId: 'blog_filter_soil_health' },
+    { id: 'climate', labelEt: 'Kliima & Öökülm', labelEn: 'Climate & Frost', testId: 'blog_filter_climate' },
+    { id: 'ipm', labelEt: 'Taimekaitse & IPM', labelEn: 'Plant Health & IPM', testId: 'blog_filter_ipm' }
   ];
+
+  const handleOpenArticle = useCallback((article: BlogArticle) => {
+    setActiveArticle(article);
+    setScrollProgress(0);
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!activeArticle) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveArticle(null);
+      }
+    };
+
+    const handleScroll = () => {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+      const docHeight =
+        (document.documentElement.scrollHeight || 0) - (window.innerHeight || document.documentElement.clientHeight || 0);
+      if (docHeight <= 0) {
+        setScrollProgress(0);
+        return;
+      }
+      setScrollProgress(Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100))));
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, [activeArticle]);
 
   const filteredArticles = useMemo(() => {
     return BLOG_ARTICLES.filter((article) => {
@@ -32,376 +133,483 @@ export const BlogScreen: React.FC = () => {
       }
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
-        const matchesTitle =
-          article.titleEt.toLowerCase().includes(query) || article.titleEn.toLowerCase().includes(query);
-        const matchesSummary =
-          article.summaryEt.toLowerCase().includes(query) || article.summaryEn.toLowerCase().includes(query);
-        const matchesTags = article.tags.some((t) => t.toLowerCase().includes(query));
-        return matchesTitle || matchesSummary || matchesTags;
+        const haystack = [
+          article.titleEt,
+          article.titleEn,
+          article.summaryEt,
+          article.summaryEn,
+          ...article.tags,
+          ...article.keyTakeawaysEt,
+          ...article.keyTakeawaysEn,
+          ...article.tipsAndTricksEt,
+          ...article.tipsAndTricksEn
+        ];
+        return haystack.some((entry) => entry.toLowerCase().includes(query));
       }
       return true;
     });
   }, [selectedCategory, searchQuery]);
 
-  return (
-    <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
-      {/* If reading an article */}
-      {activeArticle ? (
-        <article
-          className="p-5 sm:p-8"
-          style={{
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            borderRadius: '16px',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            boxShadow: 'var(--kulv-shadow-card, 0 4px 20px rgba(0,0,0,0.06))'
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setActiveArticle(null)}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface,#FFFDF8)] transition-colors cursor-pointer text-xs font-semibold mb-5"
-          >
-            <ChevronLeft size={16} aria-hidden="true" />
-            <span>{language === 'en' ? 'Back to all articles' : 'Tagasi artiklite juurde'}</span>
-          </button>
+  const folkCount = useMemo(
+    () => BLOG_ARTICLES.filter((a) => a.sourceKind === 'folk_wisdom').length,
+    []
+  );
+  const scienceCount = BLOG_ARTICLES.length - folkCount;
 
+  if (activeArticle) {
+    const isFolk = activeArticle.sourceKind === 'folk_wisdom';
+    const takeaways = language === 'en' ? activeArticle.keyTakeawaysEn : activeArticle.keyTakeawaysEt;
+    const sections = language === 'en' ? activeArticle.sectionsEn : activeArticle.sectionsEt;
+    const tips = language === 'en' ? activeArticle.tipsAndTricksEn : activeArticle.tipsAndTricksEt;
+
+    return (
+      <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-4xl mx-auto w-full">
+        {/* Reading Progress Bar */}
+        <div
+          aria-hidden="true"
+          data-testid="blog_reading_progress"
+          className="sticky top-0 z-20 h-1 w-full rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
+        >
           <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              marginBottom: '12px',
-              fontSize: '12px',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              flexWrap: 'wrap'
-            }}
-          >
-            <span style={{ fontWeight: 600, color: 'var(--kulv-primary, #4F6B45)' }}>
-              {language === 'en' ? activeArticle.categoryLabelEn : activeArticle.categoryLabelEt}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Clock size={13} /> {activeArticle.readTimeMinutes} {language === 'en' ? 'min read' : 'min lugemist'}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Calendar size={13} /> {activeArticle.publishedDate}
-            </span>
+            className="h-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-150"
+            style={{ width: `${scrollProgress}%` }}
+          />
+        </div>
+
+        <article className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-5 sm:p-8 shadow-sm flex flex-col gap-6">
+          {/* Top Action & ADHD Reading Mode Toggle */}
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <button
+              type="button"
+              data-testid="blog_back_btn"
+              onClick={() => setActiveArticle(null)}
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface,#FFFDF8)] transition-colors cursor-pointer text-xs font-semibold"
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+              <span>{language === 'en' ? 'Back to all articles' : 'Tagasi artiklite juurde'}</span>
+            </button>
+
+            <div
+              role="group"
+              aria-label={language === 'en' ? 'Reading density mode' : 'Lugemisrežiim'}
+              className="inline-flex items-center rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-1 gap-1"
+            >
+              <button
+                type="button"
+                data-testid="blog_mode_full"
+                aria-pressed={readingMode === 'full'}
+                onClick={() => setReadingMode('full')}
+                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none transition-colors ${
+                  readingMode === 'full'
+                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                    : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                <FileText size={13} aria-hidden="true" />
+                <span>{language === 'en' ? 'Full Read' : 'Täisartikkel'}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="blog_mode_skim"
+                aria-pressed={readingMode === 'skim'}
+                onClick={() => setReadingMode('skim')}
+                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none transition-colors ${
+                  readingMode === 'skim'
+                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                    : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                <Zap size={13} aria-hidden="true" />
+                <span>{language === 'en' ? 'Quick Skim' : 'Kiirlugemine'}</span>
+              </button>
+            </div>
           </div>
 
-          <h1
-            className="font-serif-display"
-            style={{
-              fontSize: '28px',
-              fontWeight: 700,
-              color: 'var(--kulv-text, #2A2E24)',
-              lineHeight: 1.25,
-              margin: '0 0 16px 0'
-            }}
-          >
-            {language === 'en' ? activeArticle.titleEn : activeArticle.titleEt}
-          </h1>
+          {/* Unboxed Metadata & Title */}
+          <header className="flex flex-col gap-3">
+            <div className="flex items-center gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)] flex-wrap">
+              {isFolk ? (
+                <span
+                  data-testid="article_folk_label"
+                  className="inline-flex items-center gap-1 font-bold text-[var(--kulv-warning-text,#7A4B00)]"
+                >
+                  <Feather size={13} aria-hidden="true" />
+                  <span>{language === 'en' ? 'Folk Wisdom' : 'Rahvatarkus'}</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
+                  <ShieldCheck size={13} aria-hidden="true" />
+                  <span>{language === 'en' ? activeArticle.categoryLabelEn : activeArticle.categoryLabelEt}</span>
+                </span>
+              )}
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                <Clock size={13} aria-hidden="true" />
+                <span>
+                  {activeArticle.readTimeMinutes} {language === 'en' ? 'min read' : 'min lugemist'}
+                </span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                <Calendar size={13} aria-hidden="true" />
+                <span>{activeArticle.publishedDate}</span>
+              </span>
+            </div>
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              padding: '12px 16px',
-              borderRadius: '8px',
-              backgroundColor: 'var(--kulv-surface-muted, #FAF7EE)',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              marginBottom: '24px'
-            }}
-          >
-            <ShieldCheck size={22} color="var(--kulv-primary, #4F6B45)" />
-            <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-primary, #3E5A35)' }}>
-                {activeArticle.author} · {activeArticle.authorRole}
+            <h1 className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)] leading-tight text-balance">
+              {language === 'en' ? activeArticle.titleEn : activeArticle.titleEt}
+            </h1>
+
+            <p className="m-0 text-sm sm:text-base text-[var(--kulv-text-muted,#5F675A)] leading-relaxed max-w-prose">
+              {language === 'en' ? activeArticle.summaryEn : activeArticle.summaryEt}
+            </p>
+          </header>
+
+          {/* Framed Botanical Illustration */}
+          <IllustrationFrame
+            src={activeArticle.illustrationUrl}
+            alt={language === 'en' ? activeArticle.illustrationAltEn : activeArticle.illustrationAltEt}
+            caption={language === 'en' ? activeArticle.illustrationCaptionEn : activeArticle.illustrationCaptionEt}
+            aspectClass="aspect-[4/3] sm:aspect-[16/10]"
+            eager
+          />
+
+          {/* Attribution Strip (Simple Rahvatarkus label without scientific commentary) */}
+          <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60">
+            {isFolk ? (
+              <Feather size={20} className="text-[var(--kulv-warning-text,#7A4B00)] shrink-0" aria-hidden="true" />
+            ) : (
+              <ShieldCheck size={20} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+            )}
+            <div className="min-w-0">
+              <div
+                className={`text-xs font-bold ${
+                  isFolk
+                    ? 'text-[var(--kulv-warning-text,#7A4B00)]'
+                    : 'text-[var(--kulv-primary-strong,#243D2B)]'
+                }`}
+              >
+                {isFolk
+                  ? language === 'en'
+                    ? 'Folk Wisdom · Traditional Estonian Garden Heritage'
+                    : 'Rahvatarkus · Eesti taluaia pärimus'
+                  : `${activeArticle.author} · ${activeArticle.authorRole}`}
               </div>
-              <div style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
+              <div className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
                 {activeArticle.institutionalAffiliation}
               </div>
             </div>
           </div>
 
-          <div
-            style={{
-              fontSize: '15px',
-              lineHeight: 1.8,
-              color: 'var(--kulv-text, #2A2E24)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '18px',
-              maxWidth: '720px'
-            }}
+          {/* ADHD-Friendly 3-Point Quick Takeaway Card */}
+          <section
+            data-testid="blog_quick_takeaways"
+            aria-labelledby="blog-takeaways-heading"
+            className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)]/45 p-4 sm:p-5 flex flex-col gap-3"
           >
-            {(language === 'en' ? activeArticle.contentEn : activeArticle.contentEt).map((para, i) => (
-              <p key={i} style={{ margin: 0 }}>
-                {para}
-              </p>
-            ))}
-          </div>
-
-          <div
-            style={{
-              marginTop: '28px',
-              paddingTop: '16px',
-              borderTop: '1px solid var(--kulv-border, #C9BFA9)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              flexWrap: 'wrap'
-            }}
-          >
-            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--kulv-text-muted, #5F675A)' }}>
-              {language === 'en' ? 'Topics:' : 'Märksõnad:'}
-            </span>
-            {activeArticle.tags.map((tag, idx) => (
-              <span
-                key={idx}
-                style={{
-                  fontSize: '12px',
-                  color: 'var(--kulv-text-muted, #5F675A)'
-                }}
+            <div className="flex items-center gap-2">
+              <Sparkles size={16} className="text-[var(--kulv-primary-strong,#243D2B)] shrink-0" aria-hidden="true" />
+              <h2
+                id="blog-takeaways-heading"
+                className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]"
               >
-                #{tag}
-              </span>
-            ))}
-          </div>
-        </article>
-      ) : (
-        <>
-          {/* Header & Mission */}
-          <div
-            style={{
-              backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-              borderRadius: '16px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              padding: '24px 28px',
-              boxShadow: 'var(--kulv-shadow-card, 0 4px 16px rgba(0,0,0,0.05))'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-              <BookOpen size={24} color="var(--kulv-primary, #4F6B45)" />
-              <h1
-                data-testid="blog_screen_title"
-                className="font-serif-display"
-                style={{ margin: 0, fontSize: '26px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
-              >
-                {language === 'en' ? 'Nordic Agro-Science Blog' : 'Põhjamaine Aiandusblogi & Teadus'}
-              </h1>
+                {language === 'en' ? 'Quick Takeaway (3 Key Points)' : 'Kiirülevaade (3 põhipunkti)'}
+              </h2>
             </div>
-            <p
-              style={{
-                margin: 0,
-                fontSize: '14px',
-                color: 'var(--kulv-text-muted, #5F675A)',
-                maxWidth: '750px',
-                lineHeight: 1.5
-              }}
-            >
-              {language === 'en'
-                ? 'Evidence-based agronomic insights, soil biology research, and pest deterrence mechanisms tailored specifically to cold temperate Nordic climates (Zones 4–6).'
-                : 'Teaduspõhised aiandusartiklid, mullabioloogia uuringud ja kahjuritõrje mehhanismid kohandatud spetsiaalselt Põhjamaade ja Eesti kliimasse (tsoonid 4–6). Ei mingeid kontrollimata aiandusmüüte.'}
-            </p>
-          </div>
+            <ol className="m-0 p-0 list-none flex flex-col gap-2.5">
+              {takeaways.map((point, idx) => (
+                <li key={idx} className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--kulv-text,#2A2E24)]">
+                  <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] pt-0.5 shrink-0">
+                    0{idx + 1}.
+                  </span>
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
 
-          {/* Search & Category Filter Bar */}
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '12px',
-              alignItems: 'center',
-              justifyContent: 'space-between'
-            }}
-          >
-            {/* Category pills */}
-            <div
-              style={{
-                display: 'flex',
-                gap: '6px',
-                flexWrap: 'wrap',
-                alignItems: 'center'
-              }}
+          {/* Chunked Content: Full Read vs. Quick Skim */}
+          {readingMode === 'full' ? (
+            <div data-testid="blog_full_sections" className="flex flex-col gap-6 max-w-prose">
+              {sections.map((section, idx) => (
+                <section key={idx} className="flex flex-col gap-2">
+                  <h2 className="font-serif-display m-0 text-lg sm:text-xl font-bold text-[var(--kulv-text,#2A2E24)] flex items-baseline gap-2">
+                    <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+                      0{idx + 1}
+                    </span>
+                    <span>{section.heading}</span>
+                  </h2>
+                  <p className="m-0 text-[15px] leading-relaxed text-[var(--kulv-text,#2A2E24)]">
+                    {section.body}
+                  </p>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <section
+              data-testid="blog_skim_outline"
+              aria-label={language === 'en' ? 'Section outline' : 'Artikli alateemad'}
+              className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/35 p-4 flex flex-col gap-2"
             >
-              {categories.map((cat) => {
-                const isSelected = selectedCategory === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => setSelectedCategory(cat.id)}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      minHeight: '44px',
-                      padding: '8px 14px',
-                      borderRadius: '8px',
-                      border: isSelected
-                        ? '1px solid var(--kulv-primary, #4F6B45)'
-                        : '1px solid var(--kulv-border, #C9BFA9)',
-                      backgroundColor: isSelected ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-surface, #FFFDF8)',
-                      color: isSelected ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
-                      fontSize: '12px',
-                      fontWeight: isSelected ? 700 : 500,
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease'
-                    }}
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h2 className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]">
+                  {language === 'en' ? 'Inside This Guide' : 'Selles loos käsitletakse'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setReadingMode('full')}
+                  className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] underline bg-transparent border-none cursor-pointer p-1 min-h-[36px]"
+                >
+                  {language === 'en' ? 'Expand full text' : 'Ava täisartikkel'}
+                </button>
+              </div>
+              <ul className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {sections.map((section, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-center gap-2 text-sm font-medium text-[var(--kulv-text,#2A2E24)]"
                   >
-                    {language === 'en' ? cat.labelEn : cat.labelEt}
-                  </button>
-                );
-              })}
-            </div>
+                    <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+                      0{idx + 1}.
+                    </span>
+                    <span>{section.heading}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-            {/* Search input */}
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                borderRadius: '8px',
-                padding: '6px 12px',
-                minHeight: '44px',
-                minWidth: 0,
-                flex: '1 1 220px',
-                maxWidth: '340px',
-                width: '100%'
-              }}
-            >
-              <Search size={16} color="var(--kulv-text-muted, #5F675A)" aria-hidden="true" />
-              <input
-                type="text"
-                aria-label={language === 'en' ? 'Search articles' : 'Otsi artikleid'}
-                placeholder={language === 'en' ? 'Search articles, topics...' : 'Otsi artiklit, märksõna...'}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  fontSize: '13px',
-                  color: 'var(--kulv-text, #2A2E24)',
-                  outline: 'none',
-                  width: '100%',
-                  minWidth: 0
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Article Grid */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
-              gap: '16px'
-            }}
+          {/* Practical Tips & Tricks Checklist (Always Visible) */}
+          <section
+            data-testid="blog_tips_tricks"
+            aria-labelledby="blog-tips-heading"
+            className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 p-4 sm:p-5 flex flex-col gap-3"
           >
-            {filteredArticles.map((article) => (
+            <div className="flex items-center gap-2">
+              <ListChecks size={17} className="text-[var(--kulv-primary-strong,#243D2B)] shrink-0" aria-hidden="true" />
+              <h2
+                id="blog-tips-heading"
+                className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]"
+              >
+                {language === 'en' ? 'Practical Tips & Tricks' : 'Nippe ja praktilisi võtteid'}
+              </h2>
+            </div>
+            <ul className="m-0 p-0 list-none flex flex-col gap-2">
+              {tips.map((tip, idx) => (
+                <li key={idx} className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--kulv-text,#2A2E24)]">
+                  <CheckCircle2
+                    size={16}
+                    className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>{tip}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Footer Topics */}
+          <footer className="pt-4 border-t border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2 flex-wrap text-xs text-[var(--kulv-text-muted,#5F675A)]">
+            <span className="font-semibold">{language === 'en' ? 'Topics:' : 'Märksõnad:'}</span>
+            {activeArticle.tags.map((tag, idx) => (
+              <span key={idx}>#{tag}</span>
+            ))}
+          </footer>
+        </article>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
+      {/* Editorial Header & Mission */}
+      <header className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-5 sm:p-7 shadow-sm flex flex-col gap-3">
+        <div className="flex items-center gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)] flex-wrap">
+          <span className="font-semibold uppercase tracking-wider">
+            {language === 'en' ? 'Zones 4–6 · Estonia & Nordics' : 'Tsoonid 4–6 · Eesti ja Põhjamaad'}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
+            {scienceCount} {language === 'en' ? 'Agro-Science' : 'Teaduspõhist'}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="font-mono tabular-nums font-bold text-[var(--kulv-warning-text,#7A4B00)]">
+            {folkCount} {language === 'en' ? 'Folk Wisdom' : 'Rahvatarkust'}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <BookOpen size={24} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+          <h1
+            data-testid="blog_screen_title"
+            className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)] text-balance"
+          >
+            {language === 'en'
+              ? 'Nordic Agro-Science Blog & Folk Wisdom'
+              : 'Põhjamaine Aiandusblogi & Teadus'}
+          </h1>
+        </div>
+
+        <p className="m-0 text-sm text-[var(--kulv-text-muted,#5F675A)] max-w-prose leading-relaxed">
+          {language === 'en'
+            ? 'Illustrated Nordic gardening guides, soil biology, companion planting, and practical bed tricks for Zones 4–6 — alongside clearly labeled Estonian Folk Wisdom.'
+            : 'Teaduspõhised aiandusartiklid, mullabioloogia uuringud, kaaslastaimed ja praktilised nipid Põhjamaade ning Eesti kliimasse (tsoonid 4–6) — koos selgelt märgistatud Eesti rahvatarkusega.'}
+        </p>
+      </header>
+
+      {/* Category Filter Bar & Search */}
+      <div className="flex flex-wrap gap-3 items-center justify-between">
+        <div
+          role="group"
+          aria-label={language === 'en' ? 'Filter articles by topic' : 'Filtreeri artikleid teema järgi'}
+          className="flex gap-1.5 flex-wrap items-center"
+        >
+          {categories.map((cat) => {
+            const isSelected = selectedCategory === cat.id;
+            const isFolk = cat.id === 'folk_wisdom';
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                data-testid={cat.testId}
+                aria-pressed={isSelected}
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-lg text-xs cursor-pointer border transition-colors ${
+                  isSelected
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
+                }`}
+              >
+                {isFolk && <Feather size={13} aria-hidden="true" />}
+                <span>{language === 'en' ? cat.labelEn : cat.labelEt}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search Input */}
+        <div className="inline-flex items-center gap-2 bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] rounded-lg px-3 py-1.5 min-h-[44px] flex-1 basis-[220px] max-w-[340px] w-full">
+          <Search size={16} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
+          <input
+            type="text"
+            data-testid="blog_search_input"
+            aria-label={language === 'en' ? 'Search articles' : 'Otsi artikleid'}
+            placeholder={language === 'en' ? 'Search articles, tips, folk lore...' : 'Otsi artiklit, nippi, rahvatarkust...'}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="border-none bg-transparent text-sm text-[var(--kulv-text,#2A2E24)] outline-none w-full min-w-0"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label={language === 'en' ? 'Clear search' : 'Tühjenda otsing'}
+              className="p-1 rounded text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none cursor-pointer"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Empty Search Result */}
+      {filteredArticles.length === 0 ? (
+        <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-8 text-center flex flex-col items-center gap-3">
+          <p className="m-0 text-sm text-[var(--kulv-text-muted,#5F675A)]">
+            {language === 'en'
+              ? 'No articles matched your search. Try another keyword or clear filters.'
+              : 'Otsingule ei vastanud ükski artikkel. Proovi teist märksõna või lähtesta filter.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCategory('all');
+              setSearchQuery('');
+            }}
+            className="min-h-[44px] px-4 py-2 rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-bold cursor-pointer"
+          >
+            {language === 'en' ? 'Show all articles' : 'Näita kõiki artikleid'}
+          </button>
+        </div>
+      ) : (
+        /* Illustrated Editorial Article Grid */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredArticles.map((article) => {
+            const isFolk = article.sourceKind === 'folk_wisdom';
+            return (
               <button
                 key={article.id}
                 type="button"
-                onClick={() => setActiveArticle(article)}
-                style={{
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  borderRadius: '12px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  padding: '20px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  boxShadow: 'var(--kulv-shadow-card, 0 2px 8px rgba(0,0,0,0.04))',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  width: '100%',
-                  transition: 'transform 0.15s ease, box-shadow 0.15s ease'
-                }}
+                data-testid={`blog_card_${article.id}`}
+                onClick={() => handleOpenArticle(article)}
+                className="group rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden flex flex-col justify-between text-left w-full cursor-pointer shadow-sm hover:border-[var(--kulv-primary,#4F6B45)] transition-colors p-0"
               >
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      marginBottom: '8px',
-                      fontSize: '11px',
-                      color: 'var(--kulv-text-muted, #5F675A)'
-                    }}
-                  >
-                    <span style={{ fontWeight: 600, color: 'var(--kulv-primary, #4F6B45)' }}>
-                      {language === 'en' ? article.categoryLabelEn : article.categoryLabelEt}
-                    </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <Clock size={12} aria-hidden="true" /> {article.readTimeMinutes} min
-                    </span>
+                <div className="w-full flex flex-col">
+                  {/* Framed 4:3 Botanical Cover */}
+                  <div className="w-full border-b border-[var(--kulv-border,#C9BFA9)]/60 [&>figure>div]:rounded-none [&>figure>div]:border-0">
+                    <IllustrationFrame
+                      src={article.illustrationUrl}
+                      alt={language === 'en' ? article.illustrationAltEn : article.illustrationAltEt}
+                      aspectClass="aspect-[4/3]"
+                    />
                   </div>
 
-                  <h2
-                    className="font-serif-display"
-                    style={{
-                      fontSize: '18px',
-                      fontWeight: 700,
-                      color: 'var(--kulv-text, #2A2E24)',
-                      margin: '0 0 8px 0',
-                      lineHeight: 1.3
-                    }}
-                  >
-                    {language === 'en' ? article.titleEn : article.titleEt}
-                  </h2>
+                  {/* Card Body */}
+                  <div className="p-4 sm:p-5 flex flex-col gap-2.5">
+                    {/* Unboxed Metadata Line (Zero Pills) */}
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)] flex-wrap">
+                      {isFolk ? (
+                        <span
+                          data-testid={`blog_folk_badge_${article.id}`}
+                          className="inline-flex items-center gap-1 font-bold text-[var(--kulv-warning-text,#7A4B00)]"
+                        >
+                          <Feather size={12} aria-hidden="true" />
+                          <span>{language === 'en' ? 'Folk Wisdom' : 'Rahvatarkus'}</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
+                          <ShieldCheck size={12} aria-hidden="true" />
+                          <span>{language === 'en' ? article.categoryLabelEn : article.categoryLabelEt}</span>
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                        <Clock size={12} aria-hidden="true" />
+                        <span>{article.readTimeMinutes} min</span>
+                      </span>
+                    </div>
 
-                  <p
-                    style={{
-                      fontSize: '13px',
-                      lineHeight: 1.5,
-                      color: 'var(--kulv-text-muted, #5F675A)',
-                      margin: '0 0 14px 0'
-                    }}
-                  >
-                    {language === 'en' ? article.summaryEn : article.summaryEt}
-                  </p>
+                    <h2 className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)] leading-snug text-balance">
+                      {language === 'en' ? article.titleEn : article.titleEt}
+                    </h2>
+
+                    <p className="m-0 text-xs sm:text-[13px] leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
+                      {language === 'en' ? article.summaryEn : article.summaryEt}
+                    </p>
+                  </div>
                 </div>
 
-                <div style={{ width: '100%' }}>
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      color: 'var(--kulv-text-muted, #5F675A)',
-                      borderTop: '1px solid var(--kulv-border, #EAE4D5)',
-                      paddingTop: '10px',
-                      marginBottom: '10px'
-                    }}
-                  >
-                    <strong>{article.author}</strong> • {article.institutionalAffiliation}
+                {/* Card Footer */}
+                <div className="w-full px-4 sm:px-5 pb-4 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/50 flex flex-col gap-2">
+                  <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+                    <strong className="text-[var(--kulv-text,#2A2E24)]">
+                      {isFolk ? (language === 'en' ? 'Estonian Folk Lore' : 'Eesti rahvatarkus') : article.author}
+                    </strong>{' '}
+                    · {article.institutionalAffiliation}
                   </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
                       {article.publishedDate}
                     </span>
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        color: 'var(--kulv-primary, #4F6B45)'
-                      }}
-                    >
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)]">
                       <span>{language === 'en' ? 'Read article' : 'Loe edasi'}</span>
                       <ArrowRight size={14} aria-hidden="true" />
                     </span>
                   </div>
                 </div>
               </button>
-            ))}
-          </div>
-        </>
+            );
+          })}
+        </div>
       )}
     </div>
   );

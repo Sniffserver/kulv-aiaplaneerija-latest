@@ -185,10 +185,16 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
 
     await navigateToTab(page, 'blog');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await assertAllVisibleImagesLoaded(page, 'blog-list');
     await assertNoCriticalOrSeriousViolations(page, 'blog-list');
+
+    await page.getByTestId('blog_filter_folk_wisdom').click();
+    await assertAllVisibleImagesLoaded(page, 'blog-folk-list');
+    await assertNoCriticalOrSeriousViolations(page, 'blog-folk-list');
 
     await page.locator('button:has-text("Loe edasi"), button:has-text("Read article")').first().click();
     await expect(page.locator('article')).toBeVisible();
+    await assertAllVisibleImagesLoaded(page, 'blog-article');
     await assertNoCriticalOrSeriousViolations(page, 'blog-article');
   });
 
@@ -228,6 +234,11 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await expect(page.getByTestId('companion_matrix_explorer')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'plants-companion-matrix-dark');
 
+    await page.getByTestId('plants_tab_nordic_guilds').click();
+    await expect(page.getByTestId('nordic_guilds_explorer')).toBeVisible();
+    await assertAllVisibleImagesLoaded(page, 'plants-nordic-guilds-dark');
+    await assertNoCriticalOrSeriousViolations(page, 'plants-nordic-guilds-dark');
+
     await navigateToTab(page, 'calendar');
     await page.getByTestId('calendar_tab_weekly').click();
     await expect(page.getByTestId('weekly_task_scheduler')).toBeVisible();
@@ -236,5 +247,15 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await page.getByTestId('calendar_tab_seeds').click();
     await expect(page.getByTestId('seed_shopping_list_view')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'calendar-seed-shopping-dark');
+
+    await navigateToTab(page, 'blog');
+    await expect(page.getByTestId('blog_screen_title')).toBeVisible();
+    await assertAllVisibleImagesLoaded(page, 'blog-list-dark');
+    await assertNoCriticalOrSeriousViolations(page, 'blog-list-dark');
+
+    await page.getByTestId('blog_card_folk-moon-wind-bird-cherry-lore').click();
+    await expect(page.locator('article')).toBeVisible();
+    await assertAllVisibleImagesLoaded(page, 'blog-article-dark');
+    await assertNoCriticalOrSeriousViolations(page, 'blog-article-dark');
   });
 });

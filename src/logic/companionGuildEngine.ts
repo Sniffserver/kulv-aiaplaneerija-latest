@@ -308,6 +308,406 @@ export const NORDIC_COMPANION_GUILDS: NordicCompanionGuild[] = [
         roleEn: 'Thrips & mildew deterrent'
       }
     ]
+  },
+  {
+    id: 'nordic-potato-bean-shield',
+    nameEt: 'Kartuli, põldoa ja mungalille peenar',
+    nameEn: 'Nordic Potato, Broad Bean & Nasturtium Guild',
+    subtitleEt: 'Kartul · Põlduba · Mungalill · Peiulill',
+    subtitleEn: 'Potato · Broad Bean · Nasturtium · Marigold',
+    environment: 'open_bed',
+    environmentLabelEt: 'Avamaa mugulapeenar',
+    environmentLabelEn: 'Open tuber bed',
+    seasonWindowEt: 'Mai – September',
+    seasonWindowEn: 'May – September',
+    confidence: 'established',
+    source: 'METK & Nordic Agronomy',
+    rationaleEt:
+      'Põlduba seob mullas õhulämmastikku, toetades toitaineterikast mulda vajavat kartulit. Mungalill toimib lehetäide püünistaimena ning peiulill pärsib mullas kartuli-kiduussi ja nematoode.',
+    rationaleEn:
+      'Broad beans fix atmospheric nitrogen alongside heavy-feeding potatoes. Nasturtiums act as sacrificial trap crops for blackfly aphids while marigolds suppress root nematodes.',
+    crops: [
+      {
+        plantId: 'polduba',
+        fallbackIds: ['aeduba'],
+        canopyLayer: 'north',
+        roleEt: 'Lämmastiku siduja ja tuulevari',
+        roleEn: 'Nitrogen fixer & windbreak'
+      },
+      {
+        plantId: 'kartul',
+        canopyLayer: 'middle',
+        roleEt: 'Põhikultuur (mugulasaak)',
+        roleEn: 'Main tuber crop'
+      },
+      {
+        plantId: 'mungalill',
+        canopyLayer: 'south',
+        roleEt: 'Lehetäide püünistaim ja pinnakate',
+        roleEn: 'Aphid trap crop & groundcover'
+      },
+      {
+        plantId: 'tagetes',
+        fallbackIds: ['saialill'],
+        canopyLayer: 'south',
+        roleEt: 'Mullanematoodide tõrje',
+        roleEn: 'Soil nematode suppressor'
+      }
+    ]
+  },
+  {
+    id: 'early-fleece-greens',
+    nameEt: 'Katteloori varakevadine rohepeenar',
+    nameEn: 'Early Spring Fleece Greens Bed',
+    subtitleEt: 'Spinat · Rukola · Redis · Murulauk',
+    subtitleEn: 'Spinach · Arugula · Radish · Chives',
+    environment: 'open_bed',
+    environmentLabelEt: 'Katteloori kevadpeenar',
+    environmentLabelEn: 'Fleece spring bed',
+    seasonWindowEt: 'Aprill – Juuni',
+    seasonWindowEn: 'April – June',
+    confidence: 'established',
+    source: 'METK & Nordic Tunnel Trials',
+    rationaleEt:
+      'Külmakindlad lühikese kasvuperioodiga kultuurid idanevad 4–6 °C mullas ja taluvad kergeid öökülmi. 17–30 g/m² katteloor tõstab öist temperatuuri 2–4 °C ning kaitseb redise ja rukola lehti maakirpude eest.',
+    rationaleEn:
+      'Cold-hardy fast greens germinate in 4–6°C soil and tolerate light frosts. A 17–30 g/m² frost fleece raises night temperatures by 2–4°C while physically blocking flea beetles from radish and arugula.',
+    crops: [
+      {
+        plantId: 'murulauk',
+        canopyLayer: 'north',
+        roleEt: 'Talvekindel servataim',
+        roleEn: 'Winter-hardy edge crop'
+      },
+      {
+        plantId: 'spinat',
+        canopyLayer: 'middle',
+        roleEt: 'Külmakindel lehekultuur',
+        roleEn: 'Cold-hardy leaf crop'
+      },
+      {
+        plantId: 'rucola',
+        canopyLayer: 'middle',
+        roleEt: 'Kiire lõikesalat',
+        roleEn: 'Fast cut-and-come-again green'
+      },
+      {
+        plantId: 'redis',
+        canopyLayer: 'south',
+        roleEt: '25-päevane varakevadine saak',
+        roleEn: '25-day early spring harvest'
+      }
+    ]
+  },
+  {
+    id: 'frost-sweet-kale-rutabaga',
+    nameEt: 'Sügiskülma lehtkapsa ja kaalika peenar',
+    nameEn: 'Frost-Sweetened Kale & Rutabaga Bed',
+    subtitleEt: 'Lehtkapsas · Kaalikas · Mangold · Aedtill',
+    subtitleEn: 'Kale · Rutabaga · Swiss Chard · Dill',
+    environment: 'open_bed',
+    environmentLabelEt: 'Sügisene avamaapeenar',
+    environmentLabelEn: 'Autumn open bed',
+    seasonWindowEt: 'Juuni – November',
+    seasonWindowEn: 'June – November',
+    confidence: 'established',
+    source: 'EMÜ & Nordic Vegetable Trials',
+    rationaleEt:
+      'Esimeste sügiseste öökülmade järel muudavad lehtkapsas ja kaalikas tärklise suhkruteks, muutudes magusamaks. Mangold kasutab keskmist mullakihti ja till meelitab suve teises pooles röövputukaid.',
+    rationaleEn:
+      'Light autumn frosts trigger starch-to-sugar conversion in kale and rutabaga for sweeter flavor. Swiss chard fills the mid-canopy without shading, while dill draws late-summer beneficial wasps.',
+    crops: [
+      {
+        plantId: 'lehtkapsas',
+        canopyLayer: 'north',
+        roleEt: 'Külma taluv kõrge lehtvili',
+        roleEn: 'Frost-hardy tall leafy green'
+      },
+      {
+        plantId: 'till',
+        canopyLayer: 'north',
+        roleEt: 'Röövputukate nektaritaim',
+        roleEn: 'Beneficial insect nectar plant'
+      },
+      {
+        plantId: 'kaalikas',
+        canopyLayer: 'middle',
+        roleEt: 'Säiliv sügisene juurvili',
+        roleEn: 'Storage autumn root crop'
+      },
+      {
+        plantId: 'mangold',
+        canopyLayer: 'south',
+        roleEt: 'Pika saagiga peedileht',
+        roleEn: 'Long-harvest chard companion'
+      }
+    ]
+  },
+  {
+    id: 'berry-pollinator-understory',
+    nameEt: 'Mustsõstra ja meetaimede alusrinne',
+    nameEn: 'Blackcurrant & Pollinator Understory',
+    subtitleEt: 'Mustsõstar · Metsmaasikas · Kurgirohi · Murulauk',
+    subtitleEn: 'Blackcurrant · Alpine Strawberry · Borage · Chives',
+    environment: 'perennial',
+    environmentLabelEt: 'Marjapõõsa püsialus',
+    environmentLabelEn: 'Perennial berry understory',
+    seasonWindowEt: 'Aprill – September',
+    seasonWindowEn: 'April – September',
+    confidence: 'established',
+    source: 'EMÜ Polli Aiandusuuringute Keskus & RHS',
+    rationaleEt:
+      'Kurgirohi õitseb rikkalikult just sõstarde ja maasikate õitsemise ajal, kasvatades kimalaste tolmeldamist. Metsmaasikas katab põõsaaluse elava multšina ja murulauk vähendab jahukaste riski.',
+    rationaleEn:
+      'Borage blooms profusely alongside currants and strawberries to boost bumblebee pollination. Alpine strawberries form a weed-suppressing living mulch while chives help deter powdery mildew.',
+    crops: [
+      {
+        plantId: 'mustsorstar',
+        fallbackIds: ['punanesorstar'],
+        canopyLayer: 'north',
+        roleEt: 'Püsiv marjapõõsas',
+        roleEn: 'Perennial berry shrub'
+      },
+      {
+        plantId: 'kurgirohi',
+        canopyLayer: 'middle',
+        roleEt: 'Kimalaste meetaim',
+        roleEn: 'Bumblebee pollinator magnet'
+      },
+      {
+        plantId: 'murulauk',
+        canopyLayer: 'south',
+        roleEt: 'Aromaatne servakaitse',
+        roleEn: 'Aromatic border shield'
+      },
+      {
+        plantId: 'metsmaasikas',
+        fallbackIds: ['maasikas'],
+        canopyLayer: 'south',
+        roleEt: 'Elav multš ja marjasaak',
+        roleEn: 'Living mulch & berry layer'
+      }
+    ]
+  },
+  {
+    id: 'nordic-pollinator-herb-border',
+    nameEt: 'Põhjamaine ürdi- ja tolmeldajapeenar',
+    nameEn: 'Nordic Pollinator Herb Border',
+    subtitleEt: 'Lavendel · Salvei · Tüümian · Pune (Oregano)',
+    subtitleEn: 'Lavender · Sage · Thyme · Oregano',
+    environment: 'perennial',
+    environmentLabelEt: 'Päikeseline ürdipeenar',
+    environmentLabelEn: 'Sunny herb border',
+    seasonWindowEt: 'Mai – September',
+    seasonWindowEn: 'May – September',
+    confidence: 'established',
+    source: 'RHS & Nordic Pollinator Studies',
+    rationaleEt:
+      'Kuivemat ja päikeselist kasvukohta armastavad püsikürdid loovad kogu suveks pideva nektarikonveieri kimalastele ja sirelastele, pakkudes samas köögiürte varakevadest sügiseni.',
+    rationaleEn:
+      'Sun-loving, drought-tolerant perennial herbs create a continuous summer nectar corridor for bumblebees and hoverflies while supplying culinary herbs from spring to autumn.',
+    crops: [
+      {
+        plantId: 'lavendel',
+        canopyLayer: 'north',
+        roleEt: 'Kõrge tolmeldajate magnet',
+        roleEn: 'Tall pollinator attractor'
+      },
+      {
+        plantId: 'salvei',
+        canopyLayer: 'middle',
+        roleEt: 'Aromaatne püsikürt',
+        roleEn: 'Aromatic perennial herb'
+      },
+      {
+        plantId: 'oregano',
+        canopyLayer: 'middle',
+        roleEt: 'Suvine nektaririkas puhmas',
+        roleEn: 'Mid-summer nectar clump'
+      },
+      {
+        plantId: 'tuumian',
+        canopyLayer: 'south',
+        roleEt: 'Madal lõhnav ääristaim',
+        roleEn: 'Low fragrant edging herb'
+      }
+    ]
+  },
+  {
+    id: 'folk-homestead-potato-calendula',
+    nameEt: 'Taluaia kartuli, aedoa ja saialille kooslus',
+    nameEn: 'Estonian Homestead Potato, Bean & Calendula Bed',
+    subtitleEt: 'Kartul · Aeduba · Saialill · Teekummel',
+    subtitleEn: 'Potato · Bush Bean · Calendula · Chamomile',
+    environment: 'open_bed',
+    environmentLabelEt: 'Taluaia avamaapeenar',
+    environmentLabelEn: 'Homestead open bed',
+    seasonWindowEt: 'Mai – September',
+    seasonWindowEn: 'May – September',
+    confidence: 'traditional',
+    source: 'Eesti rahvatarkus',
+    rationaleEt:
+      'Vanades Eesti taluaedades külvati kartulivagude äärde aeduba ja kuldset saialille, et peenar püsiks elujõuline ja kahjuritest prii. Kummelit peeti „taimede arstiks“, mis hoiab naabrite kasvu rõõmsa ja tugeva.',
+    rationaleEn:
+      'In traditional Estonian homestead gardens, bush beans and bright calendula bordered potato rows to keep the plot vigorous and balanced, while chamomile was treasured as the garden’s caretaker herb.',
+    crops: [
+      {
+        plantId: 'kartul',
+        canopyLayer: 'north',
+        roleEt: 'Taluaia põhikultuur',
+        roleEn: 'Homestead staple crop'
+      },
+      {
+        plantId: 'aeduba',
+        canopyLayer: 'middle',
+        roleEt: 'Vagude vaheline kaaslane',
+        roleEn: 'Between-row companion'
+      },
+      {
+        plantId: 'saialill',
+        canopyLayer: 'south',
+        roleEt: 'Peenra kuldne kaitsja',
+        roleEn: 'Golden border companion'
+      },
+      {
+        plantId: 'kummel',
+        canopyLayer: 'south',
+        roleEt: 'Rahvapärane taimede arst',
+        roleEn: 'Traditional garden caretaker herb'
+      }
+    ]
+  },
+  {
+    id: 'folk-grandma-cabbage-chamomile',
+    nameEt: 'Vanaema kapsa, tilli ja kummeli peenar',
+    nameEn: "Grandmother's Cabbage, Dill & Chamomile Bed",
+    subtitleEt: 'Peakapsas · Aedtill · Teekummel · Mungalill',
+    subtitleEn: 'Cabbage · Dill · Chamomile · Nasturtium',
+    environment: 'open_bed',
+    environmentLabelEt: 'Taluaia kapsapeenar',
+    environmentLabelEn: 'Homestead cabbage bed',
+    seasonWindowEt: 'Mai – Oktoober',
+    seasonWindowEn: 'May – October',
+    confidence: 'traditional',
+    source: 'Eesti rahvatarkus',
+    rationaleEt:
+      'Rahvasuu õpetab külvama kapsataimede vahele lõhnavat tilli ja kummelit ning peenra servadesse mungalille. Nii kasvavad kapsapead mahlakad ja kapsaliblikad hoiavad lõhnavast peenrast kaugemale.',
+    rationaleEn:
+      'Estonian garden lore scatters fragrant dill and chamomile among cabbages with nasturtiums along the rim, keeping cabbage heads crisp and helping steer cabbage butterflies away.',
+    crops: [
+      {
+        plantId: 'till',
+        canopyLayer: 'north',
+        roleEt: 'Lõhnav vahekultuur',
+        roleEn: 'Fragrant intercrop'
+      },
+      {
+        plantId: 'kapsas',
+        canopyLayer: 'middle',
+        roleEt: 'Talvevaru põhikultuur',
+        roleEn: 'Main autumn harvest crop'
+      },
+      {
+        plantId: 'kummel',
+        canopyLayer: 'south',
+        roleEt: 'Õrn naabritaim ja teetaim',
+        roleEn: 'Gentle companion & tea herb'
+      },
+      {
+        plantId: 'mungalill',
+        canopyLayer: 'south',
+        roleEt: 'Äärekülv kahjurite eemalhoidmiseks',
+        roleEn: 'Border planting for protection'
+      }
+    ]
+  },
+  {
+    id: 'folk-orchard-apple-chive',
+    nameEt: 'Õunapuu, murulaugu ja mungalille alusrinne',
+    nameEn: 'Homestead Apple, Chive & Nasturtium Understory',
+    subtitleEt: 'Õunapuu · Murulauk · Mungalill · Teekummel',
+    subtitleEn: 'Apple Tree · Chives · Nasturtium · Chamomile',
+    environment: 'perennial',
+    environmentLabelEt: 'Viljapuuaia puualus',
+    environmentLabelEn: 'Orchard tree ring',
+    seasonWindowEt: 'Aprill – Oktoober',
+    seasonWindowEn: 'April – October',
+    confidence: 'traditional',
+    source: 'Eesti rahvatarkus',
+    rationaleEt:
+      'Eesti taluõuedes istutati õunapuu tüve ümber murulauku ja külvati kevadel mungalille ning kummelit. Lopsakas puualune hoiab juured jahedas, meelitab mesilasi ja annab varakult rohelist toidulauale.',
+    rationaleEn:
+      'Estonian farmsteads ringed apple tree trunks with chives, nasturtiums, and chamomile to keep tree roots cool, welcome spring bees, and yield early kitchen greens.',
+    crops: [
+      {
+        plantId: 'ounapuu',
+        canopyLayer: 'north',
+        roleEt: 'Viljapuuaia süda',
+        roleEn: 'Orchard centerpiece'
+      },
+      {
+        plantId: 'murulauk',
+        canopyLayer: 'middle',
+        roleEt: 'Tüveümbruse püsik',
+        roleEn: 'Perennial trunk ring'
+      },
+      {
+        plantId: 'mungalill',
+        canopyLayer: 'south',
+        roleEt: 'Õitsev puualune kate',
+        roleEn: 'Flowering understory cover'
+      },
+      {
+        plantId: 'kummel',
+        canopyLayer: 'south',
+        roleEt: 'Suvine õitseja ja lõhnataim',
+        roleEn: 'Summer bloomer & tea herb'
+      }
+    ]
+  },
+  {
+    id: 'folk-spring-pea-carrot-radish',
+    nameEt: 'Kevadine herne, porgandi ja redise rahvapeenar',
+    nameEn: 'Traditional Spring Pea, Carrot & Radish Bed',
+    subtitleEt: 'Hernes · Porgand · Redis · Lehtsalat',
+    subtitleEn: 'Pea · Carrot · Radish · Lettuce',
+    environment: 'open_bed',
+    environmentLabelEt: 'Kevadine talupeenar',
+    environmentLabelEn: 'Traditional spring bed',
+    seasonWindowEt: 'Aprill – August',
+    seasonWindowEn: 'April – August',
+    confidence: 'traditional',
+    source: 'Eesti rahvatarkus',
+    rationaleEt:
+      'Vana nipp aeglaselt tärkava porgandi külvamiseks: sega ritta kiireid rediseseemneid, mis tärkavad esimestena ja märgivad read rohimiseks ära. Põhjaservas kasvav hernes annab rammusat tuge ja varju.',
+    rationaleEn:
+      'An age-old Estonian sowing trick mixes quick-sprouting radish seeds into slow carrot rows to mark lines for weeding before carrots emerge, backed by sweet spring peas along the north edge.',
+    crops: [
+      {
+        plantId: 'hernes',
+        canopyLayer: 'north',
+        roleEt: 'Kõrge kevadine kaunvili',
+        roleEn: 'Tall spring climbing pea'
+      },
+      {
+        plantId: 'porgand',
+        canopyLayer: 'middle',
+        roleEt: 'Aeglaselt tärkav põhikultuur',
+        roleEn: 'Slow-emerging main root'
+      },
+      {
+        plantId: 'redis',
+        canopyLayer: 'south',
+        roleEt: 'Ridade märgistaja ja varajane saak',
+        roleEn: 'Row marker & early crunch'
+      },
+      {
+        plantId: 'lehtsalat',
+        canopyLayer: 'south',
+        roleEt: 'Õrn kevadine servakülv',
+        roleEn: 'Tender spring border green'
+      }
+    ]
   }
 ];
 
