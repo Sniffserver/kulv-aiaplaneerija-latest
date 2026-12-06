@@ -152,6 +152,10 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await expect(page.getByTestId('weather_calendar_section')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'calendar-gantt');
 
+    await page.getByTestId('calendar_tab_weekly').click();
+    await expect(page.getByTestId('weekly_task_scheduler')).toBeVisible();
+    await assertNoCriticalOrSeriousViolations(page, 'calendar-weekly-tasks');
+
     await page.getByRole('tab', { name: /Kaardid/i }).click();
     await assertNoCriticalOrSeriousViolations(page, 'calendar-cards');
 
@@ -209,6 +213,10 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await assertNoCriticalOrSeriousViolations(page, 'plants-companion-matrix-dark');
 
     await navigateToTab(page, 'calendar');
+    await page.getByTestId('calendar_tab_weekly').click();
+    await expect(page.getByTestId('weekly_task_scheduler')).toBeVisible();
+    await assertNoCriticalOrSeriousViolations(page, 'calendar-weekly-tasks-dark');
+
     await page.getByTestId('calendar_tab_seeds').click();
     await expect(page.getByTestId('seed_shopping_list_view')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'calendar-seed-shopping-dark');

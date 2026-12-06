@@ -15,8 +15,13 @@ import {
 import {
   DEFAULT_GARDEN_TIMEZONE,
   daysUntilCalendarMMDD,
+  getTodayPartsInTimeZone,
   resolveGardenTimeZone
 } from '../logic/dateTime';
+import {
+  buildWeeklySchedule,
+  formatShortWeekRange
+} from '../logic/plantingTimelineScheduler';
 import { useCropRotationStore } from '../stores/cropRotationStore';
 import { useSeedInventoryStore } from '../stores/seedInventoryStore';
 import { buildSeedShoppingReport, SeedActionType } from '../logic/seedTransplantShoppingEngine';
@@ -38,7 +43,8 @@ import {
   CalendarClock,
   Scale,
   Package,
-  ShoppingCart
+  ShoppingCart,
+  ListChecks
 } from 'lucide-react';
 
 const WeatherChart = React.lazy(() =>
@@ -61,6 +67,7 @@ interface HomeScreenProps {
   onOpenQuickHarvest?: (bedId?: string) => void;
   onOpenRotation?: (bedId?: string) => void;
   onOpenSeedPlanner?: (tab?: 'ledger' | 'vault' | 'schedule') => void;
+  onOpenWeeklyScheduler?: () => void;
   onOpenSoilRecipes: () => void;
   onOpenGrowTent: () => void;
   onOpenSettings?: () => void;
@@ -80,6 +87,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenQuickHarvest,
   onOpenRotation,
   onOpenSeedPlanner,
+  onOpenWeeklyScheduler,
   onOpenSoilRecipes,
   onOpenGrowTent,
   onOpenSettings,
@@ -120,6 +128,41 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     () => computeOnboardingMilestones({ settings, beds, tasks, journal }),
     [settings, beds, tasks, journal]
   );
+
+  const weeklyStripModel = useMemo(() => {
+    const safeBeds = beds || [];
+    const safePlants = plants || [];
+    const safeTasks = tasks || [];
+    const springFrostDate = settings?.springFrostDate || '05-20';
+    const autumnFrostDate = settings?.autumnFrostDate || '09-25';
+    const today = getTodayPartsInTimeZone(resolveGardenTimeZone(weather?.timezone || DEFAULT_GARDEN_TIMEZONE));
+    const hasBedsPlanted = safeBeds.some((b) => Array.isArray(b.plantings) && b.plantings.length > 0);
+    const model = buildWeeklySchedule({
+      beds: safeBeds,
+      allPlants: safePlants,
+      tasks: safeTasks,
+      springFrostDate,
+      autumnFrostDate,
+      todayIso: today.isoDate,
+      scope: hasBedsPlanted ? 'beds' : 'catalog',
+      dailyForecast: weather?.dailyForecast || [],
+      localNightOffsetC: microclimateProfile?.averageNightOffset ?? 0
+    });
+    const currentBucket =
+      model.weeks.find((w) => w.weekKey === model.currentWeekKey) || model.weeks[0];
+    const nextBusyBucket =
+      model.weeks.find((w) => w.weekKey === model.nextBusyWeekKey) || currentBucket;
+    return { model, currentBucket, nextBusyBucket };
+  }, [
+    beds,
+    plants,
+    tasks,
+    settings?.springFrostDate,
+    settings?.autumnFrostDate,
+    weather?.timezone,
+    weather?.dailyForecast,
+    microclimateProfile?.averageNightOffset
+  ]);
 
   const handleDismissChecklist = () => {
     if (onDismissOnboarding) {
@@ -533,6 +576,69 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
         </div>
       </aside>
+
+      {/* Weekly Planting Schedule Strip */}
+      {weeklyStripModel.currentBucket && (
+        <aside
+          role="note"
+          data-testid="home_weekly_schedule_card"
+          aria-label={isEn ? 'This week planting schedule summary' : 'Selle nädala külvi- ja töökava kokkuvõte'}
+          className="p-3.5 px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+        >
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <ListChecks
+              size={17}
+              className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5 sm:mt-0"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-snug">
+              <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Weekly Schedule' : 'Nädala töökava'}
+              </span>
+              <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
+              <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary,#4F6B45)]">
+                {isEn ? 'W' : 'N'}
+                {weeklyStripModel.currentBucket.weekNumber} (
+                {formatShortWeekRange(
+                  weeklyStripModel.currentBucket.startDate,
+                  weeklyStripModel.currentBucket.endDate,
+                  isEn ? 'en' : 'et'
+                )}
+                )
+              </span>
+              <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
+              <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                {weeklyStripModel.currentBucket.pendingTaskCount}{' '}
+                {isEn ? 'open tasks' : 'avatud tööd'}
+              </span>
+              <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
+              <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                {weeklyStripModel.currentBucket.unsyncedCount}{' '}
+                {isEn ? 'crop milestones ready' : 'verstaposti ootel'}
+              </span>
+              {weeklyStripModel.currentBucket.frostAlertCount > 0 && (
+                <>
+                  <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">·</span>
+                  <span className="font-mono tabular-nums font-semibold text-[var(--kulv-accent-strong,#8F3E14)]">
+                    {weeklyStripModel.currentBucket.frostAlertCount}{' '}
+                    {isEn ? 'frost caution' : 'öökülma hoiatus'}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            data-testid="home_open_weekly_scheduler_btn"
+            onClick={() => (onOpenWeeklyScheduler ? onOpenWeeklyScheduler() : onNavigateToCalendar())}
+            className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold hover:bg-[var(--kulv-primary-hover,#3D5636)] shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+          >
+            <span>{isEn ? 'Open Weekly Scheduler' : 'Ava nädala planeerija'}</span>
+            <ArrowRight size={13} aria-hidden="true" />
+          </button>
+        </aside>
+      )}
 
       {/* Dismissible Getting Started Checklist */}
       {!isChecklistDismissed && (

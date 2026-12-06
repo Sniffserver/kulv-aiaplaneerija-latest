@@ -114,8 +114,29 @@ interface GardenContextType {
   addTask: (
     title: string,
     dueDate: string,
-    category: 'sow' | 'water' | 'plant' | 'feed' | 'harvest' | 'general'
-  ) => void;
+    category: 'sow' | 'water' | 'plant' | 'feed' | 'harvest' | 'general',
+    meta?: {
+      plantId?: string | null;
+      bedId?: string | null;
+      bedName?: string | null;
+      milestoneKey?: string | null;
+      source?: 'manual' | 'milestone';
+    }
+  ) => string;
+  addTasksBatch: (
+    items: Array<{
+      title: string;
+      dueDate: string;
+      category: 'sow' | 'water' | 'plant' | 'feed' | 'harvest' | 'general';
+      plantId?: string | null;
+      bedId?: string | null;
+      bedName?: string | null;
+      milestoneKey?: string | null;
+      source?: 'manual' | 'milestone';
+    }>
+  ) => string[];
+  rescheduleTask: (taskId: string, newDueDate: string) => void;
+  removeTasksByIds: (taskIds: string[]) => void;
   toggleTask: (taskId: string) => void;
   deleteTask: (taskId: string) => void;
   addJournalEntry: (
@@ -1398,17 +1419,89 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const addTask = (
     title: string,
     dueDate: string,
-    category: 'sow' | 'water' | 'plant' | 'feed' | 'harvest' | 'general'
-  ) => {
+    category: 'sow' | 'water' | 'plant' | 'feed' | 'harvest' | 'general',
+    meta?: {
+      plantId?: string | null;
+      bedId?: string | null;
+      bedName?: string | null;
+      milestoneKey?: string | null;
+      source?: 'manual' | 'milestone';
+    }
+  ): string => {
+    const existingByKey = meta?.milestoneKey
+      ? tasks.find((t) => t.milestoneKey === meta.milestoneKey)
+      : undefined;
+    if (existingByKey) {
+      return existingByKey.id;
+    }
+
+    const id = generateSafeId('task');
     const newTask: Task = {
-      id: generateSafeId('task'),
+      id,
       title,
       completed: false,
       dueDate,
       category,
+      plantId: meta?.plantId ?? null,
+      bedId: meta?.bedId ?? null,
+      bedName: meta?.bedName ?? null,
+      milestoneKey: meta?.milestoneKey ?? null,
+      source: meta?.source ?? 'manual',
       createdAt: new Date().toISOString().split('T')[0]
     };
     setTasks((prev) => [newTask, ...prev]);
+    return id;
+  };
+
+  const addTasksBatch = (
+    items: Array<{
+      title: string;
+      dueDate: string;
+      category: 'sow' | 'water' | 'plant' | 'feed' | 'harvest' | 'general';
+      plantId?: string | null;
+      bedId?: string | null;
+      bedName?: string | null;
+      milestoneKey?: string | null;
+      source?: 'manual' | 'milestone';
+    }>
+  ): string[] => {
+    if (items.length === 0) return [];
+    const createdAt = new Date().toISOString().split('T')[0];
+    const existingKeys = new Set(tasks.map((t) => t.milestoneKey).filter(Boolean) as string[]);
+    const newTasks: Task[] = [];
+
+    for (const item of items) {
+      if (item.milestoneKey && existingKeys.has(item.milestoneKey)) continue;
+      if (item.milestoneKey) existingKeys.add(item.milestoneKey);
+      newTasks.push({
+        id: generateSafeId('task'),
+        title: item.title,
+        completed: false,
+        dueDate: item.dueDate,
+        category: item.category,
+        plantId: item.plantId ?? null,
+        bedId: item.bedId ?? null,
+        bedName: item.bedName ?? null,
+        milestoneKey: item.milestoneKey ?? null,
+        source: item.source ?? 'milestone',
+        createdAt
+      });
+    }
+
+    if (newTasks.length > 0) {
+      setTasks((prev) => [...newTasks, ...prev]);
+    }
+    return newTasks.map((t) => t.id);
+  };
+
+  const rescheduleTask = (taskId: string, newDueDate: string) => {
+    setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, dueDate: newDueDate } : t)));
+  };
+
+  const removeTasksByIds = (taskIds: string[]) => {
+    if (taskIds.length === 0) return;
+    const idSet = new Set(taskIds);
+    setTasks((prev) => prev.filter((t) => !idSet.has(t.id)));
   };
 
   const toggleTask = (taskId: string) => {
@@ -1603,6 +1696,9 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         removePlantById,
         addPlant,
         addTask,
+        addTasksBatch,
+        rescheduleTask,
+        removeTasksByIds,
         toggleTask,
         deleteTask,
         addJournalEntry,

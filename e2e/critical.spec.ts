@@ -409,6 +409,59 @@ test.describe('KÜLV Critical Flows', () => {
     );
     expect(hasOverflow).toBe(false);
   });
+
+  test('12. Külviajatelg ja nädala tööde planeerija (avalehe otsetee, sünk + Undo, kiirlisamine ja Gantt planeerimine)', async ({
+    page
+  }) => {
+    await page.goto('/');
+
+    // 1. Verify Home Weekly Schedule strip and deep-link directly to Weekly Tasks tab
+    await expect(page.getByTestId('home_weekly_schedule_card')).toBeVisible();
+    await page.getByTestId('home_open_weekly_scheduler_btn').click();
+    await expect(page.getByTestId('weekly_task_scheduler')).toBeVisible();
+    await expect(page.getByTestId('calendar_tab_weekly')).toHaveAttribute('aria-selected', 'true');
+
+    // 2. Switch to Full Catalog scope and jump to an upcoming busy week if current week has no unsynced milestones
+    await page.getByTestId('weekly_scope_catalog_btn').click();
+    const upcomingBtn = page.locator('[data-testid^="upcoming_week_jump_"]').first();
+    if (await upcomingBtn.isVisible()) {
+      await upcomingBtn.click();
+    }
+
+    // 3. Sync a milestone or whole week -> verify status banner + 1-tap Undo
+    const addMilestoneBtn = page.locator('[data-testid^="milestone_add_btn_"]').first();
+    await expect(addMilestoneBtn).toBeVisible();
+    await addMilestoneBtn.click();
+    await expect(page.getByTestId('weekly_scheduler_notice')).toBeVisible();
+    await page.getByTestId('weekly_scheduler_undo_btn').click();
+    await expect(page.getByTestId('weekly_scheduler_notice')).not.toBeVisible();
+
+    // 4. Inline quick-add custom task and check it off
+    const customTaskTitle = 'Kontrolli katteloori kinnitusi';
+    await page.getByTestId('weekly_quick_add_title').fill(customTaskTitle);
+    await page.getByTestId('weekly_quick_add_submit').click();
+    const addedTaskRow = page.locator('[data-testid^="weekly_task_row_"]', { hasText: customTaskTitle }).first();
+    await expect(addedTaskRow).toBeVisible();
+    await addedTaskRow.locator('[data-testid^="weekly_task_toggle_"]').click();
+    await expect(addedTaskRow.locator('[data-testid^="weekly_task_toggle_"]')).toHaveAttribute('aria-pressed', 'true');
+
+    // 5. Switch to Gantt Timeline, test My Planted Beds scope and 1-tap Schedule
+    await page.getByTestId('calendar_tab_gantt').click();
+    await expect(page.getByTestId('gantt_calendar_view')).toBeVisible();
+    await page.getByTestId('gantt_scope_beds_btn').click();
+    await expect(page.getByTestId('gantt_scope_beds_btn')).toHaveAttribute('aria-pressed', 'true');
+
+    const firstScheduleBtn = page.locator('[data-testid^="gantt_schedule_btn_"]:not([disabled])').first();
+    if (await firstScheduleBtn.isVisible()) {
+      await firstScheduleBtn.click();
+      await expect(page.getByTestId('gantt_schedule_notice')).toBeVisible();
+    }
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(hasOverflow).toBe(false);
+  });
 });
 
 

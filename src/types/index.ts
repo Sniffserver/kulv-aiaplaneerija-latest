@@ -352,6 +352,10 @@ export interface Task {
   dueDate: string; // YYYY-MM-DD
   category: 'sow' | 'water' | 'plant' | 'feed' | 'harvest' | 'general';
   plantId?: string | null;
+  bedId?: string | null;
+  bedName?: string | null;
+  milestoneKey?: string | null;
+  source?: 'manual' | 'milestone';
   createdAt: string;
 }
 

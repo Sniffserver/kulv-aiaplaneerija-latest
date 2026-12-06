@@ -4,12 +4,20 @@ import { PlantingCalendar, PlantTimeline } from '../logic/plantingCalendar';
 import { PlantDetailDialog } from '../components/dialogs/PlantDetailDialog';
 import { SeasonalSowingPrintDialog } from '../components/dialogs/SeasonalSowingPrintDialog';
 import { SeedPlannerTab, SeedTransplantShoppingPanel } from '../components/garden/bed-designer/SeedTransplantShoppingPanel';
-import { Plant } from '../types';
+import { WeeklyTaskScheduler } from '../components/calendar/WeeklyTaskScheduler';
+import { GardenBed, Plant } from '../types';
 import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateTime';
+import {
+  buildCropMilestones,
+  getCoverLabel,
+  milestoneToTaskPayload
+} from '../logic/plantingTimelineScheduler';
 import { getProvenanceAssumption, getProvenanceLabel, NORDIC_PROVENANCE } from '../logic/nordicProvenance';
 import {
   CalendarRange,
   LayoutGrid,
+  ListChecks,
+  Plus,
   Search,
   Filter,
   Info,
@@ -113,16 +121,47 @@ export interface CalendarSeedFocusRequest {
   nonce: number;
 }
 
-interface CalendarScreenProps {
-  seedFocusRequest?: CalendarSeedFocusRequest | null;
+export interface CalendarWeeklyFocusRequest {
+  nonce: number;
 }
 
-export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest }) => {
-  const { plants, beds, settings, weather, microclimateProfile, isWeatherLoading, refreshWeather, language } = useGarden();
+interface CalendarScreenProps {
+  seedFocusRequest?: CalendarSeedFocusRequest | null;
+  weeklyFocusRequest?: CalendarWeeklyFocusRequest | null;
+}
 
-  const [viewMode, setViewMode] = useState<'gantt' | 'cards' | 'seeds'>(() =>
-    seedFocusRequest ? 'seeds' : 'gantt'
+interface TimelineRowEntry {
+  rowKey: string;
+  timeline: PlantTimeline;
+  bedId: string | null;
+  bedName: string | null;
+  coverType: GardenBed['coverType'];
+}
+
+export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest, weeklyFocusRequest }) => {
+  const {
+    plants = [],
+    beds = [],
+    tasks = [],
+    settings,
+    weather,
+    microclimateProfile,
+    isWeatherLoading,
+    refreshWeather,
+    language,
+    addTask,
+    addTasksBatch,
+    toggleTask,
+    deleteTask,
+    rescheduleTask,
+    removeTasksByIds
+  } = useGarden();
+
+  const [viewMode, setViewMode] = useState<'gantt' | 'weekly' | 'cards' | 'seeds'>(() =>
+    weeklyFocusRequest ? 'weekly' : seedFocusRequest ? 'seeds' : 'gantt'
   );
+  const [ganttScope, setGanttScope] = useState<'all' | 'beds'>('all');
+  const [ganttScheduleNotice, setGanttScheduleNotice] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedFrostFilter, setSelectedFrostFilter] = useState<'all' | 'safe_now' | 'fleece_needed' | 'warm_only'>(
@@ -134,6 +173,12 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
       setViewMode('seeds');
     }
   }, [seedFocusRequest]);
+
+  useEffect(() => {
+    if (weeklyFocusRequest) {
+      setViewMode('weekly');
+    }
+  }, [weeklyFocusRequest]);
   const [selectedForecastDayIndex, setSelectedForecastDayIndex] = useState<number | null>(null);
   const [showForecastDetails, setShowForecastDetails] = useState(true);
   const [inspectingPlant, setInspectingPlant] = useState<Plant | null>(null);
@@ -175,17 +220,132 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
     return GddEngine.evaluate7DayThermalGrowth(dailyForecast);
   }, [dailyForecast]);
 
-  // Calculate timelines
-  const allTimelines: PlantTimeline[] = useMemo(() => {
-    return plants.map((plant) => PlantingCalendar.calculateTimeline(plant, settings.springFrostDate, 2026));
-  }, [plants, settings.springFrostDate]);
+  // Build planted bed crop lookup for bed-aware Gantt timelines
+  const plantedBedRows: TimelineRowEntry[] = useMemo(() => {
+    const plantById = new Map(plants.map((p) => [p.id, p]));
+    const seen = new Set<string>();
+    const rows: TimelineRowEntry[] = [];
+    for (const bed of beds) {
+      for (const cell of bed.plantings || []) {
+        const key = `${bed.id}::${cell.plantId}`;
+        if (seen.has(key)) continue;
+        const plant = plantById.get(cell.plantId);
+        if (!plant) continue;
+        seen.add(key);
+        const cover = bed.coverType || 'none';
+        rows.push({
+          rowKey: key,
+          bedId: bed.id,
+          bedName: bed.name,
+          coverType: cover,
+          timeline: PlantingCalendar.calculateTimeline(plant, settings.springFrostDate, tallinnToday.year, cover)
+        });
+      }
+    }
+    return rows;
+  }, [beds, plants, settings.springFrostDate, tallinnToday.year]);
+
+  // Calculate timelines based on Gantt scope (all catalog vs planted beds)
+  const allTimelineRows: TimelineRowEntry[] = useMemo(() => {
+    if (ganttScope === 'beds') {
+      return plantedBedRows;
+    }
+    return plants.map((plant) => ({
+      rowKey: plant.id,
+      bedId: null,
+      bedName: null,
+      coverType: 'none' as const,
+      timeline: PlantingCalendar.calculateTimeline(plant, settings.springFrostDate, tallinnToday.year, 'none')
+    }));
+  }, [ganttScope, plantedBedRows, plants, settings.springFrostDate, tallinnToday.year]);
+
+  const syncedMilestoneKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const t of tasks) {
+      if (t.milestoneKey) keys.add(t.milestoneKey);
+    }
+    return keys;
+  }, [tasks]);
+
+  const getNextMilestoneForRow = (entry: TimelineRowEntry) => {
+    const fakeBed: GardenBed[] = entry.bedId
+      ? [
+          {
+            id: entry.bedId,
+            name: entry.bedName || '',
+            type: entry.coverType === 'greenhouse' ? 'greenhouse' : 'raisedBed',
+            x: 0,
+            y: 0,
+            width: 1,
+            length: 1,
+            height: 0.3,
+            rotation: 0,
+            coverType: entry.coverType,
+            notes: '',
+            calculatedSunHours: 8,
+            plantings: [
+              {
+                id: 'tmp',
+                bedId: entry.bedId,
+                plantId: entry.timeline.plant.id,
+                plantName: entry.timeline.plant.name,
+                plantIcon: entry.timeline.plant.icon,
+                gridX: 0,
+                gridY: 0,
+                year: tallinnToday.year,
+                dateAdded: tallinnToday.isoDate
+              }
+            ]
+          }
+        ]
+      : [];
+
+    const { milestones } = buildCropMilestones({
+      beds: fakeBed,
+      allPlants: [entry.timeline.plant],
+      springFrostDate: settings.springFrostDate,
+      autumnFrostDate: settings.autumnFrostDate,
+      year: tallinnToday.year,
+      scope: entry.bedId ? 'beds' : 'catalog',
+      dailyForecast,
+      localNightOffsetC: microclimateProfile?.averageNightOffset ?? 0,
+      syncedMilestoneKeys
+    });
+
+    const upcoming = milestones.find((m) => m.date >= tallinnToday.isoDate && !m.isSynced);
+    const anyUnsynced = milestones.find((m) => !m.isSynced);
+    const fallback = milestones.find((m) => m.stage === 'transplant' || m.stage === 'direct_sow') || milestones[0];
+    return upcoming || anyUnsynced || fallback || null;
+  };
+
+  const handleScheduleGanttRow = (entry: TimelineRowEntry) => {
+    const milestone = getNextMilestoneForRow(entry);
+    if (!milestone) return;
+    const payload = milestoneToTaskPayload(milestone, language);
+    addTask(payload.title, payload.dueDate, payload.category, {
+      plantId: payload.plantId,
+      bedId: payload.bedId,
+      bedName: payload.bedName,
+      milestoneKey: payload.milestoneKey,
+      source: 'milestone'
+    });
+    const label = language === 'en' ? milestone.titleEn : milestone.titleEt;
+    setGanttScheduleNotice(
+      language === 'en'
+        ? `Scheduled "${label}" for ${milestone.date}.`
+        : `Lisatud töödesse: "${label}" (${milestone.date}).`
+    );
+  };
 
   // Filtered timelines
   const filteredTimelines = useMemo(() => {
-    return allTimelines.filter(({ plant }) => {
+    return allTimelineRows.filter(({ timeline: { plant }, bedName }) => {
+      const q = searchQuery.toLowerCase();
       const matchesSearch =
-        plant.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        plant.family.toLowerCase().includes(searchQuery.toLowerCase());
+        plant.name.toLowerCase().includes(q) ||
+        (plant.nameEn || '').toLowerCase().includes(q) ||
+        plant.family.toLowerCase().includes(q) ||
+        (bedName || '').toLowerCase().includes(q);
 
       if (!matchesSearch) return false;
 
@@ -219,7 +379,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
 
       return true;
     });
-  }, [allTimelines, searchQuery, selectedCategory, selectedFrostFilter]);
+  }, [allTimelineRows, searchQuery, selectedCategory, selectedFrostFilter]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', padding: '16px 20px' }}>
@@ -298,6 +458,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
             <button
               type="button"
               role="tab"
+              data-testid="calendar_tab_gantt"
               aria-selected={viewMode === 'gantt'}
               onClick={() => setViewMode('gantt')}
               className="touch-target"
@@ -324,6 +485,34 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
             <button
               type="button"
               role="tab"
+              data-testid="calendar_tab_weekly"
+              aria-selected={viewMode === 'weekly'}
+              onClick={() => setViewMode('weekly')}
+              className="touch-target"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 14px',
+                minHeight: '44px',
+                borderRadius: '8px',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                border: 'none',
+                backgroundColor: viewMode === 'weekly' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
+                color: viewMode === 'weekly' ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
+                whiteSpace: 'nowrap',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <ListChecks size={15} aria-hidden="true" />
+              <span>{language === 'en' ? 'Weekly Tasks' : 'Nädala tööd'}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-testid="calendar_tab_cards"
               aria-selected={viewMode === 'cards'}
               onClick={() => setViewMode('cards')}
               className="touch-target"
@@ -844,7 +1033,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
       </section>
 
       {/* Filter and Search Bar with Frost Filter (Gantt & Cards views) */}
-      {viewMode !== 'seeds' && (
+      {viewMode !== 'seeds' && viewMode !== 'weekly' && (
       <>
       <div
         style={{
@@ -859,8 +1048,66 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
           padding: '10px 14px'
         }}
       >
+        {/* Scope Switcher: All Catalog vs My Planted Beds */}
+        <div
+          role="group"
+          aria-label={language === 'en' ? 'Timeline crop scope' : 'Ajatelje kultuuride ulatus'}
+          style={{
+            display: 'inline-flex',
+            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
+            borderRadius: '9px',
+            padding: '2px',
+            border: '1px solid var(--kulv-border, #C9BFA9)'
+          }}
+        >
+          <button
+            type="button"
+            data-testid="gantt_scope_all_btn"
+            aria-pressed={ganttScope === 'all'}
+            onClick={() => setGanttScope('all')}
+            className="touch-target"
+            style={{
+              padding: '6px 10px',
+              minHeight: '38px',
+              borderRadius: '7px',
+              border: 'none',
+              fontSize: '11px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              backgroundColor: ganttScope === 'all' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
+              color: ganttScope === 'all' ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)'
+            }}
+          >
+            {language === 'en' ? 'All Catalog' : 'Kogu kataloog'}
+          </button>
+          <button
+            type="button"
+            data-testid="gantt_scope_beds_btn"
+            aria-pressed={ganttScope === 'beds'}
+            onClick={() => setGanttScope('beds')}
+            className="touch-target"
+            style={{
+              padding: '6px 10px',
+              minHeight: '38px',
+              borderRadius: '7px',
+              border: 'none',
+              fontSize: '11px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              backgroundColor: ganttScope === 'beds' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
+              color: ganttScope === 'beds' ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)'
+            }}
+          >
+            {language === 'en'
+              ? `My Planted Beds (${plantedBedRows.length})`
+              : `Minu peenrad (${plantedBedRows.length})`}
+          </button>
+        </div>
+
         {/* Search */}
-        <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: '340px' }}>
+        <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: '300px' }}>
           <Search
             size={16}
             aria-hidden="true"
@@ -874,12 +1121,13 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
           />
           <input
             type="text"
-            aria-label="Otsi taime või sugukonda"
-            placeholder="Otsi taime või sugukonda..."
+            aria-label={language === 'en' ? 'Search crop or family' : 'Otsi taime või sugukonda'}
+            placeholder={language === 'en' ? 'Search crop or family...' : 'Otsi taime või sugukonda...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
               width: '100%',
+              minHeight: '40px',
               padding: '8px 10px 8px 34px',
               borderRadius: '8px',
               border: '1px solid var(--kulv-border, #C9BFA9)',
@@ -894,19 +1142,20 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
         {/* Frost-based Quick Filter */}
         <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', alignItems: 'center' }}>
           {[
-            { id: 'all', label: 'Kõik taimed' },
-            { id: 'safe_now', label: '🟢 Külmakindlad (ohutu külvata)' },
-            { id: 'fleece_needed', label: '🟡 Kasvuhoone / katteloor' },
-            { id: 'warm_only', label: '🔴 Öökülmatundlikud' }
+            { id: 'all', label: language === 'en' ? 'All crops' : 'Kõik taimed' },
+            { id: 'safe_now', label: language === 'en' ? 'Hardy (safe now)' : 'Külmakindlad (ohutu külvata)' },
+            { id: 'fleece_needed', label: language === 'en' ? 'Greenhouse / Fleece' : 'Kasvuhoone / katteloor' },
+            { id: 'warm_only', label: language === 'en' ? 'Frost-tender' : 'Öökülmatundlikud' }
           ].map((f) => (
             <button
               key={f.id}
               type="button"
               aria-pressed={selectedFrostFilter === f.id}
-              onClick={() => setSelectedFrostFilter(f.id as any)}
+              onClick={() => setSelectedFrostFilter(f.id as 'all' | 'safe_now' | 'fleece_needed' | 'warm_only')}
               className="touch-target"
               style={{
                 padding: '6px 10px',
+                minHeight: '40px',
                 borderRadius: '8px',
                 fontSize: '11px',
                 fontWeight: 600,
@@ -926,6 +1175,50 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
           ))}
         </div>
       </div>
+
+      {ganttScheduleNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="gantt_schedule_notice"
+          style={{
+            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+            border: '1px solid var(--kulv-primary, #4F6B45)',
+            borderRadius: '10px',
+            padding: '10px 14px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '10px',
+            fontSize: '12px',
+            fontWeight: 600,
+            color: 'var(--kulv-text, #2A2E24)'
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <CheckCircle2 size={16} color="var(--kulv-primary, #4F6B45)" aria-hidden="true" />
+            {ganttScheduleNotice}
+          </span>
+          <button
+            type="button"
+            onClick={() => setViewMode('weekly')}
+            style={{
+              border: '1px solid var(--kulv-border, #C9BFA9)',
+              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
+              color: 'var(--kulv-text, #2A2E24)',
+              borderRadius: '8px',
+              padding: '6px 10px',
+              minHeight: '36px',
+              fontSize: '11px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            {language === 'en' ? 'Open Weekly Tasks' : 'Ava nädala tööd'}
+          </button>
+        </div>
+      )}
 
       {/* Legend & Frost Markers */}
       <div
@@ -1000,8 +1293,26 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
       </>
       )}
 
-      {/* VIEW 3: YARD-WIDE SEED INVENTORY & SHOPPING PLANNER */}
-      {viewMode === 'seeds' ? (
+      {/* VIEW 0: WEEKLY TASK SCHEDULER */}
+      {viewMode === 'weekly' ? (
+        <WeeklyTaskScheduler
+          beds={beds}
+          allPlants={plants}
+          tasks={tasks}
+          springFrostDate={settings.springFrostDate}
+          autumnFrostDate={settings.autumnFrostDate}
+          todayIso={tallinnToday.isoDate}
+          dailyForecast={dailyForecast}
+          localNightOffsetC={microclimateProfile?.averageNightOffset ?? 0}
+          language={language}
+          onAddTask={addTask}
+          onAddTasksBatch={addTasksBatch}
+          onToggleTask={toggleTask}
+          onDeleteTask={deleteTask}
+          onRescheduleTask={rescheduleTask}
+          onRemoveTasksByIds={removeTasksByIds}
+        />
+      ) : viewMode === 'seeds' ? (
         <div data-testid="calendar_seed_shopping_view">
           <SeedTransplantShoppingPanel
             allBeds={beds}
@@ -1017,17 +1328,41 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
       ) : filteredTimelines.length === 0 ? (
         <EmptyState
           illustration={<CalendarEmptyIllustration />}
-          title={language === 'en' ? 'No calendar timelines match' : 'Külvikalendri tulemusi ei leitud'}
-          description={
-            language === 'en'
-              ? 'Try adjusting your search query or seasonal filter.'
-              : 'Ükski taim ei vasta valitud otsingule või filtritele.'
+          title={
+            ganttScope === 'beds' && plantedBedRows.length === 0
+              ? language === 'en'
+                ? 'No planted bed crops yet'
+                : 'Peenardesse pole veel kultuure paigutatud'
+              : language === 'en'
+                ? 'No calendar timelines match'
+                : 'Külvikalendri tulemusi ei leitud'
           }
-          actionLabel={language === 'en' ? 'Reset search' : 'Tühjenda otsing'}
+          description={
+            ganttScope === 'beds' && plantedBedRows.length === 0
+              ? language === 'en'
+                ? 'Switch to All Catalog or place crops in your garden beds to view bed-adjusted timelines.'
+                : 'Lülitu kogu kataloogile või lisa taimi oma peenardesse, et näha kattega kohandatud ajatelge.'
+              : language === 'en'
+                ? 'Try adjusting your search query or seasonal filter.'
+                : 'Ükski taim ei vasta valitud otsingule või filtritele.'
+          }
+          actionLabel={
+            ganttScope === 'beds' && plantedBedRows.length === 0
+              ? language === 'en'
+                ? 'Show all catalog'
+                : 'Näita kogu kataloogi'
+              : language === 'en'
+                ? 'Reset search'
+                : 'Tühjenda otsing'
+          }
           onAction={() => {
-            setSearchQuery('');
-            setSelectedCategory('all');
-            setSelectedFrostFilter('all');
+            if (ganttScope === 'beds' && plantedBedRows.length === 0) {
+              setGanttScope('all');
+            } else {
+              setSearchQuery('');
+              setSelectedCategory('all');
+              setSelectedFrostFilter('all');
+            }
           }}
           testId="calendar-empty-state"
         />
@@ -1047,12 +1382,12 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
         >
           {/* Scrollable Container */}
           <div style={{ overflowX: 'auto', width: '100%' }}>
-            <div style={{ minWidth: '760px' }}>
+            <div style={{ minWidth: '860px' }}>
               {/* Timeline Month Header */}
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '200px repeat(12, 1fr)',
+                  gridTemplateColumns: '210px repeat(12, 1fr) 116px',
                   backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
                   borderBottom: '2px solid var(--kulv-border, #C9BFA9)',
                   fontSize: '11px',
@@ -1062,7 +1397,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                   padding: '8px 0'
                 }}
               >
-                <div style={{ textAlign: 'left', paddingLeft: '14px' }}>Taim & sort</div>
+                <div style={{ textAlign: 'left', paddingLeft: '14px' }}>
+                  {language === 'en' ? 'Crop & bed' : 'Taim & peenar'}
+                </div>
                 {MONTH_NAMES.map((mName, i) => (
                   <div
                     key={mName}
@@ -1075,11 +1412,15 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                     {mName}
                   </div>
                 ))}
+                <div style={{ textAlign: 'center', paddingRight: '8px' }}>
+                  {language === 'en' ? 'Tasks' : 'Tööd'}
+                </div>
               </div>
 
               {/* Plant Rows */}
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                {filteredTimelines.map((timeline, idx) => {
+                {filteredTimelines.map((entry, idx) => {
+                  const { timeline, rowKey, bedName, coverType } = entry;
                   const { plant, indoorSowStart, greenhousePlantStart, outdoorPlantStart, harvestStart } = timeline;
 
                   // Calculate pixel/percentage zones along 365-day year
@@ -1095,16 +1436,19 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                   const harvestStartPct = dayToPercent(harvestDay);
                   const harvestEndPct = dayToPercent(harvestEndDay);
 
+                  const nextMilestone = getNextMilestoneForRow(entry);
+                  const isRowScheduled = Boolean(nextMilestone && syncedMilestoneKeys.has(nextMilestone.milestoneKey));
+
                   return (
                     <div
-                      key={plant.id}
+                      key={rowKey}
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: '200px 1fr',
+                        gridTemplateColumns: '210px 1fr 116px',
                         borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
                         backgroundColor: idx % 2 === 0 ? 'var(--kulv-surface, #FFFDF8)' : 'rgba(239, 230, 212, 0.25)',
                         alignItems: 'center',
-                        minHeight: '44px',
+                        minHeight: '48px',
                         position: 'relative'
                       }}
                     >
@@ -1112,7 +1456,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                       <button
                         type="button"
                         onClick={() => setInspectingPlant(plant)}
-                        title={`Klõpsa ${plant.name} detailide avamiseks`}
+                        title={
+                          language === 'en'
+                            ? `Open details for ${plant.nameEn || plant.name}`
+                            : `Klõpsa ${plant.name} detailide avamiseks`
+                        }
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -1138,10 +1486,20 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                               overflow: 'hidden'
                             }}
                           >
-                            {plant.name}
+                            {language === 'en' ? plant.nameEn || plant.name : plant.name}
                           </div>
-                          <div style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-                            {plant.family} · ~{plant.daysToMaturity}p
+                          <div
+                            style={{
+                              fontSize: '10px',
+                              color: 'var(--kulv-text-muted, #5F675A)',
+                              whiteSpace: 'nowrap',
+                              textOverflow: 'ellipsis',
+                              overflow: 'hidden'
+                            }}
+                          >
+                            {bedName
+                              ? `${bedName} · ${getCoverLabel(coverType, language)}`
+                              : `${plant.family} · ~${plant.daysToMaturity}p`}
                           </div>
                         </div>
                       </button>
@@ -1296,6 +1654,49 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
                           }}
                         />
                       </div>
+
+                      {/* Far Right: 1-Tap Schedule Action */}
+                      <div style={{ display: 'flex', justifyContent: 'center', padding: '0 8px' }}>
+                        <button
+                          type="button"
+                          data-testid={`gantt_schedule_btn_${rowKey}`}
+                          disabled={!nextMilestone || isRowScheduled}
+                          onClick={() => handleScheduleGanttRow(entry)}
+                          style={{
+                            minHeight: '34px',
+                            padding: '4px 10px',
+                            borderRadius: '8px',
+                            border: isRowScheduled
+                              ? '1px solid var(--kulv-primary, #4F6B45)'
+                              : '1px solid var(--kulv-border, #C9BFA9)',
+                            backgroundColor: isRowScheduled
+                              ? 'var(--kulv-primary-soft, #E2ECE3)'
+                              : 'var(--kulv-surface-muted, #EFE6D4)',
+                            color: isRowScheduled
+                              ? 'var(--kulv-primary-strong, #243D2B)'
+                              : 'var(--kulv-text, #2A2E24)',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            cursor: isRowScheduled ? 'default' : 'pointer',
+                            whiteSpace: 'nowrap',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px'
+                          }}
+                        >
+                          {isRowScheduled ? (
+                            <>
+                              <CheckCircle2 size={12} aria-hidden="true" />
+                              <span>{language === 'en' ? 'Added' : 'Lisatud'}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus size={12} aria-hidden="true" />
+                              <span>{language === 'en' ? 'Schedule' : 'Planeeri'}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -1308,9 +1709,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
       {/* VIEW 2: CARDS LIST */}
       {viewMode === 'cards' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {filteredTimelines.map((timeline) => (
+          {filteredTimelines.map(({ rowKey, timeline }) => (
             <button
-              key={timeline.plant.id}
+              key={rowKey}
               type="button"
               onClick={() => setInspectingPlant(timeline.plant)}
               style={{

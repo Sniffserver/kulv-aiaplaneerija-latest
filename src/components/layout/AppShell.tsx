@@ -181,6 +181,9 @@ export const AppShell: React.FC = () => {
     tab: 'ledger' | 'vault' | 'schedule';
     nonce: number;
   } | null>(null);
+  const [calendarWeeklyFocusRequest, setCalendarWeeklyFocusRequest] = useState<{
+    nonce: number;
+  } | null>(null);
 
   const openGardenRotation = useCallback(
     (bedId?: string) => {
@@ -192,11 +195,18 @@ export const AppShell: React.FC = () => {
 
   const openSeedPlanner = useCallback(
     (tab: 'ledger' | 'vault' | 'schedule' = 'ledger') => {
+      setCalendarWeeklyFocusRequest(null);
       setCalendarSeedFocusRequest({ tab, nonce: Date.now() });
       navigateTo('calendar');
     },
     [navigateTo]
   );
+
+  const openWeeklyScheduler = useCallback(() => {
+    setCalendarSeedFocusRequest(null);
+    setCalendarWeeklyFocusRequest({ nonce: Date.now() });
+    navigateTo('calendar');
+  }, [navigateTo]);
   const [showAddPlant, setShowAddPlant] = useState(false);
   const [showAddJournal, setShowAddJournal] = useState(false);
   const [showGrowTent, setShowGrowTent] = useState(false);
@@ -671,6 +681,7 @@ export const AppShell: React.FC = () => {
                 onOpenQuickHarvest={openQuickHarvest}
                 onOpenRotation={openGardenRotation}
                 onOpenSeedPlanner={openSeedPlanner}
+                onOpenWeeklyScheduler={openWeeklyScheduler}
                 onOpenSoilRecipes={() => setShowSoilRecipes(true)}
                 onOpenGrowTent={() => setShowGrowTent(true)}
                 onOpenSettings={() => setShowSettings(true)}
@@ -699,7 +710,10 @@ export const AppShell: React.FC = () => {
             )}
 
             {currentScreen === 'calendar' && (
-              <CalendarScreen seedFocusRequest={calendarSeedFocusRequest} />
+              <CalendarScreen
+                seedFocusRequest={calendarSeedFocusRequest}
+                weeklyFocusRequest={calendarWeeklyFocusRequest}
+              />
             )}
 
             {currentScreen === 'journal' && (
