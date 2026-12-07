@@ -12,6 +12,14 @@ import {
   plantDiagnosisRequestSchema,
   PlantDiagnosisServiceError
 } from './src/server/plantDiagnosisService.ts';
+import {
+  BillingServiceError,
+  checkoutInitSchema,
+  createBillingService,
+  merchantReferenceParamSchema,
+  validateReferralSchema,
+  type BillingService
+} from './src/server/billingService.ts';
 import type { PlantDiagnosisRequest, PlantDiagnosisResult } from './src/types/plantDiagnosis.ts';
 
 export const WEATHER_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -292,6 +300,36 @@ export function createDiagnosisLimiter(trustProxyHops: number = getTrustProxyHop
   });
 }
 
+export function createBillingLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
+  return rateLimit({
+    windowMs: 60_000,
+    limit: 20,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req: Request) => {
+      const forwardedIp = extractForwardedForIp(req, trustProxyHops);
+      const rawIp = forwardedIp ?? req.ip ?? req.socket?.remoteAddress ?? '127.0.0.1';
+      const clientIp =
+        isIP(rawIp) !== 0
+          ? rawIp
+          : req.socket?.remoteAddress && isIP(req.socket.remoteAddress) !== 0
+            ? req.socket.remoteAddress
+            : '127.0.0.1';
+      return ipKeyGenerator(clientIp);
+    },
+    handler: (_req: Request, res: Response) => {
+      if (!res.getHeader('Retry-After')) {
+        res.setHeader('Retry-After', '60');
+      }
+      res.status(429).json({
+        error: 'Too many billing requests, please wait a minute and try again.',
+        code: 'RATE_LIMITED',
+        retryAfterSeconds: 60
+      });
+    }
+  });
+}
+
 export function createApiLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
   return rateLimit({
     windowMs: 60_000,
@@ -381,7 +419,9 @@ export interface AppDependencies {
   weatherCache?: Map<string, CacheEntry>;
   weatherLimiter?: RequestHandler;
   diagnosisLimiter?: RequestHandler;
+  billingLimiter?: RequestHandler;
   diagnosePlant?: (input: PlantDiagnosisRequest) => Promise<PlantDiagnosisResult>;
+  billingService?: BillingService;
   now?: () => number;
 }
 
@@ -392,8 +432,10 @@ export function createApp(deps: AppDependencies = {}): Express {
   const weatherCache = deps.weatherCache ?? new Map<string, CacheEntry>();
   const weatherLimiter = deps.weatherLimiter ?? createWeatherLimiter(trustProxyHops);
   const diagnosisLimiter = deps.diagnosisLimiter ?? createDiagnosisLimiter(trustProxyHops);
+  const billingLimiter = deps.billingLimiter ?? createBillingLimiter(trustProxyHops);
   const diagnosePlantHandler = deps.diagnosePlant ?? diagnosePlantPhoto;
   const getNow = deps.now ?? (() => Date.now());
+  const billingService = deps.billingService ?? createBillingService({ now: getNow });
 
   app.set('trust proxy', trustProxyHops);
   app.disable('x-powered-by');
@@ -801,6 +843,121 @@ export function createApp(deps: AppDependencies = {}): Express {
       });
     }
   });
+
+  app.get('/api/billing/plans', billingLimiter, (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json(billingService.getCatalog());
+  });
+
+  app.post('/api/billing/validate-code', billingLimiter, (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const parsed = validateReferralSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Please enter a valid plan and referral code.',
+        code: 'INVALID_INPUT'
+      });
+    }
+    try {
+      const quote = billingService.validateReferral(parsed.data.planId, parsed.data.referralCode);
+      return res.json(quote);
+    } catch (error: unknown) {
+      if (error instanceof BillingServiceError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
+      return res.status(500).json({ error: 'Failed to validate referral code.', code: 'BILLING_ERROR' });
+    }
+  });
+
+  app.post('/api/billing/checkout', billingLimiter, async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const parsed = checkoutInitSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error:
+          'Invalid checkout request. Verify email, selected plan, Estonian payment method, and terms acceptance.',
+        code: 'INVALID_INPUT'
+      });
+    }
+
+    try {
+      const forwardedHost =
+        typeof req.headers['x-forwarded-host'] === 'string'
+          ? req.headers['x-forwarded-host'].split(',')[0]?.trim()
+          : req.header('host');
+      const session = await billingService.initiateCheckout(parsed.data, forwardedHost);
+      return res.status(201).json(session);
+    } catch (error: unknown) {
+      if (error instanceof BillingServiceError) {
+        return res.status(error.status).json({
+          error: error.message,
+          code: error.code,
+          details: error.details
+        });
+      }
+      return res.status(502).json({
+        error: 'Checkout initiation failed unexpectedly.',
+        code: 'PAYMENT_GATEWAY_ERROR'
+      });
+    }
+  });
+
+  app.get('/api/billing/order/:merchantReference', billingLimiter, (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const parsedRef = merchantReferenceParamSchema.safeParse(req.params.merchantReference);
+    if (!parsedRef.success) {
+      return res.status(400).json({ error: 'Invalid order reference.', code: 'INVALID_ORDER_REFERENCE' });
+    }
+    const order = billingService.getOrderStatus(parsedRef.data);
+    if (!order) {
+      return res.status(404).json({ error: 'Order not found.', code: 'ORDER_NOT_FOUND' });
+    }
+    return res.json(order);
+  });
+
+  app.post('/api/webhooks/montonio', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const token =
+      typeof req.body?.orderToken === 'string'
+        ? req.body.orderToken
+        : typeof req.query?.orderToken === 'string'
+          ? req.query.orderToken
+          : '';
+    if (!token) {
+      return res.status(400).json({ error: 'Missing orderToken.', code: 'INVALID_WEBHOOK' });
+    }
+    try {
+      const verified = billingService.processMontonioWebhook(token);
+      return res.status(200).json({ received: true, status: verified.status });
+    } catch (error: unknown) {
+      if (error instanceof BillingServiceError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
+      return res.status(400).json({ error: 'Webhook verification failed.', code: 'INVALID_WEBHOOK' });
+    }
+  });
+
+  app.post(
+    '/api/webhooks/makecommerce',
+    express.urlencoded({ extended: false, limit: '64kb' }),
+    (req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-store');
+      const jsonString = typeof req.body?.json === 'string' ? req.body.json : '';
+      const mac = typeof req.body?.mac === 'string' ? req.body.mac : '';
+      if (!jsonString || !mac) {
+        return res.status(400).json({ error: 'Missing MakeCommerce json or mac.', code: 'INVALID_WEBHOOK' });
+      }
+      try {
+        const verified = billingService.processMakeCommerceWebhook(jsonString, mac);
+        return res.status(200).json({ received: true, status: verified.status });
+      } catch (error: unknown) {
+        if (error instanceof BillingServiceError) {
+          return res.status(error.status).json({ error: error.message, code: error.code });
+        }
+        return res.status(400).json({ error: 'Webhook verification failed.', code: 'INVALID_WEBHOOK' });
+      }
+    }
+  );
 
   app.use('/api', createApiLimiter(trustProxyHops), (_req: Request, res: Response) => {
     res.status(404).json({

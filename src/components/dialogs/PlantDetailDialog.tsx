@@ -30,6 +30,7 @@ import { getPlantVaultSummary } from '../../logic/seedInventoryEngine';
 import { SeedPacketEditorSheet } from './SeedPacketEditorSheet';
 import { getPlantEncyclopediaEntry } from '../../data/plantEncyclopedia';
 import { BOTANICAL_FAMILY_DETAILS } from '../../logic/cropRotationEngine';
+import { EstonianSeedStoreLinks } from '../monetization/EstonianSeedStoreLinks';
 
 interface PlantDetailDialogProps {
   plant: Plant | null;
@@ -260,6 +261,12 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   <span>{isEn ? 'Add to Seed Vault' : 'Lisa seemnevarusse'}</span>
                 </button>
               </div>
+              <EstonianSeedStoreLinks
+                cropQuery={plant.name}
+                language={language}
+                medium="plant_detail"
+                compact
+              />
             </div>
           </div>
 

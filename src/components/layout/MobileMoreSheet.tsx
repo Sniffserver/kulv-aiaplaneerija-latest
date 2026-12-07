@@ -13,6 +13,8 @@ import {
   Cloud,
   Share2,
   Stethoscope,
+  ShieldCheck,
+  Tag,
   X
 } from 'lucide-react';
 import { NavigationScreen } from './AppShell';
@@ -36,6 +38,8 @@ export interface MobileMoreSheetProps {
   onToggleDarkMode?: () => void;
   onOpenSettings: () => void;
   onOpenCloudSync?: () => void;
+  onOpenPricing?: () => void;
+  onOpenLegal?: () => void;
   cloudAccountLabel?: string | null;
 }
 
@@ -57,6 +61,8 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   onToggleDarkMode,
   onOpenSettings,
   onOpenCloudSync,
+  onOpenPricing,
+  onOpenLegal,
   cloudAccountLabel
 }) => {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -333,6 +339,33 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
           )}
           <PwaInstallButton language={language} variant="compact" />
         </div>
+
+        {(onOpenPricing || onOpenLegal) && (
+          <div className="grid grid-cols-2 gap-2">
+            {onOpenPricing && (
+              <button
+                type="button"
+                onClick={() => runAndClose(onOpenPricing)}
+                data-testid="more_action_pricing"
+                className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-primary-soft,#E2ECE3)]/65 text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition-colors"
+              >
+                <Tag size={15} aria-hidden="true" className="shrink-0" />
+                <span className="truncate">{isEn ? 'KÜLV Pro & Pricing' : 'KÜLV Pro ja hinnakiri'}</span>
+              </button>
+            )}
+            {onOpenLegal && (
+              <button
+                type="button"
+                onClick={() => runAndClose(onOpenLegal)}
+                data-testid="more_action_legal"
+                className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition-colors"
+              >
+                <ShieldCheck size={15} aria-hidden="true" className="shrink-0" />
+                <span className="truncate">{isEn ? 'GDPR & Legal' : 'Privaatsus ja GDPR'}</span>
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Section 3: Quick Theme, Language & Settings */}
         <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]">

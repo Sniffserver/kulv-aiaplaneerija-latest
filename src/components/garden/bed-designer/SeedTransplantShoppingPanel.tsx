@@ -26,6 +26,7 @@ import {
   reconcileSeedShopping
 } from '../../../logic/seedInventoryEngine';
 import { SeedPacketEditorSheet } from '../../dialogs/SeedPacketEditorSheet';
+import { EstonianSeedStoreLinks } from '../../monetization/EstonianSeedStoreLinks';
 import {
   Archive,
   CalendarClock,
@@ -785,6 +786,12 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                 </>
                               )}
                             </div>
+                            <EstonianSeedStoreLinks
+                              cropQuery={item.plantName}
+                              language={language}
+                              medium="shopping_list"
+                              compact
+                            />
                           </td>
 
                           <td className="py-2 px-2 text-right font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">

@@ -1,0 +1,912 @@
+/**
+ * Server-side Estonia billing engine for KÜLV.
+ * Supports Montonio Stargate v1 (HS256 JWT) and MakeCommerce / Maksekeskus (SHA-512 MAC),
+ * server-authoritative EUR pricing (incl. 24% Estonian VAT), partner referral codes,
+ * and cryptographic webhook verification. Strictly server-only.
+ */
+
+import crypto from 'node:crypto';
+import { z } from 'zod';
+import type {
+  BillingCatalogResponse,
+  BillingPlanSpec,
+  CheckoutInitRequest,
+  CheckoutInitResponse,
+  EstonianBankOption,
+  EstonianPaymentMethodId,
+  OrderVerificationResponse,
+  PaidBillingPlanId,
+  PaymentGatewayProvider,
+  ReferralQuoteResponse,
+  VerifiedOrderStatus
+} from '../types/billing.ts';
+
+export const ESTONIAN_VAT_RATE_PERCENT = 24;
+const MAX_STORED_ORDERS = 2_000;
+const CHECKOUT_UPSTREAM_TIMEOUT_MS = 12_000;
+
+export const BILLING_PLANS: BillingPlanSpec[] = [
+  {
+    id: 'free',
+    nameEt: 'KÜLV Tasuta',
+    nameEn: 'KÜLV Free',
+    priceCents: 0,
+    currency: 'EUR',
+    vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
+    interval: 'forever',
+    monthlyEquivalentCents: 0,
+    aiClinicMonthlyLimit: 3,
+    maxBeds: 2
+  },
+  {
+    id: 'pro_monthly',
+    nameEt: 'KÜLV Pro Kuumakse',
+    nameEn: 'KÜLV Pro Monthly',
+    priceCents: 490,
+    currency: 'EUR',
+    vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
+    interval: 'month',
+    monthlyEquivalentCents: 490,
+    aiClinicMonthlyLimit: 30,
+    maxBeds: null
+  },
+  {
+    id: 'pro_annual',
+    nameEt: 'KÜLV Pro Aastapass',
+    nameEn: 'KÜLV Pro Annual',
+    priceCents: 2900,
+    currency: 'EUR',
+    vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
+    interval: 'year',
+    monthlyEquivalentCents: 242,
+    aiClinicMonthlyLimit: 30,
+    maxBeds: null
+  }
+];
+
+export const ESTONIAN_PAYMENT_METHODS: EstonianBankOption[] = [
+  {
+    id: 'swedbank',
+    label: 'Swedbank',
+    labelEn: 'Swedbank',
+    montonioProviderCode: 'HABAEE2X',
+    makeCommerceMethod: 'swedbank',
+    kind: 'bank_link'
+  },
+  {
+    id: 'seb',
+    label: 'SEB',
+    labelEn: 'SEB',
+    montonioProviderCode: 'EEUHEE2X',
+    makeCommerceMethod: 'seb',
+    kind: 'bank_link'
+  },
+  {
+    id: 'lhv',
+    label: 'LHV',
+    labelEn: 'LHV',
+    montonioProviderCode: 'LHVBEE22',
+    makeCommerceMethod: 'lhv',
+    kind: 'bank_link'
+  },
+  {
+    id: 'coop',
+    label: 'Coop Pank',
+    labelEn: 'Coop Pank',
+    montonioProviderCode: 'EKRDEE22',
+    makeCommerceMethod: 'coop',
+    kind: 'bank_link'
+  },
+  {
+    id: 'luminor',
+    label: 'Luminor',
+    labelEn: 'Luminor',
+    montonioProviderCode: 'RIKOEE22',
+    makeCommerceMethod: 'luminor',
+    kind: 'bank_link'
+  },
+  {
+    id: 'card',
+    label: 'Pangakaart / Apple Pay / Google Pay',
+    labelEn: 'Card / Apple Pay / Google Pay',
+    montonioProviderCode: null,
+    makeCommerceMethod: 'visa',
+    kind: 'card'
+  }
+];
+
+interface PartnerReferralRule {
+  code: string;
+  partnerName: string;
+  discountPercent: number;
+  applicablePlans: PaidBillingPlanId[];
+  active: boolean;
+}
+
+const PARTNER_REFERRAL_REGISTRY: PartnerReferralRule[] = [
+  {
+    code: 'MAAKODU20',
+    partnerName: 'Maakodu lugejasoodustus',
+    discountPercent: 20,
+    applicablePlans: ['pro_monthly', 'pro_annual'],
+    active: true
+  },
+  {
+    code: 'AIANDUS15',
+    partnerName: 'Eesti Aiahuviliste kogukond',
+    discountPercent: 15,
+    applicablePlans: ['pro_monthly', 'pro_annual'],
+    active: true
+  },
+  {
+    code: 'SEEMNEMAAILM10',
+    partnerName: 'Seemnemaailm partnerkood',
+    discountPercent: 10,
+    applicablePlans: ['pro_monthly', 'pro_annual'],
+    active: true
+  },
+  {
+    code: 'KEVAD2026',
+    partnerName: 'Kevadine avamispakkumine',
+    discountPercent: 25,
+    applicablePlans: ['pro_annual'],
+    active: true
+  }
+];
+
+export const validateReferralSchema = z.object({
+  planId: z.enum(['pro_monthly', 'pro_annual']),
+  referralCode: z.string().trim().min(2).max(32)
+});
+
+export const checkoutInitSchema = z.object({
+  planId: z.enum(['pro_monthly', 'pro_annual']),
+  paymentMethod: z.enum(['swedbank', 'seb', 'lhv', 'coop', 'luminor', 'card']),
+  customerEmail: z.string().trim().email().max(254),
+  referralCode: z
+    .string()
+    .trim()
+    .max(32)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  acceptedTerms: z.literal(true),
+  acceptedWithdrawalWaiver: z.literal(true),
+  language: z.enum(['et', 'en']).default('et')
+});
+
+export const merchantReferenceParamSchema = z
+  .string()
+  .trim()
+  .regex(/^KULV-[A-Z0-9-]{6,48}$/, 'Invalid order reference format');
+
+export class BillingServiceError extends Error {
+  status: number;
+  code: string;
+  details?: Record<string, unknown>;
+
+  constructor(status: number, code: string, message: string, details?: Record<string, unknown>) {
+    super(message);
+    this.name = 'BillingServiceError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+function base64UrlEncode(input: Buffer | string): string {
+  const buf = typeof input === 'string' ? Buffer.from(input, 'utf8') : input;
+  return buf.toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+}
+
+function base64UrlDecode(input: string): Buffer {
+  const normalized = input.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = normalized.length % 4 === 0 ? '' : '='.repeat(4 - (normalized.length % 4));
+  return Buffer.from(normalized + pad, 'base64');
+}
+
+export function signHs256Jwt(
+  payload: Record<string, unknown>,
+  secret: string,
+  expiresInSeconds: number = 600,
+  nowSeconds: number = Math.floor(Date.now() / 1000)
+): string {
+  const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const fullPayload = base64UrlEncode(
+    JSON.stringify({
+      ...payload,
+      iat: nowSeconds,
+      exp: nowSeconds + expiresInSeconds
+    })
+  );
+  const signingInput = `${header}.${fullPayload}`;
+  const signature = crypto.createHmac('sha256', secret).update(signingInput).digest();
+  return `${signingInput}.${base64UrlEncode(signature)}`;
+}
+
+export function verifyHs256Jwt(
+  token: string,
+  secret: string,
+  nowSeconds: number = Math.floor(Date.now() / 1000)
+): Record<string, unknown> {
+  if (typeof token !== 'string' || token.length > 16_384) {
+    throw new BillingServiceError(400, 'INVALID_TOKEN', 'Invalid JWT token');
+  }
+  const parts = token.split('.');
+  if (parts.length !== 3) {
+    throw new BillingServiceError(400, 'INVALID_TOKEN', 'Malformed JWT token');
+  }
+  const [headerB64, payloadB64, signatureB64] = parts;
+  let header: { alg?: string };
+  try {
+    header = JSON.parse(base64UrlDecode(headerB64).toString('utf8')) as { alg?: string };
+  } catch {
+    throw new BillingServiceError(400, 'INVALID_TOKEN', 'Unreadable JWT header');
+  }
+
+  if (header.alg !== 'HS256') {
+    throw new BillingServiceError(400, 'INVALID_ALGORITHM', 'Unsupported JWT algorithm');
+  }
+
+  const expectedSig = crypto
+    .createHmac('sha256', secret)
+    .update(`${headerB64}.${payloadB64}`)
+    .digest();
+  const actualSig = base64UrlDecode(signatureB64);
+
+  if (expectedSig.length !== actualSig.length || !crypto.timingSafeEqual(expectedSig, actualSig)) {
+    throw new BillingServiceError(401, 'INVALID_SIGNATURE', 'JWT signature verification failed');
+  }
+
+  let decoded: Record<string, unknown>;
+  try {
+    decoded = JSON.parse(base64UrlDecode(payloadB64).toString('utf8')) as Record<string, unknown>;
+  } catch {
+    throw new BillingServiceError(400, 'INVALID_TOKEN', 'Unreadable JWT payload');
+  }
+
+  if (typeof decoded.exp === 'number' && decoded.exp < nowSeconds) {
+    throw new BillingServiceError(401, 'TOKEN_EXPIRED', 'JWT token has expired');
+  }
+
+  return decoded;
+}
+
+export function computeMakeCommerceMac(jsonString: string, secretKey: string): string {
+  return crypto
+    .createHash('sha512')
+    .update(`${jsonString}${secretKey}`, 'utf8')
+    .digest('hex')
+    .toUpperCase();
+}
+
+export function verifyMakeCommerceWebhook(
+  jsonString: string,
+  providedMac: string,
+  secretKey: string
+): Record<string, unknown> {
+  if (!jsonString || !providedMac || !secretKey) {
+    throw new BillingServiceError(400, 'INVALID_WEBHOOK', 'Missing webhook payload or MAC');
+  }
+  const expectedMac = computeMakeCommerceMac(jsonString, secretKey);
+  const expectedBuf = Buffer.from(expectedMac, 'utf8');
+  const actualBuf = Buffer.from(providedMac.trim().toUpperCase(), 'utf8');
+
+  if (expectedBuf.length !== actualBuf.length || !crypto.timingSafeEqual(expectedBuf, actualBuf)) {
+    throw new BillingServiceError(401, 'INVALID_SIGNATURE', 'MakeCommerce MAC verification failed');
+  }
+
+  try {
+    return JSON.parse(jsonString) as Record<string, unknown>;
+  } catch {
+    throw new BillingServiceError(400, 'INVALID_WEBHOOK', 'Invalid JSON payload in MakeCommerce webhook');
+  }
+}
+
+export function calculatePriceBreakdown(
+  planId: PaidBillingPlanId,
+  rawReferralCode?: string
+): ReferralQuoteResponse {
+  const plan = BILLING_PLANS.find((p) => p.id === planId);
+  if (!plan) {
+    throw new BillingServiceError(400, 'UNKNOWN_PLAN', 'Selected plan does not exist');
+  }
+
+  const normalizedCode = (rawReferralCode ?? '').trim().toUpperCase();
+  const originalCents = plan.priceCents;
+
+  const computeVat = (grossCents: number) => {
+    const netCents = Math.round(grossCents / (1 + ESTONIAN_VAT_RATE_PERCENT / 100));
+    const vatCents = grossCents - netCents;
+    return { netCents, vatCents };
+  };
+
+  if (!normalizedCode) {
+    const { netCents, vatCents } = computeVat(originalCents);
+    return {
+      valid: true,
+      code: '',
+      discountPercent: 0,
+      planId,
+      originalCents,
+      discountCents: 0,
+      finalCents: originalCents,
+      vatCents,
+      netCents,
+      currency: 'EUR',
+      messageEt: 'Tavahind (sisaldab 24% käibemaksu).',
+      messageEn: 'Standard price (includes 24% Estonian VAT).'
+    };
+  }
+
+  const rule = PARTNER_REFERRAL_REGISTRY.find((item) => item.active && item.code === normalizedCode);
+  if (!rule) {
+    const { netCents, vatCents } = computeVat(originalCents);
+    return {
+      valid: false,
+      code: normalizedCode,
+      discountPercent: 0,
+      planId,
+      originalCents,
+      discountCents: 0,
+      finalCents: originalCents,
+      vatCents,
+      netCents,
+      currency: 'EUR',
+      messageEt: 'Sooduskoodi ei leitud või see on aegunud.',
+      messageEn: 'Referral code was not found or has expired.'
+    };
+  }
+
+  if (!rule.applicablePlans.includes(planId)) {
+    const { netCents, vatCents } = computeVat(originalCents);
+    return {
+      valid: false,
+      code: normalizedCode,
+      partnerName: rule.partnerName,
+      discountPercent: 0,
+      planId,
+      originalCents,
+      discountCents: 0,
+      finalCents: originalCents,
+      vatCents,
+      netCents,
+      currency: 'EUR',
+      messageEt: `Kood ${rule.code} kehtib ainult KÜLV Pro aastapassile.`,
+      messageEn: `Code ${rule.code} applies to the KÜLV Pro Annual plan only.`
+    };
+  }
+
+  const discountCents = Math.round((originalCents * rule.discountPercent) / 100);
+  const finalCents = Math.max(100, originalCents - discountCents);
+  const { netCents, vatCents } = computeVat(finalCents);
+
+  return {
+    valid: true,
+    code: rule.code,
+    partnerName: rule.partnerName,
+    discountPercent: rule.discountPercent,
+    planId,
+    originalCents,
+    discountCents,
+    finalCents,
+    vatCents,
+    netCents,
+    currency: 'EUR',
+    messageEt: `${rule.partnerName}: -${rule.discountPercent}% rakendatud!`,
+    messageEn: `${rule.partnerName}: ${rule.discountPercent}% discount applied!`
+  };
+}
+
+export interface StoredOrderRecord {
+  merchantReference: string;
+  planId: PaidBillingPlanId;
+  paymentMethod: EstonianPaymentMethodId;
+  amountCents: number;
+  currency: 'EUR';
+  provider: PaymentGatewayProvider;
+  status: VerifiedOrderStatus;
+  referralCode?: string;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt?: string;
+}
+
+export interface BillingServiceConfig {
+  env?: NodeJS.ProcessEnv;
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+}
+
+export function resolveSafePublicBaseUrl(env: NodeJS.ProcessEnv, fallbackHostHeader?: string): string {
+  const configured = env.APP_URL?.trim();
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && parsed.hostname === 'localhost')) {
+        return parsed.origin;
+      }
+    } catch {
+      // Ignore malformed APP_URL and fall back safely
+    }
+  }
+
+  if (fallbackHostHeader && /^[a-zA-Z0-9.:-]+$/.test(fallbackHostHeader.trim())) {
+    const cleanHost = fallbackHostHeader.trim();
+    const isLocal = cleanHost.startsWith('localhost') || cleanHost.startsWith('127.0.0.1');
+    return `${isLocal ? 'http' : 'https'}://${cleanHost}`;
+  }
+
+  return 'http://localhost:3000';
+}
+
+export function createBillingService(config: BillingServiceConfig = {}) {
+  const getEnv = () => config.env ?? process.env;
+  const fetchImpl = config.fetchImpl ?? fetch;
+  const getNow = config.now ?? (() => Date.now());
+  const orders = new Map<string, StoredOrderRecord>();
+
+  const storeOrder = (record: StoredOrderRecord) => {
+    if (orders.size >= MAX_STORED_ORDERS && !orders.has(record.merchantReference)) {
+      const oldestKey = orders.keys().next().value;
+      if (oldestKey) orders.delete(oldestKey);
+    }
+    orders.set(record.merchantReference, record);
+  };
+
+  const getActiveProvider = (): {
+    provider: PaymentGatewayProvider;
+    sandboxMode: boolean;
+  } => {
+    const env = getEnv();
+    const preferred = env.BILLING_PROVIDER?.trim().toLowerCase();
+    const hasMontonio = Boolean(env.MONTONIO_ACCESS_KEY?.trim() && env.MONTONIO_SECRET_KEY?.trim());
+    const hasMakeCommerce = Boolean(
+      env.MAKECOMMERCE_SHOP_ID?.trim() && env.MAKECOMMERCE_SECRET_KEY?.trim()
+    );
+
+    if (preferred === 'makecommerce' && hasMakeCommerce) {
+      return { provider: 'makecommerce', sandboxMode: env.MAKECOMMERCE_TEST_MODE === 'true' };
+    }
+    if (preferred === 'montonio' && hasMontonio) {
+      return { provider: 'montonio', sandboxMode: env.MONTONIO_SANDBOX === 'true' };
+    }
+    if (hasMontonio) {
+      return { provider: 'montonio', sandboxMode: env.MONTONIO_SANDBOX === 'true' };
+    }
+    if (hasMakeCommerce) {
+      return { provider: 'makecommerce', sandboxMode: env.MAKECOMMERCE_TEST_MODE === 'true' };
+    }
+    return { provider: 'unconfigured', sandboxMode: true };
+  };
+
+  const getCatalog = (): BillingCatalogResponse => {
+    const { provider, sandboxMode } = getActiveProvider();
+    return {
+      currency: 'EUR',
+      vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
+      activeProvider: provider,
+      sandboxMode,
+      gatewayConfigured: provider !== 'unconfigured',
+      plans: BILLING_PLANS,
+      paymentMethods: ESTONIAN_PAYMENT_METHODS
+    };
+  };
+
+  const computeSubscriptionExpiry = (planId: PaidBillingPlanId, baseMs: number): string => {
+    const days = planId === 'pro_annual' ? 365 : 31;
+    return new Date(baseMs + days * 24 * 60 * 60 * 1000).toISOString();
+  };
+
+  const initiateCheckout = async (
+    input: CheckoutInitRequest,
+    hostHeader?: string
+  ): Promise<CheckoutInitResponse> => {
+    const quote = calculatePriceBreakdown(input.planId, input.referralCode);
+    if (input.referralCode && !quote.valid) {
+      throw new BillingServiceError(400, 'INVALID_REFERRAL_CODE', quote.messageEn, {
+        messageEt: quote.messageEt,
+        messageEn: quote.messageEn
+      });
+    }
+
+    const { provider, sandboxMode } = getActiveProvider();
+    const env = getEnv();
+    const nowMs = getNow();
+    const merchantReference = `KULV-${nowMs.toString(36).toUpperCase()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+
+    if (provider === 'unconfigured') {
+      throw new BillingServiceError(
+        503,
+        'GATEWAY_NOT_CONFIGURED',
+        'Estonian payment gateway credentials (Montonio or MakeCommerce) are not configured on the server yet.',
+        {
+          merchantReference,
+          amountCents: quote.finalCents,
+          currency: 'EUR',
+          supportedProviders: ['montonio', 'makecommerce']
+        }
+      );
+    }
+
+    const baseUrl = resolveSafePublicBaseUrl(env, hostHeader);
+    const returnUrl = `${baseUrl}/#checkout-return?ref=${encodeURIComponent(merchantReference)}`;
+    const methodSpec = ESTONIAN_PAYMENT_METHODS.find((m) => m.id === input.paymentMethod);
+    const planSpec = BILLING_PLANS.find((p) => p.id === input.planId)!;
+    const grandTotal = Number((quote.finalCents / 100).toFixed(2));
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), CHECKOUT_UPSTREAM_TIMEOUT_MS);
+
+    try {
+      if (provider === 'montonio') {
+        const accessKey = env.MONTONIO_ACCESS_KEY!.trim();
+        const secretKey = env.MONTONIO_SECRET_KEY!.trim();
+        const apiUrl = sandboxMode
+          ? 'https://sandbox-stargate.montonio.com/api/orders'
+          : 'https://stargate.montonio.com/api/orders';
+
+        const montonioPayload: Record<string, unknown> = {
+          accessKey,
+          merchantReference,
+          returnUrl,
+          notificationUrl: `${baseUrl}/api/webhooks/montonio`,
+          currency: 'EUR',
+          grandTotal,
+          locale: input.language === 'en' ? 'en' : 'et',
+          billingAddress: {
+            email: input.customerEmail,
+            country: 'EE'
+          },
+          lineItems: [
+            {
+              name: input.language === 'en' ? planSpec.nameEn : planSpec.nameEt,
+              quantity: 1,
+              finalPrice: grandTotal
+            }
+          ],
+          payment:
+            methodSpec?.kind === 'bank_link'
+              ? {
+                  method: 'paymentInitiation',
+                  currency: 'EUR',
+                  amount: grandTotal,
+                  methodOptions: {
+                    preferredCountry: 'EE',
+                    preferredProvider: methodSpec.montonioProviderCode ?? undefined,
+                    paymentDescription: `KÜLV ${planSpec.nameEt} (${merchantReference})`
+                  }
+                }
+              : {
+                  method: 'cardPayments',
+                  currency: 'EUR',
+                  amount: grandTotal
+                }
+        };
+
+        const signedToken = signHs256Jwt(
+          montonioPayload,
+          secretKey,
+          600,
+          Math.floor(nowMs / 1000)
+        );
+
+        const response = await fetchImpl(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: signedToken }),
+          signal: controller.signal
+        });
+
+        if (!response.ok) {
+          throw new BillingServiceError(
+            502,
+            'PAYMENT_GATEWAY_ERROR',
+            `Montonio payment initiation failed with status ${response.status}`
+          );
+        }
+
+        const responseBody = (await response.json()) as { paymentUrl?: string };
+        if (
+          typeof responseBody.paymentUrl !== 'string' ||
+          !responseBody.paymentUrl.startsWith('https://')
+        ) {
+          throw new BillingServiceError(
+            502,
+            'PAYMENT_GATEWAY_INVALID_RESPONSE',
+            'Payment gateway did not return a valid HTTPS checkout URL.'
+          );
+        }
+
+        const isoNow = new Date(nowMs).toISOString();
+        storeOrder({
+          merchantReference,
+          planId: input.planId,
+          paymentMethod: input.paymentMethod,
+          amountCents: quote.finalCents,
+          currency: 'EUR',
+          provider: 'montonio',
+          status: 'pending',
+          referralCode: quote.code || undefined,
+          createdAt: isoNow,
+          updatedAt: isoNow
+        });
+
+        return {
+          merchantReference,
+          provider: 'montonio',
+          paymentUrl: responseBody.paymentUrl,
+          amountCents: quote.finalCents,
+          currency: 'EUR',
+          status: 'pending',
+          sandboxMode
+        };
+      }
+
+      // MakeCommerce / Maksekeskus REST API v1
+      const shopId = env.MAKECOMMERCE_SHOP_ID!.trim();
+      const secretKey = env.MAKECOMMERCE_SECRET_KEY!.trim();
+      const apiUrl = sandboxMode
+        ? 'https://api.test.maksekeskus.ee/v1/transactions'
+        : 'https://api.maksekeskus.ee/v1/transactions';
+      const basicAuth = Buffer.from(`${shopId}:${secretKey}`, 'utf8').toString('base64');
+
+      const response = await fetchImpl(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Basic ${basicAuth}`
+        },
+        body: JSON.stringify({
+          transaction: {
+            amount: grandTotal.toFixed(2),
+            currency: 'EUR',
+            reference: merchantReference,
+            merchant_data: input.planId,
+            transaction_url: {
+              return_url: { url: returnUrl, method: 'GET' },
+              cancel_url: { url: `${baseUrl}/#pricing`, method: 'GET' },
+              notification_url: { url: `${baseUrl}/api/webhooks/makecommerce`, method: 'POST' }
+            }
+          },
+          customer: {
+            email: input.customerEmail,
+            country: 'ee',
+            locale: input.language === 'en' ? 'en' : 'et'
+          }
+        }),
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        throw new BillingServiceError(
+          502,
+          'PAYMENT_GATEWAY_ERROR',
+          `MakeCommerce payment initiation failed with status ${response.status}`
+        );
+      }
+
+      const body = (await response.json()) as {
+        payment_methods?: {
+          banklinks?: Array<{ name?: string; url?: string }>;
+          cards?: Array<{ name?: string; url?: string }>;
+        };
+      };
+
+      const targetName = methodSpec?.makeCommerceMethod ?? 'swedbank';
+      const matchingBank = body.payment_methods?.banklinks?.find(
+        (m) => m.name?.toLowerCase() === targetName
+      );
+      const matchingCard = body.payment_methods?.cards?.[0];
+      const paymentUrl =
+        (methodSpec?.kind === 'card' ? matchingCard?.url : matchingBank?.url) ??
+        body.payment_methods?.banklinks?.[0]?.url ??
+        matchingCard?.url;
+
+      if (typeof paymentUrl !== 'string' || !paymentUrl.startsWith('https://')) {
+        throw new BillingServiceError(
+          502,
+          'PAYMENT_GATEWAY_INVALID_RESPONSE',
+          'MakeCommerce did not return a valid HTTPS payment link.'
+        );
+      }
+
+      const isoNow = new Date(nowMs).toISOString();
+      storeOrder({
+        merchantReference,
+        planId: input.planId,
+        paymentMethod: input.paymentMethod,
+        amountCents: quote.finalCents,
+        currency: 'EUR',
+        provider: 'makecommerce',
+        status: 'pending',
+        referralCode: quote.code || undefined,
+        createdAt: isoNow,
+        updatedAt: isoNow
+      });
+
+      return {
+        merchantReference,
+        provider: 'makecommerce',
+        paymentUrl,
+        amountCents: quote.finalCents,
+        currency: 'EUR',
+        status: 'pending',
+        sandboxMode
+      };
+    } catch (error: unknown) {
+      if (error instanceof BillingServiceError) {
+        throw error;
+      }
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new BillingServiceError(504, 'PAYMENT_GATEWAY_TIMEOUT', 'Payment gateway timed out.');
+      }
+      throw new BillingServiceError(
+        502,
+        'PAYMENT_GATEWAY_UNREACHABLE',
+        'Could not reach Estonian payment gateway.'
+      );
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  };
+
+  const processMontonioWebhook = (orderToken: string): OrderVerificationResponse => {
+    const secretKey = getEnv().MONTONIO_SECRET_KEY?.trim();
+    if (!secretKey) {
+      throw new BillingServiceError(503, 'GATEWAY_NOT_CONFIGURED', 'Montonio secret not configured');
+    }
+
+    const nowMs = getNow();
+    const decoded = verifyHs256Jwt(orderToken, secretKey, Math.floor(nowMs / 1000));
+    const merchantReference =
+      typeof decoded.merchantReference === 'string' ? decoded.merchantReference : '';
+    const paymentStatusRaw =
+      typeof decoded.paymentStatus === 'string' ? decoded.paymentStatus.toUpperCase() : '';
+
+    if (!merchantReferenceParamSchema.safeParse(merchantReference).success) {
+      throw new BillingServiceError(400, 'INVALID_ORDER_REFERENCE', 'Invalid merchantReference in webhook');
+    }
+
+    const mappedStatus: VerifiedOrderStatus =
+      paymentStatusRaw === 'PAID'
+        ? 'paid'
+        : paymentStatusRaw === 'VOIDED'
+          ? 'voided'
+          : paymentStatusRaw === 'FAILED' || paymentStatusRaw === 'ABANDONED'
+            ? 'failed'
+            : 'pending';
+
+    const existing = orders.get(merchantReference);
+    const planId: PaidBillingPlanId = existing?.planId ?? 'pro_annual';
+    const amountCents =
+      existing?.amountCents ??
+      (typeof decoded.grandTotal === 'number' ? Math.round(decoded.grandTotal * 100) : 2900);
+    const isoNow = new Date(nowMs).toISOString();
+    const expiresAt = mappedStatus === 'paid' ? computeSubscriptionExpiry(planId, nowMs) : undefined;
+
+    const updated: StoredOrderRecord = {
+      merchantReference,
+      planId,
+      paymentMethod: existing?.paymentMethod ?? 'swedbank',
+      amountCents,
+      currency: 'EUR',
+      provider: 'montonio',
+      status: mappedStatus,
+      referralCode: existing?.referralCode,
+      createdAt: existing?.createdAt ?? isoNow,
+      updatedAt: isoNow,
+      expiresAt
+    };
+    storeOrder(updated);
+
+    return {
+      merchantReference: updated.merchantReference,
+      planId: updated.planId,
+      status: updated.status,
+      amountCents: updated.amountCents,
+      currency: updated.currency,
+      provider: updated.provider,
+      referralCode: updated.referralCode,
+      updatedAt: updated.updatedAt,
+      expiresAt: updated.expiresAt
+    };
+  };
+
+  const processMakeCommerceWebhook = (
+    jsonString: string,
+    mac: string
+  ): OrderVerificationResponse => {
+    const secretKey = getEnv().MAKECOMMERCE_SECRET_KEY?.trim();
+    if (!secretKey) {
+      throw new BillingServiceError(
+        503,
+        'GATEWAY_NOT_CONFIGURED',
+        'MakeCommerce secret not configured'
+      );
+    }
+
+    const nowMs = getNow();
+    const payload = verifyMakeCommerceWebhook(jsonString, mac, secretKey);
+    const merchantReference =
+      typeof payload.reference === 'string' ? payload.reference : '';
+    const statusRaw = typeof payload.status === 'string' ? payload.status.toUpperCase() : '';
+
+    if (!merchantReferenceParamSchema.safeParse(merchantReference).success) {
+      throw new BillingServiceError(400, 'INVALID_ORDER_REFERENCE', 'Invalid order reference');
+    }
+
+    const mappedStatus: VerifiedOrderStatus =
+      statusRaw === 'COMPLETED' || statusRaw === 'PAID'
+        ? 'paid'
+        : statusRaw === 'CANCELLED' || statusRaw === 'EXPIRED'
+          ? 'voided'
+          : 'failed';
+
+    const existing = orders.get(merchantReference);
+    const planId: PaidBillingPlanId =
+      existing?.planId ??
+      (payload.merchant_data === 'pro_monthly' ? 'pro_monthly' : 'pro_annual');
+    const amountCents =
+      existing?.amountCents ??
+      (typeof payload.amount === 'number' || typeof payload.amount === 'string'
+        ? Math.round(Number(payload.amount) * 100)
+        : 2900);
+    const isoNow = new Date(nowMs).toISOString();
+    const expiresAt = mappedStatus === 'paid' ? computeSubscriptionExpiry(planId, nowMs) : undefined;
+
+    const updated: StoredOrderRecord = {
+      merchantReference,
+      planId,
+      paymentMethod: existing?.paymentMethod ?? 'swedbank',
+      amountCents,
+      currency: 'EUR',
+      provider: 'makecommerce',
+      status: mappedStatus,
+      referralCode: existing?.referralCode,
+      createdAt: existing?.createdAt ?? isoNow,
+      updatedAt: isoNow,
+      expiresAt
+    };
+    storeOrder(updated);
+
+    return {
+      merchantReference: updated.merchantReference,
+      planId: updated.planId,
+      status: updated.status,
+      amountCents: updated.amountCents,
+      currency: updated.currency,
+      provider: updated.provider,
+      referralCode: updated.referralCode,
+      updatedAt: updated.updatedAt,
+      expiresAt: updated.expiresAt
+    };
+  };
+
+  const getOrderStatus = (merchantReference: string): OrderVerificationResponse | null => {
+    const existing = orders.get(merchantReference);
+    if (!existing) return null;
+    return {
+      merchantReference: existing.merchantReference,
+      planId: existing.planId,
+      status: existing.status,
+      amountCents: existing.amountCents,
+      currency: existing.currency,
+      provider: existing.provider,
+      referralCode: existing.referralCode,
+      updatedAt: existing.updatedAt,
+      expiresAt: existing.expiresAt
+    };
+  };
+
+  return {
+    getCatalog,
+    validateReferral: (planId: PaidBillingPlanId, code: string) =>
+      calculatePriceBreakdown(planId, code),
+    initiateCheckout,
+    processMontonioWebhook,
+    processMakeCommerceWebhook,
+    getOrderStatus
+  };
+}
+
+export type BillingService = ReturnType<typeof createBillingService>;

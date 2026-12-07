@@ -34,9 +34,18 @@ import {
   Sun,
   Moon,
   Cloud,
-  Share2
+  Share2,
+  ShieldCheck,
+  Tag
 } from 'lucide-react';
 import { parseShareIdFromHash } from '../../services/sharedGardenService';
+import { syncSeoMetadata } from '../../lib/seoMetadata';
+import {
+  EstonianLegalCenterModal,
+  type LegalTabId
+} from '../legal/EstonianLegalCenterModal';
+import { PrivacyStorageNoticeBar } from '../legal/PrivacyStorageNoticeBar';
+import { CheckoutReturnBanner } from '../monetization/CheckoutReturnBanner';
 
 // Lazy-loaded secondary screens with automatic retry on transient module load errors
 const GardenCanvasScreen = lazyWithRetry(() =>
@@ -92,6 +101,26 @@ const ShareGardenModal = lazyWithRetry(() =>
 const SharedGardenViewer = lazyWithRetry(() =>
   import('../garden/SharedGardenViewer').then((m) => ({ default: m.SharedGardenViewer }))
 );
+const PublicLandingPricingScreen = lazyWithRetry(() =>
+  import('../../screens/PublicLandingPricingScreen').then((m) => ({
+    default: m.PublicLandingPricingScreen
+  }))
+);
+
+function parseCheckoutReturnRef(hash: string): string | null {
+  if (!hash.startsWith('#checkout-return')) return null;
+  const queryIdx = hash.indexOf('?');
+  if (queryIdx === -1) return null;
+  const params = new URLSearchParams(hash.slice(queryIdx + 1));
+  const ref = params.get('ref')?.trim() ?? '';
+  return /^KULV-[A-Z0-9-]{6,48}$/.test(ref) ? ref : null;
+}
+
+function parsePublicViewFromHash(hash: string): 'landing' | 'pricing' | null {
+  if (hash === '#landing') return 'landing';
+  if (hash === '#pricing') return 'pricing';
+  return null;
+}
 
 const ScreenSkeletonFallback: React.FC<{ label?: string }> = ({ label }) => (
   <div
@@ -141,6 +170,15 @@ export const AppShell: React.FC = () => {
   const [activeShareId, setActiveShareId] = useState<string | null>(() =>
     typeof window !== 'undefined' ? parseShareIdFromHash(window.location.hash) : null
   );
+  const [publicView, setPublicView] = useState<'landing' | 'pricing' | null>(() =>
+    typeof window !== 'undefined' ? parsePublicViewFromHash(window.location.hash) : null
+  );
+  const [legalModalTab, setLegalModalTab] = useState<LegalTabId | null>(() =>
+    typeof window !== 'undefined' && window.location.hash === '#legal' ? 'privacy' : null
+  );
+  const [checkoutReturnRef, setCheckoutReturnRef] = useState<string | null>(() =>
+    typeof window !== 'undefined' ? parseCheckoutReturnRef(window.location.hash) : null
+  );
 
   const [currentScreen, setCurrentScreen] = useState<NavigationScreen>(() => {
     if (typeof window !== 'undefined') {
@@ -154,13 +192,23 @@ export const AppShell: React.FC = () => {
 
   const navigateTo = useCallback((screen: NavigationScreen) => {
     setActiveShareId(null);
+    setPublicView(null);
     setCurrentScreen(screen);
     if (typeof window !== 'undefined') {
       window.location.hash = `#${screen}`;
     }
   }, []);
 
+  const openPublicView = useCallback((view: 'landing' | 'pricing') => {
+    setActiveShareId(null);
+    setPublicView(view);
+    if (typeof window !== 'undefined') {
+      window.location.hash = `#${view}`;
+    }
+  }, []);
+
   const openSharePreview = useCallback((shareId: string) => {
+    setPublicView(null);
     setActiveShareId(shareId);
     if (typeof window !== 'undefined') {
       window.location.hash = `#share=${encodeURIComponent(shareId)}`;
@@ -168,14 +216,42 @@ export const AppShell: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const seoKey = legalModalTab ? 'legal' : publicView ? publicView : currentScreen;
+    syncSeoMetadata(seoKey, isEn ? 'en' : 'et');
+  }, [legalModalTab, publicView, currentScreen, isEn]);
+
+  useEffect(() => {
     const handleHashChange = () => {
-      const parsedShare = parseShareIdFromHash(window.location.hash);
+      const rawHash = window.location.hash;
+      const parsedShare = parseShareIdFromHash(rawHash);
       if (parsedShare) {
+        setPublicView(null);
         setActiveShareId(parsedShare);
         return;
       }
       setActiveShareId(null);
-      const hash = window.location.hash.replace('#', '') as NavigationScreen;
+
+      const returnRef = parseCheckoutReturnRef(rawHash);
+      if (returnRef) {
+        setPublicView(null);
+        setCheckoutReturnRef(returnRef);
+        setCurrentScreen('home');
+        return;
+      }
+
+      if (rawHash === '#legal') {
+        setLegalModalTab('privacy');
+        return;
+      }
+
+      const nextPublic = parsePublicViewFromHash(rawHash);
+      if (nextPublic) {
+        setPublicView(nextPublic);
+        return;
+      }
+
+      setPublicView(null);
+      const hash = rawHash.replace('#', '') as NavigationScreen;
       if (VALID_SCREENS.includes(hash)) {
         setCurrentScreen(hash);
       }
@@ -454,6 +530,46 @@ export const AppShell: React.FC = () => {
     );
   }
 
+  if (publicView) {
+    return (
+      <ScreenErrorBoundary
+        resetKey={`public-${publicView}`}
+        language={isEn ? 'en' : 'et'}
+        onGoHome={() => navigateTo('home')}
+      >
+        <Suspense
+          fallback={
+            <ScreenSkeletonFallback
+              label={isEn ? 'Loading KÜLV...' : 'Laadin KÜLV avalehte...'}
+            />
+          }
+        >
+          <PublicLandingPricingScreen
+            language={isEn ? 'en' : 'et'}
+            isDarkMode={isDarkMode}
+            userEmail={user?.email ?? null}
+            initialSection={publicView === 'pricing' ? 'pricing' : 'top'}
+            onEnterApp={() => navigateTo('home')}
+            onOpenLegal={(tab) => setLegalModalTab(tab)}
+            onToggleLanguage={() => setLanguage(language === 'et' ? 'en' : 'et')}
+            onToggleDarkMode={toggleDarkMode}
+          />
+          <PrivacyStorageNoticeBar
+            language={isEn ? 'en' : 'et'}
+            onOpenLegal={(tab) => setLegalModalTab(tab)}
+          />
+          <EstonianLegalCenterModal
+            isOpen={legalModalTab !== null}
+            activeTab={legalModalTab ?? 'privacy'}
+            language={isEn ? 'en' : 'et'}
+            onSelectTab={(tab) => setLegalModalTab(tab)}
+            onClose={() => setLegalModalTab(null)}
+          />
+        </Suspense>
+      </ScreenErrorBoundary>
+    );
+  }
+
   return (
     <div
       style={{
@@ -587,6 +703,26 @@ export const AppShell: React.FC = () => {
               )}
             </button>
           )}
+          <div className="flex items-center justify-between gap-1.5 text-[11px]">
+            <button
+              type="button"
+              data-testid="sidebar_open_pricing_btn"
+              onClick={() => openPublicView('pricing')}
+              className="min-h-[32px] px-2 py-1 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            >
+              <Tag size={12} aria-hidden="true" />
+              <span>{isEn ? 'KÜLV Pro' : 'KÜLV Pro'}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="sidebar_open_legal_btn"
+              onClick={() => setLegalModalTab('privacy')}
+              className="min-h-[32px] px-2 py-1 rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            >
+              <ShieldCheck size={12} aria-hidden="true" />
+              <span>{isEn ? 'GDPR & Terms' : 'GDPR & info'}</span>
+            </button>
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
               <span
@@ -914,6 +1050,13 @@ export const AppShell: React.FC = () => {
               {currentScreen === 'blog' && <BlogScreen />}
             </Suspense>
           </ScreenErrorBoundary>
+          {checkoutReturnRef && (
+            <CheckoutReturnBanner
+              merchantReference={checkoutReturnRef}
+              language={isEn ? 'en' : 'et'}
+              onDismiss={() => setCheckoutReturnRef(null)}
+            />
+          )}
         </main>
 
         {/* Mobile 5-Tab Bottom Navigation Bar (4 primary screens + More sheet) */}
@@ -1027,6 +1170,8 @@ export const AppShell: React.FC = () => {
         onToggleDarkMode={toggleDarkMode}
         onOpenSettings={() => openSettingsTab('general')}
         onOpenCloudSync={isCloudAvailable ? () => openSettingsTab('data') : undefined}
+        onOpenPricing={() => openPublicView('pricing')}
+        onOpenLegal={() => setLegalModalTab('privacy')}
         cloudAccountLabel={cloudAccountLabel}
       />
 
@@ -1205,6 +1350,14 @@ export const AppShell: React.FC = () => {
         )}
         </Suspense>
       </ScreenErrorBoundary>
+
+      <EstonianLegalCenterModal
+        isOpen={legalModalTab !== null}
+        activeTab={legalModalTab ?? 'privacy'}
+        language={isEn ? 'en' : 'et'}
+        onSelectTab={(tab) => setLegalModalTab(tab)}
+        onClose={() => setLegalModalTab(null)}
+      />
     </div>
   );
 };

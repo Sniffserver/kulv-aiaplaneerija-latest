@@ -1,0 +1,831 @@
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Globe,
+  Moon,
+  ShieldCheck,
+  Sprout,
+  Sun
+} from 'lucide-react';
+import landingHeroUrl from '../assets/images/kulv_landing_hero_1796652434237.jpg';
+import seedFlatlayUrl from '../assets/images/kulv_og_share_card_1796652433641.jpg';
+import { EstonianSeedStoreLinks } from '../components/monetization/EstonianSeedStoreLinks';
+import { EstonianCheckoutSheet } from '../components/monetization/EstonianCheckoutSheet';
+import {
+  DEFAULT_BILLING_CATALOG,
+  fetchBillingCatalog,
+  formatEurCents,
+  loadStoredVerifiedPlan,
+  type StoredVerifiedPlan
+} from '../services/billingClient';
+import type { BillingCatalogResponse, PaidBillingPlanId } from '../types/billing';
+
+export interface PublicLandingPricingScreenProps {
+  language: 'et' | 'en';
+  isDarkMode: boolean;
+  userEmail?: string | null;
+  initialSection?: 'top' | 'pricing';
+  onEnterApp: () => void;
+  onOpenLegal: (tab: 'privacy' | 'terms' | 'cookies' | 'contact') => void;
+  onToggleLanguage: () => void;
+  onToggleDarkMode: () => void;
+}
+
+const FEATURE_FAQ_ITEMS = [
+  {
+    id: 'climate',
+    qEt: 'Kas KÜLV töötab Eesti kliimas ja ilma internetita?',
+    qEn: 'Does KÜLV work for Estonian climate zones and offline?',
+    aEt: 'Jah. KÜLV arvestab Eesti piirkondlikke öökülmaaknaid (Harju, Tartu, Lõuna-Eesti, saared) ning töötab nutitelefonis ja arvutis võrguühenduseta PWA-rakendusena.',
+    aEn: 'Yes. KÜLV is tuned for Estonian frost windows (Northern, Southern, Coastal, and Islands) and installs as an offline-first PWA on mobile and desktop.'
+  },
+  {
+    id: 'payments',
+    qEt: 'Milliseid makseviise KÜLV Pro Eestis toetab?',
+    qEn: 'Which payment methods does KÜLV Pro support in Estonia?',
+    aEt: 'Toetame kõiki peamisi Eesti pangalinke (Swedbank, SEB, LHV, Coop Pank, Luminor) ning kaardi-, Apple Pay ja Google Pay makseid Montonio või MakeCommerce maksevärava kaudu. Kõik hinnad sisaldavad 24% käibemaksu.',
+    aEn: 'We support all major Estonian bank links (Swedbank, SEB, LHV, Coop Pank, Luminor) as well as cards, Apple Pay, and Google Pay via Montonio or MakeCommerce. All Euro prices include 24% Estonian VAT.'
+  },
+  {
+    id: 'free-tier',
+    qEt: 'Kas saan KÜLV-i tasuta kasutada ilma pangakaardita?',
+    qEn: 'Can I use KÜLV for free without entering a card?',
+    aEt: 'Jah. KÜLV Tasuta pakett ei nõua pangakaarti ega kontot. Saad planeerida kuni 2 peenart, kasutada täielikku Eesti külvikalendrit, öökülmahoiatusi, seemnevaru ning kuni 3 AI Taimekliiniku fotoanalüüsi kuus.',
+    aEn: 'Yes. KÜLV Free requires no credit card or account. You get up to 2 beds, the full Estonian sowing calendar, frost alerts, seed vault tracking, and 3 AI Plant Clinic photo diagnoses per month.'
+  },
+  {
+    id: 'gdpr',
+    qEt: 'Kus minu aiaandmeid hoitakse ja kuidas toimib 14-päevane taganemisõigus?',
+    qEn: 'Where is my garden data stored and how do EU consumer rights apply?',
+    aEt: 'Sinu aiaandmed salvestatakse esmalt sinu seadmesse (IndexedDB) ilma kolmandate osapoolte reklaamiküpsisteta. Pilvesünkroonimine on vabatahtlik. Täpsemad tingimused ja 14-päevase taganemisõiguse korra leiad privaatsus- ja õiguskeskusest.',
+    aEn: 'Your garden stays in your own device storage first with zero third-party ad trackers; cloud sync is optional. Full GDPR and Estonian VÕS 14-day consumer terms are published in our Legal Center.'
+  }
+];
+
+export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProps> = ({
+  language,
+  isDarkMode,
+  userEmail,
+  initialSection = 'top',
+  onEnterApp,
+  onOpenLegal,
+  onToggleLanguage,
+  onToggleDarkMode
+}) => {
+  const isEn = language === 'en';
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
+  const [catalog, setCatalog] = useState<BillingCatalogResponse>(DEFAULT_BILLING_CATALOG);
+  const [checkoutPlan, setCheckoutPlan] = useState<PaidBillingPlanId | null>(null);
+  const [openFaqId, setOpenFaqId] = useState<string>('climate');
+  const [seedSearchCrop, setSeedSearchCrop] = useState<string>('Tomat');
+  const [heroImgFailed, setHeroImgFailed] = useState<boolean>(false);
+  const [flatlayImgFailed, setFlatlayImgFailed] = useState<boolean>(false);
+  const [verifiedPlan] = useState<StoredVerifiedPlan | null>(() => loadStoredVerifiedPlan());
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchBillingCatalog(controller.signal)
+      .then((data) => setCatalog(data))
+      .catch(() => {
+        // Keep clean offline default catalog when API is unreachable
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (initialSection === 'pricing') {
+      const el = document.getElementById('kulv-pricing-section');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }, [initialSection]);
+
+  const activePaidPlanId: PaidBillingPlanId =
+    billingCycle === 'annual' ? 'pro_annual' : 'pro_monthly';
+  const proPriceCents = billingCycle === 'annual' ? 2900 : 490;
+
+  return (
+    <div
+      data-testid="public_landing_screen"
+      className="min-h-screen bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] flex flex-col"
+    >
+      {/* Strict 3-Zone Top Bar Contract: [Wordmark] — [4 nav links] — [1 primary CTA] */}
+      <header className="sticky top-0 z-30 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)]/95 backdrop-blur-sm">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+          <a
+            href="#landing"
+            className="font-serif-display text-xl font-bold tracking-tight text-[var(--kulv-primary-strong,#243D2B)] no-underline whitespace-nowrap shrink-0"
+          >
+            KÜLV
+          </a>
+
+          <nav
+            aria-label={isEn ? 'Public site navigation' : 'Peamine navigatsioon'}
+            className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--kulv-text-muted,#5F675A)]"
+          >
+            <a
+              href="#kulv-capabilities"
+              className="hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0"
+            >
+              {isEn ? 'Capabilities' : 'Võimalused'}
+            </a>
+            <a
+              href="#kulv-pricing-section"
+              className="hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0"
+            >
+              {isEn ? 'Pricing' : 'Hinnakiri'}
+            </a>
+            <a
+              href="#kulv-estonia-partners"
+              className="hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0"
+            >
+              {isEn ? 'Seed Partners' : 'Seemnepoed'}
+            </a>
+            <a
+              href="#kulv-faq"
+              className="hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0"
+            >
+              {isEn ? 'FAQ' : 'KKK'}
+            </a>
+          </nav>
+
+          <div className="flex items-center shrink-0">
+            <button
+              type="button"
+              data-testid="landing_header_open_app_btn"
+              onClick={onEnterApp}
+              className="min-h-[40px] px-4 py-2 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            >
+              {isEn ? 'Open Planner' : 'Ava planeerija'}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        {/* Hero Section */}
+        <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-12 sm:pb-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+            <div className="lg:col-span-6 flex flex-col justify-center gap-5">
+              <p className="m-0 text-xs font-semibold tracking-wide text-[var(--kulv-primary,#4F6B45)]">
+                {isEn
+                  ? 'Built for Estonian growing zones · Offline PWA · Free to start'
+                  : 'Loodud Eesti kliimavöönditele · Töötab võrguühenduseta · Tasuta alustamine'}
+              </p>
+
+              <h1
+                className="font-serif-display m-0 font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] leading-[1.12]"
+                style={{
+                  fontSize: 'clamp(2.25rem, 4vw, 3.5rem)',
+                  textWrap: 'balance'
+                }}
+              >
+                {isEn
+                  ? 'Plan a calm, resilient kitchen garden for Estonia’s short season.'
+                  : 'Planeeri Eesti kliimasse sobiv aed ühe selge hooajaplaaniga.'}
+              </h1>
+
+              <p className="m-0 text-base leading-relaxed text-[var(--kulv-text-muted,#5F675A)] max-w-[54ch]">
+                {isEn
+                  ? 'Design raised beds and greenhouses, track regional frost dates and rainfall-tuned watering, rotate crops across years, and diagnose leaf or pest issues from a phone photo.'
+                  : 'Kujunda kõrgpeenrad ja kasvuhoone, jälgi Eesti öökülmaaknaid ja sademepõhist kastmist, hoia viljavaheldus korras ning määra kahjurid või lehelaigud fotolt.'}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <button
+                  type="button"
+                  data-testid="landing_hero_start_free_btn"
+                  onClick={onEnterApp}
+                  className="min-h-[48px] px-6 py-3 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  <span>{isEn ? 'Start Free Garden Plan' : 'Alusta tasuta planeerimist'}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+
+                <a
+                  href="#kulv-pricing-section"
+                  className="min-h-[44px] px-2 inline-flex items-center text-sm font-semibold text-[var(--kulv-primary-strong,#243D2B)] hover:underline underline-offset-4 no-underline whitespace-nowrap"
+                >
+                  {isEn ? 'See Pro pricing (€4.90/mo)' : 'Vaata KÜLV Pro hinnakirja'}
+                </a>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--kulv-text-muted,#5F675A)] pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/70">
+                <span>{isEn ? 'No card required for free plan' : 'Tasuta paketil pole pangakaarti vaja'}</span>
+                <span aria-hidden="true">·</span>
+                <span>{isEn ? 'Swedbank, SEB, LHV, Coop, Luminor' : 'Swedbank, SEB, LHV, Coop, Luminor'}</span>
+                <span aria-hidden="true">·</span>
+                <span>{isEn ? 'GDPR-ready local storage' : 'GDPR-sõbralik kohalik salvestus'}</span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 flex">
+              <div className="w-full rounded-2xl overflow-hidden border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] aspect-[16/10] lg:aspect-auto lg:h-full">
+                {heroImgFailed ? (
+                  <div className="w-full h-full min-h-[260px] flex flex-col items-center justify-center p-8 text-center">
+                    <Sprout size={36} className="text-[var(--kulv-primary,#4F6B45)] mb-2" aria-hidden="true" />
+                    <span className="font-serif-display text-lg font-bold">KÜLV</span>
+                  </div>
+                ) : (
+                  <img
+                    src={landingHeroUrl}
+                    alt={
+                      isEn
+                        ? 'Estonian timber raised vegetable beds and glass greenhouse at golden hour'
+                        : 'Eesti koduaias puidust kõrgpeenrad ja klaaskasvuhoone õhtupäikeses'
+                    }
+                    referrerPolicy="no-referrer"
+                    onError={() => setHeroImgFailed(true)}
+                    className="w-full h-full object-cover block"
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Asymmetric Bento Capabilities (01 - 04) */}
+        <section
+          id="kulv-capabilities"
+          className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 sm:py-16 border-t border-[var(--kulv-border,#C9BFA9)]/70"
+        >
+          <div className="max-w-[680px] mb-8">
+            <h2 className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)]">
+              {isEn
+                ? 'Built around real Estonian garden seasons'
+                : 'Loodud Eesti aiahooaja tegelike tööde ümber'}
+            </h2>
+            <p className="m-0 mt-2 text-sm sm:text-base text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn
+                ? 'From February indoor seed starting to September harvest records, every tool works together in one calm workspace.'
+                : 'Veebruari ettekasvatusest kuni septembri saagipäevikuni — kõik aiaplaneerimise sammud ühes rahulikus vaates.'}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <article className="md:col-span-2 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 flex flex-col justify-between gap-4">
+              <div>
+                <h3 className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                  {isEn
+                    ? '01. Estonian Frost Windows & Sowing Calendar'
+                    : '01. Eesti öökülmaaknad ja külvikalender'}
+                </h3>
+                <p className="m-0 mt-2 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)] max-w-[60ch]">
+                  {isEn
+                    ? 'Tuned to local Estonian frost dates and live weather rainfall data. Know when to start tomatoes indoors, when fleece protection is needed, and when rainfall lets you skip watering.'
+                    : 'Kohandatud Eesti piirkondlike öökülmakuupäevade ja reaalajas sademetega. Näed täpselt, millal alustada tomati ettekasvatust, millal katteloori vaja läheb ja millal vihm kastmise üle võtab.'}
+                </p>
+              </div>
+              <div className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)] flex flex-wrap gap-x-2 gap-y-1">
+                <span>{isEn ? 'Harju · Tartu · Pärnu · Islands' : 'Põhja-Eesti · Lõuna-Eesti · Saared'}</span>
+                <span aria-hidden="true">·</span>
+                <span>{isEn ? 'Live frost risk alerts' : 'Öökülmariski teated'}</span>
+                <span aria-hidden="true">·</span>
+                <span>{isEn ? 'Rainfall-adjusted watering' : 'Sademepõhine kastmine'}</span>
+              </div>
+            </article>
+
+            <article className="md:col-span-1 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 flex flex-col justify-between gap-4">
+              <div>
+                <h3 className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                  {isEn
+                    ? '02. Raised Beds & Crop Rotation'
+                    : '02. Kõrgpeenrad ja viljavaheldus'}
+                </h3>
+                <p className="m-0 mt-2 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn
+                    ? 'Lay out beds visually with companion planting checks and clone your garden to next year with automatic family rotation.'
+                    : 'Paiguta kultuurid peenardesse koos seltsilistaimede kontrolliga ning klooni peenrad järgmiseks aastaks automaatse viljavaheldusega.'}
+                </p>
+              </div>
+              <div className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Multi-year conflict alerts · Printable bed labels' : 'Mitmeaastane kontroll · Prinditavad sildid'}
+              </div>
+            </article>
+
+            <article className="md:col-span-1 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 flex flex-col justify-between gap-4">
+              <div>
+                <h3 className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                  {isEn ? '03. AI Plant Clinic by Photo' : '03. AI Taimekliinik foto järgi'}
+                </h3>
+                <p className="m-0 mt-2 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn
+                    ? 'Snap a leaf spot or pest directly from your phone camera to receive organic Nordic treatment steps, then log it to your journal in one click.'
+                    : 'Pildista lehelaiku või kahjurit otse telefoniga, saa põhjamaised mahedad ravisoovitused ning salvesta leid ühe klõpsuga päevikusse.'}
+                </p>
+              </div>
+              <div className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Organic-first guidance · 1-click treatment task' : 'Mahedad soovitused · 1 klõpsuga ravitöö'}
+              </div>
+            </article>
+
+            <article className="md:col-span-2 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden grid grid-cols-1 sm:grid-cols-12">
+              <div className="sm:col-span-7 p-6 flex flex-col justify-between gap-4">
+                <div>
+                  <h3 className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                    {isEn
+                      ? '04. Seed Vault, Shopping List & PDF Health Report'
+                      : '04. Seemnevaru, ostunimekiri ja hooaja PDF-raport'}
+                  </h3>
+                  <p className="m-0 mt-2 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
+                    {isEn
+                      ? 'Track packet expiry dates, calculate exact missing seeds from your bed plan, jump straight to Estonian seed shops, and print a full garden binder.'
+                      : 'Jälgi seemnepakkide säilivust, arvuta peenraplaanist puuduvad kogused, ava otselingid Eesti seemnepoodidesse ning prindi hooaja kokkuvõte.'}
+                  </p>
+                </div>
+                <div className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn
+                    ? 'Expiry warnings · CSV export · Cloud photo backup'
+                    : 'Aegumishoiatused · CSV eksport · Pilvevarundus'}
+                </div>
+              </div>
+              <div className="sm:col-span-5 bg-[var(--kulv-surface-muted,#EFE6D4)] min-h-[180px]">
+                {!flatlayImgFailed && (
+                  <img
+                    src={seedFlatlayUrl}
+                    alt={
+                      isEn
+                        ? 'Heirloom seed envelopes, fresh dill, rosemary, and wooden garden markers'
+                        : 'Seemnepakid, värske till, rosmariin ja puidust taimesildid'
+                    }
+                    referrerPolicy="no-referrer"
+                    onError={() => setFlatlayImgFailed(true)}
+                    className="w-full h-full object-cover block"
+                  />
+                )}
+              </div>
+            </article>
+          </div>
+        </section>
+
+        {/* Freemium Monthly & Annual Pricing Section */}
+        <section
+          id="kulv-pricing-section"
+          data-testid="landing_pricing_section"
+          className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 sm:py-16 border-t border-[var(--kulv-border,#C9BFA9)]/70"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8">
+            <div className="max-w-[580px]">
+              <h2 className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Simple Estonian pricing, no surprises' : 'Selge hinnakiri Eesti aednikule'}
+              </h2>
+              <p className="m-0 mt-2 text-sm text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn
+                  ? 'Start free forever. Upgrade to KÜLV Pro during the growing season or save 50% with an Annual Pass. Prices include 24% Estonian VAT.'
+                  : 'Alusta tasuta ilma ajapiiranguta. Täienda KÜLV Pro paketile aktiivseks hooajaks kuumaksega või säästa 50% aastapassiga. Hinnad sisaldavad 24% käibemaksu.'}
+              </p>
+            </div>
+
+            {/* Interactive Billing Interval Segmented Control */}
+            <div
+              role="group"
+              aria-label={isEn ? 'Billing period toggle' : 'Vali arveldusperiood'}
+              className="inline-flex items-center p-1 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] self-start sm:self-auto"
+            >
+              <button
+                type="button"
+                data-testid="pricing_toggle_monthly"
+                aria-pressed={billingCycle === 'monthly'}
+                onClick={() => setBillingCycle('monthly')}
+                className={`min-h-[40px] px-4 py-1.5 rounded-lg text-xs font-bold border-none cursor-pointer transition-colors whitespace-nowrap ${
+                  billingCycle === 'monthly'
+                    ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xs'
+                    : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)]'
+                }`}
+              >
+                {isEn ? 'Monthly' : 'Kuumakse'}
+              </button>
+              <button
+                type="button"
+                data-testid="pricing_toggle_annual"
+                aria-pressed={billingCycle === 'annual'}
+                onClick={() => setBillingCycle('annual')}
+                className={`min-h-[40px] px-4 py-1.5 rounded-lg text-xs font-bold border-none cursor-pointer transition-colors whitespace-nowrap ${
+                  billingCycle === 'annual'
+                    ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xs'
+                    : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)]'
+                }`}
+              >
+                {isEn ? 'Annual · Save 50%' : 'Aastapass · Säästa 50%'}
+              </button>
+            </div>
+          </div>
+
+          {verifiedPlan && (
+            <div
+              role="status"
+              data-testid="pricing_active_pro_notice"
+              className="mb-6 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] px-4 py-3 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] flex items-center gap-2"
+            >
+              <ShieldCheck size={16} aria-hidden="true" />
+              <span>
+                {isEn
+                  ? `Active KÜLV Pro subscription verified (${verifiedPlan.merchantReference}).`
+                  : `Kinnitatud KÜLV Pro tellimus on aktiivne (${verifiedPlan.merchantReference}).`}
+              </span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+            {/* Free Tier */}
+            <div className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 sm:p-7 flex flex-col justify-between gap-6">
+              <div>
+                <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn ? 'Hobby & balcony gardens' : 'Koduaia ja rõdu alustajale'}
+                </div>
+                <h3 className="font-serif-display m-0 mt-1 text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                  {isEn ? 'KÜLV Free' : 'KÜLV Tasuta'}
+                </h3>
+                <div className="mt-4 flex items-baseline gap-2">
+                  <span className="font-mono tabular-nums text-4xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                    {formatEurCents(0, language)}
+                  </span>
+                  <span className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                    {isEn ? '/ forever · no card needed' : '/ igavesti · kaardivaba'}
+                  </span>
+                </div>
+
+                <ul className="mt-6 space-y-2.5 p-0 list-none text-sm text-[var(--kulv-text,#2A2E24)]">
+                  {(isEn
+                    ? [
+                        'Up to 2 raised beds or greenhouse plots',
+                        'Full Estonian sowing calendar & Nordic crop catalog',
+                        'Live frost alerts & rainfall-tuned watering hints',
+                        'Seed inventory, expiry warnings & Estonian shop links',
+                        '3 AI Plant Clinic photo diagnoses per month',
+                        'Offline-first PWA on mobile and desktop'
+                      ]
+                    : [
+                        'Kuni 2 kõrgpeenart või kasvuhooneala',
+                        'Täielik Eesti külvikalender ja taimekataloog',
+                        'Öökülmahoiatused ja sademepõhine kastmisplaan',
+                        'Seemnevaru, aegumishoiatused ja Eesti poelingid',
+                        '3 AI Taimekliiniku fotoanalüüsi kuus',
+                        'Võrguühenduseta PWA telefonis ja arvutis'
+                      ]
+                  ).map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Check
+                        size={16}
+                        className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                data-testid="pricing_free_cta_btn"
+                onClick={onEnterApp}
+                className="min-h-[48px] w-full px-5 py-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] text-sm font-bold cursor-pointer transition-colors"
+              >
+                {isEn ? 'Start Free' : 'Alusta tasuta'}
+              </button>
+            </div>
+
+            {/* Pro Tier */}
+            <div className="rounded-2xl border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] p-6 sm:p-7 flex flex-col justify-between gap-6">
+              <div>
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                  <span className="text-[var(--kulv-primary,#4F6B45)]">
+                    {isEn ? 'Full homestead & multi-year planning' : 'Täielik koduaed ja mitmeaastane plaan'}
+                  </span>
+                  {billingCycle === 'annual' && (
+                    <span className="text-[var(--kulv-accent-strong,#8F3E14)] font-bold">
+                      {isEn ? 'Best value' : 'Parim valik'}
+                    </span>
+                  )}
+                </div>
+                <h3 className="font-serif-display m-0 mt-1 text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                  {billingCycle === 'annual'
+                    ? isEn
+                      ? 'KÜLV Pro Annual'
+                      : 'KÜLV Pro Aastapass'
+                    : isEn
+                      ? 'KÜLV Pro Monthly'
+                      : 'KÜLV Pro Kuumakse'}
+                </h3>
+                <div className="mt-4 flex items-baseline gap-2 flex-wrap">
+                  <span
+                    data-testid="pricing_pro_price_display"
+                    className="font-mono tabular-nums text-4xl font-bold text-[var(--kulv-text,#2A2E24)]"
+                  >
+                    {formatEurCents(proPriceCents, language)}
+                  </span>
+                  <span className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                    {billingCycle === 'annual'
+                      ? isEn
+                        ? `/ year (${formatEurCents(242, language)}/mo · incl. 24% VAT)`
+                        : `/ aasta (${formatEurCents(242, language)}/kuu · sis. 24% KM)`
+                      : isEn
+                        ? '/ month · incl. 24% VAT'
+                        : '/ kuu · sis. 24% KM'}
+                  </span>
+                </div>
+
+                <ul className="mt-6 space-y-2.5 p-0 list-none text-sm text-[var(--kulv-text,#2A2E24)]">
+                  {(isEn
+                    ? [
+                        'Unlimited garden beds, greenhouses & yard plans',
+                        'Next-year bed cloning & automatic crop rotation wizard',
+                        '30 AI Plant Clinic pest & disease photo diagnoses/month',
+                        'Firebase Cloud Sync & compressed journal photo backup',
+                        'Printable PDF Seasonal Garden Health Report & bed labels',
+                        'Partner & garden-club discount codes accepted at checkout'
+                      ]
+                    : [
+                        'Piiramatu arv peenraid, kasvuhooneid ja krundiplaane',
+                        'Järgmise aasta peenarde kloonimine ja automaatne viljavaheldus',
+                        '30 AI Taimekliiniku fotoanalüüsi kuus',
+                        'Pilvesünkroonimine seadmete vahel ja fotode pilvevarundus',
+                        'Prinditav hooaja terviseraport (PDF) ja peenrasildid',
+                        'Partnerite ja aiaklubide sooduskoodide tugi kassas'
+                      ]
+                  ).map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Check
+                        size={16}
+                        className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                data-testid="pricing_pro_cta_btn"
+                onClick={() => setCheckoutPlan(activePaidPlanId)}
+                className="min-h-[48px] w-full px-5 py-3 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <span>
+                  {isEn ? 'Choose KÜLV Pro (Estonian Bank Links)' : 'Vali KÜLV Pro (Eesti pangalingid)'}
+                </span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <p className="m-0 mt-5 text-xs text-[var(--kulv-text-muted,#5F675A)] text-center">
+            {isEn
+              ? 'Supported Estonian payments: Swedbank · SEB · LHV · Coop Pank · Luminor · Card / Apple Pay / Google Pay via Montonio / MakeCommerce.'
+              : 'Toetatud makseviisid Eestis: Swedbank · SEB · LHV · Coop Pank · Luminor · Pangakaart / Apple Pay / Google Pay (Montonio / MakeCommerce).'}
+          </p>
+        </section>
+
+        {/* Local Estonian Seed Stores & Partner Referral Program */}
+        <section
+          id="kulv-estonia-partners"
+          className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 sm:py-16 border-t border-[var(--kulv-border,#C9BFA9)]/70"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7 flex flex-col gap-4">
+              <h2 className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                {isEn
+                  ? 'Direct links to trusted Estonian seed & garden shops'
+                  : 'Otselingid Eesti seemne- ja aiapoodidesse'}
+              </h2>
+              <p className="m-0 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn
+                  ? 'Inside your KÜLV Plant Catalog and Seed Shopping List, jump straight to local Estonian stock without retyping crop names.'
+                  : 'KÜLV taimekataloogist ja ostunimekirjast saad puuduvad sordid avada ühe klõpsuga kohalikes Eesti poodides.'}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor="landing-seed-search" className="sr-only">
+                  {isEn ? 'Test crop search' : 'Otsi seemet'}
+                </label>
+                <input
+                  id="landing-seed-search"
+                  data-testid="landing_partner_crop_input"
+                  type="text"
+                  value={seedSearchCrop}
+                  onChange={(e) => setSeedSearchCrop(e.target.value)}
+                  placeholder={isEn ? 'Try: Tomat, Kurk, Till...' : 'Proovi: Tomat, Kurk, Till...'}
+                  className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] w-full sm:w-64"
+                />
+                {['Tomat', 'Kurk', 'Till', 'Porgand'].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setSeedSearchCrop(preset)}
+                    className={`min-h-[40px] px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                      seedSearchCrop === preset
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)]'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+
+              <EstonianSeedStoreLinks
+                cropQuery={seedSearchCrop}
+                language={language}
+                medium="landing"
+              />
+            </div>
+
+            <aside className="lg:col-span-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 flex flex-col gap-3">
+              <h3 className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                {isEn
+                  ? 'Estonian Garden Club & Partner Codes'
+                  : 'Aiaklubide ja partnerite sooduskoodid'}
+              </h3>
+              <p className="m-0 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn
+                  ? 'Have a code from an Estonian gardening magazine, Facebook group, or local garden center? Apply it directly in checkout for instant server-verified savings.'
+                  : 'Said koodi aiandusajakirjast, Facebooki aiahuviliste grupist või kohalikust aianduskeskusest? Sisesta see kassas kohese soodustuse saamiseks.'}
+              </p>
+              <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-3.5 text-xs flex flex-col gap-1.5">
+                <div className="flex justify-between gap-2">
+                  <span className="font-mono font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+                    KEVAD2026
+                  </span>
+                  <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                    {isEn ? '25% off Annual Pass' : '-25% aastapassilt'}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="font-mono font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+                    MAAKODU20
+                  </span>
+                  <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                    {isEn ? '20% off Monthly / Annual' : '-20% kuu- või aastapassilt'}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="font-mono font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+                    AIANDUS15
+                  </span>
+                  <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                    {isEn ? '15% community code' : '-15% kogukonnakood'}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCheckoutPlan('pro_annual')}
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-transparent hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] cursor-pointer transition-colors self-start"
+              >
+                {isEn ? 'Redeem code in checkout' : 'Kasuta koodi kassas'}
+              </button>
+            </aside>
+          </div>
+        </section>
+
+        {/* FAQ Accordion (Matches JSON-LD FAQPage) */}
+        <section
+          id="kulv-faq"
+          className="max-w-[900px] mx-auto px-4 sm:px-6 py-12 sm:py-16 border-t border-[var(--kulv-border,#C9BFA9)]/70"
+        >
+          <h2 className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)] mb-6">
+            {isEn ? 'Frequently asked questions' : 'Korduma kippuvad küsimused'}
+          </h2>
+          <div className="divide-y divide-[var(--kulv-border,#C9BFA9)] border-y border-[var(--kulv-border,#C9BFA9)]">
+            {FEATURE_FAQ_ITEMS.map((item) => {
+              const isOpen = openFaqId === item.id;
+              return (
+                <div key={item.id} className="py-4">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaqId(isOpen ? '' : item.id)}
+                    className="w-full min-h-[44px] text-left bg-transparent border-none p-0 flex items-center justify-between gap-4 cursor-pointer text-[var(--kulv-text,#2A2E24)]"
+                  >
+                    <span className="text-base font-semibold">
+                      {isEn ? item.qEn : item.qEt}
+                    </span>
+                    <ChevronDown
+                      size={18}
+                      aria-hidden="true"
+                      className={`shrink-0 text-[var(--kulv-text-muted,#5F675A)] transition-transform duration-150 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <p className="m-0 mt-2.5 pr-8 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? item.aEn : item.aEt}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </main>
+
+      {/* Quiet Editorial Footer with Estonian GDPR Legal Center & Preferences */}
+      <footer className="border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div>
+              <div className="font-serif-display text-lg font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+                KÜLV
+              </div>
+              <p className="m-0 mt-1 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn
+                  ? 'Nordic kitchen-garden planner crafted for Estonia.'
+                  : 'Põhjamaine aia- ja külviplaneerija Eesti kliimasse.'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
+              <button
+                type="button"
+                data-testid="footer_legal_privacy_btn"
+                onClick={() => onOpenLegal('privacy')}
+                className="bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer"
+              >
+                {isEn ? 'Privacy Policy (GDPR)' : 'Privaatsuspoliitika (GDPR)'}
+              </button>
+              <button
+                type="button"
+                data-testid="footer_legal_terms_btn"
+                onClick={() => onOpenLegal('terms')}
+                className="bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer"
+              >
+                {isEn ? 'Terms & 14-Day Return' : 'Kasutustingimused ja taganemine'}
+              </button>
+              <button
+                type="button"
+                data-testid="footer_legal_cookies_btn"
+                onClick={() => onOpenLegal('cookies')}
+                className="bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer"
+              >
+                {isEn ? 'Cookies & Storage' : 'Küpsised ja salvestus'}
+              </button>
+              <button
+                type="button"
+                data-testid="footer_legal_contact_btn"
+                onClick={() => onOpenLegal('contact')}
+                className="bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer"
+              >
+                {isEn ? 'Company & Contact' : 'Kontakt ja ettevõte'}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                data-testid="landing_footer_language_btn"
+                onClick={onToggleLanguage}
+                className="min-h-[40px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Globe size={14} aria-hidden="true" />
+                <span>{language === 'et' ? 'ET → EN' : 'EN → ET'}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="landing_footer_theme_btn"
+                onClick={onToggleDarkMode}
+                aria-pressed={isDarkMode}
+                className="min-h-[40px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                {isDarkMode ? (
+                  <Sun size={14} aria-hidden="true" />
+                ) : (
+                  <Moon size={14} aria-hidden="true" />
+                )}
+                <span>{isDarkMode ? (isEn ? 'Light' : 'Hele') : isEn ? 'Dark' : 'Tume'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            <span>© {new Date().getFullYear()} KÜLV · Eesti</span>
+            <span>
+              {isEn
+                ? 'All prices in EUR include 24% Estonian VAT.'
+                : 'Kõik hinnad eurodes sisaldavad 24% Eesti käibemaksu.'}
+            </span>
+          </div>
+        </div>
+      </footer>
+
+      {/* Estonian Bank-Link Checkout Sheet */}
+      <EstonianCheckoutSheet
+        isOpen={checkoutPlan !== null}
+        initialPlanId={checkoutPlan ?? 'pro_annual'}
+        initialEmail={userEmail ?? ''}
+        language={language}
+        catalog={catalog}
+        onClose={() => setCheckoutPlan(null)}
+        onOpenLegal={(tab) => {
+          setCheckoutPlan(null);
+          onOpenLegal(tab);
+        }}
+      />
+    </div>
+  );
+};
