@@ -257,6 +257,13 @@ export const AppShell: React.FC = () => {
     setCalendarCareFocusRequest({ nonce: Date.now() });
     navigateTo('calendar');
   }, [navigateTo]);
+
+  const [journalClinicFocusRequest, setJournalClinicFocusRequest] = useState<{ nonce: number } | null>(null);
+
+  const openPlantClinic = useCallback(() => {
+    setJournalClinicFocusRequest({ nonce: Date.now() });
+    navigateTo('journal');
+  }, [navigateTo]);
   const [showAddPlant, setShowAddPlant] = useState(false);
   const [showAddJournal, setShowAddJournal] = useState(false);
   const [showGrowTent, setShowGrowTent] = useState(false);
@@ -860,6 +867,7 @@ export const AppShell: React.FC = () => {
                   onOpenWeeklyScheduler={openWeeklyScheduler}
                   onOpenWateringPlanner={openWateringPlanner}
                   onOpenHealthReport={() => openBinderMode('health')}
+                  onOpenPlantClinic={openPlantClinic}
                   onOpenSoilRecipes={() => setShowSoilRecipes(true)}
                   onOpenGrowTent={() => setShowGrowTent(true)}
                   onOpenSettings={() => openSettingsTab('general')}
@@ -899,6 +907,7 @@ export const AppShell: React.FC = () => {
                 <JournalScreen
                   onOpenAddEntry={() => setShowAddJournal(true)}
                   onOpenQuickHarvest={openQuickHarvest}
+                  clinicFocusRequest={journalClinicFocusRequest}
                 />
               )}
 
@@ -1008,6 +1017,7 @@ export const AppShell: React.FC = () => {
         isDarkMode={isDarkMode}
         onClose={() => setShowMoreSheet(false)}
         onNavigate={(screen) => navigateTo(screen)}
+        onOpenPlantClinic={openPlantClinic}
         onOpenSoilRecipes={() => setShowSoilRecipes(true)}
         onOpenGrowTent={() => setShowGrowTent(true)}
         onOpenBinder={() => setShowBinderDialog(true)}

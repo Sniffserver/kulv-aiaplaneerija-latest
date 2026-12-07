@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useGarden } from '../context/GardenContext';
 import {
   Plus,
@@ -13,11 +13,13 @@ import {
   BookOpen,
   ChevronDown,
   ChevronUp,
-  History
+  History,
+  Stethoscope
 } from 'lucide-react';
 import { JournalTimelineChart } from '../components/JournalTimelineChart';
 import { BedYieldProgressDashboard } from '../components/journal/BedYieldProgressDashboard';
 import { HarvestArchivePanel } from '../components/journal/HarvestArchivePanel';
+import { PlantClinicPanel } from '../components/journal/PlantClinicPanel';
 import { QuickHarvestSheet } from '../components/dialogs/QuickHarvestSheet';
 import { JournalEntry } from '../types';
 import { generateHarvestCSV } from '../logic/csvExport';
@@ -28,11 +30,13 @@ import { JournalEmptyIllustration } from '../components/common/EmptyStateIllustr
 interface JournalScreenProps {
   onOpenAddEntry: () => void;
   onOpenQuickHarvest?: (bedId?: string) => void;
+  clinicFocusRequest?: { nonce: number } | null;
 }
 
 export const JournalScreen: React.FC<JournalScreenProps> = ({
   onOpenAddEntry,
-  onOpenQuickHarvest
+  onOpenQuickHarvest,
+  clinicFocusRequest
 }) => {
   const {
     journal,
@@ -40,12 +44,21 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
     plants,
     weather,
     addJournalEntry,
+    addTask,
     deleteJournalEntry,
     exportBackup,
     language
   } = useGarden();
 
-  const [journalView, setJournalView] = useState<'feed' | 'yield' | 'archive'>('feed');
+  const [journalView, setJournalView] = useState<'feed' | 'clinic' | 'yield' | 'archive'>(
+    clinicFocusRequest ? 'clinic' : 'feed'
+  );
+
+  useEffect(() => {
+    if (clinicFocusRequest?.nonce) {
+      setJournalView('clinic');
+    }
+  }, [clinicFocusRequest?.nonce]);
   const [localHarvestSheet, setLocalHarvestSheet] = useState<{ isOpen: boolean; bedId: string | null }>({
     isOpen: false,
     bedId: null
@@ -250,6 +263,19 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
           <button
             type="button"
             role="tab"
+            aria-selected={journalView === 'clinic'}
+            data-testid="journal_tab_clinic"
+            onClick={() => setJournalView('clinic')}
+            className={`kulv-segmented-control__item whitespace-nowrap ${
+              journalView === 'clinic' ? 'kulv-segmented-control__item--active' : ''
+            }`}
+          >
+            <Stethoscope size={15} aria-hidden="true" />
+            <span>{isEn ? 'Plant Clinic' : 'Taimekliinik'}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={journalView === 'yield'}
             data-testid="journal_tab_yield"
             onClick={() => setJournalView('yield')}
@@ -276,7 +302,39 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
         </div>
       </header>
 
-      {journalView === 'yield' ? (
+      {journalView === 'clinic' ? (
+        <PlantClinicPanel
+          beds={beds}
+          plants={plants}
+          journal={journal}
+          language={isEn ? 'en' : 'et'}
+          onSaveJournalEntry={(title, content, category, date, photoUrl, plantId, plantName, bedMeta) => {
+            addJournalEntry(
+              title,
+              content,
+              category,
+              date,
+              photoUrl,
+              plantId,
+              plantName,
+              null,
+              null,
+              null,
+              null,
+              bedMeta
+            );
+          }}
+          onScheduleTreatmentTask={(title, dueDate, category, meta) => {
+            addTask(title, dueDate, category, {
+              plantId: meta.plantId ?? null,
+              bedId: meta.bedId ?? null,
+              bedName: meta.bedName ?? null,
+              source: 'manual'
+            });
+          }}
+          onSwitchToJournalFeed={() => setJournalView('feed')}
+        />
+      ) : journalView === 'yield' ? (
         <BedYieldProgressDashboard
           beds={beds}
           journal={journal}

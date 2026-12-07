@@ -1,0 +1,183 @@
+/**
+ * Client-side photo preparation and API bridge for KÜLV's AI Plant Clinic.
+ * Never imports @google/genai or touches API keys — communicates solely with POST /api/diagnose-plant.
+ */
+
+import { compressImageFile, type CompressionResult } from '../logic/imageCompressor';
+import type {
+  BedEnvironmentContext,
+  DiagnosisImageMimeType,
+  PlantDiagnosisApiError,
+  PlantDiagnosisRequest,
+  PlantDiagnosisResult
+} from '../types/plantDiagnosis';
+
+export interface PreparedPlantPhoto {
+  dataUrl: string;
+  imageBase64: string;
+  mimeType: DiagnosisImageMimeType;
+  originalSize: number;
+  compressedSize: number;
+  width: number;
+  height: number;
+}
+
+export class PlantDiagnosisClientError extends Error {
+  readonly code?: PlantDiagnosisApiError['code'];
+  readonly status?: number;
+
+  constructor(message: string, code?: PlantDiagnosisApiError['code'], status?: number) {
+    super(message);
+    this.name = 'PlantDiagnosisClientError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+export async function preparePlantPhotoForDiagnosis(
+  file: File | Blob
+): Promise<PreparedPlantPhoto> {
+  const compressed: CompressionResult = await compressImageFile(file, 1024, 1024, 0.8);
+  const commaIdx = compressed.dataUrl.indexOf(',');
+  if (commaIdx < 0) {
+    throw new PlantDiagnosisClientError('Could not encode image for diagnosis.', 'INVALID_INPUT');
+  }
+
+  return {
+    dataUrl: compressed.dataUrl,
+    imageBase64: compressed.dataUrl.slice(commaIdx + 1),
+    mimeType: compressed.mimeType,
+    originalSize: compressed.originalSize,
+    compressedSize: compressed.compressedSize,
+    width: compressed.width,
+    height: compressed.height
+  };
+}
+
+export async function requestPlantPhotoDiagnosis(
+  payload: PlantDiagnosisRequest,
+  signal?: AbortSignal
+): Promise<PlantDiagnosisResult> {
+  let response: Response;
+  try {
+    response = await fetch('/api/diagnose-plant', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload),
+      signal
+    });
+  } catch (error: unknown) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error;
+    }
+    throw new PlantDiagnosisClientError(
+      payload.language === 'en'
+        ? 'Network connection unavailable. Check your internet connection and try again.'
+        : 'Võrguühendus puudub. Kontrolli internetiühendust ja proovi uuesti.',
+      'UPSTREAM_ERROR'
+    );
+  }
+
+  let data: unknown = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok) {
+    const errPayload = (data && typeof data === 'object' ? data : {}) as Partial<PlantDiagnosisApiError>;
+    const fallbackMessage =
+      payload.language === 'en'
+        ? `Plant diagnosis failed (HTTP ${response.status}). Please try again.`
+        : `Taimefoto analüüs ebaõnnestus (HTTP ${response.status}). Palun proovi uuesti.`;
+    throw new PlantDiagnosisClientError(
+      typeof errPayload.error === 'string' && errPayload.error.trim().length > 0
+        ? errPayload.error
+        : fallbackMessage,
+      errPayload.code,
+      response.status
+    );
+  }
+
+  return data as PlantDiagnosisResult;
+}
+
+export function inferBedEnvironment(bedType?: string, coverType?: string): BedEnvironmentContext {
+  if (bedType === 'greenhouse' || coverType === 'greenhouse') {
+    return 'greenhouse';
+  }
+  if (bedType === 'pot') {
+    return 'indoor_seedling';
+  }
+  if (bedType) {
+    return 'open_bed';
+  }
+  return 'unknown';
+}
+
+export function formatDiagnosisJournalContent(
+  result: PlantDiagnosisResult,
+  meta: {
+    bedName?: string | null;
+    symptomsNote?: string;
+    language: 'et' | 'en';
+  }
+): string {
+  const isEn = meta.language === 'en';
+  const lines: string[] = [];
+
+  if (result.scientificName) {
+    lines.push(`${result.conditionName} (${result.scientificName})`);
+  } else {
+    lines.push(result.conditionName);
+  }
+
+  if (meta.bedName) {
+    lines.push(`${isEn ? 'Location' : 'Asukoht'}: ${meta.bedName}`);
+  }
+  if (meta.symptomsNote?.trim()) {
+    lines.push(`${isEn ? 'Field note' : 'Vaatlusmärge'}: ${meta.symptomsNote.trim()}`);
+  }
+
+  lines.push('');
+  lines.push(result.summary);
+
+  if (result.observedSigns.length > 0) {
+    lines.push('');
+    lines.push(isEn ? 'Observed signs:' : 'Tuvastatud tunnused:');
+    for (const sign of result.observedSigns) {
+      lines.push(`- ${sign}`);
+    }
+  }
+
+  if (result.organicTreatments.length > 0) {
+    lines.push('');
+    lines.push(isEn ? 'Organic treatment steps:' : 'Mahedad hooldussammud:');
+    result.organicTreatments.forEach((step, idx) => {
+      lines.push(`${idx + 1}. ${step.title} (${step.timing}) — ${step.instructions}`);
+    });
+  }
+
+  if (result.preventionAndRotationNote) {
+    lines.push('');
+    lines.push(
+      `${isEn ? 'Prevention & rotation' : 'Ennetus ja viljavaheldus'}: ${result.preventionAndRotationNote}`
+    );
+  }
+
+  if (result.safetyNote) {
+    lines.push(`${isEn ? 'Safety note' : 'Ohutusmärkus'}: ${result.safetyNote}`);
+  }
+
+  return lines.join('\n');
+}
+
+export function computeDueDateOffset(daysFromToday: number, baseDate: Date = new Date()): string {
+  const safeDays = Math.min(30, Math.max(0, Math.round(daysFromToday)));
+  const d = new Date(baseDate.getTime());
+  d.setDate(d.getDate() + safeDays);
+  return d.toISOString().split('T')[0];
+}

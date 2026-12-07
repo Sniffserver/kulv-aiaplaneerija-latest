@@ -66,7 +66,8 @@ import {
   Package,
   Plus,
   RotateCcw,
-  ShoppingCart
+  ShoppingCart,
+  Stethoscope
 } from 'lucide-react';
 
 const SeasonalSowingPrintDialog = lazyWithRetry(() =>
@@ -93,6 +94,7 @@ interface HomeScreenProps {
   onOpenWeeklyScheduler?: () => void;
   onOpenWateringPlanner?: () => void;
   onOpenHealthReport?: () => void;
+  onOpenPlantClinic?: () => void;
   onOpenSoilRecipes: () => void;
   onOpenGrowTent: () => void;
   onOpenSettings?: () => void;
@@ -114,6 +116,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenWeeklyScheduler,
   onOpenWateringPlanner,
   onOpenHealthReport,
+  onOpenPlantClinic,
   onOpenSoilRecipes,
   onOpenGrowTent,
   onOpenSettings,
@@ -1418,6 +1421,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             >
               <Droplets size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
               <span>{isEn ? 'Water & Feed' : 'Kastmine & väetamine'}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="home_open_plant_clinic_btn"
+              onClick={() => (onOpenPlantClinic ? onOpenPlantClinic() : onNavigateToJournal())}
+              className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <Stethoscope size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+              <span>{isEn ? 'Plant Clinic' : 'Taimekliinik'}</span>
             </button>
             <button
               type="button"

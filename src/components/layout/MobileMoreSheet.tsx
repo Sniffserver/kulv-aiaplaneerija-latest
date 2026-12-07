@@ -12,6 +12,7 @@ import {
   Moon,
   Cloud,
   Share2,
+  Stethoscope,
   X
 } from 'lucide-react';
 import { NavigationScreen } from './AppShell';
@@ -25,6 +26,7 @@ export interface MobileMoreSheetProps {
   isDarkMode?: boolean;
   onClose: () => void;
   onNavigate: (screen: NavigationScreen) => void;
+  onOpenPlantClinic?: () => void;
   onOpenSoilRecipes: () => void;
   onOpenGrowTent: () => void;
   onOpenBinder: () => void;
@@ -45,6 +47,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   isDarkMode = false,
   onClose,
   onNavigate,
+  onOpenPlantClinic,
   onOpenSoilRecipes,
   onOpenGrowTent,
   onOpenBinder,
@@ -174,6 +177,31 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                 </div>
               </div>
             </button>
+
+            {onOpenPlantClinic && (
+              <button
+                type="button"
+                onClick={() => runAndClose(onOpenPlantClinic)}
+                data-testid="more_action_plant_clinic"
+                className="min-h-[52px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-left flex items-center gap-3 cursor-pointer transition-colors"
+              >
+                <Stethoscope
+                  size={18}
+                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                  aria-hidden="true"
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-bold">
+                    {isEn ? 'Plant Clinic (Photo AI)' : 'Taimekliinik (fotoanalüüs)'}
+                  </div>
+                  <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
+                    {isEn
+                      ? 'Snap a leaf or pest photo for organic remedies'
+                      : 'Pildista lehte või kahjurit mahedate soovituste jaoks'}
+                  </div>
+                </div>
+              </button>
+            )}
 
             <button
               type="button"

@@ -7,6 +7,12 @@ import express, { type Express, type Request, type Response, type NextFunction, 
 import helmet from 'helmet';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { z } from 'zod';
+import {
+  diagnosePlantPhoto,
+  plantDiagnosisRequestSchema,
+  PlantDiagnosisServiceError
+} from './src/server/plantDiagnosisService.ts';
+import type { PlantDiagnosisRequest, PlantDiagnosisResult } from './src/types/plantDiagnosis.ts';
 
 export const WEATHER_CACHE_TTL_MS = 5 * 60 * 1000;
 export const WEATHER_STALE_TTL_MS = 60 * 60 * 1000;
@@ -243,6 +249,49 @@ export function createWeatherLimiter(trustProxyHops: number = getTrustProxyHops(
   });
 }
 
+export function createDiagnosisLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
+  return rateLimit({
+    windowMs: 60_000,
+    limit: 12,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req: Request) => {
+      const forwardedIp = extractForwardedForIp(req, trustProxyHops);
+      const rawIp = forwardedIp ?? req.ip ?? req.socket?.remoteAddress ?? '127.0.0.1';
+      const clientIp =
+        isIP(rawIp) !== 0
+          ? rawIp
+          : req.socket?.remoteAddress && isIP(req.socket.remoteAddress) !== 0
+            ? req.socket.remoteAddress
+            : '127.0.0.1';
+      return ipKeyGenerator(clientIp);
+    },
+    handler: (req: Request, res: Response) => {
+      const requestId =
+        typeof res.locals.requestId === 'string'
+          ? res.locals.requestId
+          : sanitizeRequestId(req.header('x-request-id'));
+      console.warn(
+        JSON.stringify({
+          timestamp: new Date().toISOString(),
+          level: 'warn',
+          type: 'rate_limit_exceeded',
+          requestId,
+          endpoint: '/api/diagnose-plant'
+        })
+      );
+      if (!res.getHeader('Retry-After')) {
+        res.setHeader('Retry-After', '60');
+      }
+      res.status(429).json({
+        error: 'Too many plant diagnosis requests, please wait a minute and try again.',
+        code: 'RATE_LIMITED',
+        retryAfterSeconds: 60
+      });
+    }
+  });
+}
+
 export function createApiLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
   return rateLimit({
     windowMs: 60_000,
@@ -331,6 +380,8 @@ function requestLogger(req: Request, res: Response, next: NextFunction) {
 export interface AppDependencies {
   weatherCache?: Map<string, CacheEntry>;
   weatherLimiter?: RequestHandler;
+  diagnosisLimiter?: RequestHandler;
+  diagnosePlant?: (input: PlantDiagnosisRequest) => Promise<PlantDiagnosisResult>;
   now?: () => number;
 }
 
@@ -340,6 +391,8 @@ export function createApp(deps: AppDependencies = {}): Express {
   const trustProxyHops = getTrustProxyHops();
   const weatherCache = deps.weatherCache ?? new Map<string, CacheEntry>();
   const weatherLimiter = deps.weatherLimiter ?? createWeatherLimiter(trustProxyHops);
+  const diagnosisLimiter = deps.diagnosisLimiter ?? createDiagnosisLimiter(trustProxyHops);
+  const diagnosePlantHandler = deps.diagnosePlant ?? diagnosePlantPhoto;
   const getNow = deps.now ?? (() => Date.now());
 
   app.set('trust proxy', trustProxyHops);
@@ -401,7 +454,7 @@ export function createApp(deps: AppDependencies = {}): Express {
     if (origin && allowedOrigins.has(origin)) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Request-Id');
     }
 
@@ -412,6 +465,8 @@ export function createApp(deps: AppDependencies = {}): Express {
     next();
   });
 
+  // Route-scoped higher JSON body limit strictly for compressed plant photo diagnosis
+  app.use('/api/diagnose-plant', express.json({ limit: '5mb' }));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/health', (_req: Request, res: Response) => {
@@ -694,6 +749,57 @@ export function createApp(deps: AppDependencies = {}): Express {
     return res.status(500).json({
       error: 'Failed to fetch weather data'
     });
+  });
+
+  app.post('/api/diagnose-plant', diagnosisLimiter, async (req: Request, res: Response) => {
+    const requestId =
+      typeof res.locals.requestId === 'string'
+        ? res.locals.requestId
+        : sanitizeRequestId(req.header('x-request-id'));
+
+    const parsed = plantDiagnosisRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Invalid plant photo payload. Upload a JPEG, PNG, or WebP photo under 3 MB.',
+        code: 'INVALID_INPUT'
+      });
+    }
+
+    try {
+      const result = await diagnosePlantHandler(parsed.data);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.json(result);
+    } catch (error: unknown) {
+      if (error instanceof PlantDiagnosisServiceError) {
+        console.warn(
+          JSON.stringify({
+            timestamp: new Date().toISOString(),
+            level: 'warn',
+            type: 'plant_diagnosis_error',
+            requestId,
+            code: error.code,
+            status: error.statusCode
+          })
+        );
+        return res.status(error.statusCode).json({
+          error: error.message,
+          code: error.code
+        });
+      }
+
+      console.error(
+        JSON.stringify({
+          timestamp: new Date().toISOString(),
+          level: 'error',
+          type: 'plant_diagnosis_unexpected_error',
+          requestId
+        })
+      );
+      return res.status(502).json({
+        error: 'Plant photo diagnosis failed unexpectedly. Please try again.',
+        code: 'UPSTREAM_ERROR'
+      });
+    }
   });
 
   app.use('/api', createApiLimiter(trustProxyHops), (_req: Request, res: Response) => {
