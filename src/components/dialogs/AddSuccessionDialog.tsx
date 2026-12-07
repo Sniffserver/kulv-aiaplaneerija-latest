@@ -861,9 +861,24 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                     borderRadius: '8px',
                     fontSize: '12px',
                     backgroundColor:
-                      alt.severity === 'danger' ? '#FEE2E2' : alt.severity === 'good' ? '#DCFCE7' : '#FEF3C7',
-                    border: `1px solid ${alt.severity === 'danger' ? '#EF4444' : alt.severity === 'good' ? '#22C55E' : '#F59E0B'}`,
-                    color: alt.severity === 'danger' ? '#991B1B' : alt.severity === 'good' ? '#166534' : '#92400E'
+                      alt.severity === 'danger'
+                        ? 'var(--kulv-accent-soft, rgba(169, 92, 68, 0.14))'
+                        : alt.severity === 'good'
+                          ? 'var(--kulv-primary-soft, rgba(79, 107, 69, 0.14))'
+                          : 'var(--kulv-surface-muted, #EFE6D4)',
+                    border: `1px solid ${
+                      alt.severity === 'danger'
+                        ? 'var(--kulv-danger-border, #D9534F)'
+                        : alt.severity === 'good'
+                          ? 'var(--kulv-primary, #4F6B45)'
+                          : 'var(--kulv-warning-border, #D97706)'
+                    }`,
+                    color:
+                      alt.severity === 'danger'
+                        ? 'var(--kulv-danger-text, #8C1D18)'
+                        : alt.severity === 'good'
+                          ? 'var(--kulv-primary-strong, #3E5A35)'
+                          : 'var(--kulv-warning-text, #92400E)'
                   }}
                 >
                   <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -885,9 +900,19 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                 padding: '10px 12px',
                 borderRadius: '8px',
                 fontSize: '12px',
-                backgroundColor: frostAlert.severity === 'danger' ? '#FEF2F2' : '#FFFBEB',
-                border: `1px solid ${frostAlert.severity === 'danger' ? '#F87171' : '#FBBF24'}`,
-                color: frostAlert.severity === 'danger' ? '#B91C1C' : '#B45309'
+                backgroundColor:
+                  frostAlert.severity === 'danger'
+                    ? 'var(--kulv-accent-soft, rgba(169, 92, 68, 0.14))'
+                    : 'var(--kulv-surface-muted, #EFE6D4)',
+                border: `1px solid ${
+                  frostAlert.severity === 'danger'
+                    ? 'var(--kulv-danger-border, #D9534F)'
+                    : 'var(--kulv-warning-border, #D97706)'
+                }`,
+                color:
+                  frostAlert.severity === 'danger'
+                    ? 'var(--kulv-danger-text, #8C1D18)'
+                    : 'var(--kulv-warning-text, #92400E)'
               }}
             >
               <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>

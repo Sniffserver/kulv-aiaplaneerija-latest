@@ -19,6 +19,11 @@ export interface CropRotationState {
   deleteSuccessionSlot: (id: string) => void;
   setBedYearHistory: (bedId: string, year: number, plantings: BedYearHistoryRecord['plantings']) => void;
   duplicateYearToNext: (fromYear: number, toYear: number) => void;
+  applyNextYearPlan: (params: {
+    targetYear: number;
+    targetSlots: Omit<BedSuccessionSlot, 'id'>[];
+    archiveRecords?: BedYearHistoryRecord[];
+  }) => CropRotationSnapshot;
   getRotationSnapshot: () => CropRotationSnapshot;
   hydrateRotationState: (snapshot: Partial<CropRotationSnapshot>) => void;
   resetToDemoHistory: () => void;
@@ -303,6 +308,36 @@ export const useCropRotationStore = create<CropRotationState>()((set, get) => ({
         successionSlots: [...state.successionSlots.filter((s) => s.year !== toYear), ...newSlots]
       };
     });
+  },
+
+  applyNextYearPlan: ({ targetYear, targetSlots, archiveRecords = [] }) => {
+    const previousSnapshot = get().getRotationSnapshot();
+
+    set((state) => {
+      const nextSlots: BedSuccessionSlot[] = [
+        ...state.successionSlots.filter((s) => s.year !== targetYear),
+        ...targetSlots.map((slot, idx) => ({
+          ...slot,
+          id: `succ-${targetYear}-${idx}-${Math.random().toString(36).substring(2, 7)}`
+        }))
+      ];
+
+      let nextHistory = [...state.historyRecords];
+      for (const rec of archiveRecords) {
+        nextHistory = nextHistory.filter(
+          (existing) => !(existing.bedId === rec.bedId && existing.year === rec.year)
+        );
+        nextHistory.push(rec);
+      }
+
+      return {
+        selectedYear: targetYear,
+        successionSlots: nextSlots,
+        historyRecords: nextHistory
+      };
+    });
+
+    return previousSnapshot;
   },
 
   getRotationSnapshot: (): CropRotationSnapshot => {

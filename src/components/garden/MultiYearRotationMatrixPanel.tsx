@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { GardenBed, Plant } from '../../types';
+import { CropRotationSnapshot, GardenBed, Plant } from '../../types';
 import { BedYearHistoryRecord, BotanicalFamilyId, RotationConflictAlert } from '../../types/rotation';
 import { useCropRotationStore } from '../../stores/cropRotationStore';
 import { BOTANICAL_FAMILY_DETAILS, CropRotationEngine } from '../../logic/cropRotationEngine';
@@ -12,7 +12,12 @@ import {
   generateYardRotationCSV,
   RotationFilterStatus
 } from '../../logic/yardRotationAuditEngine';
+import {
+  buildTargetYearSuccessionSlots,
+  NextYearRotationPlan
+} from '../../logic/nextYearRotationSolver';
 import { BedHistoryEditorSheet } from '../dialogs/BedHistoryEditorSheet';
+import { NextYearRotationWizardDialog } from '../dialogs/NextYearRotationWizardDialog';
 import {
   AlertTriangle,
   Archive,
@@ -23,6 +28,7 @@ import {
   Grid,
   History,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
   ShieldAlert,
@@ -164,16 +170,21 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
   const {
     selectedYear,
     setSelectedYear,
+    defaultProtection,
     successionSlots,
     historyRecords,
     setBedYearHistory,
-    addSuccessionSlot
+    addSuccessionSlot,
+    applyNextYearPlan,
+    hydrateRotationState
   } = useCropRotationStore();
 
   const [statusFilter, setStatusFilter] = useState<RotationFilterStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedBedIds, setExpandedBedIds] = useState<Record<string, boolean>>({});
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [showNextYearWizard, setShowNextYearWizard] = useState(false);
+  const [undoSnapshot, setUndoSnapshot] = useState<CropRotationSnapshot | null>(null);
 
   // History editor modal state
   const [historyEditorBedId, setHistoryEditorBedId] = useState<string | null>(null);
@@ -215,6 +226,33 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
 
   const toggleBedAlerts = (bedId: string) => {
     setExpandedBedIds((prev) => ({ ...prev, [bedId]: !prev[bedId] }));
+  };
+
+  const handleApplyNextYearPlan = (plan: NextYearRotationPlan, archiveSourceYear: boolean) => {
+    const targetSlots = buildTargetYearSuccessionSlots(plan, allPlants, defaultProtection);
+    const previousSnapshot = applyNextYearPlan({
+      targetYear: plan.targetYear,
+      targetSlots,
+      archiveRecords: archiveSourceYear ? plan.archivePayloads : []
+    });
+    setUndoSnapshot(previousSnapshot);
+    setShowNextYearWizard(false);
+    setStatusNotice(
+      isEn
+        ? `Applied ${plan.targetYear} plan across ${plan.proposals.length} beds (${plan.conflictBedsCount} conflicts${archiveSourceYear && plan.archivePayloads.length > 0 ? `, archived ${plan.sourceYear}` : ''}).`
+        : `Rakendati ${plan.targetYear}. aasta plaan ${plan.proposals.length} peenrale (${plan.conflictBedsCount} konflikti${archiveSourceYear && plan.archivePayloads.length > 0 ? `, ${plan.sourceYear} arhiveeritud` : ''}).`
+    );
+  };
+
+  const handleUndoNextYearPlan = () => {
+    if (!undoSnapshot) return;
+    hydrateRotationState(undoSnapshot);
+    setUndoSnapshot(null);
+    setStatusNotice(
+      isEn
+        ? 'Restored previous rotation plan and year selection.'
+        : 'Eelmine viljavaheldusplaan ja aasta valik taastati.'
+    );
   };
 
   const handleOpenHistoryEditor = (bedId: string, year?: number) => {
@@ -372,7 +410,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
                     data-testid={`rotation_year_btn_${yr}`}
                     aria-pressed={active}
                     onClick={() => setSelectedYear(yr)}
-                    className={`min-h-[38px] px-2.5 rounded-lg text-xs font-mono tabular-nums font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                    className={`min-h-[44px] px-3 rounded-lg text-xs font-mono tabular-nums font-bold whitespace-nowrap cursor-pointer transition-colors ${
                       active
                         ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                         : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)]'
@@ -383,6 +421,17 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              data-testid="rotation_open_next_year_wizard_btn"
+              disabled={beds.length === 0}
+              onClick={() => setShowNextYearWizard(true)}
+              className="min-h-[44px] px-3.5 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+            >
+              <RefreshCw size={14} aria-hidden="true" />
+              <span>{isEn ? `Plan ${selectedYear + 1}` : `Planeeri ${selectedYear + 1}`}</span>
+            </button>
 
             <button
               type="button"
@@ -552,17 +601,33 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
             role="status"
             aria-live="polite"
             data-testid="rotation_status_notice"
-            className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/40 bg-[var(--kulv-primary,#4F6B45)]/10 text-xs text-[var(--kulv-text,#2A2E24)]"
+            className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/40 bg-[var(--kulv-primary,#4F6B45)]/10 text-xs text-[var(--kulv-text,#2A2E24)]"
           >
-            <span className="font-medium">{statusNotice}</span>
-            <button
-              type="button"
-              onClick={() => setStatusNotice(null)}
-              aria-label={isEn ? 'Dismiss notice' : 'Sulge teade'}
-              className="min-w-[32px] min-h-[32px] flex items-center justify-center bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] cursor-pointer shrink-0"
-            >
-              <X size={14} aria-hidden="true" />
-            </button>
+            <span className="font-medium flex-1 min-w-[200px]">{statusNotice}</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {undoSnapshot && (
+                <button
+                  type="button"
+                  data-testid="rotation_wizard_undo_btn"
+                  onClick={handleUndoNextYearPlan}
+                  className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#3E5A35)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <RotateCcw size={13} aria-hidden="true" />
+                  <span>{isEn ? 'Undo' : 'Võta tagasi'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusNotice(null);
+                  setUndoSnapshot(null);
+                }}
+                aria-label={isEn ? 'Dismiss notice' : 'Sulge teade'}
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] cursor-pointer shrink-0"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -1103,6 +1168,19 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
         allPlants={allPlants}
         language={language}
         onSaveYearHistory={handleSaveYearHistory}
+      />
+
+      {/* Next-Year Bed Cloning & Auto-Rotation Wizard */}
+      <NextYearRotationWizardDialog
+        isOpen={showNextYearWizard}
+        onClose={() => setShowNextYearWizard(false)}
+        beds={beds}
+        allPlants={allPlants}
+        successionSlots={successionSlots}
+        historyRecords={historyRecords}
+        sourceYear={selectedYear}
+        language={language}
+        onApplyPlan={handleApplyNextYearPlan}
       />
     </section>
   );

@@ -1252,7 +1252,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                         display: 'grid',
                         gridTemplateColumns: '210px 1fr 116px',
                         borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
-                        backgroundColor: idx % 2 === 0 ? 'var(--kulv-surface, #FFFDF8)' : 'rgba(239, 230, 212, 0.25)',
+                        backgroundColor: idx % 2 === 0 ? 'var(--kulv-surface, #FFFDF8)' : 'var(--kulv-bg, #F7F1E8)',
                         alignItems: 'center',
                         minHeight: '48px',
                         position: 'relative'

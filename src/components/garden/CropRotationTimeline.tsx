@@ -813,7 +813,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                         position: 'relative',
                         width: '100%',
                         height: '72px',
-                        backgroundColor: '#FFFFFF',
+                        backgroundColor: 'var(--kulv-bg, #F7F1E8)',
                         border: '1px solid var(--kulv-border, #D8D0BF)',
                         borderRadius: '8px',
                         overflow: 'hidden'
@@ -973,23 +973,23 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                             fontSize: '12px',
                             backgroundColor:
                               alert.severity === 'danger'
-                                ? '#FEF2F2'
+                                ? 'var(--kulv-accent-soft, rgba(169, 92, 68, 0.14))'
                                 : alert.severity === 'good'
-                                  ? '#F0FDF4'
-                                  : '#FFFBEB',
+                                  ? 'var(--kulv-primary-soft, rgba(79, 107, 69, 0.14))'
+                                  : 'var(--kulv-surface-muted, #EFE6D4)',
                             border: `1px solid ${
                               alert.severity === 'danger'
-                                ? '#F87171'
+                                ? 'var(--kulv-danger-border, #D9534F)'
                                 : alert.severity === 'good'
-                                  ? '#86EFAC'
-                                  : '#FCD34D'
+                                  ? 'var(--kulv-primary, #4F6B45)'
+                                  : 'var(--kulv-warning-border, #D97706)'
                             }`,
                             color:
                               alert.severity === 'danger'
-                                ? '#991B1B'
+                                ? 'var(--kulv-danger-text, #8C1D18)'
                                 : alert.severity === 'good'
-                                  ? '#166534'
-                                  : '#92400E',
+                                  ? 'var(--kulv-primary-strong, #3E5A35)'
+                                  : 'var(--kulv-warning-text, #92400E)',
                             display: 'flex',
                             alignItems: 'flex-start',
                             gap: '8px'
@@ -1038,7 +1038,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                       style={{
                         marginTop: '10px',
                         padding: '12px',
-                        backgroundColor: '#FFFFFF',
+                        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
                         borderRadius: '8px',
                         border: '1px solid var(--kulv-border, #C9BFA9)',
                         display: 'flex',

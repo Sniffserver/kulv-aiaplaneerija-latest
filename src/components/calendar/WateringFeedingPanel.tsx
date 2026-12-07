@@ -196,7 +196,7 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
             data-testid="care_schedule_tasks_btn"
             onClick={handleScheduleCareTasks}
             disabled={beds.length === 0}
-            className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#355E3B)] text-white text-xs sm:text-[13px] font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+            className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
           >
             <ListPlus size={16} aria-hidden="true" />
             <span>
@@ -417,7 +417,7 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
                     onClick={() => setFilter(tab.id)}
                     className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap border cursor-pointer transition-colors ${
                       active
-                        ? 'bg-[var(--kulv-primary,#355E3B)] text-white border-[var(--kulv-primary,#355E3B)]'
+                        ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-[var(--kulv-primary,#4F6B45)]'
                         : 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] border-[var(--kulv-border,#C9BFA9)] hover:text-[var(--kulv-text,#2A2E24)]'
                     }`}
                   >

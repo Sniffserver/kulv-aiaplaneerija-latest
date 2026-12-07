@@ -263,11 +263,13 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
                 flexDirection: 'column',
                 alignItems: 'center',
                 padding: '10px 8px',
+                minHeight: '44px',
                 borderRadius: '8px',
                 border: isSelected
                   ? `2px solid ${famInfo.borderColor || '#4F6B45'}`
                   : '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: isSelected ? '#FFFFFF' : 'var(--kulv-surface, #FFFDF8)',
+                backgroundColor: isSelected ? 'var(--kulv-surface, #FFFDF8)' : 'var(--kulv-bg, #F7F1E8)',
+                color: 'var(--kulv-text, #2A2E24)',
                 boxShadow: isSelected ? '0 2px 8px rgba(0,0,0,0.08)' : 'none',
                 cursor: 'pointer',
                 textAlign: 'center',
@@ -359,12 +361,13 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
                     key={fam}
                     onClick={() => handleYearFamilyToggle(activeYearPlan.yearOffset, fam)}
                     style={{
-                      padding: '4px 10px',
+                      padding: '6px 10px',
+                      minHeight: '38px',
                       borderRadius: '6px',
                       border: isFamilyActive
                         ? `2px solid ${info.borderColor}`
                         : '1px solid var(--kulv-border, #C9BFA9)',
-                      backgroundColor: isFamilyActive ? info.bgTint : '#FFFFFF',
+                      backgroundColor: isFamilyActive ? info.bgTint : 'var(--kulv-surface, #FFFDF8)',
                       color: isFamilyActive ? info.borderColor : 'var(--kulv-text, #2A2E24)',
                       fontSize: '11px',
                       fontWeight: isFamilyActive ? 700 : 500,
@@ -384,15 +387,16 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
               style={{
                 padding: '10px',
                 borderRadius: '8px',
-                backgroundColor: '#FFFFFF',
-                border: '1px solid var(--kulv-border, #C9BFA9)'
+                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                border: '1px solid var(--kulv-border, #C9BFA9)',
+                color: 'var(--kulv-text, #2A2E24)'
               }}
             >
               <div
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: 'var(--kulv-primary, #3E5A35)',
+                  color: 'var(--kulv-primary, #4F6B45)',
                   marginBottom: '4px'
                 }}
               >
@@ -405,15 +409,16 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
               style={{
                 padding: '10px',
                 borderRadius: '8px',
-                backgroundColor: '#FFFFFF',
-                border: '1px solid var(--kulv-border, #C9BFA9)'
+                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                border: '1px solid var(--kulv-border, #C9BFA9)',
+                color: 'var(--kulv-text, #2A2E24)'
               }}
             >
               <div
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: 'var(--kulv-primary, #3E5A35)',
+                  color: 'var(--kulv-primary, #4F6B45)',
                   marginBottom: '4px'
                 }}
               >
@@ -425,11 +430,13 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
                 onChange={(e) => handleSoilTreatmentChange(activeYearPlan.yearOffset, e.target.value)}
                 style={{
                   width: '100%',
+                  minHeight: '40px',
                   padding: '6px 8px',
                   borderRadius: '6px',
                   border: '1px solid var(--kulv-border, #C9BFA9)',
                   fontSize: '12px',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)'
+                  backgroundColor: 'var(--kulv-bg, #F7F1E8)',
+                  color: 'var(--kulv-text, #2A2E24)'
                 }}
                 aria-label="Mulla töötlus"
               />
