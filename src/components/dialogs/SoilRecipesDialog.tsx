@@ -521,7 +521,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({ isOpen, on
                       style={{
                         padding: '4px 10px',
                         backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                        color: 'white',
+                        color: 'var(--kulv-button-text, #FFFFFF)',
                         border: 'none',
                         borderRadius: '6px',
                         fontSize: '11px',
@@ -561,7 +561,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({ isOpen, on
                           : '1px solid var(--kulv-border, #C9BFA9)',
                       backgroundColor:
                         batchVolumeL === item.vol ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-surface, #FFFDF8)',
-                      color: batchVolumeL === item.vol ? 'white' : 'var(--kulv-text, #2A2E24)'
+                      color: batchVolumeL === item.vol ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)'
                     }}
                   >
                     {item.label}

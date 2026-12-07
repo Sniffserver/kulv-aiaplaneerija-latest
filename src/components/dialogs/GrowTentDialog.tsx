@@ -390,7 +390,7 @@ export const GrowTentDialog: React.FC<GrowTentDialogProps> = ({ isOpen, onDismis
               borderRadius: '8px',
               border: 'none',
               backgroundColor: 'var(--kulv-primary, #4F6B45)',
-              color: 'white',
+              color: 'var(--kulv-button-text, #FFFFFF)',
               cursor: 'pointer',
               fontWeight: 700,
               fontSize: '13px'

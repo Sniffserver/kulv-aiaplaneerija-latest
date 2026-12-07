@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Camera, Image as ImageIcon, Trash2, Sprout, Scale } from 'lucide-react';
+import { X, Camera, Trash2, Sprout, Scale } from 'lucide-react';
 import { JournalEntry } from '../../types';
 import { useGarden } from '../../context/GardenContext';
-import { compressImageFile, CompressionResult } from '../../logic/imageCompressor';
+import { compressImageFile } from '../../logic/imageCompressor';
 
 interface AddJournalDialogProps {
   isOpen: boolean;
@@ -22,8 +22,13 @@ interface AddJournalDialogProps {
   ) => void;
 }
 
-export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({ isOpen, onDismiss, onConfirm }) => {
-  const { plants, beds } = useGarden();
+export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
+  isOpen,
+  onDismiss,
+  onConfirm
+}) => {
+  const { plants, beds, language } = useGarden();
+  const isEn = language === 'en';
 
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -36,16 +41,13 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({ isOpen, onDi
   const [growthProgressPct, setGrowthProgressPct] = useState<number>(50);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const [compressionStats, setCompressionStats] = useState<CompressionResult | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Derive unique plants list for quick selection
   const plantOptions = React.useMemo(() => {
     const list: { id: string; name: string; icon: string }[] = [];
     const seen = new Set<string>();
 
-    // Prioritize planted crops in beds
     for (const b of beds) {
       for (const p of b.plantings) {
         if (!seen.has(p.plantId)) {
@@ -54,15 +56,14 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({ isOpen, onDi
         }
       }
     }
-    // Then add other catalog plants
     for (const p of plants) {
       if (!seen.has(p.id)) {
         seen.add(p.id);
-        list.push({ id: p.id, name: p.name, icon: p.icon });
+        list.push({ id: p.id, name: isEn && p.nameEn ? p.nameEn : p.name, icon: p.icon });
       }
     }
     return list;
-  }, [beds, plants]);
+  }, [beds, plants, isEn]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -86,10 +87,14 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({ isOpen, onDi
       setIsCompressing(true);
       const res = await compressImageFile(file, 1280, 1280, 0.82);
       setPhotoUrl(res.dataUrl);
-      setCompressionStats(res);
-    } catch (err: any) {
-      console.error('Pildi tihendamine ebaõnnestus', err);
-      setPhotoError(err?.message || 'Pildi tihendamine ebaõnnestus. Lubatud on JPEG, PNG või WebP.');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : null;
+      setPhotoError(
+        msg ||
+          (isEn
+            ? 'Image compression failed. Supported formats: JPEG, PNG, WebP.'
+            : 'Pildi tihendamine ebaõnnestus. Lubatud on JPEG, PNG või WebP.')
+      );
     } finally {
       setIsCompressing(false);
       if (fileInputRef.current) {
@@ -101,7 +106,6 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({ isOpen, onDi
   const handleRemovePhoto = () => {
     setPhotoUrl(null);
     setPhotoError(null);
-    setCompressionStats(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -124,365 +128,224 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({ isOpen, onDi
         growthProgressPct
       );
 
-      // Reset
       setTitle('');
       setContent('');
       setSelectedPlantId('');
       setYieldAmount('');
       setPhotoUrl(null);
-      setCompressionStats(null);
     }
   };
 
-  const categories: { id: JournalEntry['category']; label: string }[] = [
-    { id: 'observation', label: 'Vaatlus' },
-    { id: 'harvest', label: 'Saak' },
-    { id: 'problem', label: 'Probleemid' },
-    { id: 'weather', label: 'Ilm' }
+  const categories: { id: JournalEntry['category']; labelEt: string; labelEn: string }[] = [
+    { id: 'observation', labelEt: 'Vaatlus', labelEn: 'Observation' },
+    { id: 'harvest', labelEt: 'Saak', labelEn: 'Harvest' },
+    { id: 'problem', labelEt: 'Probleemid', labelEn: 'Issue' },
+    { id: 'weather', labelEt: 'Ilm', labelEn: 'Weather' }
   ];
 
-  const stages = ['Idanemine', 'Lehekasv', 'Õitsemine', 'Valmimine', 'Saagikoristus'];
+  const stages: { value: string; labelEt: string; labelEn: string }[] = [
+    { value: 'Idanemine', labelEt: 'Idanemine', labelEn: 'Germination' },
+    { value: 'Lehekasv', labelEt: 'Lehekasv', labelEn: 'Leaf growth' },
+    { value: 'Õitsemine', labelEt: 'Õitsemine', labelEn: 'Flowering' },
+    { value: 'Valmimine', labelEt: 'Valmimine', labelEn: 'Ripening' },
+    { value: 'Saagikoristus', labelEt: 'Saagikoristus', labelEn: 'Harvest' }
+  ];
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-journal-dialog-title"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.55)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-        zIndex: 1000
-      }}
+      className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
       onClick={onDismiss}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          borderRadius: '16px',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          boxShadow: 'var(--kulv-shadow-card, 0 8px 30px rgba(0,0,0,0.25))',
-          maxWidth: '480px',
-          width: '100%',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          padding: '20px'
-        }}
+        className="w-full sm:max-w-[500px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl flex flex-col overflow-hidden"
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1" aria-hidden="true">
+          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]">
+          <div className="flex items-center gap-3 min-w-0">
             <img
               src="/assets/aistudio/empty-state-p_evik_600dc83a.webp"
               alt=""
-              width={44}
-              height={44}
+              width={40}
+              height={40}
               loading="lazy"
               decoding="async"
               aria-hidden="true"
-              className="w-11 h-11 object-contain bg-transparent shrink-0 dark:brightness-105 dark:drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+              className="w-10 h-10 object-contain bg-transparent shrink-0 dark:brightness-105"
             />
-            <div>
-              <h3
+            <div className="min-w-0">
+              <h2
                 id="add-journal-dialog-title"
-                className="font-serif-display"
-                style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
+                className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate"
               >
-                Uus sissekanne päevikusse
-              </h3>
-              <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-                Botaaniline aiavaatlus ja märkmed
+                {isEn ? 'New journal entry' : 'Uus sissekanne päevikusse'}
+              </h2>
+              <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
+                {isEn ? 'Botanical observations and harvest notes' : 'Botaaniline aiavaatlus ja märkmed'}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onDismiss}
-            aria-label="Sulge aken"
-            className="touch-target"
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              borderRadius: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minWidth: '40px',
-              minHeight: '40px'
-            }}
+            aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           >
-            <X size={20} />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '12px',
-                fontWeight: 600,
-                marginBottom: '4px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              Pealkiri *
-            </label>
+        <form id="add-journal-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? 'Title *' : 'Pealkiri *'}
+            </span>
             <input
               type="text"
               value={title}
-              placeholder="nt. Esimene suur tomatisaak või idanemine kasvuhoones"
+              placeholder={
+                isEn
+                  ? 'e.g. First tomato harvest or greenhouse germination'
+                  : 'nt. Esimene suur tomatisaak või idanemine kasvuhoones'
+              }
               onChange={(e) => setTitle(e.target.value)}
               data-testid="add_journal_title_input"
               required
-              style={{
-                width: '100%',
-                padding: '10px 12px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #2A2E24)',
-                fontSize: '14px'
-              }}
+              className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
             />
-          </div>
+          </label>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            <div>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  marginBottom: '4px',
-                  color: 'var(--kulv-text, #2A2E24)'
-                }}
-              >
-                Kuupäev *
-              </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Date *' : 'Kuupäev *'}
+              </span>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 required
-                style={{
-                  width: '100%',
-                  padding: '9px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  color: 'var(--kulv-text, #2A2E24)',
-                  fontSize: '13px'
-                }}
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
               />
-            </div>
+            </label>
 
-            <div>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  marginBottom: '4px',
-                  color: 'var(--kulv-text, #2A2E24)'
-                }}
-              >
-                Seotud taim
-              </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Linked plant' : 'Seotud taim'}
+              </span>
               <select
                 value={selectedPlantId}
                 onChange={(e) => {
                   setSelectedPlantId(e.target.value);
                   const p = plantOptions.find((opt) => opt.id === e.target.value);
                   if (p && !title) {
-                    setTitle(`${p.name} vaatlus`);
+                    setTitle(isEn ? `${p.name} observation` : `${p.name} vaatlus`);
                   }
                 }}
-                style={{
-                  width: '100%',
-                  padding: '9px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  color: 'var(--kulv-text, #2A2E24)',
-                  fontSize: '13px'
-                }}
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
               >
-                <option value="">-- Üldine / Seostamata --</option>
+                <option value="">{isEn ? '-- General / Unlinked --' : '-- Üldine / Seostamata --'}</option>
                 {plantOptions.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.icon} {p.name}
                   </option>
                 ))}
               </select>
-            </div>
-          </div>
-
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '12px',
-                fontWeight: 600,
-                marginBottom: '6px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              Kategooria:
             </label>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setCategory(cat.id)}
-                  style={{
-                    padding: '8px 14px',
-                    borderRadius: '8px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    backgroundColor:
-                      category === cat.id ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-surface-muted, #EFE6D4)',
-                    color: category === cat.id ? 'white' : 'var(--kulv-text, #2A2E24)',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  {cat.label}
-                </button>
-              ))}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? 'Category' : 'Kategooria'}
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {categories.map((cat) => {
+                const active = category === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setCategory(cat.id)}
+                    className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs cursor-pointer whitespace-nowrap transition-colors ${
+                      active
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
+                    }`}
+                  >
+                    {isEn ? cat.labelEn : cat.labelEt}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Conditional Fields for Harvest */}
           {category === 'harvest' && (
-            <div
-              style={{
-                backgroundColor: 'rgba(217, 122, 61, 0.08)',
-                border: '1px solid rgba(217, 122, 61, 0.3)',
-                borderRadius: '10px',
-                padding: '12px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px'
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  color: 'var(--kulv-accent, #D97A3D)'
-                }}
-              >
-                <Scale size={16} />
-                <span>Saagikuse kogus ajatelje graafikule:</span>
+            <div className="p-3.5 rounded-xl border border-[var(--kulv-accent,#E08A3C)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/40 flex flex-col gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)]">
+                <Scale size={15} aria-hidden="true" />
+                <span>{isEn ? 'Harvest yield amount' : 'Saagikuse kogus ajatelje graafikule'}</span>
               </div>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <div className="flex items-center gap-2">
                 <input
                   type="number"
                   step="0.1"
                   min="0.05"
                   value={yieldAmount}
-                  placeholder="nt. 2.4"
+                  placeholder={isEn ? 'e.g. 2.4' : 'nt. 2.4'}
                   onChange={(e) => setYieldAmount(e.target.value)}
-                  style={{
-                    flex: 1,
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                    color: 'var(--kulv-text, #2A2E24)',
-                    fontSize: '14px',
-                    fontWeight: 600
-                  }}
+                  className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)]"
                 />
                 <select
                   value={yieldUnit}
-                  onChange={(e) => setYieldUnit(e.target.value as any)}
-                  style={{
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                    color: 'var(--kulv-text, #2A2E24)',
-                    fontSize: '13px',
-                    fontWeight: 600
-                  }}
+                  onChange={(e) => setYieldUnit(e.target.value as 'kg' | 'g' | 'tk')}
+                  className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)]"
                 >
                   <option value="kg">kg</option>
                   <option value="g">g</option>
-                  <option value="tk">tk</option>
+                  <option value="tk">{isEn ? 'pcs' : 'tk'}</option>
                 </select>
               </div>
             </div>
           )}
 
-          {/* Growth Stage progression */}
           {(category === 'observation' || category === 'harvest') && (
-            <div
-              style={{
-                backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                borderRadius: '10px',
-                padding: '10px 12px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: 'var(--kulv-text, #2A2E24)'
-                  }}
-                >
-                  <Sprout size={15} color="var(--kulv-primary, #4F6B45)" />
-                  <span>Arengustaadium:</span>
+            <div className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                  <Sprout size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                  <span>{isEn ? 'Growth stage' : 'Arengustaadium'}</span>
                 </div>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-primary, #4F6B45)' }}>
+                <span className="text-xs font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)]">
                   {growthProgressPct}%
                 </span>
               </div>
-
-              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+              <div className="flex flex-wrap gap-1.5">
                 {stages.map((stg, idx) => {
                   const targetPct = Math.round(((idx + 1) / stages.length) * 100);
-                  const isSel = growthStage === stg;
+                  const isSel = growthStage === stg.value;
                   return (
                     <button
-                      key={stg}
+                      key={stg.value}
                       type="button"
+                      aria-pressed={isSel}
                       onClick={() => {
-                        setGrowthStage(stg);
+                        setGrowthStage(stg.value);
                         setGrowthProgressPct(targetPct);
                       }}
-                      style={{
-                        padding: '4px 8px',
-                        borderRadius: '6px',
-                        fontSize: '11px',
-                        fontWeight: isSel ? 700 : 500,
-                        border: isSel
-                          ? '1px solid var(--kulv-primary, #4F6B45)'
-                          : '1px solid var(--kulv-border, #C9BFA9)',
-                        backgroundColor: isSel ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-surface, #FFFDF8)',
-                        color: isSel ? 'white' : 'var(--kulv-text, #2A2E24)',
-                        cursor: 'pointer'
-                      }}
+                      className={`min-h-[38px] px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer whitespace-nowrap transition-colors ${
+                        isSel
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                          : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
+                      }`}
                     >
-                      {stg}
+                      {isEn ? stg.labelEn : stg.labelEt}
                     </button>
                   );
                 })}
@@ -490,88 +353,55 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({ isOpen, onDi
             </div>
           )}
 
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '12px',
-                fontWeight: 600,
-                marginBottom: '4px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              Sisu ja tähelepanekud *
-            </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? 'Notes & observations *' : 'Sisu ja tähelepanekud *'}
+            </span>
             <textarea
               rows={4}
               value={content}
-              placeholder="Kirjelda idanemist, taime arengut, kahjureid, maitseomadusi..."
+              placeholder={
+                isEn
+                  ? 'Describe germination, plant growth, pests, or flavor...'
+                  : 'Kirjelda idanemist, taime arengut, kahjureid, maitseomadusi...'
+              }
               onChange={(e) => setContent(e.target.value)}
               data-testid="add_journal_content_input"
-              className="font-serif leading-relaxed"
               required
-              style={{
-                width: '100%',
-                padding: '10px 12px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #2A2E24)',
-                fontSize: '14px',
-                lineHeight: '1.6'
-              }}
+              className="w-full px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm leading-relaxed text-[var(--kulv-text,#2A2E24)]"
             />
-          </div>
+          </label>
 
-          {/* Photo upload attachment */}
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '12px',
-                fontWeight: 600,
-                marginBottom: '4px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              Foto (valikuline)
-            </label>
+          {/* Photo upload */}
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? 'Photo (optional)' : 'Foto (valikuline)'}
+            </span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
               ref={fileInputRef}
               onChange={handlePhotoSelect}
-              style={{ display: 'none' }}
+              aria-label={isEn ? 'Choose photo file' : 'Vali fotofail'}
+              tabIndex={-1}
+              className="hidden"
             />
 
             {photoUrl ? (
-              <div className="relative inline-block aspect-[4/3] h-40 overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] shadow-xs">
+              <div className="relative inline-block aspect-[4/3] h-40 overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]">
                 <img
                   src={photoUrl}
-                  alt="Lisatud pilt"
+                  alt={isEn ? 'Attached photo' : 'Lisatud pilt'}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
                 <button
                   type="button"
                   onClick={handleRemovePhoto}
-                  style={{
-                    position: 'absolute',
-                    top: '6px',
-                    right: '6px',
-                    backgroundColor: 'rgba(0,0,0,0.65)',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '50%',
-                    width: '28px',
-                    height: '28px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer'
-                  }}
+                  aria-label={isEn ? 'Remove photo' : 'Eemalda foto'}
+                  className="absolute top-2 right-2 w-9 h-9 rounded-full border-none bg-black/70 text-white inline-flex items-center justify-center cursor-pointer"
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={14} aria-hidden="true" />
                 </button>
               </div>
             ) : (
@@ -579,77 +409,45 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({ isOpen, onDi
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isCompressing}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '9px 14px',
-                  borderRadius: '8px',
-                  border: '1px dashed var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                  color: 'var(--kulv-text, #2A2E24)',
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                  width: '100%',
-                  justifyContent: 'center'
-                }}
+                className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
-                <Camera size={16} />
-                <span>{isCompressing ? 'Tihendan pilti...' : 'Lisa foto päevikukirjele'}</span>
+                <Camera size={16} aria-hidden="true" />
+                <span>
+                  {isCompressing
+                    ? isEn
+                      ? 'Compressing photo...'
+                      : 'Tihendan pilti...'
+                    : isEn
+                      ? 'Attach photo to entry'
+                      : 'Lisa foto päevikukirjele'}
+                </span>
               </button>
             )}
             {photoError && (
-              <div
-                role="alert"
-                style={{
-                  color: 'var(--kulv-danger, #D9534F)',
-                  fontSize: '12px',
-                  marginTop: '6px',
-                  fontWeight: 500
-                }}
-              >
+              <div role="alert" className="text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)]">
                 {photoError}
               </div>
             )}
           </div>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
-            <button
-              type="button"
-              onClick={onDismiss}
-              style={{
-                minHeight: '44px',
-                padding: '10px 18px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'transparent',
-                color: 'var(--kulv-text, #2A2E24)',
-                cursor: 'pointer',
-                fontWeight: 600,
-                fontSize: '13px'
-              }}
-            >
-              Loobu
-            </button>
-            <button
-              type="submit"
-              data-testid="confirm_add_journal_btn"
-              style={{
-                minHeight: '44px',
-                padding: '10px 22px',
-                borderRadius: '8px',
-                border: 'none',
-                backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: 'white',
-                cursor: 'pointer',
-                fontWeight: 600,
-                fontSize: '13px'
-              }}
-            >
-              Salvesta
-            </button>
-          </div>
         </form>
+
+        <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
+          >
+            {isEn ? 'Cancel' : 'Loobu'}
+          </button>
+          <button
+            type="submit"
+            form="add-journal-form"
+            data-testid="confirm_add_journal_btn"
+            className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
+          >
+            {isEn ? 'Save entry' : 'Salvesta'}
+          </button>
+        </div>
       </div>
     </div>
   );

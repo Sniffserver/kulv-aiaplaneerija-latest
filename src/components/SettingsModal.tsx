@@ -10,7 +10,11 @@ import {
   Database,
   Globe,
   Compass,
-  Thermometer
+  Thermometer,
+  Sun,
+  Moon,
+  Sliders,
+  MapPin
 } from 'lucide-react';
 import { useGarden } from '../context/GardenContext';
 import { NORDIC_REGIONAL_FROST_DATA } from '../logic/plantingCalendar';
@@ -19,6 +23,8 @@ import { applyPaletteToDOM } from '../lib/theme';
 export { applyPaletteToDOM };
 
 export type ColorPalette = 'meadow' | 'kulv' | 'gruvbox' | 'catppuccin';
+
+type SettingsTabId = 'general' | 'garden' | 'data';
 
 export interface SettingsModalProps {
   isOpen: boolean;
@@ -43,11 +49,41 @@ export interface SettingsModalProps {
   }) => void;
 }
 
-export const PALETTE_OPTIONS: { id: ColorPalette; name: string; description: string }[] = [
-  { id: 'meadow', name: 'Päevakas aed', description: 'Soe kreem paber, pehme rohe ja päikeseline oranž' },
-  { id: 'kulv', name: 'KÜLV klassikaline', description: 'Põhjamaine aiarahu ja sügav roheline' },
-  { id: 'gruvbox', name: 'Gruvbox', description: 'Maa- ja paberitoonid' },
-  { id: 'catppuccin', name: 'Catppuccin', description: 'Pehmed pastelsed toonid' }
+export const PALETTE_OPTIONS: {
+  id: ColorPalette;
+  name: string;
+  nameEn: string;
+  description: string;
+  descriptionEn: string;
+}[] = [
+  {
+    id: 'meadow',
+    name: 'Päevakas aed',
+    nameEn: 'Meadow Garden',
+    description: 'Soe kreem paber, pehme rohe ja päikeseline oranž',
+    descriptionEn: 'Warm linen paper, gentle sage green, and sunlit amber'
+  },
+  {
+    id: 'kulv',
+    name: 'KÜLV klassikaline',
+    nameEn: 'KÜLV Classic',
+    description: 'Põhjamaine aiarahu ja sügav roheline',
+    descriptionEn: 'Nordic botanical calm with deep pine forest tones'
+  },
+  {
+    id: 'gruvbox',
+    name: 'Gruvbox',
+    nameEn: 'Gruvbox',
+    description: 'Soe maa- ja paberipalett, õhtul pehme süsi',
+    descriptionEn: 'Earthy warm parchment by day, soft charcoal by night'
+  },
+  {
+    id: 'catppuccin',
+    name: 'Catppuccin',
+    nameEn: 'Catppuccin',
+    description: 'Pehmed pastelsed toonid (Latte & Mocha)',
+    descriptionEn: 'Soft pastel contrast in Latte light and Mocha dark'
+  }
 ];
 
 export const PRESET_LOCATIONS: { name: string; lat: number; lng: number }[] = [
@@ -84,10 +120,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     weather,
     language,
     setLanguage,
+    isDarkMode,
+    toggleDarkMode,
     settings,
     t
   } = useGarden();
 
+  const [activeTab, setActiveTab] = useState<SettingsTabId>('general');
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const [selectedPalette, setSelectedPalette] = useState<ColorPalette>(() => {
@@ -105,17 +144,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   });
 
   const [location, setLocation] = useState(locationName);
-  const [lat, setLat] = useState(() => PRESET_LOCATIONS.find((l) => l.name === locationName)?.lat || 59.437);
-  const [lng, setLng] = useState(() => PRESET_LOCATIONS.find((l) => l.name === locationName)?.lng || 24.754);
+  const [lat, setLat] = useState(
+    () => PRESET_LOCATIONS.find((l) => l.name === locationName)?.lat || 59.437
+  );
+  const [lng, setLng] = useState(
+    () => PRESET_LOCATIONS.find((l) => l.name === locationName)?.lng || 24.754
+  );
   const [springFrost, setSpringFrost] = useState(springFrostDate);
   const [autumnFrost, setAutumnFrost] = useState(autumnFrostDate);
   const [isAdvancedMode, setIsAdvancedMode] = useState<boolean>(() =>
     Boolean(advancedMode ?? settings?.advancedMode)
   );
-
-  const [backupStatus, setBackupStatus] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(
-    null
-  );
+  const [backupStatus, setBackupStatus] = useState<{
+    type: 'success' | 'error' | 'info';
+    message: string;
+  } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -127,6 +170,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    setActiveTab('general');
+    setShowResetConfirm(false);
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
@@ -146,6 +191,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   }, [locationName]);
 
   useEffect(() => {
+    setSpringFrost(springFrostDate);
+  }, [springFrostDate]);
+
+  useEffect(() => {
+    setAutumnFrost(autumnFrostDate);
+  }, [autumnFrostDate]);
+
+  useEffect(() => {
     setIsAdvancedMode(Boolean(advancedMode ?? settings?.advancedMode));
   }, [advancedMode, settings?.advancedMode, isOpen]);
 
@@ -163,7 +216,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setLng(preset.lng);
   };
 
-  const MAX_BACKUP_BYTES = 5 * 1024 * 1024; // 5 MB safety limit
+  const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
   const isEn = language === 'en';
 
   const handleExport = () => {
@@ -171,8 +224,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setBackupStatus({
       type: 'success',
       message: isEn
-        ? `Backup downloaded! Saved ${beds.length} beds and ${journal.length} journal entries.`
-        : `Varukoopia edukalt alla laaditud! Salvestatud ${beds.length} peenart ja ${journal.length} päeviku sissekannet.`
+        ? `Backup downloaded (${beds.length} beds, ${journal.length} journal entries).`
+        : `Varukoopia alla laaditud (${beds.length} peenart, ${journal.length} päeviku sissekannet).`
     });
   };
 
@@ -216,11 +269,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       if (typeof content === 'string' && content.trim().length > 0) {
         try {
           const result = await importBackup(content);
-          if (result.success) {
-            setBackupStatus({ type: 'success', message: result.message });
-          } else {
-            setBackupStatus({ type: 'error', message: result.message });
-          }
+          setBackupStatus({ type: result.success ? 'success' : 'error', message: result.message });
         } catch (err: unknown) {
           const message =
             err instanceof Error
@@ -250,897 +299,673 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   if (!isOpen) return null;
 
+  const activePaletteInfo = PALETTE_OPTIONS.find((opt) => opt.id === selectedPalette);
+
+  const tabs: { id: SettingsTabId; label: string; icon: React.ReactNode }[] = [
+    {
+      id: 'general',
+      label: isEn ? 'General' : 'Üldine',
+      icon: <Sliders size={15} aria-hidden="true" />
+    },
+    {
+      id: 'garden',
+      label: isEn ? 'Garden & Frost' : 'Aed ja külmad',
+      icon: <MapPin size={15} aria-hidden="true" />
+    },
+    {
+      id: 'data',
+      label: isEn ? 'Data & Backup' : 'Andmed',
+      icon: <Database size={15} aria-hidden="true" />
+    }
+  ];
+
+  const storageStatusText =
+    saveStatus === 'error'
+      ? isEn
+        ? 'Save failed'
+        : 'Salvestusviga'
+      : saveStatus === 'degraded'
+        ? isEn
+          ? 'Fallback storage active'
+          : 'Varumälu aktiivne'
+        : saveStatus === 'saving'
+          ? isEn
+            ? 'Saving...'
+            : 'Salvestan...'
+          : isEn
+            ? 'Saved offline'
+            : 'Salvestatud';
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-title"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-        zIndex: 1000
-      }}
+      data-testid="settings_modal_backdrop"
+      className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        style={{
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          color: 'var(--kulv-text, #2A2E24)',
-          borderRadius: '16px',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          boxShadow: 'var(--kulv-shadow-card, 0 4px 16px rgba(0,0,0,0.15))',
-          maxWidth: '500px',
-          width: '100%',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          padding: '24px',
-          position: 'relative'
-        }}
         onClick={(e) => e.stopPropagation()}
+        className="w-full sm:max-w-[540px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl flex flex-col overflow-hidden"
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h2
-            id="settings-title"
-            className="font-serif-display"
-            style={{ fontSize: '21px', fontWeight: 700, margin: 0, color: 'var(--kulv-text, #2A2E24)' }}
-          >
-            {isEn ? 'Settings & Data' : 'Seaded ja andmehaldus'}
-          </h2>
+        {/* Mobile grab handle */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1" aria-hidden="true">
+          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
+        </div>
+
+        {/* Sticky Modal Header */}
+        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]">
+          <div className="min-w-0">
+            <h2
+              id="settings-title"
+              className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)] truncate"
+            >
+              {t('settings_title')}
+            </h2>
+            <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
+              {isEn
+                ? 'Appearance, frost dates, and local garden backups'
+                : 'Välimus, öökülmade ajad ja kohalikud varukoopiad'}
+            </p>
+          </div>
+
           <button
             type="button"
             onClick={onClose}
-            aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
-            className="touch-target"
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              borderRadius: '8px'
-            }}
+            aria-label={isEn ? 'Close settings' : 'Sulge seaded'}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           >
             <X size={20} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Language Selection */}
-        <div style={{ marginBottom: '18px' }}>
-          <label
-            style={{
-              display: 'block',
-              fontSize: '13px',
-              fontWeight: 700,
-              marginBottom: '6px',
-              color: 'var(--kulv-text, #2A2E24)'
-            }}
-          >
-            {language === 'en' ? 'Language / Keel:' : 'Rakenduse keel:'}
-          </label>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button
-              type="button"
-              onClick={() => setLanguage('et')}
-              style={{
-                flex: 1,
-                padding: '8px 12px',
-                borderRadius: '8px',
-                border:
-                  language === 'et'
-                    ? '1.5px solid var(--kulv-primary, #4F6B45)'
-                    : '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: language === 'et' ? 'rgba(79, 107, 69, 0.15)' : 'var(--kulv-surface, #FFFDF8)',
-                color: language === 'et' ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text, #2A2E24)',
-                fontWeight: 700,
-                fontSize: '13px',
-                cursor: 'pointer'
-              }}
-            >
-              🇪🇪 Eesti keel
-            </button>
-            <button
-              type="button"
-              onClick={() => setLanguage('en')}
-              style={{
-                flex: 1,
-                padding: '8px 12px',
-                borderRadius: '8px',
-                border:
-                  language === 'en'
-                    ? '1.5px solid var(--kulv-primary, #4F6B45)'
-                    : '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: language === 'en' ? 'rgba(79, 107, 69, 0.15)' : 'var(--kulv-surface, #FFFDF8)',
-                color: language === 'en' ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text, #2A2E24)',
-                fontWeight: 700,
-                fontSize: '13px',
-                cursor: 'pointer'
-              }}
-            >
-              🇬🇧 English
-            </button>
-          </div>
-        </div>
-
-        {/* Color Palette Selector */}
-        <div style={{ marginBottom: '18px' }}>
-          <label
-            htmlFor="palette-select"
-            style={{
-              display: 'block',
-              fontSize: '13px',
-              fontWeight: 700,
-              marginBottom: '6px',
-              color: 'var(--kulv-text, #2A2E24)'
-            }}
-          >
-            {language === 'en' ? 'Color Palette:' : 'Värvipalett:'}
-          </label>
-          <select
-            id="palette-select"
-            data-testid="palette-select"
-            name="palette"
-            aria-label="Värvipalett"
-            value={selectedPalette}
-            onChange={(e) => handlePaletteSelect(e.target.value as ColorPalette)}
-            style={{
-              width: '100%',
-              padding: '10px 12px',
-              borderRadius: '8px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-              color: 'var(--kulv-text, #2A2E24)',
-              fontSize: '14px',
-              cursor: 'pointer',
-              outline: 'none'
-            }}
-          >
-            {PALETTE_OPTIONS.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.name}
-              </option>
-            ))}
-          </select>
-          <p style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)', marginTop: '4px' }}>
-            {PALETTE_OPTIONS.find((opt) => opt.id === selectedPalette)?.description}
-          </p>
-        </div>
-
-        {/* Nordic Agroclimatic Regional Presets */}
-        <div style={{ marginBottom: '16px' }}>
-          <label
-            style={{
-              display: 'block',
-              fontSize: '13px',
-              fontWeight: 700,
-              marginBottom: '6px',
-              color: 'var(--kulv-text, #2A2E24)'
-            }}
-          >
-            {language === 'en'
-              ? 'Nordic Agroclimatic Zone (Auto Frost Dates):'
-              : 'Agrokliima tsoon (automaatsed öökülmad ja GDD):'}
-          </label>
+        {/* Calm 3-Tab Switcher */}
+        <div className="px-5 pt-3 pb-2 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]">
           <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-              gap: '6px',
-              marginBottom: '8px'
-            }}
+            role="tablist"
+            aria-label={isEn ? 'Settings sections' : 'Seadete jaotised'}
+            className="grid grid-cols-3 gap-1 p-1 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]"
           >
-            {Object.values(NORDIC_REGIONAL_FROST_DATA).map((zone) => {
-              const isSelected = springFrost === zone.springFrostDate && autumnFrost === zone.autumnFrostDate;
+            {tabs.map((tab) => {
+              const active = activeTab === tab.id;
               return (
                 <button
-                  key={zone.id}
+                  key={tab.id}
                   type="button"
-                  onClick={() => {
-                    setSpringFrost(zone.springFrostDate);
-                    setAutumnFrost(zone.autumnFrostDate);
-                    if (zone.id === 'north_coast') {
-                      setLocation('Tallinn');
-                      setLat(59.437);
-                      setLng(24.754);
-                    } else if (zone.id === 'southeast') {
-                      setLocation('Tartu');
-                      setLat(58.378);
-                      setLng(26.729);
-                    } else if (zone.id === 'central') {
-                      setLocation('Paide');
-                      setLat(58.887);
-                      setLng(25.568);
-                    } else if (zone.id === 'islands') {
-                      setLocation('Kuressaare');
-                      setLat(58.253);
-                      setLng(22.485);
-                    }
-                  }}
-                  style={{
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    textAlign: 'left',
-                    fontSize: '11px',
-                    cursor: 'pointer',
-                    border: isSelected
-                      ? '1.5px solid var(--kulv-primary, #4F6B45)'
-                      : '1px solid var(--kulv-border, #C9BFA9)',
-                    backgroundColor: isSelected ? 'rgba(79, 107, 69, 0.15)' : 'var(--kulv-surface-muted, #EFE6D4)',
-                    color: isSelected ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text, #2A2E24)'
-                  }}
+                  role="tab"
+                  aria-selected={active}
+                  data-testid={`settings_tab_${tab.id}`}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`min-h-[40px] px-2.5 py-1.5 rounded-lg border-none text-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                    active
+                      ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] font-bold shadow-xs'
+                      : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
+                  }`}
                 >
-                  <div style={{ fontWeight: 700 }}>{language === 'en' ? zone.nameEn : zone.nameEt}</div>
-                  <div style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)', marginTop: '2px' }}>
-                    ❄️ {zone.springFrostDate} – {zone.autumnFrostDate}
-                  </div>
+                  {tab.icon}
+                  <span className="truncate">{tab.label}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Regional Presets & Coordinates */}
-        <div style={{ marginBottom: '16px' }}>
-          <label
-            style={{
-              display: 'block',
-              fontSize: '13px',
-              fontWeight: 700,
-              marginBottom: '6px',
-              color: 'var(--kulv-text, #2A2E24)'
-            }}
-          >
-            {language === 'en'
-              ? 'Garden Location & Weather Coordinates:'
-              : 'Aia asukoht ja koordinaadid (ilmaprognoos):'}
-          </label>
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
-            {PRESET_LOCATIONS.map((preset) => (
-              <button
-                key={preset.name}
-                type="button"
-                onClick={() => handleSelectPreset(preset)}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  border:
-                    location === preset.name
-                      ? '1px solid var(--kulv-primary, #4F6B45)'
-                      : '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor:
-                    location === preset.name ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-surface-muted, #EFE6D4)',
-                  color: location === preset.name ? 'white' : 'var(--kulv-text, #2A2E24)'
-                }}
-              >
-                {preset.name}
-              </button>
-            ))}
-          </div>
+        {/* Scrollable Tab Body */}
+        <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-5">
+          {/* TAB 1: General & Appearance (default — keeps primary toggles & E2E targets immediate) */}
+          {activeTab === 'general' && (
+            <>
+              {/* Appearance Mode (Light / Dark) */}
+              <section className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
+                    {isEn ? 'Appearance' : 'Valgusrežiim'}
+                  </span>
+                  <span className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                    {isDarkMode
+                      ? isEn
+                        ? 'Dark mode active'
+                        : 'Tume režiim aktiivne'
+                      : isEn
+                        ? 'Light mode active'
+                        : 'Hele režiim aktiivne'}
+                  </span>
+                </div>
+                <div
+                  role="group"
+                  aria-label={isEn ? 'Appearance mode' : 'Valgusrežiim'}
+                  className="grid grid-cols-2 gap-2"
+                >
+                  <button
+                    type="button"
+                    data-testid="settings_theme_light_btn"
+                    aria-pressed={!isDarkMode}
+                    onClick={() => {
+                      if (isDarkMode) toggleDarkMode();
+                    }}
+                    className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
+                      !isDarkMode
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
+                    }`}
+                  >
+                    <Sun size={16} aria-hidden="true" />
+                    <span>{isEn ? 'Light' : 'Hele'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="settings_theme_dark_btn"
+                    aria-pressed={isDarkMode}
+                    onClick={() => {
+                      if (!isDarkMode) toggleDarkMode();
+                    }}
+                    className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
+                      isDarkMode
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
+                    }`}
+                  >
+                    <Moon size={16} aria-hidden="true" />
+                    <span>{isEn ? 'Dark' : 'Tume'}</span>
+                  </button>
+                </div>
+              </section>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '8px' }}>
-            <div>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '11px',
-                  color: 'var(--kulv-text-muted, #5F675A)',
-                  marginBottom: '2px'
-                }}
-              >
-                Nimi:
-              </label>
-              <input
-                id="location-input"
-                type="text"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  color: 'var(--kulv-text, #2A2E24)',
-                  fontSize: '13px'
-                }}
-              />
-            </div>
+              {/* Language */}
+              <section className="flex flex-col gap-2">
+                <div className="flex items-center gap-1.5 text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
+                  <Globe size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                  <span>{isEn ? 'Language' : 'Rakenduse keel'}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={language === 'et'}
+                    onClick={() => setLanguage('et')}
+                    className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs cursor-pointer whitespace-nowrap transition-colors ${
+                      language === 'et'
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
+                    }`}
+                  >
+                    Eesti keel
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={language === 'en'}
+                    onClick={() => setLanguage('en')}
+                    className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs cursor-pointer whitespace-nowrap transition-colors ${
+                      language === 'en'
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
+                    }`}
+                  >
+                    English
+                  </button>
+                </div>
+              </section>
 
-            <div>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '11px',
-                  color: 'var(--kulv-text-muted, #5F675A)',
-                  marginBottom: '2px'
-                }}
-              >
-                Laiuskraad (°N):
-              </label>
-              <input
-                type="number"
-                step="0.001"
-                value={lat}
-                onChange={(e) => setLat(parseFloat(e.target.value) || 59.437)}
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  color: 'var(--kulv-text, #2A2E24)',
-                  fontSize: '13px'
-                }}
-              />
-            </div>
+              {/* Color Palette */}
+              <section className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="palette-select"
+                  className="text-sm font-semibold text-[var(--kulv-text,#2A2E24)]"
+                >
+                  {isEn ? 'Color palette' : 'Värvipalett'}
+                </label>
+                <select
+                  id="palette-select"
+                  data-testid="palette-select"
+                  value={selectedPalette}
+                  onChange={(e) => handlePaletteSelect(e.target.value as ColorPalette)}
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                >
+                  {PALETTE_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {isEn ? opt.nameEn : opt.name}
+                    </option>
+                  ))}
+                </select>
+                {activePaletteInfo && (
+                  <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                    {isEn ? activePaletteInfo.descriptionEn : activePaletteInfo.description}
+                  </p>
+                )}
+              </section>
 
-            <div>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '11px',
-                  color: 'var(--kulv-text-muted, #5F675A)',
-                  marginBottom: '2px'
-                }}
-              >
-                Pikkuskraad (°E):
-              </label>
-              <input
-                type="number"
-                step="0.001"
-                value={lng}
-                onChange={(e) => setLng(parseFloat(e.target.value) || 24.754)}
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  color: 'var(--kulv-text, #2A2E24)',
-                  fontSize: '13px'
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Frost Dates Inputs */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '18px' }}>
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '12px',
-                fontWeight: 600,
-                marginBottom: '4px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              Kevadine öökülmavaba (KK-PP):
-            </label>
-            <input
-              type="text"
-              value={springFrost}
-              onChange={(e) => setSpringFrost(e.target.value)}
-              placeholder="05-20"
-              style={{
-                width: '100%',
-                padding: '8px 10px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #2A2E24)',
-                fontSize: '13px'
-              }}
-            />
-          </div>
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '12px',
-                fontWeight: 600,
-                marginBottom: '4px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              Sügisese öökülma algus (KK-PP):
-            </label>
-            <input
-              type="text"
-              value={autumnFrost}
-              onChange={(e) => setAutumnFrost(e.target.value)}
-              placeholder="09-25"
-              style={{
-                width: '100%',
-                padding: '8px 10px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #2A2E24)',
-                fontSize: '13px'
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Planner Mode / Advanced Mode Toggle */}
-        <div
-          style={{
-            marginBottom: '18px',
-            padding: '12px 14px',
-            borderRadius: '12px',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px'
-          }}
-        >
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div
-              id="settings-advanced-mode-label"
-              style={{
-                fontSize: '13px',
-                fontWeight: 700,
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              {language === 'en' ? 'Simple vs. Advanced Planner Mode' : 'Lihtne ja täiustatud planeerimisrežiim'}
-            </div>
-            <p
-              id="settings-advanced-mode-desc"
-              style={{
-                fontSize: '11px',
-                color: 'var(--kulv-text-muted, #5F675A)',
-                margin: '3px 0 0 0',
-                lineHeight: 1.4
-              }}
-            >
-              {language === 'en'
-                ? 'Simple mode hides planner pro tools to keep everyday bed planning calm. Enable Advanced mode to unlock Polygon/Polyline drawing, Cadastral Parcel Search, Trash archive, and Buildings & Infrastructure layers.'
-                : 'Lihtne režiim peidab krundi profiriistad ja hoiab igapäevase peenraplaneerimise rahulikuna. Täiustatud režiim avab polügooni/joone joonistamise, katastriotsingu, prügikasti ning Ehitised ja Taristu kihid.'}
-            </p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isAdvancedMode}
-            aria-labelledby="settings-advanced-mode-label"
-            aria-describedby="settings-advanced-mode-desc"
-            data-testid="settings_advanced_mode_toggle"
-            onClick={() => setIsAdvancedMode((prev) => !prev)}
-            style={{
-              minHeight: '44px',
-              minWidth: '96px',
-              padding: '0 12px',
-              borderRadius: '10px',
-              border: isAdvancedMode
-                ? '1.5px solid var(--kulv-primary, #4F6B45)'
-                : '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: isAdvancedMode
-                ? 'var(--kulv-primary, #4F6B45)'
-                : 'var(--kulv-surface, #FFFDF8)',
-              color: isAdvancedMode
-                ? 'var(--kulv-button-text, #FFFFFF)'
-                : 'var(--kulv-text, #2A2E24)',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-              transition: 'background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease'
-            }}
-          >
-            {isAdvancedMode
-              ? language === 'en'
-                ? 'Advanced'
-                : 'Täiustatud'
-              : language === 'en'
-                ? 'Simple'
-                : 'Lihtne'}
-          </button>
-        </div>
-
-        {/* Onboarding & Guided Tour Row */}
-        {(onLaunchTour || onRestoreChecklist) && (
-          <div
-            data-testid="settings_onboarding_section"
-            style={{
-              marginBottom: '18px',
-              padding: '12px 14px',
-              borderRadius: '12px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px'
-            }}
-          >
-            <div style={{ minWidth: '180px', flex: 1 }}>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-                {language === 'en' ? 'Onboarding & 3-Step Tour' : 'Alustamine ja 3-sammuline tuur'}
-              </div>
-              <p
-                style={{
-                  fontSize: '11px',
-                  color: 'var(--kulv-text-muted, #5F675A)',
-                  margin: '2px 0 0 0',
-                  lineHeight: 1.4
-                }}
-              >
-                {language === 'en'
-                  ? 'Revisit the quick botanical tour or restore the Home getting-started checklist.'
-                  : 'Vaata uuesti 3-sammulist tutvustust või too Avalehe alustamise meelespea tagasi.'}
-              </p>
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              {onLaunchTour && (
+              {/* Workspace Complexity (Simple vs Advanced) */}
+              <section className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                    {isEn ? 'Advanced workspace tools' : 'Täiustatud režiim'}
+                  </div>
+                  <p className="m-0 mt-1 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+                    {isEn
+                      ? 'Simple mode stays calm and focused. Enable to unlock cadastral search, polygon tools, and infrastructure.'
+                      : 'Tavarežiim hoiab vaate rahulikuna. Lülita sisse katastriotsingu, polügoonide ja taristu avamiseks.'}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  data-testid="settings_launch_tour_btn"
-                  onClick={() => {
-                    onClose();
-                    onLaunchTour();
-                  }}
-                  style={{
-                    minHeight: '40px',
-                    padding: '6px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--kulv-primary, #4F6B45)',
-                    backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                    color: 'var(--kulv-primary, #4F6B45)',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer'
-                  }}
+                  role="switch"
+                  aria-checked={isAdvancedMode}
+                  aria-label={isEn ? 'Toggle Advanced Mode' : 'Lülita Täiustatud režiim'}
+                  data-testid="settings_advanced_mode_toggle"
+                  onClick={() => setIsAdvancedMode((prev) => !prev)}
+                  className={`relative w-12 h-7 min-w-[48px] rounded-full border-none cursor-pointer transition-colors shrink-0 p-0 ${
+                    isAdvancedMode
+                      ? 'bg-[var(--kulv-primary,#4F6B45)]'
+                      : 'bg-[var(--kulv-border,#C9BFA9)]'
+                  }`}
                 >
-                  {language === 'en' ? 'Start 3-Step Tour' : 'Ava 3-sammuline tuur'}
+                  <span
+                    aria-hidden="true"
+                    className={`block w-5 h-5 rounded-full bg-[var(--kulv-surface,#FFFDF8)] shadow-xs transition-transform ${
+                      isAdvancedMode ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
                 </button>
-              )}
-              {onboardingChecklistDismissed && onRestoreChecklist && (
-                <button
-                  type="button"
-                  data-testid="settings_restore_checklist_btn"
-                  onClick={onRestoreChecklist}
-                  style={{
-                    minHeight: '40px',
-                    padding: '6px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                    color: 'var(--kulv-text, #2A2E24)',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer'
-                  }}
+              </section>
+
+              {/* Onboarding & Guided Tour */}
+              {(onLaunchTour || onRestoreChecklist) && (
+                <section
+                  data-testid="settings_onboarding_section"
+                  className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex flex-wrap items-center justify-between gap-3"
                 >
-                  {language === 'en' ? 'Show Home Checklist' : 'Näita avalehe meelespead'}
-                </button>
+                  <div className="min-w-[180px] flex-1">
+                    <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                      {isEn ? 'Onboarding & 3-Step Tour' : 'Alustamine ja 3-sammuline tuur'}
+                    </div>
+                    <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+                      {isEn
+                        ? 'Revisit the botanical tour or restore the Home checklist.'
+                        : 'Vaata uuesti 3-sammulist tutvustust või too Avalehe meelespea tagasi.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {onLaunchTour && (
+                      <button
+                        type="button"
+                        data-testid="settings_launch_tour_btn"
+                        onClick={() => {
+                          onClose();
+                          onLaunchTour();
+                        }}
+                        className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold cursor-pointer whitespace-nowrap hover:bg-[var(--kulv-primary-soft,#E2ECE3)] transition-colors"
+                      >
+                        {isEn ? 'Start 3-Step Tour' : 'Ava 3-sammuline tuur'}
+                      </button>
+                    )}
+                    {onboardingChecklistDismissed && onRestoreChecklist && (
+                      <button
+                        type="button"
+                        data-testid="settings_restore_checklist_btn"
+                        onClick={onRestoreChecklist}
+                        className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
+                      >
+                        {isEn ? 'Show Home Checklist' : 'Näita avalehe meelespead'}
+                      </button>
+                    )}
+                  </div>
+                </section>
               )}
-            </div>
-          </div>
-        )}
-
-        {/* Backup & Export Section */}
-        <div
-          style={{
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-            borderRadius: '12px',
-            padding: '14px',
-            marginBottom: '18px'
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-              Varukoopia ja andmehaldus (JSON)
-            </span>
-            <span style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-              {beds.length} peenart • {journal.length} sissekannet
-            </span>
-          </div>
-
-          <p
-            style={{
-              fontSize: '11px',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              margin: '0 0 10px 0',
-              lineHeight: 1.4
-            }}
-          >
-            Ekspordi kogu aia konfiguratsioon (peenrad, lahtrite istutused, seaded) ja aiapäeviku märkmed JSON failina
-            varundamiseks või seadmete vahel liigutamiseks.
-          </p>
-
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={handleExport}
-              data-testid="export_backup_btn"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 14px',
-                borderRadius: '8px',
-                backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: 'white',
-                border: 'none',
-                fontSize: '12px',
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
-            >
-              <Download size={15} />
-              <span>Ekspordi varukoopia (JSON)</span>
-            </button>
-
-            <label
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 14px',
-                borderRadius: '8px',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #2A2E24)',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                fontSize: '12px',
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
-            >
-              <Upload size={15} />
-              <span>Taasta varukoopiast</span>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json,application/json"
-                onChange={handleFileChange}
-                style={{ display: 'none' }}
-              />
-            </label>
-          </div>
-
-          {backupStatus && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                marginTop: '10px',
-                padding: '8px 10px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                backgroundColor:
-                  backupStatus.type === 'success' ? 'rgba(79, 107, 69, 0.15)' : 'rgba(180, 35, 58, 0.15)',
-                color: backupStatus.type === 'success' ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-danger, #B4233A)',
-                fontWeight: 600
-              }}
-            >
-              {backupStatus.type === 'success' ? <CheckCircle size={15} /> : <AlertCircle size={15} />}
-              <span>{backupStatus.message}</span>
-            </div>
+            </>
           )}
 
-          {/* Durable Save Ledger & Storage Status Badge */}
-          <div
-            style={{
-              marginTop: '12px',
-              padding: '8px 12px',
-              borderRadius: '8px',
-              backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px',
-              fontSize: '11px'
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '6px'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--kulv-text, #2A2E24)' }}>
-                <Database size={13} color="var(--kulv-primary, #4F6B45)" />
-                <span>
-                  Lokaalne salvestusmälu ({saveState.storageMode === 'indexeddb' ? 'IndexedDB' : 'Varumälu'}):{' '}
-                  <strong>
-                    {saveStatus === 'saved'
-                      ? 'Sünkroniseeritud ja kaitstud'
-                      : saveStatus === 'saving'
-                        ? 'Salvestan muudatusi...'
-                        : saveStatus === 'degraded'
-                          ? 'IndexedDB tõrge — kasutusel ajutine varumälu'
-                          : 'Salvestusviga'}
-                  </strong>
-                </span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <div
-                  style={{
-                    padding: '2px 8px',
-                    borderRadius: '12px',
-                    fontSize: '10px',
-                    fontWeight: 700,
-                    backgroundColor:
-                      saveStatus === 'saved'
-                        ? 'rgba(79, 107, 69, 0.15)'
-                        : saveStatus === 'saving' || saveStatus === 'degraded'
-                          ? 'rgba(217, 122, 61, 0.15)'
-                          : 'rgba(180, 35, 58, 0.15)',
-                    color:
-                      saveStatus === 'saved'
-                        ? 'var(--kulv-primary, #4F6B45)'
-                        : saveStatus === 'saving' || saveStatus === 'degraded'
-                          ? 'var(--kulv-accent, #D97A3D)'
-                          : 'var(--kulv-danger, #B4233A)'
-                  }}
-                >
-                  {saveStatus === 'saved'
-                    ? '● Salvestatud'
-                    : saveStatus === 'saving'
-                      ? '○ Salvestan...'
-                      : saveStatus === 'degraded'
-                        ? '⚠ Varumälu'
-                        : '⚠ Viga'}
+          {/* TAB 2: Garden & Frost */}
+          {activeTab === 'garden' && (
+            <>
+              {/* Nordic Agroclimatic Zones */}
+              <section className="flex flex-col gap-2">
+                <div className="text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
+                  {isEn
+                    ? 'Nordic agroclimatic zone (auto frost dates)'
+                    : 'Agrokliima tsoon (automaatsed öökülmad ja GDD)'}
                 </div>
-                {(saveStatus === 'error' || saveStatus === 'degraded') && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void retrySave();
-                    }}
-                    data-testid="settings_retry_save_btn"
-                    style={{
-                      padding: '2px 8px',
-                      borderRadius: '6px',
-                      border: '1px solid var(--kulv-border, #C9BFA9)',
-                      backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                      color: 'var(--kulv-text, #2A2E24)',
-                      fontSize: '10px',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {language === 'en' ? 'Retry save' : 'Proovi uuesti'}
-                  </button>
-                )}
-              </div>
-            </div>
-            {(saveState.lastError || saveState.lastCommittedAt) && (
-              <div style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-                {saveState.lastError
-                  ? saveState.lastError
-                  : saveState.lastCommittedAt
-                    ? `Viimane kinnitatud tehing: ${new Intl.DateTimeFormat('en-GB', {
-                        timeZone: weather.timezone || 'Europe/Tallinn',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit',
-                        hourCycle: 'h23'
-                      }).format(new Date(saveState.lastCommittedAt))}`
-                    : null}
-              </div>
-            )}
-          </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {Object.values(NORDIC_REGIONAL_FROST_DATA).map((zone) => {
+                    const isSelected =
+                      springFrost === zone.springFrostDate && autumnFrost === zone.autumnFrostDate;
+                    return (
+                      <button
+                        key={zone.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          setSpringFrost(zone.springFrostDate);
+                          setAutumnFrost(zone.autumnFrostDate);
+                          if (zone.id === 'north_coast') {
+                            setLocation('Tallinn');
+                            setLat(59.437);
+                            setLng(24.754);
+                          } else if (zone.id === 'southeast') {
+                            setLocation('Tartu');
+                            setLat(58.378);
+                            setLng(26.729);
+                          } else if (zone.id === 'central') {
+                            setLocation('Paide');
+                            setLat(58.887);
+                            setLng(25.568);
+                          } else if (zone.id === 'islands') {
+                            setLocation('Kuressaare');
+                            setLat(58.253);
+                            setLng(22.485);
+                          }
+                        }}
+                        className={`min-h-[52px] px-3 py-2 rounded-xl border text-left cursor-pointer transition-colors ${
+                          isSelected
+                            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                            : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                        }`}
+                      >
+                        <div className="text-xs font-bold">
+                          {isEn ? zone.nameEn : zone.nameEt}
+                        </div>
+                        <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
+                          {zone.springFrostDate} – {zone.autumnFrostDate}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
 
-          {/* Reset to Defaults (Zero window.confirm, accessible in-app confirmation banner) */}
-          <div style={{ marginTop: '12px', borderTop: '1px dashed var(--kulv-border, #C9BFA9)', paddingTop: '10px' }}>
-            {!showResetConfirm ? (
-              <button
-                type="button"
-                onClick={() => setShowResetConfirm(true)}
-                data-testid="reset_data_defaults_btn"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  backgroundColor: 'transparent',
-                  color: 'var(--kulv-text-muted, #5F675A)',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  cursor: 'pointer'
-                }}
-              >
-                <RotateCcw size={12} />
-                <span>Taasta aia algandmed ja näidispeenrad</span>
-              </button>
-            ) : (
-              <div
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  backgroundColor: 'rgba(180, 35, 58, 0.08)',
-                  border: '1px solid rgba(180, 35, 58, 0.3)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px'
-                }}
-              >
-                <div style={{ fontSize: '11px', color: 'var(--kulv-danger, #B85C33)', fontWeight: 600 }}>
-                  Kas oled kindel? Kõik praegused peenrad, logid ja märkmed asendatakse KÜLVi algsete näidisandmetega.
+              {/* Location & Weather Coordinates */}
+              <section className="flex flex-col gap-2.5">
+                <div className="text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
+                  {isEn ? 'Garden location & weather station' : 'Aia asukoht ja ilmajaam'}
                 </div>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {PRESET_LOCATIONS.map((preset) => {
+                    const active = location === preset.name;
+                    return (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => handleSelectPreset(preset)}
+                        className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs cursor-pointer whitespace-nowrap transition-colors ${
+                          active
+                            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                            : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
+                        }`}
+                      >
+                        {preset.name}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                    {isEn ? 'Location name' : 'Asukoha nimi'}
+                  </span>
+                  <input
+                    type="text"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder={isEn ? 'e.g. Tallinn, Tartu, Home Garden' : 'nt. Tallinn, Tartu, Koduaed'}
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+                  />
+                </label>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? 'Latitude (°N)' : 'Laiuskraad (°N)'}
+                    </span>
+                    <input
+                      type="number"
+                      step="0.001"
+                      value={lat}
+                      onChange={(e) => setLat(parseFloat(e.target.value) || 59.437)}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? 'Longitude (°E)' : 'Pikkuskraad (°E)'}
+                    </span>
+                    <input
+                      type="number"
+                      step="0.001"
+                      value={lng}
+                      onChange={(e) => setLng(parseFloat(e.target.value) || 24.754)}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                    />
+                  </label>
+                </div>
+
+                {/* Frost Dates */}
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? 'Last spring frost (MM-DD)' : 'Kevadine öökülmavaba (KK-PP)'}
+                    </span>
+                    <input
+                      type="text"
+                      value={springFrost}
+                      onChange={(e) => setSpringFrost(e.target.value)}
+                      placeholder="05-20"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? 'First autumn frost (MM-DD)' : 'Sügisese öökülma algus (KK-PP)'}
+                    </span>
+                    <input
+                      type="text"
+                      value={autumnFrost}
+                      onChange={(e) => setAutumnFrost(e.target.value)}
+                      placeholder="09-25"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                    />
+                  </label>
+                </div>
+
+                {/* Quiet Weather Feed Summary */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--kulv-text-muted,#5F675A)] pt-1">
+                  <span className="inline-flex items-center gap-1">
+                    <Thermometer size={13} aria-hidden="true" />
+                    <span className="font-mono tabular-nums">
+                      {weather.temperature}°C · {weather.weatherDescription}
+                    </span>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <Compass size={13} aria-hidden="true" />
+                    <span>{weather.timezone || 'Europe/Tallinn'}</span>
+                  </span>
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* TAB 3: Data & Backup */}
+          {activeTab === 'data' && (
+            <>
+              {/* JSON Backup & Restore */}
+              <section className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                    {isEn ? 'Backup & restore (JSON)' : 'Varukoopia ja andmehaldus (JSON)'}
+                  </span>
+                  <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                    {beds.length} {isEn ? 'beds' : 'peenart'} · {journal.length}{' '}
+                    {isEn ? 'notes' : 'kirjet'} · {tasks.length} {isEn ? 'tasks' : 'tööd'}
+                  </span>
+                </div>
+
+                <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+                  {isEn
+                    ? 'Export your complete garden layout, beds, journal notes, and tasks to a local JSON file, or restore a saved snapshot anytime.'
+                    : 'Salvesta kogu aia plaan, peenrad, päevik ja ülesanded kohalikku JSON-faili või taasta varasem seis.'}
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      resetToDefaults();
-                      setShowResetConfirm(false);
-                      setBackupStatus({
-                        type: 'info',
-                        message: 'Aia andmed on taastatud algseadetele.'
-                      });
-                    }}
-                    data-testid="confirm_reset_data_btn"
-                    style={{
-                      padding: '5px 10px',
-                      borderRadius: '6px',
-                      backgroundColor: 'var(--kulv-danger, #B85C33)',
-                      color: 'white',
-                      border: 'none',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
+                    data-testid="export_backup_btn"
+                    onClick={handleExport}
+                    className="min-h-[44px] px-3.5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap transition-colors"
                   >
-                    Jah, taasta algandmed
+                    <Download size={15} aria-hidden="true" />
+                    <span>{isEn ? 'Export backup' : 'Ekspordi varukoopia'}</span>
                   </button>
+
                   <button
                     type="button"
-                    onClick={() => setShowResetConfirm(false)}
-                    style={{
-                      padding: '5px 10px',
-                      borderRadius: '6px',
-                      backgroundColor: 'transparent',
-                      color: 'var(--kulv-text, #2A2E24)',
-                      border: '1px solid var(--kulv-border, #C9BFA9)',
-                      fontSize: '11px',
-                      cursor: 'pointer'
-                    }}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap transition-colors"
                   >
-                    Tühista
+                    <Upload size={15} aria-hidden="true" />
+                    <span>{isEn ? 'Restore from file' : 'Taasta varukoopiast'}</span>
                   </button>
                 </div>
-              </div>
-            )}
-          </div>
+
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  accept=".json,application/json"
+                  onChange={handleFileChange}
+                  aria-label={isEn ? 'Choose backup JSON file' : 'Vali varukoopia JSON-fail'}
+                  tabIndex={-1}
+                  className="hidden"
+                />
+
+                {backupStatus && (
+                  <div
+                    role="status"
+                    className={`p-2.5 rounded-xl border text-xs font-medium flex items-center gap-2 ${
+                      backupStatus.type === 'success'
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                        : 'border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)]'
+                    }`}
+                  >
+                    {backupStatus.type === 'success' ? (
+                      <CheckCircle size={15} className="shrink-0" aria-hidden="true" />
+                    ) : (
+                      <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{backupStatus.message}</span>
+                  </div>
+                )}
+              </section>
+
+              {/* Local Offline Storage Info (clean text, zero decorative status dot) */}
+              <section className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                    {isEn ? 'Local device storage' : 'Lokaalne salvestusmälu'}
+                  </span>
+                  <span
+                    className={`text-xs font-semibold ${
+                      saveStatus === 'error'
+                        ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                        : saveStatus === 'degraded'
+                          ? 'text-[var(--kulv-warning-text,#7A4B00)]'
+                          : 'text-[var(--kulv-primary-strong,#243D2B)]'
+                    }`}
+                  >
+                    {storageStatusText}
+                  </span>
+                </div>
+
+                <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+                  {isEn
+                    ? 'Your garden data stays privately on this device (IndexedDB with offline fallback).'
+                    : 'Sinu aia andmed püsivad turvaliselt selles seadmes (IndexedDB + võrguühenduseta varumälu).'}
+                </p>
+
+                {saveState.lastError && (
+                  <p className="m-0 text-xs text-[var(--kulv-danger-text,#8C1D18)]">
+                    {saveState.lastError}
+                  </p>
+                )}
+
+                {(saveStatus === 'error' || saveStatus === 'degraded') && (
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      data-testid="settings_retry_save_btn"
+                      onClick={() => {
+                        void retrySave();
+                      }}
+                      className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <RefreshCw size={14} aria-hidden="true" />
+                      <span>{isEn ? 'Retry save' : 'Proovi uuesti salvestada'}</span>
+                    </button>
+                  </div>
+                )}
+              </section>
+
+              {/* Danger Zone: Two-Step Reset */}
+              <section className="p-4 rounded-xl border border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3">
+                <div className="text-sm font-bold text-[var(--kulv-danger-text,#8C1D18)]">
+                  {isEn ? 'Reset garden to defaults' : 'Taasta aia algandmed'}
+                </div>
+                <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+                  {isEn
+                    ? 'Clears custom edits and restores the starter Estonian garden layout, sample beds, and seasonal tasks.'
+                    : 'Kustutab muudatused ja taastab näidispeenrad, ülesanded ning algse aiaplaani.'}
+                </p>
+
+                {!showResetConfirm ? (
+                  <button
+                    type="button"
+                    data-testid="reset_data_defaults_btn"
+                    onClick={() => setShowResetConfirm(true)}
+                    className="self-start min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)] text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <RotateCcw size={14} aria-hidden="true" />
+                    <span>{isEn ? 'Reset to starter garden' : 'Taasta algandmed'}</span>
+                  </button>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="confirm_reset_data_btn"
+                      onClick={() => {
+                        resetToDefaults();
+                        setShowResetConfirm(false);
+                        setBackupStatus({
+                          type: 'success',
+                          message: isEn
+                            ? 'Garden data restored to starter defaults.'
+                            : 'Aia algandmed on taastatud.'
+                        });
+                      }}
+                      className="min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-danger,#B85C33)] text-[var(--kulv-danger-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                    >
+                      {isEn ? 'Yes, reset everything' : 'Jah, taasta kõik'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowResetConfirm(false)}
+                      className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                    >
+                      {isEn ? 'Cancel' : 'Loobu'}
+                    </button>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
         </div>
 
-        {/* Modal Buttons */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '16px' }}>
+        {/* Sticky Thumb-Zone Footer */}
+        <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-end gap-2.5">
           <button
+            type="button"
             onClick={onClose}
-            style={{
-              minHeight: '44px',
-              padding: '10px 18px',
-              borderRadius: '8px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'transparent',
-              color: 'var(--kulv-text, #2A2E24)',
-              fontWeight: 600,
-              fontSize: '13px',
-              cursor: 'pointer'
-            }}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
           >
-            Sulge
+            {isEn ? 'Close' : 'Sulge'}
           </button>
           <button
             type="button"
@@ -1159,19 +984,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               }
               onClose();
             }}
-            style={{
-              minHeight: '44px',
-              padding: '10px 22px',
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: 'var(--kulv-primary, #4F6B45)',
-              color: 'var(--kulv-button-text, #FFFFFF)',
-              fontWeight: 600,
-              fontSize: '13px',
-              cursor: 'pointer'
-            }}
+            className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
           >
-            Salvesta seaded
+            {isEn ? 'Save settings' : 'Salvesta seaded'}
           </button>
         </div>
       </div>

@@ -8,6 +8,8 @@ import {
   Compass,
   Globe,
   Settings,
+  Sun,
+  Moon,
   X
 } from 'lucide-react';
 import { NavigationScreen } from './AppShell';
@@ -17,6 +19,7 @@ export interface MobileMoreSheetProps {
   currentScreen: NavigationScreen;
   language: 'et' | 'en';
   advancedMode: boolean;
+  isDarkMode?: boolean;
   onClose: () => void;
   onNavigate: (screen: NavigationScreen) => void;
   onOpenSoilRecipes: () => void;
@@ -24,6 +27,7 @@ export interface MobileMoreSheetProps {
   onOpenBinder: () => void;
   onOpenTour: () => void;
   onToggleLanguage: () => void;
+  onToggleDarkMode?: () => void;
   onOpenSettings: () => void;
 }
 
@@ -32,6 +36,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   currentScreen,
   language,
   advancedMode,
+  isDarkMode = false,
   onClose,
   onNavigate,
   onOpenSoilRecipes,
@@ -39,6 +44,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   onOpenBinder,
   onOpenTour,
   onToggleLanguage,
+  onToggleDarkMode,
   onOpenSettings
 }) => {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -80,19 +86,9 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   return (
     <div
       data-testid="mobile_more_sheet_backdrop"
-      className="kulv-sheet-backdrop"
+      className="kulv-sheet-backdrop fixed inset-0 z-[1140] bg-black/50 backdrop-blur-[3px] flex flex-col justify-end"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
-      }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1100,
-        backgroundColor: 'rgba(26, 30, 22, 0.5)',
-        backdropFilter: 'blur(3px)',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'flex-end'
       }}
     >
       <div
@@ -100,61 +96,24 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         aria-modal="true"
         aria-labelledby="mobile-more-sheet-title"
         data-testid="mobile_more_sheet"
-        className="kulv-sheet-panel"
-        style={{
-          width: '100%',
-          maxWidth: '560px',
-          margin: '0 auto',
-          borderTopLeftRadius: '22px',
-          borderTopRightRadius: '22px',
-          borderTop: '1px solid var(--kulv-border, #C9BFA9)',
-          borderLeft: '1px solid var(--kulv-border, #C9BFA9)',
-          borderRight: '1px solid var(--kulv-border, #C9BFA9)',
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          boxShadow: '0 -12px 32px rgba(0, 0, 0, 0.2)',
-          padding: '12px 16px calc(24px + env(safe-area-inset-bottom, 0px))',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '16px',
-          maxHeight: '82vh',
-          overflowY: 'auto',
-          boxSizing: 'border-box'
-        }}
+        className="w-full max-w-[560px] mx-auto rounded-t-3xl border-t border-x border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl px-4 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] flex flex-col gap-4 max-h-[84vh] overflow-y-auto"
       >
         {/* Drag Handle Affordance */}
         <div
           aria-hidden="true"
-          style={{
-            width: '40px',
-            height: '4px',
-            borderRadius: '999px',
-            backgroundColor: 'var(--kulv-border, #C9BFA9)',
-            margin: '0 auto'
-          }}
+          className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)] mx-auto shrink-0"
         />
 
         {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-          <div style={{ minWidth: 0 }}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
             <h2
               id="mobile-more-sheet-title"
-              className="font-serif-display"
-              style={{
-                fontSize: '1.1rem',
-                fontWeight: 700,
-                color: 'var(--kulv-text, #2A2E24)',
-                margin: 0
-              }}
+              className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)]"
             >
               {isEn ? 'More Garden Tools' : 'Rohkem vaateid ja tööriistu'}
             </h2>
-            <p
-              style={{
-                fontSize: '0.76rem',
-                color: 'var(--kulv-text-muted, #5F675A)',
-                margin: '2px 0 0 0'
-              }}
-            >
+            <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
               {advancedMode
                 ? isEn
                   ? 'Advanced yard mode active (change in Settings)'
@@ -171,70 +130,37 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
             onClick={onClose}
             data-testid="mobile_more_sheet_close_btn"
             aria-label={isEn ? 'Close menu' : 'Sulge menüü'}
-            style={{
-              minWidth: '44px',
-              minHeight: '44px',
-              borderRadius: '12px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              flexShrink: 0
-            }}
+            className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           >
             <X size={18} aria-hidden="true" />
           </button>
         </div>
 
         {/* Section 1: Secondary Screens */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <div
-            style={{
-              fontSize: '0.68rem',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              padding: '0 4px'
-            }}
-          >
+        <div className="flex flex-col gap-2">
+          <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] px-1">
             {isEn ? 'Notebook & Guides' : 'Märkmik ja juhendid'}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div className="flex flex-col gap-2">
             <button
               type="button"
               onClick={() => runAndClose(() => onNavigate('journal'))}
               data-testid="more_nav_journal"
               aria-current={currentScreen === 'journal' ? 'page' : undefined}
-              style={{
-                minHeight: '48px',
-                padding: '10px 14px',
-                borderRadius: '12px',
-                border:
-                  currentScreen === 'journal'
-                    ? '1px solid var(--kulv-primary, #4F6B45)'
-                    : '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor:
-                  currentScreen === 'journal'
-                    ? 'var(--kulv-primary-soft, #E2ECE3)'
-                    : 'var(--kulv-surface-muted, #EFE6D4)',
-                color: 'var(--kulv-text, #2A2E24)',
-                textAlign: 'left',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                cursor: 'pointer'
-              }}
+              className={`min-h-[52px] px-3.5 py-2.5 rounded-xl border text-left flex items-center gap-3 cursor-pointer transition-colors ${
+                currentScreen === 'journal'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+              }`}
             >
-              <BookOpen size={18} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0 }} aria-hidden="true" />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '0.88rem', fontWeight: 700 }}>
-                  {isEn ? 'Garden Journal' : 'Aiapäevik'}
-                </div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--kulv-text-muted, #5F675A)' }}>
+              <BookOpen
+                size={18}
+                className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                aria-hidden="true"
+              />
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-bold">{isEn ? 'Garden Journal' : 'Aiapäevik'}</div>
+                <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
                   {isEn ? 'Observations, photos & harvest logs' : 'Vaatlused, fotod ja saagiandmed'}
                 </div>
               </div>
@@ -245,32 +171,22 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
               onClick={() => runAndClose(() => onNavigate('blog'))}
               data-testid="more_nav_blog"
               aria-current={currentScreen === 'blog' ? 'page' : undefined}
-              style={{
-                minHeight: '48px',
-                padding: '10px 14px',
-                borderRadius: '12px',
-                border:
-                  currentScreen === 'blog'
-                    ? '1px solid var(--kulv-primary, #4F6B45)'
-                    : '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor:
-                  currentScreen === 'blog'
-                    ? 'var(--kulv-primary-soft, #E2ECE3)'
-                    : 'var(--kulv-surface-muted, #EFE6D4)',
-                color: 'var(--kulv-text, #2A2E24)',
-                textAlign: 'left',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                cursor: 'pointer'
-              }}
+              className={`min-h-[52px] px-3.5 py-2.5 rounded-xl border text-left flex items-center gap-3 cursor-pointer transition-colors ${
+                currentScreen === 'blog'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+              }`}
             >
-              <Newspaper size={18} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0 }} aria-hidden="true" />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '0.88rem', fontWeight: 700 }}>
+              <Newspaper
+                size={18}
+                className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                aria-hidden="true"
+              />
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-bold">
                   {isEn ? 'Guides & Articles' : 'Juhendid ja lood'}
                 </div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--kulv-text-muted, #5F675A)' }}>
+                <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
                   {isEn ? 'Nordic growing advice & seasonal tips' : 'Põhjamaised kasvatusnipid ja artiklid'}
                 </div>
               </div>
@@ -279,167 +195,112 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         </div>
 
         {/* Section 2: Field Tools */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <div
-            style={{
-              fontSize: '0.68rem',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              padding: '0 4px'
-            }}
-          >
+        <div className="flex flex-col gap-2">
+          <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] px-1">
             {isEn ? 'Field Tools' : 'Aiatööriistad'}
           </div>
-          <div className="kulv-more-tools-grid">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => runAndClose(onOpenSoilRecipes)}
               data-testid="more_action_soil_recipes"
-              style={{
-                minHeight: '48px',
-                padding: '10px 12px',
-                borderRadius: '12px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #2A2E24)',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                cursor: 'pointer'
-              }}
+              className="min-h-[48px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors"
             >
-              <FlaskConical size={16} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0 }} aria-hidden="true" />
-              <span>{isEn ? 'Soil Recipes' : 'Mullaretseptid'}</span>
+              <FlaskConical
+                size={16}
+                className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">{isEn ? 'Soil Recipes' : 'Mullaretseptid'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => runAndClose(onOpenGrowTent)}
               data-testid="more_action_grow_tent"
-              style={{
-                minHeight: '48px',
-                padding: '10px 12px',
-                borderRadius: '12px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #2A2E24)',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                cursor: 'pointer'
-              }}
+              className="min-h-[48px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors"
             >
-              <LampDesk size={16} color="var(--kulv-accent-strong, #8F3E14)" style={{ flexShrink: 0 }} aria-hidden="true" />
-              <span>{isEn ? 'Grow Tent' : 'Ettekasvatus'}</span>
+              <LampDesk
+                size={16}
+                className="text-[var(--kulv-accent-strong,#8F3E14)] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">{isEn ? 'Grow Tent' : 'Ettekasvatus'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => runAndClose(onOpenBinder)}
               data-testid="more_action_print_binder"
-              style={{
-                minHeight: '48px',
-                padding: '10px 12px',
-                borderRadius: '12px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #2A2E24)',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                cursor: 'pointer'
-              }}
+              className="min-h-[48px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors"
             >
-              <Printer size={16} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0 }} aria-hidden="true" />
-              <span>{isEn ? 'Print Binder' : 'Prindi aiavihik'}</span>
+              <Printer
+                size={16}
+                className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">{isEn ? 'Print Binder' : 'Prindi aiavihik'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => runAndClose(onOpenTour)}
               data-testid="more_action_guided_tour"
-              style={{
-                minHeight: '48px',
-                padding: '10px 12px',
-                borderRadius: '12px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #2A2E24)',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                cursor: 'pointer'
-              }}
+              className="min-h-[48px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors"
             >
-              <Compass size={16} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0 }} aria-hidden="true" />
-              <span>{isEn ? '3-Step Tour' : '3-sammuline tuur'}</span>
+              <Compass
+                size={16}
+                className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">{isEn ? '3-Step Tour' : '3-sammuline tuur'}</span>
             </button>
           </div>
         </div>
 
-        {/* Section 3: Settings & Language */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            paddingTop: '12px',
-            borderTop: '1px solid var(--kulv-border, #C9BFA9)'
-          }}
-        >
+        {/* Section 3: Quick Theme, Language & Settings */}
+        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]">
+          {onToggleDarkMode && (
+            <button
+              type="button"
+              onClick={onToggleDarkMode}
+              data-testid="more_action_theme_toggle"
+              aria-pressed={isDarkMode}
+              aria-label={
+                isDarkMode
+                  ? isEn
+                    ? 'Switch to light mode'
+                    : 'Lülitu heledasse režiimi'
+                  : isEn
+                    ? 'Switch to dark mode'
+                    : 'Lülitu tumedasse režiimi'
+              }
+              className="min-h-[48px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            >
+              {isDarkMode ? (
+                <Sun size={16} className="text-[var(--kulv-accent,#E08A3C)]" aria-hidden="true" />
+              ) : (
+                <Moon size={16} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+              )}
+              <span>{isDarkMode ? (isEn ? 'Light' : 'Hele') : isEn ? 'Dark' : 'Tume'}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onToggleLanguage}
             data-testid="more_action_language"
-            style={{
-              minHeight: '48px',
-              padding: '10px 14px',
-              borderRadius: '12px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-              color: 'var(--kulv-text, #2A2E24)',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              cursor: 'pointer'
-            }}
+            className="min-h-[48px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
           >
-            <Globe size={16} color="var(--kulv-primary, #4F6B45)" aria-hidden="true" />
-            <span>{language === 'et' ? 'Keel: ET → EN' : 'Language: EN → ET'}</span>
+            <Globe size={16} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+            <span>{language === 'et' ? 'ET → EN' : 'EN → ET'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => runAndClose(onOpenSettings)}
             data-testid="more_action_settings"
-            style={{
-              flex: 1,
-              minHeight: '48px',
-              padding: '10px 16px',
-              borderRadius: '12px',
-              border: 'none',
-              backgroundColor: 'var(--kulv-primary, #4F6B45)',
-              color: 'var(--kulv-button-text, #FFFFFF)',
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              cursor: 'pointer'
-            }}
+            className="flex-1 min-w-[140px] min-h-[48px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap transition-colors"
           >
             <Settings size={16} aria-hidden="true" />
             <span>{isEn ? 'Settings & Modes' : 'Seaded ja režiimid'}</span>

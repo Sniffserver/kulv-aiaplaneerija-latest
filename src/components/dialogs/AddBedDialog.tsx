@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { GardenBed } from '../../types';
+import { useGarden } from '../../context/GardenContext';
 import { BED_QUICK_PRESETS, getDefaultSoilLayers } from '../../logic/bedConstructionEngine';
 import { BedShapePresetId, createPresetBedGeometry } from '../../logic/bedGeometryEngine';
 
@@ -18,17 +19,20 @@ interface AddBedDialogProps {
   ) => void;
 }
 
-const SHAPE_OPTIONS: Array<{ id: BedShapePresetId; label: string }> = [
-  { id: 'rectangle', label: 'Ristkülik' },
-  { id: 'square', label: 'Ruut' },
-  { id: 'circle', label: 'Ring' },
-  { id: 'l-shape', label: 'L-kuju' },
-  { id: 'u-shape', label: 'U-kuju' },
-  { id: 'keyhole', label: 'Võtmeauk' }
+const SHAPE_OPTIONS: Array<{ id: BedShapePresetId; labelEt: string; labelEn: string }> = [
+  { id: 'rectangle', labelEt: 'Ristkülik', labelEn: 'Rectangle' },
+  { id: 'square', labelEt: 'Ruut', labelEn: 'Square' },
+  { id: 'circle', labelEt: 'Ring', labelEn: 'Circle' },
+  { id: 'l-shape', labelEt: 'L-kuju', labelEn: 'L-Shape' },
+  { id: 'u-shape', labelEt: 'U-kuju', labelEn: 'U-Shape' },
+  { id: 'keyhole', labelEt: 'Võtmeauk', labelEn: 'Keyhole' }
 ];
 
 export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, onConfirm }) => {
-  const [name, setName] = useState('Peenar 1');
+  const { language } = useGarden();
+  const isEn = language === 'en';
+
+  const [name, setName] = useState(isEn ? 'Bed 1' : 'Peenar 1');
   const [selectedPresetId, setSelectedPresetId] = useState<string>('raised');
   const [shapePreset, setShapePreset] = useState<BedShapePresetId>('rectangle');
   const [type, setType] = useState<'raisedBed' | 'inGroundBed' | 'greenhouse' | 'pot'>('raisedBed');
@@ -50,7 +54,8 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
 
   if (!isOpen) return null;
 
-  const activePreset = BED_QUICK_PRESETS.find((p) => p.id === selectedPresetId) || BED_QUICK_PRESETS[0];
+  const activePreset =
+    BED_QUICK_PRESETS.find((p) => p.id === selectedPresetId) || BED_QUICK_PRESETS[0];
 
   const handleSelectPreset = (presetId: string) => {
     const preset = BED_QUICK_PRESETS.find((p) => p.id === presetId);
@@ -87,128 +92,76 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-bed-dialog-title"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-        zIndex: 1000
-      }}
+      className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
       onClick={onDismiss}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          borderRadius: '16px',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          boxShadow: 'var(--kulv-shadow-card, 0 4px 16px rgba(0,0,0,0.2))',
-          maxWidth: '540px',
-          width: '100%',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          padding: '20px'
-        }}
+        className="w-full sm:max-w-[540px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl flex flex-col overflow-hidden"
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-          <h3
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1" aria-hidden="true">
+          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]">
+          <h2
             id="add-bed-dialog-title"
-            className="font-serif-display"
-            style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
+            className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]"
           >
-            Lisa uus peenar
-          </h3>
+            {isEn ? 'Add new garden bed' : 'Lisa uus peenar'}
+          </h2>
           <button
             type="button"
             onClick={onDismiss}
-            aria-label="Sulge aken"
-            className="touch-target"
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              borderRadius: '8px'
-            }}
+            aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer transition-colors"
           >
-            <X size={20} />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '12px',
-                fontWeight: 600,
-                marginBottom: '4px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              Peenra nimetus
-            </label>
+        <form id="add-bed-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? 'Bed name' : 'Peenra nimetus'}
+            </span>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               data-testid="add_bed_name_input"
               required
-              style={{
-                width: '100%',
-                padding: '8px 10px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
+              className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
             />
-          </div>
+          </label>
 
           {/* Composable Bed Type Presets */}
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '12px',
-                fontWeight: 600,
-                marginBottom: '6px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              Peenra tüüp ja konstruktsioon
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px' }}>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? 'Bed type & construction' : 'Peenra tüüp ja konstruktsioon'}
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {BED_QUICK_PRESETS.map((preset) => {
                 const isSelected = preset.id === selectedPresetId;
                 return (
                   <button
                     key={preset.id}
                     type="button"
+                    aria-pressed={isSelected}
                     data-testid={`add_bed_preset_${preset.id}`}
                     onClick={() => handleSelectPreset(preset.id)}
-                    style={{
-                      padding: '8px 10px',
-                      borderRadius: '8px',
-                      border: isSelected
-                        ? '1.5px solid var(--kulv-primary, #4F6B45)'
-                        : '1px solid var(--kulv-border, #C9BFA9)',
-                      backgroundColor: isSelected
-                        ? 'var(--kulv-primary, #4F6B45)'
-                        : 'var(--kulv-surface-muted, #EFE6D4)',
-                      color: isSelected ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '2px'
-                    }}
+                    className={`min-h-[52px] px-3 py-2 rounded-xl border text-left flex flex-col gap-0.5 cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                    }`}
                   >
-                    <span style={{ fontSize: '12px', fontWeight: 700 }}>{preset.labelEt}</span>
-                    <span style={{ fontSize: '10.5px', opacity: isSelected ? 0.9 : 0.72 }}>{preset.subtitleEt}</span>
+                    <span className="text-xs font-bold">
+                      {isEn ? preset.labelEn || preset.labelEt : preset.labelEt}
+                    </span>
+                    <span className={`text-[11px] ${isSelected ? 'opacity-90' : 'text-[var(--kulv-text-muted,#5F675A)]'}`}>
+                      {isEn ? preset.subtitleEn || preset.subtitleEt : preset.subtitleEt}
+                    </span>
                   </button>
                 );
               })}
@@ -216,63 +169,40 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
           </div>
 
           {/* Shape Preset Selector */}
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '12px',
-                fontWeight: 600,
-                marginBottom: '6px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              Kuju (hiljem muudetav Peenrakujundajas)
-            </label>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn
+                ? 'Shape (editable later in Bed Designer)'
+                : 'Kuju (hiljem muudetav Peenrakujundajas)'}
+            </span>
+            <div className="flex flex-wrap gap-1.5">
               {SHAPE_OPTIONS.map((opt) => {
                 const active = opt.id === shapePreset;
                 return (
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={active}
                     data-testid={`add_bed_shape_${opt.id}`}
                     onClick={() => setShapePreset(opt.id)}
-                    style={{
-                      padding: '6px 10px',
-                      minHeight: '34px',
-                      borderRadius: '8px',
-                      border: active
-                        ? '1.5px solid var(--kulv-primary, #4F6B45)'
-                        : '1px solid var(--kulv-border, #C9BFA9)',
-                      backgroundColor: active
-                        ? 'var(--kulv-primary, #4F6B45)'
-                        : 'var(--kulv-surface-muted, #EFE6D4)',
-                      color: active ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
-                      fontSize: '11.5px',
-                      fontWeight: 600,
-                      cursor: 'pointer'
-                    }}
+                    className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs cursor-pointer whitespace-nowrap transition-colors ${
+                      active
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
+                    }`}
                   >
-                    {opt.label}
+                    {isEn ? opt.labelEn : opt.labelEt}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <div style={{ flex: 1 }}>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  marginBottom: '4px',
-                  color: 'var(--kulv-text, #2A2E24)'
-                }}
-              >
-                Laius (m)
-              </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Width (m)' : 'Laius (m)'}
+              </span>
               <input
                 type="number"
                 step="0.1"
@@ -281,28 +211,13 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
                 value={widthStr}
                 onChange={(e) => setWidthStr(e.target.value)}
                 required
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  color: 'var(--kulv-text, #2A2E24)'
-                }}
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
               />
-            </div>
-            <div style={{ flex: 1 }}>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  marginBottom: '4px',
-                  color: 'var(--kulv-text, #2A2E24)'
-                }}
-              >
-                Pikkus (m)
-              </label>
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Length (m)' : 'Pikkus (m)'}
+              </span>
               <input
                 type="number"
                 step="0.1"
@@ -311,83 +226,44 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
                 value={lengthStr}
                 onChange={(e) => setLengthStr(e.target.value)}
                 required
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  color: 'var(--kulv-text, #2A2E24)'
-                }}
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
               />
-            </div>
+            </label>
           </div>
 
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '12px',
-                fontWeight: 600,
-                marginBottom: '4px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              Märkmed mullast vms.
-            </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? 'Soil & bed notes' : 'Märkmed mullast vms.'}
+            </span>
             <input
               type="text"
               value={notes}
-              placeholder="nt. Kompostimuld, orgaaniline väetis"
+              placeholder={
+                isEn ? 'e.g. Compost blend, organic fertilizer' : 'nt. Kompostimuld, orgaaniline väetis'
+              }
               onChange={(e) => setNotes(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 10px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
+              className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
             />
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
-            <button
-              type="button"
-              onClick={onDismiss}
-              style={{
-                minHeight: '44px',
-                padding: '10px 18px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'transparent',
-                color: 'var(--kulv-text, #2A2E24)',
-                cursor: 'pointer',
-                fontWeight: 600,
-                fontSize: '13px'
-              }}
-            >
-              Loobu
-            </button>
-            <button
-              type="submit"
-              data-testid="confirm_add_bed_btn"
-              style={{
-                minHeight: '44px',
-                padding: '10px 20px',
-                borderRadius: '8px',
-                border: 'none',
-                backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: 'var(--kulv-button-text, #FFFFFF)',
-                cursor: 'pointer',
-                fontWeight: 600,
-                fontSize: '13px'
-              }}
-            >
-              Lisa peenar
-            </button>
-          </div>
+          </label>
         </form>
+
+        <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
+          >
+            {isEn ? 'Cancel' : 'Loobu'}
+          </button>
+          <button
+            type="submit"
+            form="add-bed-form"
+            data-testid="confirm_add_bed_btn"
+            className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
+          >
+            {isEn ? 'Add bed' : 'Lisa peenar'}
+          </button>
+        </div>
       </div>
     </div>
   );

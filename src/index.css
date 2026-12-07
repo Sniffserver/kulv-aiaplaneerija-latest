@@ -29,6 +29,7 @@
   --kulv-primary-strong: #243d2b;
   --kulv-primary-soft: #e2ece3;
   --kulv-button-text: #ffffff;
+  --kulv-danger-button-text: #ffffff;
   --kulv-focus: #4f6b45;
   --kulv-accent: #e08a3c;
   --kulv-accent-strong: #8f3e14;
@@ -69,6 +70,7 @@
   --kulv-primary-strong: #c5e0a5;
   --kulv-primary-soft: #233526;
   --kulv-button-text: #131914;
+  --kulv-danger-button-text: #131914;
   --kulv-focus: #c5e0a5;
   --kulv-accent: #e59b6e;
   --kulv-accent-strong: #f0b58e;
@@ -100,7 +102,10 @@
   --kulv-border-hover: #92831d;
   --kulv-primary: #79740e;
   --kulv-primary-hover: #665c54;
+  --kulv-primary-strong: #4d4908;
+  --kulv-primary-soft: #ede6be;
   --kulv-button-text: #ffffff;
+  --kulv-danger-button-text: #ffffff;
   --kulv-focus: #9d0006;
   --kulv-accent: #af3a03;
   --kulv-accent-strong: #8f3202;
@@ -127,7 +132,10 @@
   --kulv-border-hover: #b8bb26;
   --kulv-primary: #b8bb26;
   --kulv-primary-hover: #d79921;
+  --kulv-primary-strong: #d5d85a;
+  --kulv-primary-soft: #3e3d26;
   --kulv-button-text: #282828;
+  --kulv-danger-button-text: #1d1b1a;
   --kulv-focus: #fabd2f;
   --kulv-accent: #fe8019;
   --kulv-accent-strong: #fabd2f;
@@ -155,7 +163,10 @@
   --kulv-border-hover: #1e66f5;
   --kulv-primary: #1e66f5;
   --kulv-primary-hover: #1755cb;
+  --kulv-primary-strong: #1346ab;
+  --kulv-primary-soft: #dce6fc;
   --kulv-button-text: #ffffff;
+  --kulv-danger-button-text: #ffffff;
   --kulv-focus: #1e66f5;
   --kulv-accent: #fe640b;
   --kulv-accent-strong: #8f3e14;
@@ -182,7 +193,10 @@
   --kulv-border-hover: #a6e3a1;
   --kulv-primary: #a6e3a1;
   --kulv-primary-hover: #b4f0af;
+  --kulv-primary-strong: #c8f2c4;
+  --kulv-primary-soft: #263834;
   --kulv-button-text: #1e1e2e;
+  --kulv-danger-button-text: #1e1e2e;
   --kulv-focus: #a6e3a1;
   --kulv-accent: #fab387;
   --kulv-accent-strong: #f0b58e;
@@ -210,7 +224,10 @@
   --kulv-border-hover: #8fa47e;
   --kulv-primary: #4f6b45;
   --kulv-primary-hover: #3d5636;
+  --kulv-primary-strong: #243d2b;
+  --kulv-primary-soft: #e2ece3;
   --kulv-button-text: #ffffff;
+  --kulv-danger-button-text: #ffffff;
   --kulv-focus: #4f6b45;
   --kulv-accent: #d97a3d;
   --kulv-accent-strong: #8f3e14;
@@ -238,7 +255,10 @@
   --kulv-border-hover: #5a735c;
   --kulv-primary: #a7c080;
   --kulv-primary-hover: #bcd493;
+  --kulv-primary-strong: #c5e0a5;
+  --kulv-primary-soft: #233526;
   --kulv-button-text: #131914;
+  --kulv-danger-button-text: #131914;
   --kulv-focus: #c5e0a5;
   --kulv-accent: #e59b6e;
   --kulv-accent-strong: #f0b58e;
@@ -365,13 +385,13 @@
 .dark h5,
 .dark h6 {
   letter-spacing: -0.01em;
-  color: #ffffff;
+  color: var(--kulv-text, #f5f2eb);
 }
 
   .dark .font-serif-display {
     font-weight: 600;
     letter-spacing: -0.015em;
-    color: #f7f4ed;
+    color: var(--kulv-text, #f7f4ed);
   }
 
   h1,

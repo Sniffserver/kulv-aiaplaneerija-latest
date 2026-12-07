@@ -27,7 +27,9 @@ import {
   Newspaper,
   Printer,
   MoreHorizontal,
-  Plus
+  Plus,
+  Sun,
+  Moon
 } from 'lucide-react';
 
 // Lazy-loaded secondary screens with automatic retry on transient module load errors
@@ -115,6 +117,8 @@ export const AppShell: React.FC = () => {
     retrySave,
     language,
     setLanguage,
+    isDarkMode,
+    toggleDarkMode,
     t
   } = useGarden();
 
@@ -495,24 +499,50 @@ export const AppShell: React.FC = () => {
               )}
             </div>
 
-            {/* Language toggle */}
-            <button
-              type="button"
-              onClick={() => setLanguage(language === 'et' ? 'en' : 'et')}
-              aria-label="Keel / Language"
-              style={{
-                background: 'none',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                borderRadius: '6px',
-                padding: '2px 6px',
-                fontSize: '11px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              {language === 'et' ? 'ET' : 'EN'}
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {/* Quick Dark / Light mode toggle */}
+              <button
+                type="button"
+                onClick={toggleDarkMode}
+                data-testid="sidebar_theme_toggle_btn"
+                aria-pressed={isDarkMode}
+                title={
+                  isDarkMode
+                    ? isEn
+                      ? 'Switch to light mode'
+                      : 'Lülitu heledasse režiimi'
+                    : isEn
+                      ? 'Switch to dark mode'
+                      : 'Lülitu tumedasse režiimi'
+                }
+                aria-label={
+                  isDarkMode
+                    ? isEn
+                      ? 'Switch to light mode'
+                      : 'Lülitu heledasse režiimi'
+                    : isEn
+                      ? 'Switch to dark mode'
+                      : 'Lülitu tumedasse režiimi'
+                }
+                className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer transition-colors"
+              >
+                {isDarkMode ? (
+                  <Sun size={14} aria-hidden="true" />
+                ) : (
+                  <Moon size={14} aria-hidden="true" />
+                )}
+              </button>
+
+              {/* Language toggle */}
+              <button
+                type="button"
+                onClick={() => setLanguage(language === 'et' ? 'en' : 'et')}
+                aria-label="Keel / Language"
+                className="min-h-[34px] px-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer transition-colors"
+              >
+                {language === 'et' ? 'ET' : 'EN'}
+              </button>
+            </div>
           </div>
         </div>
       </aside>
@@ -833,6 +863,7 @@ export const AppShell: React.FC = () => {
         currentScreen={currentScreen}
         language={isEn ? 'en' : 'et'}
         advancedMode={Boolean(settings.advancedMode)}
+        isDarkMode={isDarkMode}
         onClose={() => setShowMoreSheet(false)}
         onNavigate={(screen) => navigateTo(screen)}
         onOpenSoilRecipes={() => setShowSoilRecipes(true)}
@@ -840,6 +871,7 @@ export const AppShell: React.FC = () => {
         onOpenBinder={() => setShowBinderDialog(true)}
         onOpenTour={() => setShowGuidedTour(true)}
         onToggleLanguage={() => setLanguage(language === 'et' ? 'en' : 'et')}
+        onToggleDarkMode={toggleDarkMode}
         onOpenSettings={() => setShowSettings(true)}
       />
 

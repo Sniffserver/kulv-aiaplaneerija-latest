@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
+import { useGarden } from '../../context/GardenContext';
 
 interface AddPlantDialogProps {
   isOpen: boolean;
@@ -16,12 +17,15 @@ interface AddPlantDialogProps {
 }
 
 export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismiss, onConfirm }) => {
+  const { language } = useGarden();
+  const isEn = language === 'en';
+
   const [name, setName] = useState('');
-  const [family, setFamily] = useState('Köögivili');
+  const [family, setFamily] = useState(isEn ? 'Vegetable' : 'Köögivili');
   const [icon, setIcon] = useState('🌱');
   const [daysStr, setDaysStr] = useState('60');
   const [spacingStr, setSpacingStr] = useState('25');
-  const [depthStr, setDepthStr] = useState('1.5');
+  const [depthStr] = useState('1.5');
   const [description, setDescription] = useState('');
 
   useEffect(() => {
@@ -56,167 +60,91 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-plant-dialog-title"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-        zIndex: 1000
-      }}
+      className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
       onClick={onDismiss}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          borderRadius: '16px',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          boxShadow: 'var(--kulv-shadow-card, 0 4px 16px rgba(0,0,0,0.2))',
-          maxWidth: '440px',
-          width: '100%',
-          padding: '20px'
-        }}
+        className="w-full sm:max-w-[460px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl flex flex-col overflow-hidden"
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h3
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1" aria-hidden="true">
+          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]">
+          <h2
             id="add-plant-dialog-title"
-            className="font-serif-display"
-            style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
+            className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]"
           >
-            Lisa oma kohandatud taim
-          </h3>
+            {isEn ? 'Add custom plant' : 'Lisa oma kohandatud taim'}
+          </h2>
           <button
+            type="button"
             onClick={onDismiss}
-            aria-label="Sulge aken"
-            className="touch-target"
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              borderRadius: '8px'
-            }}
+            aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer transition-colors"
           >
-            <X size={20} />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '12px',
-                fontWeight: 600,
-                marginBottom: '4px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              Taime nimetus
-            </label>
+        <form id="add-plant-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? 'Plant name' : 'Taime nimetus'}
+            </span>
             <input
               type="text"
               value={name}
-              placeholder="nt. Magus paprika"
+              placeholder={isEn ? 'e.g. Sweet bell pepper' : 'nt. Magus paprika'}
               onChange={(e) => setName(e.target.value)}
               data-testid="add_custom_plant_name_input"
               required
-              style={{
-                width: '100%',
-                padding: '8px 10px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
+              className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
             />
-          </div>
+          </label>
 
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <div style={{ flex: 1 }}>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  marginBottom: '4px',
-                  color: 'var(--kulv-text, #2A2E24)'
-                }}
-              >
-                Sugukond / kategooria
-              </label>
+          <div className="flex gap-3">
+            <label className="flex-1 flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Family / category' : 'Sugukond / kategooria'}
+              </span>
               <input
                 type="text"
                 value={family}
                 onChange={(e) => setFamily(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  color: 'var(--kulv-text, #2A2E24)'
-                }}
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
               />
-            </div>
-            <div style={{ width: '80px' }}>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  marginBottom: '4px',
-                  color: 'var(--kulv-text, #2A2E24)'
-                }}
-              >
-                Ikoon
-              </label>
+            </label>
+            <label className="w-20 flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Icon' : 'Ikoon'}
+              </span>
               <input
                 type="text"
                 value={icon}
                 onChange={(e) => setIcon(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  color: 'var(--kulv-text, #2A2E24)',
-                  textAlign: 'center',
-                  fontSize: '18px'
-                }}
+                className="w-full min-h-[44px] px-2 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-center text-lg text-[var(--kulv-text,#2A2E24)]"
               />
-            </div>
+            </label>
           </div>
 
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '11px',
-                color: 'var(--kulv-text-muted, #5F675A)',
-                marginBottom: '4px'
-              }}
-            >
-              Vali ikoon:
-            </label>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Pick an icon' : 'Vali ikoon'}
+            </span>
+            <div className="flex flex-wrap gap-1.5">
               {emojiChoices.map((em) => (
                 <button
                   key={em}
                   type="button"
+                  aria-pressed={icon === em}
                   onClick={() => setIcon(em)}
-                  style={{
-                    fontSize: '18px',
-                    padding: '4px 8px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    backgroundColor: icon === em ? 'var(--kulv-accent-soft, #F3D8C2)' : 'var(--kulv-surface, #FFFDF8)',
-                    cursor: 'pointer'
-                  }}
+                  className={`min-w-[40px] min-h-[40px] rounded-xl border text-lg inline-flex items-center justify-center cursor-pointer transition-colors ${
+                    icon === em
+                      ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                  }`}
                 >
                   {em}
                 </button>
@@ -224,127 +152,66 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <div style={{ flex: 1 }}>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  marginBottom: '4px',
-                  color: 'var(--kulv-text, #2A2E24)'
-                }}
-              >
-                Saagini (päeva)
-              </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Days to harvest' : 'Saagini (päeva)'}
+              </span>
               <input
                 type="number"
                 value={daysStr}
                 onChange={(e) => setDaysStr(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  color: 'var(--kulv-text, #2A2E24)'
-                }}
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
               />
-            </div>
-            <div style={{ flex: 1 }}>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  marginBottom: '4px',
-                  color: 'var(--kulv-text, #2A2E24)'
-                }}
-              >
-                Vahekaugus (cm)
-              </label>
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Spacing (cm)' : 'Vahekaugus (cm)'}
+              </span>
               <input
                 type="number"
                 value={spacingStr}
                 onChange={(e) => setSpacingStr(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  color: 'var(--kulv-text, #2A2E24)'
-                }}
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
               />
-            </div>
+            </label>
           </div>
 
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '12px',
-                fontWeight: 600,
-                marginBottom: '4px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              Kirjeldus ja hooldusjuhis
-            </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? 'Description & care notes' : 'Kirjeldus ja hooldusjuhis'}
+            </span>
             <textarea
               rows={2}
               value={description}
-              placeholder="nt. Kasta regulaarselt, vajab päikeselist kasvukohta"
+              placeholder={
+                isEn
+                  ? 'e.g. Water regularly, prefers full sun'
+                  : 'nt. Kasta regulaarselt, vajab päikeselist kasvukohta'
+              }
               onChange={(e) => setDescription(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 10px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #2A2E24)',
-                fontFamily: 'inherit'
-              }}
+              className="w-full px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
             />
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '14px' }}>
-            <button
-              type="button"
-              onClick={onDismiss}
-              style={{
-                minHeight: '44px',
-                padding: '10px 18px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'transparent',
-                color: 'var(--kulv-text, #2A2E24)',
-                cursor: 'pointer',
-                fontWeight: 600,
-                fontSize: '13px'
-              }}
-            >
-              Loobu
-            </button>
-            <button
-              type="submit"
-              data-testid="confirm_add_custom_plant_btn"
-              style={{
-                minHeight: '44px',
-                padding: '10px 20px',
-                borderRadius: '8px',
-                border: 'none',
-                backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: 'white',
-                cursor: 'pointer',
-                fontWeight: 600,
-                fontSize: '13px'
-              }}
-            >
-              Salvesta taim
-            </button>
-          </div>
+          </label>
         </form>
+
+        <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
+          >
+            {isEn ? 'Cancel' : 'Loobu'}
+          </button>
+          <button
+            type="submit"
+            form="add-plant-form"
+            data-testid="confirm_add_custom_plant_btn"
+            className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
+          >
+            {isEn ? 'Save plant' : 'Salvesta taim'}
+          </button>
+        </div>
       </div>
     </div>
   );

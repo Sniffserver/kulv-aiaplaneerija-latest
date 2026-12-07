@@ -38,6 +38,7 @@ import {
 } from '../logic/taskBatchEngine';
 import { MicroclimateEngine, MicroclimateProfile } from '../logic/microclimateEngine';
 import { migratePlan } from '../lib/migrations';
+import { syncThemeColorMeta } from '../lib/theme';
 import {
   useYardStore,
   readLegacyYardStorePlan,
@@ -1656,11 +1657,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   });
 
   useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]:not([media])');
-    if (themeMeta) {
-      themeMeta.content = isDarkMode ? '#131914' : '#F7F1E8';
-    }
+    syncThemeColorMeta(undefined, isDarkMode);
   }, [isDarkMode]);
 
   const toggleDarkMode = () => {
@@ -1673,6 +1670,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         } catch {
           // ignore
         }
+        syncThemeColorMeta(undefined, next);
       }
       return next;
     });

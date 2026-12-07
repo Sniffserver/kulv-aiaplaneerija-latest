@@ -181,7 +181,7 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
                 minHeight: '38px',
                 borderRadius: '8px',
                 backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: 'white',
+                color: 'var(--kulv-button-text, #FFFFFF)',
                 border: 'none',
                 fontSize: '12px',
                 fontWeight: 600,

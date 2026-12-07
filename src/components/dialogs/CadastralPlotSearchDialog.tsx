@@ -315,7 +315,7 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
                 height: '36px',
                 borderRadius: '8px',
                 backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: '#FFFDF8',
+                color: 'var(--kulv-button-text, #FFFFFF)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -887,7 +887,7 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
                 borderRadius: '8px',
                 border: 'none',
                 backgroundColor: hasAppliedSuccess ? 'var(--kulv-success, #2E7D32)' : 'var(--kulv-primary, #4F6B45)',
-                color: '#FFFDF8',
+                color: 'var(--kulv-button-text, #FFFFFF)',
                 fontSize: '13px',
                 fontWeight: 700,
                 cursor: 'pointer',

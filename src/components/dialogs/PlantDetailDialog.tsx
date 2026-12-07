@@ -137,17 +137,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
       role="dialog"
       aria-modal="true"
       aria-labelledby="plant-detail-dialog-title"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(20, 24, 18, 0.65)',
-        backdropFilter: 'blur(3px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-        zIndex: 1000
-      }}
+      className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-[3px] p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget && !showSeedSheet) {
           onDismiss();
@@ -156,19 +146,11 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          borderRadius: '16px',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          boxShadow: 'var(--kulv-shadow-card, 0 8px 32px rgba(0,0,0,0.22))',
-          maxWidth: '780px',
-          width: '100%',
-          maxHeight: '92vh',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden'
-        }}
+        className="w-full sm:max-w-[780px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl flex flex-col overflow-hidden"
       >
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1" aria-hidden="true">
+          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
+        </div>
         {/* Header Section */}
         <div
           style={{
@@ -215,7 +197,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                 <span aria-hidden="true">·</span>
                 <span style={{ fontStyle: 'italic' }}>{plant.scientificName || entry.scientificName}</span>
                 <span aria-hidden="true">·</span>
-                <span style={{ color: 'var(--kulv-primary-dark, #2D4026)', fontWeight: 600 }}>
+                <span style={{ color: 'var(--kulv-primary-strong, #243D2B)', fontWeight: 600 }}>
                   {entry.reliability.evidenceTier === 'peer_reviewed'
                     ? language === 'en'
                       ? 'Peer-Reviewed Research'
@@ -686,49 +668,41 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                 </div>
               </div>
 
-              <div
-                style={{ borderLeft: '3px solid var(--kulv-primary, #4F6B45)', paddingLeft: '14px', margin: '4px 0' }}
-              >
-                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-primary, #3E5A35)' }}>
-                  1. Idanemisfaas:
+              <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50">
+                <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] mb-1">
+                  1. Idanemisfaas
                 </div>
-                <div style={{ fontSize: '13px' }}>{entry.growthCycle.germinationPhase}</div>
+                <div className="text-[13px]">{entry.growthCycle.germinationPhase}</div>
               </div>
 
-              <div
-                style={{ borderLeft: '3px solid var(--kulv-primary, #4F6B45)', paddingLeft: '14px', margin: '4px 0' }}
-              >
-                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-primary, #3E5A35)' }}>
-                  2. Vegetatiivne lehe- ja juurekasv:
+              <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50">
+                <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] mb-1">
+                  2. Vegetatiivne lehe- ja juurekasv
                 </div>
-                <div style={{ fontSize: '13px' }}>{entry.growthCycle.vegetativeGrowth}</div>
+                <div className="text-[13px]">{entry.growthCycle.vegetativeGrowth}</div>
               </div>
 
-              <div
-                style={{ borderLeft: '3px solid var(--kulv-primary, #4F6B45)', paddingLeft: '14px', margin: '4px 0' }}
-              >
-                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-primary, #3E5A35)' }}>
-                  3. Õitsemisfaas:
+              <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50">
+                <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] mb-1">
+                  3. Õitsemisfaas
                 </div>
-                <div style={{ fontSize: '13px' }}>{entry.growthCycle.floweringPhase}</div>
+                <div className="text-[13px]">{entry.growthCycle.floweringPhase}</div>
               </div>
 
-              <div
-                style={{ borderLeft: '3px solid var(--kulv-primary, #4F6B45)', paddingLeft: '14px', margin: '4px 0' }}
-              >
-                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-primary, #3E5A35)' }}>
-                  4. Saagi valmimine ja noppimine:
+              <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50">
+                <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] mb-1">
+                  4. Saagi valmimine ja noppimine
                 </div>
-                <div style={{ fontSize: '13px' }}>
+                <div className="text-[13px]">
                   {entry.growthCycle.harvestPhase} (~{entry.growthCycle.daysToMaturity} päeva tärkamisest)
                 </div>
               </div>
 
-              <div style={{ borderLeft: '3px solid #8A5E12', paddingLeft: '14px', margin: '4px 0' }}>
-                <div style={{ fontSize: '12px', fontWeight: 700, color: '#8A5E12' }}>
-                  5. Seemnete kogumise optimaalne aeg:
+              <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-accent-soft,#F3D8C2)]/40">
+                <div className="text-xs font-bold text-[var(--kulv-warning-text,#7A4B00)] mb-1">
+                  5. Seemnete kogumise optimaalne aeg
                 </div>
-                <div style={{ fontSize: '13px' }}>{entry.growthCycle.seedSavingTime}</div>
+                <div className="text-[13px]">{entry.growthCycle.seedSavingTime}</div>
               </div>
             </div>
           )}
@@ -957,14 +931,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                           <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--kulv-primary, #3E5A35)' }}>
                             🌱 + {c.plantName}
                           </span>
-                          <span
-                            style={{
-                              fontSize: '10px',
-                              fontWeight: 700,
-                              color: 'var(--kulv-text-muted, #5F675A)',
-                              textTransform: 'uppercase'
-                            }}
-                          >
+                          <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                             {c.evidence.tier} ({c.evidence.source})
                           </span>
                         </div>
@@ -987,30 +954,15 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
               </div>
 
               <div>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    fontSize: '14px',
-                    fontWeight: 700,
-                    color: '#B85C33',
-                    marginBottom: '8px'
-                  }}
-                >
-                  <AlertTriangle size={16} /> Halvad naabrid ja patogeensed riskid
+                <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--kulv-danger-text,#8C1D18)] mb-2">
+                  <AlertTriangle size={16} aria-hidden="true" /> Halvad naabrid ja patogeensed riskid
                 </div>
                 {entry.companions.antagonistic.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {entry.companions.antagonistic.map((c, i) => (
                       <div
                         key={i}
-                        style={{
-                          padding: '12px',
-                          borderRadius: '8px',
-                          backgroundColor: 'rgba(184, 92, 51, 0.08)',
-                          border: '1px solid rgba(184, 92, 51, 0.25)'
-                        }}
+                        className="p-3 rounded-xl border border-[var(--kulv-danger,#B85C33)]/35 bg-[var(--kulv-accent-soft,#F3D8C2)]/35"
                       >
                         <div
                           style={{
@@ -1020,17 +972,10 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                             marginBottom: '4px'
                           }}
                         >
-                          <span style={{ fontWeight: 700, fontSize: '13px', color: '#B85C33' }}>
-                            ⚠️ VÄLDI: {c.plantName}
+                          <span className="font-bold text-[13px] text-[var(--kulv-danger-text,#8C1D18)]">
+                            ⚠️ Väldi: {c.plantName}
                           </span>
-                          <span
-                            style={{
-                              fontSize: '10px',
-                              fontWeight: 700,
-                              color: 'var(--kulv-text-muted, #5F675A)',
-                              textTransform: 'uppercase'
-                            }}
-                          >
+                          <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                             {c.evidence.tier} ({c.evidence.source})
                           </span>
                         </div>
@@ -1079,23 +1024,16 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                     }}
                   >
                     <div
-                      style={{
-                        fontWeight: 700,
-                        fontSize: '14px',
-                        color: hp.type === 'disease' ? '#B85C33' : '#8A5E12'
-                      }}
+                      className={`font-bold text-sm ${
+                        hp.type === 'disease'
+                          ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                          : 'text-[var(--kulv-warning-text,#7A4B00)]'
+                      }`}
                     >
                       {hp.type === 'disease' ? '🔬 Haigus:' : hp.type === 'pest' ? '🐛 Kahjur:' : '⚠️ Toitepuudus:'}{' '}
                       {hp.name}
                     </div>
-                    <span
-                      style={{
-                        fontSize: '10px',
-                        fontWeight: 700,
-                        color: 'var(--kulv-text-muted, #5F675A)',
-                        textTransform: 'uppercase'
-                      }}
-                    >
+                    <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                       {hp.evidence.source}
                     </span>
                   </div>
@@ -1154,7 +1092,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div style={{ fontWeight: 700, fontSize: '13px', color: '#B85C33', marginBottom: '4px' }}>
+                <div className="font-bold text-[13px] text-[var(--kulv-danger-text,#8C1D18)] mb-1">
                   🐾 Lemmikloomade ohutus (koerad, kassid):
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.safety.toxicityPets}</div>
@@ -1345,14 +1283,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                         <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--kulv-primary, #3E5A35)' }}>
                           🏛️ {s.source}
                         </span>
-                        <span
-                          style={{
-                            fontSize: '10px',
-                            fontWeight: 800,
-                            color: 'var(--kulv-primary, #3E5A35)',
-                            textTransform: 'uppercase'
-                          }}
-                        >
+                        <span className="text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
                           {s.tier}
                         </span>
                       </div>
@@ -1383,144 +1314,82 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
         {/* Weather-Aware Quick Action Button Group */}
         <div
           data-testid="plant_detail_quick_actions"
-          style={{
-            borderTop: '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-            padding: '12px 24px'
-          }}
+          className="border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/75 px-5 py-3"
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  <Sparkles size={14} color="var(--kulv-accent, #E08A3C)" />
-                  <span>{isEn ? 'Seasonal Care Suggestions' : 'Hooajalised kiirtoimingud'}</span>
-                  <span style={{ fontSize: '11px', fontWeight: 500, color: 'var(--kulv-text-muted, #5F675A)', textTransform: 'none', letterSpacing: 'normal' }}>
-                    ({weather.temperature}°C · {weather.precipitation > 0 ? (isEn ? 'Rainy' : 'Sajune') : (isEn ? 'Dry' : 'Kuiv ilm')})
-                  </span>
-                </div>
-                <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-                  {isEn ? 'Suggested one-tap tasks based on current weather trends:' : 'Ilmatrendidest lähtuvad meelespead ühe klõpsuga:'}
-                </p>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)] flex-wrap">
+                <Sparkles size={14} className="text-[var(--kulv-accent,#E08A3C)] shrink-0" aria-hidden="true" />
+                <span>{isEn ? 'Seasonal care suggestions' : 'Hooajalised kiirtoimingud'}</span>
+                <span className="text-[11px] font-normal font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                  ({weather.temperature}°C ·{' '}
+                  {weather.precipitation > 0
+                    ? isEn
+                      ? 'Rainy'
+                      : 'Sajune'
+                    : isEn
+                      ? 'Dry'
+                      : 'Kuiv ilm'}
+                  )
+                </span>
               </div>
+              <p className="m-0 mt-0.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn
+                  ? 'One-tap reminders based on current weather:'
+                  : 'Ilmatrendidest lähtuvad meelespead ühe klõpsuga:'}
+              </p>
+            </div>
 
-              {/* Quick Action Buttons */}
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => handleQuickTask('water')}
-                  data-testid="quick_action_water"
-                  aria-label={isEn ? `Water ${displayName}` : `Kasta ${displayName}`}
-                  style={{
-                    minHeight: '38px',
-                    padding: '6px 14px',
-                    borderRadius: '10px',
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                    color: 'var(--kulv-text, #2A2E24)',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    cursor: 'pointer',
-                    boxShadow: 'var(--kulv-shadow-card, 0 1px 2px rgba(0,0,0,0.05))'
-                  }}
-                >
-                  <Droplets size={14} color="var(--kulv-primary, #4F6B45)" />
-                  <span>{isEn ? 'Water' : 'Kasta'}</span>
-                  {weather.precipitation === 0 && (
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--kulv-accent, #E08A3C)' }} />
-                  )}
-                </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => handleQuickTask('water')}
+                data-testid="quick_action_water"
+                aria-label={isEn ? `Water ${displayName}` : `Kasta ${displayName}`}
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              >
+                <Droplets size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                <span>{isEn ? 'Water' : 'Kasta'}</span>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleQuickTask('prune')}
-                  data-testid="quick_action_prune"
-                  aria-label={isEn ? `Prune ${displayName}` : `Kärbi ${displayName}`}
-                  style={{
-                    minHeight: '38px',
-                    padding: '6px 14px',
-                    borderRadius: '10px',
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                    color: 'var(--kulv-text, #2A2E24)',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    cursor: 'pointer',
-                    boxShadow: 'var(--kulv-shadow-card, 0 1px 2px rgba(0,0,0,0.05))'
-                  }}
-                >
-                  <Scissors size={14} color="var(--kulv-accent, #E08A3C)" />
-                  <span>{isEn ? 'Prune' : 'Kärbi'}</span>
-                </button>
+              <button
+                type="button"
+                onClick={() => handleQuickTask('prune')}
+                data-testid="quick_action_prune"
+                aria-label={isEn ? `Prune ${displayName}` : `Kärbi ${displayName}`}
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              >
+                <Scissors size={14} className="text-[var(--kulv-accent,#E08A3C)]" aria-hidden="true" />
+                <span>{isEn ? 'Prune' : 'Kärbi'}</span>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleQuickTask('soil')}
-                  data-testid="quick_action_soil"
-                  aria-label={isEn ? `Check soil for ${displayName}` : `Kontrolli mulda: ${displayName}`}
-                  style={{
-                    minHeight: '38px',
-                    padding: '6px 14px',
-                    borderRadius: '10px',
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                    color: 'var(--kulv-text, #2A2E24)',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    cursor: 'pointer',
-                    boxShadow: 'var(--kulv-shadow-card, 0 1px 2px rgba(0,0,0,0.05))'
-                  }}
-                >
-                  <Sprout size={14} color="var(--kulv-primary, #4F6B45)" />
-                  <span>{isEn ? 'Check Soil' : 'Kontrolli mulda'}</span>
-                  {weather.precipitation > 2 && (
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--kulv-primary, #4F6B45)' }} />
-                  )}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => handleQuickTask('soil')}
+                data-testid="quick_action_soil"
+                aria-label={isEn ? `Check soil for ${displayName}` : `Kontrolli mulda: ${displayName}`}
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              >
+                <Sprout size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                <span>{isEn ? 'Check Soil' : 'Kontrolli mulda'}</span>
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Footer */}
-        <div
-          style={{
-            padding: '12px 24px',
-            borderTop: '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}
-        >
-          <div style={{ fontSize: '12px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-            10-valdkondlik Põhjamaine Taimeentsüklopeedia
+        {/* Sticky Thumb-Zone Footer */}
+        <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-between gap-3">
+          <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
+            {isEn
+              ? '10-domain Nordic plant encyclopedia'
+              : '10-valdkondlik Põhjamaine taimeentsüklopeedia'}
           </div>
           <button
             type="button"
             onClick={onDismiss}
-            style={{
-              minHeight: '44px',
-              padding: '8px 24px',
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: 'var(--kulv-primary, #4F6B45)',
-              color: 'white',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '13px'
-            }}
+            className="min-h-[44px] px-6 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           >
-            {language === 'en' ? 'Close' : 'Sulge'}
+            {isEn ? 'Close' : 'Sulge'}
           </button>
         </div>
       </div>

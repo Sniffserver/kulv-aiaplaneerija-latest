@@ -948,7 +948,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                 borderRadius: '8px',
                 border: 'none',
                 backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: '#FFFFFF',
+                color: 'var(--kulv-button-text, #FFFFFF)',
                 fontWeight: 600,
                 cursor: 'pointer',
                 fontSize: '13px'

@@ -171,7 +171,7 @@ export const BlogScreen: React.FC = () => {
           className="sticky top-0 z-20 h-1 w-full rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
         >
           <div
-            className="h-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-150"
+            className="h-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-150 motion-reduce:transition-none"
             style={{ width: `${scrollProgress}%` }}
           />
         </div>
@@ -425,7 +425,7 @@ export const BlogScreen: React.FC = () => {
       {/* Editorial Header & Mission */}
       <header className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-5 sm:p-7 shadow-sm flex flex-col gap-3">
         <div className="flex items-center gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)] flex-wrap">
-          <span className="font-semibold uppercase tracking-wider">
+          <span className="font-semibold text-[var(--kulv-text-muted,#5F675A)]">
             {language === 'en' ? 'Zones 4–6 · Estonia & Nordics' : 'Tsoonid 4–6 · Eesti ja Põhjamaad'}
           </span>
           <span aria-hidden="true">·</span>
@@ -458,11 +458,11 @@ export const BlogScreen: React.FC = () => {
       </header>
 
       {/* Category Filter Bar & Search */}
-      <div className="flex flex-wrap gap-3 items-center justify-between">
+      <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
         <div
           role="group"
           aria-label={language === 'en' ? 'Filter articles by topic' : 'Filtreeri artikleid teema järgi'}
-          className="flex gap-1.5 flex-wrap items-center"
+          className="flex gap-1.5 items-center overflow-x-auto sm:flex-wrap pb-1 sm:pb-0 -mx-1 px-1"
         >
           {categories.map((cat) => {
             const isSelected = selectedCategory === cat.id;
@@ -474,7 +474,7 @@ export const BlogScreen: React.FC = () => {
                 data-testid={cat.testId}
                 aria-pressed={isSelected}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-lg text-xs cursor-pointer border transition-colors ${
+                className={`inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl text-xs cursor-pointer border whitespace-nowrap shrink-0 transition-colors ${
                   isSelected
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -488,7 +488,7 @@ export const BlogScreen: React.FC = () => {
         </div>
 
         {/* Search Input */}
-        <div className="inline-flex items-center gap-2 bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] rounded-lg px-3 py-1.5 min-h-[44px] flex-1 basis-[220px] max-w-[340px] w-full">
+        <div className="inline-flex items-center gap-2 bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] rounded-xl px-3 py-1.5 min-h-[44px] w-full md:w-[300px] shrink-0">
           <Search size={16} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
           <input
             type="text"
@@ -504,7 +504,7 @@ export const BlogScreen: React.FC = () => {
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label={language === 'en' ? 'Clear search' : 'Tühjenda otsing'}
-              className="p-1 rounded text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none cursor-pointer"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none cursor-pointer shrink-0"
             >
               <X size={14} aria-hidden="true" />
             </button>

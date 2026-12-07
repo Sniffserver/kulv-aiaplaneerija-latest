@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { AlertTriangle, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Trash2 } from 'lucide-react';
 
 interface ConfirmDeleteDialogProps {
   isOpen: boolean;
@@ -38,100 +38,44 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.55)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-        zIndex: 1100
-      }}
+      className="fixed inset-0 z-[1160] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
       onClick={onCancel}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          borderRadius: '16px',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          boxShadow: 'var(--kulv-shadow-card, 0 8px 24px rgba(0,0,0,0.2))',
-          maxWidth: '400px',
-          width: '100%',
-          padding: '20px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '14px'
-        }}
+        className="w-full sm:max-w-[420px] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4"
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div
-            style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: '50%',
-              backgroundColor: 'var(--kulv-accent-soft, #F3D8C2)',
-              color: 'var(--kulv-danger, #B85C33)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0
-            }}
-          >
-            <AlertTriangle size={20} />
-          </div>
-          <div>
-            <h3
-              className="font-serif-display"
-              style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
-            >
-              {title}
-            </h3>
-          </div>
+        <div className="sm:hidden flex justify-center -mt-1" aria-hidden="true">
+          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
         </div>
 
-        <p style={{ margin: 0, fontSize: '13px', color: 'var(--kulv-text-muted, #5F675A)', lineHeight: 1.5 }}>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] flex items-center justify-center shrink-0">
+            <AlertTriangle size={20} aria-hidden="true" />
+          </div>
+          <h2 className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)]">
+            {title}
+          </h2>
+        </div>
+
+        <p className="m-0 text-sm text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
           {message}
         </p>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+        <div className="flex items-center justify-end gap-2.5 pt-1">
           <button
             type="button"
             onClick={onCancel}
-            style={{
-              minHeight: '44px',
-              padding: '10px 18px',
-              borderRadius: '8px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-              color: 'var(--kulv-text, #2A2E24)',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer'
-            }}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            style={{
-              minHeight: '44px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '10px 20px',
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: 'var(--kulv-danger, #B85C33)',
-              color: 'white',
-              fontSize: '13px',
-              fontWeight: 700,
-              cursor: 'pointer'
-            }}
+            className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-danger,#B85C33)] text-[var(--kulv-danger-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-opacity hover:opacity-90"
           >
-            <Trash2 size={16} />
+            <Trash2 size={15} aria-hidden="true" />
             <span>{confirmLabel}</span>
           </button>
         </div>

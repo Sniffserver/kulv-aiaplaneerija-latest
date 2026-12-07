@@ -171,7 +171,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                 borderRadius: '8px',
                 border: 'none',
                 backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: '#FFFDF8',
+                color: 'var(--kulv-button-text, #FFFFFF)',
                 fontSize: '13px',
                 fontWeight: 700,
                 cursor: 'pointer',
