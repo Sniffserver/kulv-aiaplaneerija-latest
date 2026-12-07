@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar as CalendarIcon, Plus, Scale, CloudSun, CheckCircle2 } from 'lucide-react';
+import { Calendar as CalendarIcon, Plus, Scale, CloudSun, CheckCircle2, Focus } from 'lucide-react';
 
 export interface CalmTodayHeaderProps {
   formattedDate: string;
@@ -10,6 +10,8 @@ export interface CalmTodayHeaderProps {
   activeTaskCount: number;
   completedTaskCount: number;
   language: 'et' | 'en';
+  calmFocusMode?: boolean;
+  onToggleCalmFocus?: () => void;
   onOpenAddTask: () => void;
   onOpenQuickHarvest?: () => void;
   onOpenClimateDrawer: () => void;
@@ -24,6 +26,8 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
   activeTaskCount,
   completedTaskCount,
   language,
+  calmFocusMode = false,
+  onToggleCalmFocus,
   onOpenAddTask,
   onOpenQuickHarvest,
   onOpenClimateDrawer
@@ -55,8 +59,11 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
       : `Hea rütm — veel ${activeTaskCount} ${activeTaskCount === 1 ? 'töö' : 'tööd'} omas tempos.`;
   })();
 
-  const orientationSubtitle =
-    activeTaskCount > 0
+  const orientationSubtitle = calmFocusMode
+    ? isEn
+      ? 'Calm Focus is active — extra panels are tucked away so you can move through today gently.'
+      : 'Rahulik fookus on sees — lisapaneelid on peidetud, et saaksid liikuda üks samm korraga.'
+    : activeTaskCount > 0
       ? isEn
         ? `You have ${activeTaskCount} open ${activeTaskCount === 1 ? 'task' : 'tasks'} waiting gently in Today's Focus.`
         : `Tänases fookuses ootab sind rahulikult ${activeTaskCount} ${activeTaskCount === 1 ? 'aiatöö' : 'aiatööd'}.`
@@ -67,7 +74,7 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
   return (
     <header
       data-testid="home_calm_header"
-      className="p-5 sm:p-6 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-5"
+      className="p-4 sm:p-6 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-5"
     >
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         <div className="min-w-0 flex-1">
@@ -124,8 +131,8 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
           </p>
         </div>
 
-        {/* Single Dominant Primary CTA + Calm Secondary Action */}
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        {/* Single Dominant Primary CTA + Calm Secondary Actions */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onOpenAddTask}
@@ -140,10 +147,32 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
               type="button"
               data-testid="home_quick_harvest_btn"
               onClick={onOpenQuickHarvest}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
             >
               <Scale size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
               <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
+            </button>
+          )}
+
+          {onToggleCalmFocus && (
+            <button
+              type="button"
+              data-testid="home_calm_focus_toggle"
+              aria-pressed={calmFocusMode}
+              onClick={onToggleCalmFocus}
+              title={
+                isEn
+                  ? 'Toggle Calm Focus mode to hide secondary garden panels'
+                  : 'Lülita sisse rahulik fookus, et peita lisapaneelid'
+              }
+              className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                calmFocusMode
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+              }`}
+            >
+              <Focus size={15} aria-hidden="true" />
+              <span>{isEn ? 'Calm Focus' : 'Rahulik fookus'}</span>
             </button>
           )}
         </div>

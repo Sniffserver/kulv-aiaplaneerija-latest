@@ -106,156 +106,165 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     setPlannerMode('timeline');
   };
 
+  const totalPlantedCount = useMemo(
+    () => beds.reduce((sum, bed) => sum + (bed.plantings?.length || 0), 0),
+    [beds]
+  );
+
+  const isEn = language === 'en';
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '14px 16px', gap: '12px' }}>
-      {/* Top Workspace Header & Planner Mode Switcher */}
-      <div
-        className="kulv-paper-card"
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '10px',
-          padding: '10px 14px'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-          <h1
-            data-testid="garden_workspace_title"
-            className="font-serif-display"
-            style={{
-              fontSize: '20px',
-              fontWeight: 700,
-              color: 'var(--kulv-text, #2A2E24)',
-              margin: 0,
-              letterSpacing: '-0.02em'
-            }}
-          >
-            {plannerMode === 'tracker'
-              ? language === 'en'
-                ? 'Beds & Season Tracker'
-                : 'Peenrad ja hooaja ülevaade'
-              : plannerMode === 'timeline'
-                ? language === 'en'
-                  ? 'Crop Rotation & Bed History'
-                  : 'Viljavaheldus ja peenarde ajalugu'
-                : language === 'en'
-                  ? '2D Yard Master Plan'
-                  : '2D Aiakrundiplaan'}
-          </h1>
+    <div className="flex flex-col h-full p-4 sm:p-6 gap-5 max-w-7xl mx-auto w-full">
+      {/* Calm Workspace Header & Planner Mode Switcher */}
+      <header className="flex flex-col gap-3.5">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <h1
+                data-testid="garden_workspace_title"
+                className="font-serif-display text-balance text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] m-0"
+              >
+                {plannerMode === 'tracker'
+                  ? isEn
+                    ? 'Beds & Season Tracker'
+                    : 'Peenrad ja hooaja ülevaade'
+                  : plannerMode === 'timeline'
+                    ? isEn
+                      ? 'Crop Rotation & Bed History'
+                      : 'Viljavaheldus ja peenarde ajalugu'
+                    : isEn
+                      ? '2D Yard Master Plan'
+                      : '2D Aiakrundiplaan'}
+              </h1>
+              <span className="font-mono text-xs font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                · {beds.length} {isEn ? (beds.length === 1 ? 'bed' : 'beds') : beds.length === 1 ? 'peenar' : 'peenart'} ·{' '}
+                {totalPlantedCount} {isEn ? 'plantings' : 'taime'}
+              </span>
+            </div>
+            <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0">
+              {plannerMode === 'tracker'
+                ? isEn
+                  ? 'Review active beds, coverage, and seasonal yields at a glance.'
+                  : 'Vaata aktiivseid peenraid, täituvust ja hooaja saagikust ühes rahulikus vaates.'
+                : plannerMode === 'timeline'
+                  ? isEn
+                    ? 'Keep soil healthy with multi-year crop family rotation and succession planning.'
+                    : 'Hoia muld elujõuline mitmeaastase viljavahelduse ja järjestikülvidega.'
+                  : isEn
+                    ? `Arrange beds, paths, and greenhouse zones on your ${yardPlan.widthM}m × ${yardPlan.lengthM}m plot.`
+                    : `Paiguta peenrad, teerajad ja kasvuhoone oma ${yardPlan.widthM}m × ${yardPlan.lengthM}m krundil.`}
+            </p>
+          </div>
 
-          <div
-            role="tablist"
-            aria-label={language === 'en' ? 'Planner view mode' : 'Planeerija vaate režiim'}
-            className="kulv-segmented-control"
-          >
-            {/* 2D Plan Button */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {plannerMode !== 'yard' && (
+              <button
+                type="button"
+                onClick={() => setPlannerMode('yard')}
+                className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
+              >
+                <ArrowLeft size={14} aria-hidden="true" />
+                <span>{isEn ? 'Back to Yard Plan' : 'Tagasi krundiplaanile'}</span>
+              </button>
+            )}
+
             <button
               type="button"
-              role="tab"
-              aria-selected={plannerMode === 'yard'}
-              onClick={() => setPlannerMode('yard')}
-              data-testid="planner_mode_yard_btn"
-              className={`kulv-segmented-control__item ${
-                plannerMode === 'yard' ? 'kulv-segmented-control__item--active' : ''
-              }`}
+              onClick={() => {
+                if (activeCanvasBed) {
+                  setSelectedBedId(activeCanvasBed.id);
+                }
+                setIsBedDrawerOpen(true);
+              }}
+              data-testid="planner_mode_bed_btn"
+              aria-expanded={isBedDrawerOpen}
+              className="min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors"
             >
-              <Map size={15} aria-hidden="true" />
+              <Grid size={15} aria-hidden="true" />
               <span>
-                {language === 'en'
-                  ? `2D Layout (${yardPlan.widthM}m × ${yardPlan.lengthM}m)`
-                  : `2D Plaan (${yardPlan.widthM}m × ${yardPlan.lengthM}m)`}
+                {activeCanvasBed
+                  ? isEn
+                    ? `Design: ${activeCanvasBed.name}`
+                    : `Kujunda: ${activeCanvasBed.name}`
+                  : isEn
+                    ? 'Bed Detail Grid'
+                    : 'Peenra detailvaade'}
               </span>
             </button>
 
-            {/* Beds & Season Tracker Button */}
             <button
               type="button"
-              role="tab"
-              aria-selected={plannerMode === 'tracker'}
-              onClick={() => setPlannerMode('tracker')}
-              data-testid="planner_mode_tracker_btn"
-              className={`kulv-segmented-control__item ${
-                plannerMode === 'tracker' ? 'kulv-segmented-control__item--active' : ''
-              }`}
+              onClick={() => window.print()}
+              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
             >
-              <ClipboardList size={15} aria-hidden="true" />
-              <span>
-                {language === 'en' ? `Beds & Tracker (${beds.length})` : `Peenrad & Ülevaade (${beds.length})`}
-              </span>
-            </button>
-
-            {/* Crop Rotation & Succession Timeline Button */}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={plannerMode === 'timeline'}
-              onClick={() => setPlannerMode('timeline')}
-              data-testid="planner_mode_timeline_btn"
-              className={`kulv-segmented-control__item ${
-                plannerMode === 'timeline' ? 'kulv-segmented-control__item--active' : ''
-              }`}
-            >
-              <Calendar size={15} aria-hidden="true" />
-              <span>{language === 'en' ? 'Crop Rotation & Timeline' : 'Külvikord & Ajajoon'}</span>
+              <Printer size={15} aria-hidden="true" />
+              <span>{isEn ? 'Print Report' : 'Trüki raport'}</span>
             </button>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-          {plannerMode !== 'yard' && (
-            <button
-              type="button"
-              onClick={() => setPlannerMode('yard')}
-              className="kulv-button kulv-button--secondary"
-              style={{ minHeight: '44px', padding: '8px 12px', fontSize: '0.85rem' }}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              <span>{language === 'en' ? 'Back to Yard Plan' : 'Tagasi krundiplaanile'}</span>
-            </button>
-          )}
-
+        {/* Clean Segmented Mode Switcher */}
+        <div
+          role="tablist"
+          aria-label={isEn ? 'Planner view mode' : 'Planeerija vaate režiim'}
+          className="kulv-segmented-control self-start max-w-full overflow-x-auto"
+        >
+          {/* 2D Plan Button */}
           <button
             type="button"
-            onClick={() => {
-              if (activeCanvasBed) {
-                setSelectedBedId(activeCanvasBed.id);
-              }
-              setIsBedDrawerOpen(true);
-            }}
-            data-testid="planner_mode_bed_btn"
-            aria-expanded={isBedDrawerOpen}
-            className="kulv-button kulv-button--secondary"
-            style={{ minHeight: '44px', padding: '8px 14px', fontSize: '0.85rem' }}
+            role="tab"
+            aria-selected={plannerMode === 'yard'}
+            onClick={() => setPlannerMode('yard')}
+            data-testid="planner_mode_yard_btn"
+            className={`kulv-segmented-control__item whitespace-nowrap ${
+              plannerMode === 'yard' ? 'kulv-segmented-control__item--active' : ''
+            }`}
           >
-            <Grid size={15} aria-hidden="true" />
+            <Map size={15} aria-hidden="true" />
             <span>
-              {activeCanvasBed
-                ? language === 'en'
-                  ? `Design: ${activeCanvasBed.name}`
-                  : `Kujunda: ${activeCanvasBed.name}`
-                : language === 'en'
-                  ? 'Bed Detail Grid'
-                  : 'Peenra detailvaade'}
+              {isEn
+                ? `2D Layout (${yardPlan.widthM}m × ${yardPlan.lengthM}m)`
+                : `2D Plaan (${yardPlan.widthM}m × ${yardPlan.lengthM}m)`}
             </span>
           </button>
 
+          {/* Beds & Season Tracker Button */}
           <button
             type="button"
-            onClick={() => window.print()}
-            className="kulv-button kulv-button--secondary"
-            style={{ minHeight: '44px', padding: '8px 12px', fontSize: '0.85rem' }}
+            role="tab"
+            aria-selected={plannerMode === 'tracker'}
+            onClick={() => setPlannerMode('tracker')}
+            data-testid="planner_mode_tracker_btn"
+            className={`kulv-segmented-control__item whitespace-nowrap ${
+              plannerMode === 'tracker' ? 'kulv-segmented-control__item--active' : ''
+            }`}
           >
-            <Printer size={15} aria-hidden="true" />
-            <span>{language === 'en' ? 'Print Report' : 'Trüki raport'}</span>
+            <ClipboardList size={15} aria-hidden="true" />
+            <span>
+              {isEn ? `Beds & Tracker (${beds.length})` : `Peenrad & Ülevaade (${beds.length})`}
+            </span>
+          </button>
+
+          {/* Crop Rotation & Succession Timeline Button */}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={plannerMode === 'timeline'}
+            onClick={() => setPlannerMode('timeline')}
+            data-testid="planner_mode_timeline_btn"
+            className={`kulv-segmented-control__item whitespace-nowrap ${
+              plannerMode === 'timeline' ? 'kulv-segmented-control__item--active' : ''
+            }`}
+          >
+            <Calendar size={15} aria-hidden="true" />
+            <span>{isEn ? 'Crop Rotation & Timeline' : 'Külvikord & Ajajoon'}</span>
           </button>
         </div>
-      </div>
+      </header>
 
       {/* MODE 1: YARD MASTER PLAN (Authoritative 2D Metric Canvas) */}
       {plannerMode === 'yard' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div className="flex flex-col gap-3.5">
           <YardObjectDock
             onAddPreset={handleAddPreset}
             onDragStartPreset={(e, preset) => {

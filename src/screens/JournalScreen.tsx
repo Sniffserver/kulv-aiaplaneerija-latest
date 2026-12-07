@@ -5,17 +5,14 @@ import {
   Download,
   Search,
   Trash2,
-  Calendar,
   Scale,
-  Sprout,
-  Tag,
-  Sparkles,
   FileSpreadsheet,
-  Loader2,
   X,
   ZoomIn,
   BarChart3,
-  BookOpen
+  BookOpen,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { JournalTimelineChart } from '../components/JournalTimelineChart';
 import { BedYieldProgressDashboard } from '../components/journal/BedYieldProgressDashboard';
@@ -55,6 +52,8 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedPhotoModal, setSelectedPhotoModal] = useState<string | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<JournalEntry | null>(null);
+  const [showTimelineDrawer, setShowTimelineDrawer] = useState<boolean>(false);
+  const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
 
   const handleOpenQuickHarvest = (bedId?: string) => {
     if (onOpenQuickHarvest) {
@@ -125,105 +124,142 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
 
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
-      {/* Top Header & Primary Actions */}
-      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
-        <div className="min-w-0">
-          <h1
-            data-testid="journal_screen_title"
-            className="font-serif-display text-balance text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] m-0"
-          >
-            {isEn ? 'Garden Journal & Harvest Timeline' : 'Aiapäevik ja saagikuse ajatelg'}
-          </h1>
-          <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0">
-            {isEn
-              ? 'Track crop growth progress, logged harvest yields, and seasonal garden observations.'
-              : 'Visualiseeri taimede kasvuprogressi, korjatud saaki kilogrammides ja fenoloogilisi vaatlusi.'}
-          </p>
+      {/* Calm Header & Single Dominant Primary CTA */}
+      <header className="flex flex-col gap-3.5">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <h1
+                data-testid="journal_screen_title"
+                className="font-serif-display text-balance text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] m-0"
+              >
+                {isEn ? 'Garden Journal & Harvest Timeline' : 'Aiapäevik ja saagikuse ajatelg'}
+              </h1>
+              <span className="font-mono text-xs font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                · {journal.length} {isEn ? (journal.length === 1 ? 'note' : 'notes') : 'sissekannet'}
+              </span>
+            </div>
+            <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0">
+              {isEn
+                ? 'Track crop growth progress, logged harvest yields, and seasonal garden observations.'
+                : 'Visualiseeri taimede kasvuprogressi, korjatud saaki kilogrammides ja fenoloogilisi vaatlusi.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenAddEntry}
+              data-testid="fab_add_journal"
+              className="min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors"
+            >
+              <Plus size={16} aria-hidden="true" />
+              <span>{isEn ? 'New Entry' : 'Uus sissekanne'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleOpenQuickHarvest()}
+              data-testid="journal_quick_harvest_btn"
+              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
+            >
+              <Scale size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+              <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
+            </button>
+
+            {/* Quiet Export Menu (folds Backup JSON & Harvests CSV cleanly) */}
+            <div className="relative">
+              <button
+                type="button"
+                data-testid="journal_export_menu_toggle"
+                aria-expanded={showExportMenu}
+                aria-haspopup="true"
+                onClick={() => setShowExportMenu((prev) => !prev)}
+                className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
+              >
+                <Download size={15} aria-hidden="true" />
+                <span>{isEn ? 'Export' : 'Ekspordi'}</span>
+                {showExportMenu ? (
+                  <ChevronUp size={14} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={14} aria-hidden="true" />
+                )}
+              </button>
+
+              {showExportMenu && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-1.5 w-52 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-lg p-1.5 z-30 flex flex-col gap-1"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      exportBackup();
+                      setShowExportMenu(false);
+                    }}
+                    className="min-h-[40px] w-full px-3 rounded-lg bg-transparent border-0 text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <Download size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                    <span>{isEn ? 'Backup (JSON)' : 'Varukoopia (JSON)'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-testid="export_csv_btn"
+                    onClick={() => {
+                      exportHarvestCSV();
+                      setShowExportMenu(false);
+                    }}
+                    className="min-h-[40px] w-full px-3 rounded-lg bg-transparent border-0 text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <FileSpreadsheet
+                      size={14}
+                      className="text-[var(--kulv-accent-strong,#8F3E14)]"
+                      aria-hidden="true"
+                    />
+                    <span>{isEn ? 'Harvests (CSV)' : 'Saagikus (CSV)'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        {/* Primary Segmented Mode Switch: Journal Feed vs Bed Yield & Progress */}
+        <div
+          role="tablist"
+          aria-label={isEn ? 'Journal view mode' : 'Päeviku vaade'}
+          className="kulv-segmented-control self-start"
+        >
           <button
             type="button"
-            onClick={exportBackup}
-            title={isEn ? 'Export garden and journal backup (JSON)' : 'Ekspordi aia ja päeviku varukoopia (JSON)'}
-            aria-label={isEn ? 'Export garden and journal backup' : 'Ekspordi aia ja päeviku varukoopia'}
-            className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
+            role="tab"
+            aria-selected={journalView === 'feed'}
+            data-testid="journal_tab_feed"
+            onClick={() => setJournalView('feed')}
+            className={`kulv-segmented-control__item whitespace-nowrap ${
+              journalView === 'feed' ? 'kulv-segmented-control__item--active' : ''
+            }`}
           >
-            <Download size={15} aria-hidden="true" />
-            <span>{isEn ? 'Backup' : 'Varukoopia'}</span>
+            <BookOpen size={15} aria-hidden="true" />
+            <span>{isEn ? 'Journal Feed' : 'Päeviku voog'}</span>
           </button>
-
           <button
             type="button"
-            onClick={exportHarvestCSV}
-            data-testid="export_csv_btn"
-            title={
-              isEn
-                ? 'Export harvest logs as CSV spreadsheet'
-                : 'Ekspordi saagikoristuse kirjed CSV formaadis tabelarvutusse (Excel/Google Sheets)'
-            }
-            aria-label={isEn ? 'Export harvests as CSV' : 'Ekspordi saagikus CSV-na'}
-            className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-accent-strong,#8F3E14)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
+            role="tab"
+            aria-selected={journalView === 'yield'}
+            data-testid="journal_tab_yield"
+            onClick={() => setJournalView('yield')}
+            className={`kulv-segmented-control__item whitespace-nowrap ${
+              journalView === 'yield' ? 'kulv-segmented-control__item--active' : ''
+            }`}
           >
-            <FileSpreadsheet size={15} aria-hidden="true" />
-            <span>{isEn ? 'Harvests (CSV)' : 'Saagikus (CSV)'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleOpenQuickHarvest()}
-            data-testid="journal_quick_harvest_btn"
-            className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs sm:text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-surface,#FFFDF8)] transition-colors"
-          >
-            <Scale size={15} aria-hidden="true" />
-            <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenAddEntry}
-            data-testid="fab_add_journal"
-            className="min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors"
-          >
-            <Plus size={16} aria-hidden="true" />
-            <span>{isEn ? 'New Entry' : 'Uus sissekanne'}</span>
+            <BarChart3 size={15} aria-hidden="true" />
+            <span>{isEn ? 'Bed Yield & Progress' : 'Peenarde saagikus'}</span>
           </button>
         </div>
-      </div>
-
-      {/* Primary Segmented Mode Switch: Journal Feed vs Bed Yield & Progress */}
-      <div
-        role="tablist"
-        aria-label={isEn ? 'Journal view mode' : 'Päeviku vaade'}
-        className="kulv-segmented-control self-start"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={journalView === 'feed'}
-          data-testid="journal_tab_feed"
-          onClick={() => setJournalView('feed')}
-          className={`kulv-segmented-control__item ${
-            journalView === 'feed' ? 'kulv-segmented-control__item--active' : ''
-          }`}
-        >
-          <BookOpen size={15} aria-hidden="true" />
-          <span>{isEn ? 'Journal Feed' : 'Päeviku voog'}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={journalView === 'yield'}
-          data-testid="journal_tab_yield"
-          onClick={() => setJournalView('yield')}
-          className={`kulv-segmented-control__item ${
-            journalView === 'yield' ? 'kulv-segmented-control__item--active' : ''
-          }`}
-        >
-          <BarChart3 size={15} aria-hidden="true" />
-          <span>{isEn ? 'Bed Yield & Progress' : 'Peenarde saagikus'}</span>
-        </button>
-      </div>
+      </header>
 
       {journalView === 'yield' ? (
         <BedYieldProgressDashboard
@@ -235,8 +271,50 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
         />
       ) : (
         <>
-          {/* Recharts Timeline Visualization (Growth & Yield) */}
-          <JournalTimelineChart entries={journal} plants={plants} />
+          {/* Expandable Seasonal Growth & Yield Timeline Drawer (collapsed by default so notes lead immediately) */}
+          <section className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] overflow-hidden">
+            <button
+              type="button"
+              data-testid="journal_timeline_drawer_toggle"
+              aria-expanded={showTimelineDrawer}
+              onClick={() => setShowTimelineDrawer((prev) => !prev)}
+              className="w-full min-h-[48px] px-4 py-3 bg-transparent border-0 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/45 transition-colors"
+            >
+              <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
+                <BarChart3
+                  size={16}
+                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{isEn ? 'Seasonal Growth & Harvest Chart' : 'Hooaja kasvu ja saagikuse graafik'}</span>
+                <span className="text-xs font-normal text-[var(--kulv-text-muted,#5F675A)] hidden sm:inline">
+                  · {isEn ? 'Tap to expand timeline' : 'Klõpsa graafiku avamiseks'}
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] shrink-0">
+                <span>
+                  {showTimelineDrawer
+                    ? isEn
+                      ? 'Hide'
+                      : 'Peida'
+                    : isEn
+                      ? 'Show'
+                      : 'Näita'}
+                </span>
+                {showTimelineDrawer ? (
+                  <ChevronUp size={15} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={15} aria-hidden="true" />
+                )}
+              </span>
+            </button>
+
+            {showTimelineDrawer && (
+              <div className="px-4 pb-4 pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/65">
+                <JournalTimelineChart entries={journal} plants={plants} />
+              </div>
+            )}
+          </section>
 
       {/* Search & Filter Bar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 mt-1">
@@ -333,82 +411,48 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
           testId="journal-empty-state"
         />
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div className="flex flex-col gap-3">
           {filteredJournal.map((entry) => {
             const cat = getCategoryInfo(entry.category);
             const plantObj = plants.find((p) => p.id === entry.plantId);
 
             return (
-              <div
+              <article
                 key={entry.id}
                 data-testid={`journal_card_${entry.id}`}
-                style={{
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  borderRadius: '12px',
-                  padding: '16px',
-                  boxShadow: 'var(--kulv-shadow-card, 0 1px 3px rgba(0,0,0,0.05))',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px'
-                }}
+                className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-4 sm:p-5 flex flex-col gap-2"
               >
                 {/* Header row */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0, color: 'var(--kulv-text, #2A2E24)' }}>
+                <div className="flex justify-between items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                      <h2 className="text-[15px] font-bold m-0 text-[var(--kulv-text,#2A2E24)]">
                         {entry.title}
-                      </h3>
+                      </h2>
 
-                      {/* Plant association badge */}
+                      {/* Unboxed Plant Association */}
                       {entry.plantName && (
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            fontWeight: 600,
-                            color: 'var(--kulv-primary, #4F6B45)',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '3px'
-                          }}
-                        >
-                          <span>{plantObj?.icon || '🌱'}</span>
+                        <span className="text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center gap-1">
+                          <span aria-hidden="true">{plantObj?.icon || '🌱'}</span>
                           <span>{entry.plantName}</span>
                         </span>
                       )}
 
-                      {/* Yield badge */}
+                      {/* Unboxed Yield Readout (zero-pill discipline) */}
                       {typeof entry.yieldAmount === 'number' && entry.yieldAmount > 0 && (
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            color: 'var(--kulv-accent-strong, #8F3E14)',
-                            backgroundColor: 'var(--kulv-accent-soft, #F3D8C2)',
-                            padding: '2px 6px',
-                            borderRadius: '4px'
-                          }}
-                        >
-                          +{entry.yieldAmount} {entry.yieldUnit || 'kg'} saak!
+                        <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)]">
+                          · +{entry.yieldAmount} {entry.yieldUnit || 'kg'} {isEn ? 'harvest' : 'saak'}
                         </span>
                       )}
                     </div>
 
-                    {/* Metadata line (anti-slop clean typography) */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        fontSize: '11px',
-                        color: 'var(--kulv-text-muted, #5F675A)',
-                        marginTop: '4px'
-                      }}
-                    >
-                      <span style={{ fontWeight: 700, color: cat.color }}>{cat.label}</span>
+                    {/* Quiet Metadata Line */}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] mt-1">
+                      <span className="font-semibold" style={{ color: cat.color }}>
+                        {cat.label}
+                      </span>
                       <span aria-hidden="true">·</span>
-                      <span>{entry.date}</span>
+                      <span className="font-mono tabular-nums">{entry.date}</span>
                       {entry.bedName && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -419,20 +463,20 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                         <>
                           <span aria-hidden="true">·</span>
                           <span>
-                            {language === 'en' ? 'Quality' : 'Kvaliteet'}:{' '}
+                            {isEn ? 'Quality' : 'Kvaliteet'}:{' '}
                             {entry.harvestQuality === 'excellent'
-                              ? language === 'en'
+                              ? isEn
                                 ? 'Excellent'
                                 : 'Suurepärane'
                               : entry.harvestQuality === 'good'
-                                ? language === 'en'
+                                ? isEn
                                   ? 'Good'
                                   : 'Hea'
                                 : entry.harvestQuality === 'fair'
-                                  ? language === 'en'
+                                  ? isEn
                                     ? 'Fair'
                                     : 'Rahuldav'
-                                  : language === 'en'
+                                  : isEn
                                     ? 'Poor'
                                     : 'Nõrk'}
                           </span>
@@ -441,52 +485,40 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                       {entry.growthStage && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span>
-                            Staadium: {entry.growthStage} ({entry.growthProgressPct || 0}%)
+                          <span className="font-mono tabular-nums">
+                            {isEn ? 'Stage' : 'Staadium'}: {entry.growthStage} ({entry.growthProgressPct || 0}%)
                           </span>
                         </>
                       )}
                     </div>
                   </div>
 
-                  {/* Delete button */}
+                  {/* Accessible 44px Delete Button */}
                   <button
                     type="button"
                     onClick={() => setEntryToDelete(entry)}
-                    title="Kustuta sissekanne"
-                    aria-label={`Kustuta sissekanne ${entry.title}`}
-                    className="touch-target"
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      color: 'var(--kulv-text-muted, #5F675A)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      borderRadius: '6px',
-                      minWidth: '40px',
-                      minHeight: '40px'
-                    }}
+                    title={isEn ? 'Delete entry' : 'Kustuta sissekanne'}
+                    aria-label={isEn ? `Delete entry ${entry.title}` : `Kustuta sissekanne ${entry.title}`}
+                    className="min-w-[44px] min-h-[44px] rounded-xl bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer transition-colors shrink-0"
                   >
                     <Trash2 size={16} aria-hidden="true" />
                   </button>
                 </div>
 
                 {/* Entry content text */}
-                <p style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--kulv-text, #2A2E24)', margin: 0 }}>
+                <p className="text-[13.5px] leading-relaxed text-[var(--kulv-text,#2A2E24)] m-0">
                   {entry.content}
                 </p>
 
                 {/* Attached Photo Preview */}
                 {entry.photoUrl && (
-                  <div className="mt-2.5">
+                  <div className="mt-2">
                     <button
                       type="button"
                       onClick={() => setSelectedPhotoModal(entry.photoUrl!)}
-                      className="group relative inline-block aspect-[4/3] h-36 sm:h-40 overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] cursor-pointer shadow-xs p-0"
-                      title="Klõpsa suurendamiseks"
-                      aria-label={`Suurenda fotot: ${entry.title}`}
+                      className="group relative inline-block aspect-[4/3] h-36 sm:h-40 overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] cursor-pointer p-0"
+                      title={isEn ? 'Click to enlarge' : 'Klõpsa suurendamiseks'}
+                      aria-label={isEn ? `Enlarge photo: ${entry.title}` : `Suurenda fotot: ${entry.title}`}
                     >
                       <img
                         src={entry.photoUrl}
@@ -502,7 +534,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                     </button>
                   </div>
                 )}
-              </div>
+              </article>
             );
           })}
         </div>

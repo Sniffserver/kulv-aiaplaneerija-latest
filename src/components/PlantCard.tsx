@@ -106,11 +106,24 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick }) => {
           {plant.scientificName && ` · ${plant.scientificName}`}
         </span>
 
-        <span className="kulv-plant-card__meta tabular-nums">
-          {language === 'en' ? 'Maturity' : 'Saak'} ~{plant.daysToMaturity}
-          {language === 'en' ? 'd' : 'p'}
-          {' · '}
-          {language === 'en' ? 'Spacing' : 'Vahe'} {plant.spacingCm} cm
+        <span className="kulv-plant-card__meta tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <span>
+            {language === 'en' ? 'Maturity' : 'Saak'} ~{plant.daysToMaturity}
+            {language === 'en' ? 'd' : 'p'}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            {language === 'en' ? 'Spacing' : 'Vahe'} {plant.spacingCm} cm
+          </span>
+          {plant.isNordicSuitable && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                <Snowflake size={11} aria-hidden="true" />
+                <span>{language === 'en' ? 'Nordic hardy' : 'Põhjamaine'}</span>
+              </span>
+            </>
+          )}
         </span>
 
         {/* Life cycle visual progress bar */}
@@ -125,19 +138,12 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick }) => {
           </div>
           <div className="w-full h-1.5 rounded-full bg-[var(--kulv-border)]/50 overflow-hidden">
             <div
-              className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200"
+              className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200 motion-reduce:transition-none"
               style={{ width: `${growthInfo.pct}%` }}
             />
           </div>
         </div>
       </span>
-
-      {plant.isNordicSuitable && (
-        <span className="kulv-plant-card__badge self-start mt-1">
-          <Snowflake size={12} aria-hidden="true" />
-          {language === 'en' ? 'Nordic hardy' : 'Põhjamaine'}
-        </span>
-      )}
     </button>
   );
 };

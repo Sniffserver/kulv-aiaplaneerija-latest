@@ -188,7 +188,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
     }
   }, [weeklyFocusRequest]);
   const [selectedForecastDayIndex, setSelectedForecastDayIndex] = useState<number | null>(null);
-  const [showForecastDetails, setShowForecastDetails] = useState(true);
+  const [showForecastDetails, setShowForecastDetails] = useState(false);
   const [inspectingPlant, setInspectingPlant] = useState<Plant | null>(null);
   const [showPrintDialog, setShowPrintDialog] = useState<boolean>(false);
 
@@ -388,938 +388,659 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
   }, [allTimelineRows, searchQuery, selectedCategory, selectedFrostFilter]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', padding: '16px 20px' }}>
-      {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-          gap: '12px'
-        }}
-      >
-        <div>
-          <h1
-            data-testid="calendar_screen_title"
-            className="font-serif-display text-balance"
-            style={{
-              fontSize: '26px',
-              fontWeight: 700,
-              color: 'var(--kulv-text, #2A2E24)',
-              margin: 0,
-              letterSpacing: '-0.02em'
-            }}
-          >
-            {language === 'en'
-              ? 'Nordic Sowing Calendar & 7-Day Forecast'
-              : 'Põhjamaine külvikalender & 7p ilmaprognoos'}
-          </h1>
-          <p style={{ fontSize: '13px', color: 'var(--kulv-text-muted, #5F675A)', margin: '4px 0 0 0' }}>
-            {language === 'en'
-              ? `Frost-adjusted sowing schedule (last spring frost ${settings.springFrostDate}) with live 7-day frost radar.`
-              : `Külvikalender koos kevadise öökülmapiiri (${settings.springFrostDate}) ja reaalajas 7-päevase öökülmaradariga.`}
-          </p>
-        </div>
+    <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
+      {/* Calm Header & Mode Switcher */}
+      <header className="flex flex-col gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+          <div className="min-w-0">
+            <h1
+              data-testid="calendar_screen_title"
+              className="font-serif-display text-balance text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] m-0"
+            >
+              {language === 'en'
+                ? 'Nordic Sowing Calendar & 7-Day Forecast'
+                : 'Põhjamaine külvikalender & 7p ilmaprognoos'}
+            </h1>
+            <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0">
+              {language === 'en'
+                ? `Frost-adjusted sowing schedule (last spring frost ${settings.springFrostDate}) with live 7-day frost radar.`
+                : `Külvikalender koos kevadise öökülmapiiri (${settings.springFrostDate}) ja reaalajas 7-päevase öökülmaradariga.`}
+            </p>
+          </div>
 
-        {/* View Mode Switcher */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <button
             type="button"
             onClick={() => setShowPrintDialog(true)}
             data-testid="open_sowing_print_dialog_btn"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 14px',
-              minHeight: '44px',
-              borderRadius: '10px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-              color: 'var(--kulv-text, #2A2E24)',
-              cursor: 'pointer',
-              fontSize: '12px',
-              fontWeight: 600,
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease'
-            }}
+            className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 self-start cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
           >
             <Printer size={15} aria-hidden="true" />
             <span>{language === 'en' ? 'Print Schedule & CSV' : 'Külvikava print & CSV'}</span>
           </button>
-
-          <div
-            role="tablist"
-            aria-label={language === 'en' ? 'Sowing calendar view' : 'Külvikalendri vaade'}
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-              borderRadius: '10px',
-              padding: '3px',
-              border: '1px solid var(--kulv-border, #C9BFA9)'
-            }}
-          >
-            <button
-              type="button"
-              role="tab"
-              data-testid="calendar_tab_gantt"
-              aria-selected={viewMode === 'gantt'}
-              onClick={() => setViewMode('gantt')}
-              className="touch-target"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                minHeight: '44px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                border: 'none',
-                backgroundColor: viewMode === 'gantt' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
-                color: viewMode === 'gantt' ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              <CalendarRange size={15} aria-hidden="true" />
-              <span>{language === 'en' ? 'Gantt Timeline' : 'Gantt ajatelg'}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              data-testid="calendar_tab_weekly"
-              aria-selected={viewMode === 'weekly'}
-              onClick={() => setViewMode('weekly')}
-              className="touch-target"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                minHeight: '44px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                border: 'none',
-                backgroundColor: viewMode === 'weekly' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
-                color: viewMode === 'weekly' ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              <ListChecks size={15} aria-hidden="true" />
-              <span>{language === 'en' ? 'Weekly Tasks' : 'Nädala tööd'}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              data-testid="calendar_tab_cards"
-              aria-selected={viewMode === 'cards'}
-              onClick={() => setViewMode('cards')}
-              className="touch-target"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                minHeight: '44px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                border: 'none',
-                backgroundColor: viewMode === 'cards' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
-                color: viewMode === 'cards' ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              <LayoutGrid size={15} aria-hidden="true" />
-              <span>{language === 'en' ? 'Cards' : 'Kaardid'}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              data-testid="calendar_tab_seeds"
-              aria-selected={viewMode === 'seeds'}
-              onClick={() => setViewMode('seeds')}
-              className="touch-target"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                minHeight: '44px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                border: 'none',
-                backgroundColor: viewMode === 'seeds' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
-                color: viewMode === 'seeds' ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
-                transition: 'all 0.15s ease',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              <Sprout size={15} aria-hidden="true" />
-              <span>{language === 'en' ? 'Seed Vault & Shopping' : 'Seemnevaru & ost'}</span>
-            </button>
-          </div>
         </div>
-      </div>
 
-      {/* 7-DAY WEATHER FORECAST & FROST RADAR CARD */}
+        {/* Calm Segmented View Mode Switcher */}
+        <div
+          role="tablist"
+          aria-label={language === 'en' ? 'Sowing calendar view' : 'Külvikalendri vaade'}
+          className="kulv-segmented-control self-start max-w-full overflow-x-auto"
+        >
+          <button
+            type="button"
+            role="tab"
+            data-testid="calendar_tab_gantt"
+            aria-selected={viewMode === 'gantt'}
+            onClick={() => setViewMode('gantt')}
+            className={`kulv-segmented-control__item whitespace-nowrap ${
+              viewMode === 'gantt' ? 'kulv-segmented-control__item--active' : ''
+            }`}
+          >
+            <CalendarRange size={15} aria-hidden="true" />
+            <span>{language === 'en' ? 'Gantt Timeline' : 'Gantt ajatelg'}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="calendar_tab_weekly"
+            aria-selected={viewMode === 'weekly'}
+            onClick={() => setViewMode('weekly')}
+            className={`kulv-segmented-control__item whitespace-nowrap ${
+              viewMode === 'weekly' ? 'kulv-segmented-control__item--active' : ''
+            }`}
+          >
+            <ListChecks size={15} aria-hidden="true" />
+            <span>{language === 'en' ? 'Weekly Tasks' : 'Nädala tööd'}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="calendar_tab_cards"
+            aria-selected={viewMode === 'cards'}
+            onClick={() => setViewMode('cards')}
+            className={`kulv-segmented-control__item whitespace-nowrap ${
+              viewMode === 'cards' ? 'kulv-segmented-control__item--active' : ''
+            }`}
+          >
+            <LayoutGrid size={15} aria-hidden="true" />
+            <span>{language === 'en' ? 'Cards' : 'Kaardid'}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="calendar_tab_seeds"
+            aria-selected={viewMode === 'seeds'}
+            onClick={() => setViewMode('seeds')}
+            className={`kulv-segmented-control__item whitespace-nowrap ${
+              viewMode === 'seeds' ? 'kulv-segmented-control__item--active' : ''
+            }`}
+          >
+            <Sprout size={15} aria-hidden="true" />
+            <span>{language === 'en' ? 'Seed Vault & Shopping' : 'Seemnevaru & ost'}</span>
+          </button>
+        </div>
+      </header>
+
+      {/* CALM WEATHER & FROST RADAR SUMMARY + EXPANDABLE 7-DAY DRAWER */}
       <section
         data-testid="weather_calendar_section"
-        style={{
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          borderRadius: '14px',
-          padding: '16px',
-          boxShadow: 'var(--kulv-shadow-card, 0 1px 3px rgba(0,0,0,0.06))',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '12px'
-        }}
+        className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-4 flex flex-col gap-3.5"
       >
-        {/* Forecast Header & Meta */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '8px'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <CloudSun size={20} color="var(--kulv-primary, #4F6B45)" aria-hidden="true" />
-            <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-              {language === 'en'
-                ? '7-Day Weather Forecast & Frost Radar'
-                : '7-päevane ilmaprognoos & öökülma radar'}
-            </span>
-            <span
-              style={{
-                fontSize: '11px',
-                fontWeight: 600,
-                color: weather.isLive ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-accent-strong, #8F3E14)'
-              }}
+        {/* Always-Visible Compact Summary Bar */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                hasSevereFrost
+                  ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)]'
+                  : hasLightFrost
+                    ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)]'
+                    : 'bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+              }`}
+              aria-hidden="true"
             >
-              ·{' '}
-              {weather.isLive
-                ? language === 'en'
-                  ? 'Live Open-Meteo'
-                  : 'Open-Meteo otseallikas'
-                : language === 'en'
-                  ? 'Local fallback'
-                  : 'Kohalik aiaprognoos'}
-            </span>
+              {hasSevereFrost ? (
+                <ShieldAlert size={18} />
+              ) : hasLightFrost ? (
+                <AlertTriangle size={18} />
+              ) : (
+                <CloudSun size={18} />
+              )}
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                <span>
+                  {isEn
+                    ? '7-Day Weather Forecast & Frost Radar'
+                    : '7-päevane ilmaprognoos & öökülma radar'}
+                </span>
+                <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)] font-normal">
+                  ·
+                </span>
+                <span
+                  className={
+                    hasSevereFrost
+                      ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                      : hasLightFrost
+                        ? 'text-[var(--kulv-accent-strong,#8F3E14)]'
+                        : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                  }
+                >
+                  {hasSevereFrost
+                    ? isEn
+                      ? `Night frost risk (${severeFrostDays[0]?.dayName} ${severeFrostDays[0]?.tempMin}°C)`
+                      : `Öökülmaoht (${severeFrostDays[0]?.dayName} ${severeFrostDays[0]?.tempMin}°C)`
+                    : hasLightFrost
+                      ? isEn
+                        ? `Light ground frost possible (+1..+3°C)`
+                        : `Hallaoht maapinnal (+1..+3°C)`
+                      : isEn
+                        ? `Frost-free week (+${lowestNightTemp}°C min)`
+                        : `Öökülmavaba nädal (+${lowestNightTemp}°C min)`}
+                </span>
+              </div>
+
+              {/* Quiet inline Today & Tomorrow glance */}
+              {dailyForecast.length > 0 && (
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
+                  {dailyForecast.slice(0, 2).map((day, i) => (
+                    <React.Fragment key={day.date}>
+                      {i > 0 && (
+                        <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
+                          ·
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                        <span aria-hidden="true">{day.icon}</span>
+                        <span className="font-sans font-semibold text-[var(--kulv-text,#2A2E24)]">
+                          {day.dayName}
+                        </span>
+                        <span>
+                          {day.tempMax}°/{day.tempMin}°
+                        </span>
+                      </span>
+                    </React.Fragment>
+                  ))}
+                  <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
+                    ·
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    {weather.locationName} · {totalRain7Days.toFixed(1)} mm / 7d
+                  </span>
+                  <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
+                    ·
+                  </span>
+                  <span className="text-[11px]">
+                    {weather.isLive
+                      ? isEn
+                        ? 'Live Open-Meteo'
+                        : 'Open-Meteo'
+                      : isEn
+                        ? 'Local fallback'
+                        : 'Kohalik prognoos'}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span className="font-mono tabular-nums" style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-              {weather.locationName} ({weather.lat.toFixed(1)}°N) ·{' '}
-              {language === 'en' ? 'Updated' : 'Uuendatud'}{' '}
-              {weather.lastUpdated || (language === 'en' ? 'today' : 'täna')}
-            </span>
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
             <button
               type="button"
               onClick={() => refreshWeather(true)}
               disabled={isWeatherLoading}
-              title={language === 'en' ? 'Refresh 7-day forecast' : 'Värskenda 7-päevast prognoosi'}
-              aria-label={language === 'en' ? 'Refresh 7-day forecast' : 'Värskenda 7-päevast prognoosi'}
-              className="touch-target"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '6px 12px',
-                minHeight: '44px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                color: 'var(--kulv-primary, #4F6B45)',
-                fontSize: '11px',
-                fontWeight: 600,
-                cursor: isWeatherLoading ? 'wait' : 'pointer'
-              }}
+              title={isEn ? 'Refresh 7-day forecast' : 'Värskenda 7-päevast prognoosi'}
+              aria-label={isEn ? 'Refresh 7-day forecast' : 'Värskenda 7-päevast prognoosi'}
+              className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-60 transition-colors"
             >
-              <RefreshCw size={12} aria-hidden="true" style={{ animation: isWeatherLoading ? 'spin 1s linear infinite' : 'none' }} />
-              <span>{language === 'en' ? 'Refresh' : 'Värskenda'}</span>
+              <RefreshCw
+                size={13}
+                aria-hidden="true"
+                className={isWeatherLoading ? 'animate-spin' : ''}
+              />
+              <span>{isEn ? 'Refresh' : 'Värskenda'}</span>
             </button>
+
             <button
               type="button"
+              data-testid="calendar_weather_drawer_toggle"
               aria-expanded={showForecastDetails}
               aria-label={
                 showForecastDetails
-                  ? language === 'en'
-                    ? 'Hide forecast details'
-                    : 'Peida detailne ilmapaneel'
-                  : language === 'en'
-                    ? 'Show forecast details'
-                    : 'Näita detailset ilmapaneeli'
+                  ? isEn
+                    ? 'Hide 7-day forecast details'
+                    : 'Peida 7-päevane prognoos'
+                  : isEn
+                    ? 'Show 7-day forecast and GDD details'
+                    : 'Näita 7-päevast prognoosi ja soojussummat'
               }
-              onClick={() => setShowForecastDetails(!showForecastDetails)}
-              title={
-                showForecastDetails
-                  ? language === 'en'
-                    ? 'Hide forecast details'
-                    : 'Peida detailne ilmapaneel'
-                  : language === 'en'
-                    ? 'Show forecast details'
-                    : 'Näita detailset ilmapaneeli'
-              }
-              className="touch-target"
-              style={{
-                background: 'none',
-                border: 'none',
-                minWidth: '44px',
-                minHeight: '44px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                color: 'var(--kulv-text-muted, #5F675A)'
-              }}
+              onClick={() => setShowForecastDetails((prev) => !prev)}
+              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
             >
-              {showForecastDetails ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+              <span>
+                {showForecastDetails
+                  ? isEn
+                    ? 'Hide 7-day forecast'
+                    : 'Peida 7p prognoos'
+                  : isEn
+                    ? '7-day forecast & GDD'
+                    : '7p prognoos & soojussumma'}
+              </span>
+              {showForecastDetails ? (
+                <ChevronUp size={15} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={15} aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
 
-        {/* Agricultural Night Frost Alert Banner */}
-        {hasSevereFrost ? (
-          <div
-            style={{
-              backgroundColor: 'rgba(184, 92, 51, 0.12)',
-              border: '1px solid var(--kulv-danger, #B85C33)',
-              borderRadius: '10px',
-              padding: '12px 14px',
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '10px'
-            }}
-          >
-            <ShieldAlert size={20} color="var(--kulv-danger-text, #8C1D18)" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-danger-text, #8C1D18)' }}>
-                {language === 'en'
-                  ? `Night frost risk detected in the next 7 days (${severeFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')})`
-                  : `Tähelepanu: eelseisva 7 päeva jooksul on tuvastatud öökülmaoht! (${severeFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')})`}
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--kulv-text, #2A2E24)', marginTop: '4px', lineHeight: 1.4 }}>
-                <strong>{language === 'en' ? 'Sowing advice:' : 'Külvisoovitus:'}</strong>{' '}
-                {language === 'en'
-                  ? 'Hold off planting heat-loving crops outdoors (tomato, cucumber, squash, basil, pepper). Close greenhouse vents in the evening and cover emerging beds with double fleece.'
-                  : 'Ära istuta avamaale soojust armastavaid taimi (tomat, kurk, kõrvits, basiilik, paprika). Sulge kindlasti kasvuhoone uksed ja luugid õhtul ning kata tärkavad varajased peenrad kahekordse kattelooriga.'}
-              </div>
-            </div>
-          </div>
-        ) : hasLightFrost ? (
-          <div
-            style={{
-              backgroundColor: 'rgba(217, 122, 61, 0.12)',
-              border: '1px solid var(--kulv-accent, #D97A3D)',
-              borderRadius: '10px',
-              padding: '12px 14px',
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '10px'
-            }}
-          >
-            <AlertTriangle size={20} color="var(--kulv-accent-strong, #8F3E14)" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-accent-strong, #8F3E14)' }}>
-                {language === 'en'
-                  ? `Ground frost risk: night lows drop to +1..+3°C (${lightFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')})`
-                  : `Hallaoht maapinnal: öised miinimumid langevad +1..+3°C juurde (${lightFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')})`}
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--kulv-text, #2A2E24)', marginTop: '4px', lineHeight: 1.4 }}>
-                <strong>{language === 'en' ? 'Sowing advice:' : 'Külvisoovitus:'}</strong>{' '}
-                {language === 'en'
-                  ? 'Light ground frost is possible near soil level. Hardy crops (peas, carrots, radish, chard) tolerate it well; tender seedlings need fleece protection.'
-                  : 'Maapinna lähedal võib tekkida kerge halla. Külmakindlad kultuurid (hernes, porgand, redis, lehtpeet) saavad hakkama; õrnemad istikud vajavad katteloori kaitset.'}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div
-            style={{
-              backgroundColor: 'rgba(79, 107, 69, 0.1)',
-              border: '1px solid var(--kulv-primary, #4F6B45)',
-              borderRadius: '10px',
-              padding: '12px 14px',
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '10px'
-            }}
-          >
-            <ShieldCheck size={20} color="var(--kulv-primary, #4F6B45)" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
-            <div style={{ flex: 1 }}>
-              <div className="font-mono tabular-nums" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-primary, #4F6B45)' }}>
-                {language === 'en'
-                  ? `Frost-free week ahead (lowest night +${lowestNightTemp}°C, rainfall ${totalRain7Days.toFixed(1)} mm)`
-                  : `Soodne öökülmavaba nädal (madalaim öö +${lowestNightTemp}°C, sademeid ${totalRain7Days.toFixed(1)}mm)`}
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--kulv-text, #2A2E24)', marginTop: '4px', lineHeight: 1.4 }}>
-                <strong>{language === 'en' ? 'Sowing advice:' : 'Külvisoovitus:'}</strong>{' '}
-                {language === 'en'
-                  ? 'The next 7 nights stay mild. Great window for hardening off seedlings outdoors and direct-sowing cool-season crops.'
-                  : 'Järgmised 7 ööd püsivad soodsalt soojad. Hea aeg taimede karastamiseks õues ja jahedamate kultuuride avamaale viimiseks.'}
-              </div>
-            </div>
+        {/* Severe Frost Emergency Banner (always visible when <= 0°C so urgent advice is never hidden) */}
+        {hasSevereFrost && (
+          <div className="rounded-xl border border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/35 p-3 px-3.5 text-xs text-[var(--kulv-text,#2A2E24)] leading-relaxed">
+            <strong className="text-[var(--kulv-danger-text,#8C1D18)]">
+              {isEn ? 'Frost sowing advice:' : 'Öökülma külvisoovitus:'}
+            </strong>{' '}
+            {isEn
+              ? 'Hold off planting heat-loving crops outdoors (tomato, cucumber, squash, basil, pepper). Close greenhouse vents in the evening and cover emerging beds with double fleece.'
+              : 'Ära istuta avamaale soojust armastavaid taimi (tomat, kurk, kõrvits, basiilik, paprika). Sulge kindlasti kasvuhoone uksed ja luugid õhtul ning kata tärkavad varajased peenrad kahekordse kattelooriga.'}
           </div>
         )}
 
-        {/* GDD Thermal Energy Sum & Microclimate Provenance Strip */}
-        <div
-          data-testid="calendar_gdd_strip"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '6px',
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-            borderRadius: '10px',
-            padding: '10px 12px',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            fontSize: '11px'
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <span
-                style={{
-                  fontWeight: 700,
-                  color: 'var(--kulv-primary, #4F6B45)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px'
-                }}
-              >
-                <Sparkles size={13} />{' '}
-                {language === 'en' ? '7d Forecast GDD (Modified):' : '7p prognoosi soojussumma (modif. GDD):'}
-              </span>
-              <span className="font-mono tabular-nums">
-                {language === 'en' ? 'Cool (base 5°C):' : 'Külmakindlad (baas 5°C):'}{' '}
-                <strong>+{gddEvaluation.modifiedGdd5} °d</strong>
-              </span>
-              <span aria-hidden="true" style={{ color: 'var(--kulv-border, #C9BFA9)' }}>
-                ·
-              </span>
-              <span className="font-mono tabular-nums">
-                {language === 'en' ? 'Warm (base 10°C):' : 'Soojanõudlikud (baas 10°C):'}{' '}
-                <strong>+{gddEvaluation.modifiedGdd10} °d</strong>
-              </span>
-              <span aria-hidden="true" style={{ color: 'var(--kulv-border, #C9BFA9)' }}>
-                ·
-              </span>
-              <span className="font-mono tabular-nums">
-                {language === 'en' ? 'Local night min:' : 'Kohandatud öömiinimum:'}{' '}
-                <strong>
-                  {lowestNightTemp + (microclimateProfile?.averageNightOffset ?? 0) > 0 ? '+' : ''}
-                  {(lowestNightTemp + (microclimateProfile?.averageNightOffset ?? 0)).toFixed(1)}°C
-                </strong>
-              </span>
-            </div>
-            <span style={{ color: 'var(--kulv-text-muted, #5F675A)', fontStyle: 'italic' }}>
-              {language === 'en' ? gddEvaluation.summaryEn : gddEvaluation.summary}
-            </span>
-          </div>
-
-          <div
-            data-testid="calendar_climate_provenance"
-            style={{
-              fontSize: '10.5px',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              borderTop: '1px solid var(--kulv-border, #C9BFA9)',
-              paddingTop: '5px',
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '6px'
-            }}
-          >
-            <strong style={{ color: 'var(--kulv-text, #2A2E24)' }}>
-              {getProvenanceLabel(gddEvaluation.provenance, language === 'en' ? 'en' : 'et')}
-            </strong>
-            <span aria-hidden="true">·</span>
-            <span>
-              {getProvenanceLabel(
-                NORDIC_PROVENANCE.microclimateCalibration(
-                  microclimateProfile?.samplesCount ?? 0,
-                  microclimateProfile?.averageNightOffset ?? 0
-                ),
-                language === 'en' ? 'en' : 'et'
-              )}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>{getProvenanceAssumption(gddEvaluation.provenance, language === 'en' ? 'en' : 'et')}</span>
-          </div>
-        </div>
-
-        {/* 7-DAY HORIZONTAL FORECAST STRIP */}
-        {showForecastDetails && dailyForecast.length > 0 && (
-          <div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(95px, 1fr))', gap: '8px' }}>
-              {dailyForecast.map((day, idx) => {
-                const isSelected = selectedForecastDayIndex === idx;
-                const isFreezing = day.tempMin <= 0;
-                const isChilly = day.tempMin > 0 && day.tempMin <= 3;
-
-                return (
-                  <button
-                    key={day.date}
-                    type="button"
-                    onClick={() => setSelectedForecastDayIndex(isSelected ? null : idx)}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: '4px',
-                      padding: '10px 6px',
-                      borderRadius: '10px',
-                      border: isSelected
-                        ? '2px solid var(--kulv-primary, #4F6B45)'
-                        : isFreezing
-                          ? '1px solid var(--kulv-danger, #B85C33)'
-                          : isChilly
-                            ? '1px solid var(--kulv-accent, #D97A3D)'
-                            : '1px solid var(--kulv-border, #C9BFA9)',
-                      backgroundColor: isSelected
-                        ? 'var(--kulv-surface-muted, #EFE6D4)'
-                        : isFreezing
-                          ? 'rgba(184, 92, 51, 0.08)'
-                          : isChilly
-                            ? 'rgba(217, 122, 61, 0.06)'
-                            : 'var(--kulv-surface, #FFFDF8)',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                      textAlign: 'center'
-                    }}
-                  >
-                    <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-                      {day.dayName}
-                    </div>
-                    <div style={{ fontSize: '9px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-                      {formatDateDisplay(day.date)}
-                    </div>
-                    <div style={{ fontSize: '22px', margin: '2px 0' }}>{day.icon}</div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--kulv-text, #2A2E24)' }}>
-                        {day.tempMax}°
-                      </span>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          color: isFreezing
-                            ? 'var(--kulv-danger-text, #8C1D18)'
-                            : isChilly
-                              ? 'var(--kulv-accent-strong, #8F3E14)'
-                              : 'var(--kulv-text-muted, #5F675A)'
-                        }}
-                      >
-                        {day.tempMin}°
-                      </span>
-                    </div>
-
-                    {/* Night status pill */}
-                    <span
-                      style={{
-                        fontSize: '9px',
-                        padding: '1px 6px',
-                        borderRadius: '4px',
-                        fontWeight: 700,
-                        backgroundColor: isFreezing || isChilly
-                          ? 'var(--kulv-accent-soft, #F3D8C2)'
-                          : 'var(--kulv-primary-soft, #E2ECE3)',
-                        color: isFreezing
-                          ? 'var(--kulv-danger-text, #8C1D18)'
-                          : isChilly
-                            ? 'var(--kulv-warning-text, #7A4B00)'
-                            : 'var(--kulv-primary-strong, #243D2B)'
-                      }}
-                    >
-                      {isFreezing
-                        ? isEn
-                          ? '❄️ Frost'
-                          : '❄️ Öökülm'
-                        : isChilly
-                          ? isEn
-                            ? '⚠️ Chilly'
-                            : '⚠️ Hallaoht'
-                          : isEn
-                            ? '🌙 Safe'
-                            : '🌙 Ohutu'}
-                    </span>
-
-                    {/* Precipitation info */}
-                    {day.precipitationProbability !== undefined && day.precipitationProbability > 20 ? (
-                      <span style={{ fontSize: '9px', color: 'var(--kulv-info-text, #0F556D)', fontWeight: 600 }}>
-                        🌧️ {day.precipitationProbability}%
-                      </span>
-                    ) : day.precipitationSum > 0 ? (
-                      <span style={{ fontSize: '9px', color: 'var(--kulv-info-text, #0F556D)', fontWeight: 600 }}>
-                        {day.precipitationSum} mm
-                      </span>
-                    ) : (
-                      <span style={{ fontSize: '9px', color: 'var(--kulv-text-muted, #5F675A)' }}>0 mm</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Selected Day Actionable Advice Drawer */}
-            {selectedDay && (
-              <div
-                style={{
-                  marginTop: '10px',
-                  backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  borderRadius: '10px',
-                  padding: '12px 14px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '6px'
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-                    📅 {selectedDay.dayName} ({formatDateDisplay(selectedDay.date)}){' '}
-                    {isEn ? 'garden conditions:' : 'ilmastikutingimused aias:'}
-                  </span>
-                  <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--kulv-primary, #4F6B45)' }}>
-                    {selectedDay.weatherDescription}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                    gap: '8px',
-                    fontSize: '12px'
-                  }}
-                >
-                  <div>
-                    🌡️ <strong>{isEn ? 'Temperature:' : 'Temperatuur:'}</strong>{' '}
-                    {isEn
-                      ? `Day high ${selectedDay.tempMax}°C · Night low ${selectedDay.tempMin}°C`
-                      : `Päeval kuni ${selectedDay.tempMax}°C · Öösel min ${selectedDay.tempMin}°C`}
-                    {selectedDay.apparentTempMin != null &&
-                      (isEn
-                        ? ` (feels like ${selectedDay.apparentTempMin}°C overnight)`
-                        : ` (tajutav öösel ${selectedDay.apparentTempMin}°C)`)}
-                  </div>
-                  <div>
-                    💧 <strong>{isEn ? 'Precipitation:' : 'Sademed:'}</strong> {selectedDay.precipitationSum} mm
-                    {selectedDay.precipitationProbability
-                      ? isEn
-                        ? ` (${selectedDay.precipitationProbability}% chance)`
-                        : ` (${selectedDay.precipitationProbability}% tõenäosus)`
-                      : ''}
-                  </div>
-                </div>
-                <div
-                  style={{ fontSize: '12px', color: 'var(--kulv-text, #2A2E24)', marginTop: '2px', lineHeight: 1.4 }}
-                >
-                  <strong>{isEn ? 'Garden advice:' : 'Aiatööde soovitus:'}</strong>{' '}
-                  {selectedDay.tempMin <= 0 ? (
-                    <span style={{ color: 'var(--kulv-danger-text, #8C1D18)' }}>
-                      {isEn
-                        ? 'Frost danger! Hold off on transplanting warm-season crops. Cover early outdoor beds and close greenhouse doors.'
-                        : 'Öökülmaoht! Ära istuta välja soojanõudlikke taimi. Kata avamaa varajased saagid ja sulge kasvuhoone uksed.'}
-                    </span>
-                  ) : selectedDay.tempMin <= 3 ? (
-                    <span style={{ color: 'var(--kulv-accent-strong, #8F3E14)' }}>
-                      {isEn
-                        ? 'Chilly night with ground-frost risk. Cold-hardy roots and peas are safe to sow; protect tender seedlings with fleece.'
-                        : 'Jahe öö ja hallaoht maapinnal. Külmakindlad juurikad ja herned sobivad külvamiseks, õrnad istikud kata kattelooriga.'}
-                    </span>
-                  ) : selectedDay.precipitationSum > 5 ? (
-                    <span style={{ color: 'var(--kulv-info-text, #0F556D)' }}>
-                      {isEn
-                        ? 'Notable rainfall expected. Great day for rainwater harvesting and indoor starts; bed soil may be too wet to work.'
-                        : 'Märgatav vihmasadu. Hea päev vihmavee kogumiseks ja toas ettekasvatuseks; peenramuld võib olla töötlemiseks liiga märg.'}
-                    </span>
-                  ) : (
-                    <span style={{ color: 'var(--kulv-primary, #4F6B45)' }}>
-                      {isEn
-                        ? 'Favorable gardening conditions! Ideal for bed prep, weeding, and hardening off seedlings.'
-                        : 'Väga soodsad aiatööde tingimused! Sobib peenarde harimiseks, rohimiseks ja istikute karastamiseks.'}
-                    </span>
-                  )}
+        {/* EXPANDABLE 7-DAY FORECAST, GDD & ACTIONABLE ADVICE DRAWER */}
+        {showForecastDetails && (
+          <div className="pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/70 flex flex-col gap-3.5">
+            {/* Calm Advice Note (Light Frost or Mild Week) */}
+            {!hasSevereFrost && (
+              <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-3 px-3.5 flex items-start gap-2.5 text-xs leading-relaxed text-[var(--kulv-text,#2A2E24)]">
+                {hasLightFrost ? (
+                  <AlertTriangle
+                    size={16}
+                    className="text-[var(--kulv-accent-strong,#8F3E14)] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ShieldCheck
+                    size={16}
+                    className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                )}
+                <div>
+                  <strong className="font-semibold">
+                    {isEn ? 'Sowing advice:' : 'Külvisoovitus:'}
+                  </strong>{' '}
+                  {hasLightFrost
+                    ? isEn
+                      ? `Light ground frost possible (${lightFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')}). Hardy crops (peas, carrots, radish, chard) tolerate it well; tender seedlings need fleece protection.`
+                      : `Maapinna lähedal võib tekkida kerge halla (${lightFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')}). Külmakindlad kultuurid saavad hakkama; õrnemad istikud vajavad katteloori.`
+                    : isEn
+                      ? 'The next 7 nights stay mild. Great window for hardening off seedlings outdoors and direct-sowing cool-season crops.'
+                      : 'Järgmised 7 ööd püsivad soodsalt soojad. Hea aeg taimede karastamiseks õues ja jahedamate kultuuride avamaale viimiseks.'}
                 </div>
               </div>
             )}
+
+            {/* 7-DAY HORIZONTAL FORECAST STRIP */}
+            {dailyForecast.length > 0 && (
+              <div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+                  {dailyForecast.map((day, idx) => {
+                    const isSelected = selectedForecastDayIndex === idx;
+                    const isFreezing = day.tempMin <= 0;
+                    const isChilly = day.tempMin > 0 && day.tempMin <= 3;
+
+                    return (
+                      <button
+                        key={day.date}
+                        type="button"
+                        onClick={() => setSelectedForecastDayIndex(isSelected ? null : idx)}
+                        className={`flex flex-col items-center gap-1 p-2.5 rounded-xl border text-center cursor-pointer transition-colors ${
+                          isSelected
+                            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface-muted,#EFE6D4)] ring-1 ring-[var(--kulv-primary,#4F6B45)]'
+                            : isFreezing
+                              ? 'border-[var(--kulv-danger,#B85C33)]/55 bg-[var(--kulv-accent-soft,#F3D8C2)]/25 hover:border-[var(--kulv-danger,#B85C33)]'
+                              : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                        }`}
+                      >
+                        <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                          {day.dayName}
+                        </div>
+                        <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                          {formatDateDisplay(day.date)}
+                        </div>
+                        <div className="text-xl my-0.5" aria-hidden="true">
+                          {day.icon}
+                        </div>
+                        <div className="flex items-center gap-1.5 font-mono tabular-nums">
+                          <span className="text-[13px] font-bold text-[var(--kulv-text,#2A2E24)]">
+                            {day.tempMax}°
+                          </span>
+                          <span
+                            className={`text-xs font-semibold ${
+                              isFreezing
+                                ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                                : isChilly
+                                  ? 'text-[var(--kulv-accent-strong,#8F3E14)]'
+                                  : 'text-[var(--kulv-text-muted,#5F675A)]'
+                            }`}
+                          >
+                            {day.tempMin}°
+                          </span>
+                        </div>
+
+                        {/* Unboxed night status label (zero-pill discipline) */}
+                        <span
+                          className={`text-[11px] font-semibold ${
+                            isFreezing
+                              ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                              : isChilly
+                                ? 'text-[var(--kulv-accent-strong,#8F3E14)]'
+                                : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                          }`}
+                        >
+                          {isFreezing
+                            ? isEn
+                              ? 'Frost'
+                              : 'Öökülm'
+                            : isChilly
+                              ? isEn
+                                ? 'Chilly'
+                                : 'Hallaoht'
+                              : isEn
+                                ? 'Safe'
+                                : 'Ohutu'}
+                        </span>
+
+                        <span className="text-[10.5px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                          {day.precipitationProbability !== undefined && day.precipitationProbability > 20
+                            ? `${day.precipitationProbability}%`
+                            : `${day.precipitationSum} mm`}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Selected Day Actionable Advice Drawer */}
+                {selectedDay && (
+                  <div className="mt-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)] p-3.5 flex flex-col gap-1.5 text-xs">
+                    <div className="flex flex-wrap justify-between items-center gap-2">
+                      <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                        {selectedDay.dayName} ({formatDateDisplay(selectedDay.date)}){' '}
+                        {isEn ? 'garden conditions' : 'ilmastikutingimused aias'}
+                      </span>
+                      <span className="font-semibold text-[var(--kulv-primary,#4F6B45)]">
+                        {selectedDay.weatherDescription}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[var(--kulv-text,#2A2E24)] font-mono tabular-nums">
+                      <span>
+                        <strong className="font-sans">{isEn ? 'Temp:' : 'Temp:'}</strong>{' '}
+                        {selectedDay.tempMax}°C / {selectedDay.tempMin}°C
+                        {selectedDay.apparentTempMin != null &&
+                          (isEn
+                            ? ` (feels ${selectedDay.apparentTempMin}°C)`
+                            : ` (tajutav ${selectedDay.apparentTempMin}°C)`)}
+                      </span>
+                      <span>
+                        <strong className="font-sans">{isEn ? 'Rain:' : 'Sademed:'}</strong>{' '}
+                        {selectedDay.precipitationSum} mm
+                        {selectedDay.precipitationProbability
+                          ? ` (${selectedDay.precipitationProbability}%)`
+                          : ''}
+                      </span>
+                    </div>
+                    <div className="text-[var(--kulv-text,#2A2E24)] leading-relaxed mt-0.5">
+                      <strong>{isEn ? 'Garden advice:' : 'Aiatööde soovitus:'}</strong>{' '}
+                      {selectedDay.tempMin <= 0 ? (
+                        <span className="text-[var(--kulv-danger-text,#8C1D18)]">
+                          {isEn
+                            ? 'Frost danger! Hold off on transplanting warm-season crops. Cover early outdoor beds and close greenhouse doors.'
+                            : 'Öökülmaoht! Ära istuta välja soojanõudlikke taimi. Kata avamaa varajased saagid ja sulge kasvuhoone uksed.'}
+                        </span>
+                      ) : selectedDay.tempMin <= 3 ? (
+                        <span className="text-[var(--kulv-accent-strong,#8F3E14)]">
+                          {isEn
+                            ? 'Chilly night with ground-frost risk. Cold-hardy roots and peas are safe to sow; protect tender seedlings with fleece.'
+                            : 'Jahe öö ja hallaoht maapinnal. Külmakindlad juurikad ja herned sobivad külvamiseks, õrnad istikud kata kattelooriga.'}
+                        </span>
+                      ) : selectedDay.precipitationSum > 5 ? (
+                        <span className="text-[var(--kulv-info-text,#0F556D)]">
+                          {isEn
+                            ? 'Notable rainfall expected. Great day for rainwater harvesting and indoor starts; bed soil may be too wet to work.'
+                            : 'Märgatav vihmasadu. Hea päev vihmavee kogumiseks ja toas ettekasvatuseks; peenramuld võib olla töötlemiseks liiga märg.'}
+                        </span>
+                      ) : (
+                        <span className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                          {isEn
+                            ? 'Favorable gardening conditions! Ideal for bed prep, weeding, and hardening off seedlings.'
+                            : 'Väga soodsad aiatööde tingimused! Sobib peenarde harimiseks, rohimiseks ja istikute karastamiseks.'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* GDD Thermal Energy Sum & Microclimate Provenance Strip */}
+            <div
+              data-testid="calendar_gdd_strip"
+              className="flex flex-col gap-1.5 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-[var(--kulv-border,#C9BFA9)] p-3 text-xs"
+            >
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <span className="font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center gap-1">
+                    <Sparkles size={13} aria-hidden="true" />
+                    <span>{isEn ? '7d GDD:' : '7p soojussumma (GDD):'}</span>
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    {isEn ? 'Cool (5°C):' : 'Jahe (5°C):'} <strong>+{gddEvaluation.modifiedGdd5} °d</strong>
+                  </span>
+                  <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
+                    ·
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    {isEn ? 'Warm (10°C):' : 'Soe (10°C):'} <strong>+{gddEvaluation.modifiedGdd10} °d</strong>
+                  </span>
+                  <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
+                    ·
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    {isEn ? 'Local night min:' : 'Kohandatud öömin:'}{' '}
+                    <strong>
+                      {lowestNightTemp + (microclimateProfile?.averageNightOffset ?? 0) > 0 ? '+' : ''}
+                      {(lowestNightTemp + (microclimateProfile?.averageNightOffset ?? 0)).toFixed(1)}°C
+                    </strong>
+                  </span>
+                </div>
+                <span className="text-[var(--kulv-text-muted,#5F675A)] italic">
+                  {isEn ? gddEvaluation.summaryEn : gddEvaluation.summary}
+                </span>
+              </div>
+
+              <div
+                data-testid="calendar_climate_provenance"
+                className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] border-t border-[var(--kulv-border,#C9BFA9)]/70 pt-1.5 flex flex-wrap gap-x-2 gap-y-0.5"
+              >
+                <strong className="text-[var(--kulv-text,#2A2E24)]">
+                  {getProvenanceLabel(gddEvaluation.provenance, isEn ? 'en' : 'et')}
+                </strong>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {getProvenanceLabel(
+                    NORDIC_PROVENANCE.microclimateCalibration(
+                      microclimateProfile?.samplesCount ?? 0,
+                      microclimateProfile?.averageNightOffset ?? 0
+                    ),
+                    isEn ? 'en' : 'et'
+                  )}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{getProvenanceAssumption(gddEvaluation.provenance, isEn ? 'en' : 'et')}</span>
+              </div>
+            </div>
           </div>
         )}
       </section>
 
-      {/* Filter and Search Bar with Frost Filter (Gantt & Cards views) */}
+      {/* Calm Filter & Search Bar (Gantt & Cards views) */}
       {viewMode !== 'seeds' && viewMode !== 'weekly' && (
-      <>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '10px',
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          borderRadius: '12px',
-          padding: '10px 14px'
-        }}
-      >
-        {/* Scope Switcher: All Catalog vs My Planted Beds */}
-        <div
-          role="group"
-          aria-label={language === 'en' ? 'Timeline crop scope' : 'Ajatelje kultuuride ulatus'}
-          style={{
-            display: 'inline-flex',
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-            borderRadius: '9px',
-            padding: '2px',
-            border: '1px solid var(--kulv-border, #C9BFA9)'
-          }}
-        >
-          <button
-            type="button"
-            data-testid="gantt_scope_all_btn"
-            aria-pressed={ganttScope === 'all'}
-            onClick={() => setGanttScope('all')}
-            className="touch-target"
-            style={{
-              padding: '6px 10px',
-              minHeight: '38px',
-              borderRadius: '7px',
-              border: 'none',
-              fontSize: '11px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              backgroundColor: ganttScope === 'all' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
-              color: ganttScope === 'all' ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)'
-            }}
-          >
-            {language === 'en' ? 'All Catalog' : 'Kogu kataloog'}
-          </button>
-          <button
-            type="button"
-            data-testid="gantt_scope_beds_btn"
-            aria-pressed={ganttScope === 'beds'}
-            onClick={() => setGanttScope('beds')}
-            className="touch-target"
-            style={{
-              padding: '6px 10px',
-              minHeight: '38px',
-              borderRadius: '7px',
-              border: 'none',
-              fontSize: '11px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              backgroundColor: ganttScope === 'beds' ? 'var(--kulv-primary, #4F6B45)' : 'transparent',
-              color: ganttScope === 'beds' ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)'
-            }}
-          >
-            {language === 'en'
-              ? `My Planted Beds (${plantedBedRows.length})`
-              : `Minu peenrad (${plantedBedRows.length})`}
-          </button>
-        </div>
-
-        {/* Search */}
-        <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: '300px' }}>
-          <Search
-            size={16}
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              left: '10px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: 'var(--kulv-text-muted, #5F675A)'
-            }}
-          />
-          <input
-            type="text"
-            aria-label={language === 'en' ? 'Search crop or family' : 'Otsi taime või sugukonda'}
-            placeholder={language === 'en' ? 'Search crop or family...' : 'Otsi taime või sugukonda...'}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              width: '100%',
-              minHeight: '40px',
-              padding: '8px 10px 8px 34px',
-              borderRadius: '8px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-bg, #FAF6ED)',
-              color: 'var(--kulv-text, #2A2E24)',
-              fontSize: '12px',
-              outline: 'none'
-            }}
-          />
-        </div>
-
-        {/* Frost-based Quick Filter */}
-        <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', alignItems: 'center' }}>
-          {[
-            { id: 'all', label: language === 'en' ? 'All crops' : 'Kõik taimed' },
-            { id: 'safe_now', label: language === 'en' ? 'Hardy (safe now)' : 'Külmakindlad (ohutu külvata)' },
-            { id: 'fleece_needed', label: language === 'en' ? 'Greenhouse / Fleece' : 'Kasvuhoone / katteloor' },
-            { id: 'warm_only', label: language === 'en' ? 'Frost-tender' : 'Öökülmatundlikud' }
-          ].map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              aria-pressed={selectedFrostFilter === f.id}
-              onClick={() => setSelectedFrostFilter(f.id as 'all' | 'safe_now' | 'fleece_needed' | 'warm_only')}
-              className="touch-target"
-              style={{
-                padding: '6px 10px',
-                minHeight: '40px',
-                borderRadius: '8px',
-                fontSize: '11px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                border:
-                  selectedFrostFilter === f.id
-                    ? '1px solid var(--kulv-primary, #4F6B45)'
-                    : '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor:
-                  selectedFrostFilter === f.id ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-surface-muted, #EFE6D4)',
-                color: selectedFrostFilter === f.id ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
-                whiteSpace: 'nowrap'
-              }}
+        <>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-3">
+            {/* Scope Switcher: All Catalog vs My Planted Beds */}
+            <div
+              role="group"
+              aria-label={isEn ? 'Timeline crop scope' : 'Ajatelje kultuuride ulatus'}
+              className="inline-flex items-center p-0.5 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)] self-start"
             >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </div>
+              <button
+                type="button"
+                data-testid="gantt_scope_all_btn"
+                aria-pressed={ganttScope === 'all'}
+                onClick={() => setGanttScope('all')}
+                className={`min-h-[40px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer border-0 transition-colors ${
+                  ganttScope === 'all'
+                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                    : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-primary,#4F6B45)]'
+                }`}
+              >
+                {isEn ? 'All Catalog' : 'Kogu kataloog'}
+              </button>
+              <button
+                type="button"
+                data-testid="gantt_scope_beds_btn"
+                aria-pressed={ganttScope === 'beds'}
+                onClick={() => setGanttScope('beds')}
+                className={`min-h-[40px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer border-0 transition-colors ${
+                  ganttScope === 'beds'
+                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                    : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-primary,#4F6B45)]'
+                }`}
+              >
+                {isEn
+                  ? `My Planted Beds (${plantedBedRows.length})`
+                  : `Minu peenrad (${plantedBedRows.length})`}
+              </button>
+            </div>
 
-      {ganttScheduleNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          data-testid="gantt_schedule_notice"
-          style={{
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            border: '1px solid var(--kulv-primary, #4F6B45)',
-            borderRadius: '10px',
-            padding: '10px 14px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '10px',
-            fontSize: '12px',
-            fontWeight: 600,
-            color: 'var(--kulv-text, #2A2E24)'
-          }}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <CheckCircle2 size={16} color="var(--kulv-primary, #4F6B45)" aria-hidden="true" />
-            {ganttScheduleNotice}
-          </span>
-          <button
-            type="button"
-            onClick={() => setViewMode('weekly')}
-            style={{
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-              color: 'var(--kulv-text, #2A2E24)',
-              borderRadius: '8px',
-              padding: '6px 10px',
-              minHeight: '36px',
-              fontSize: '11px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            {language === 'en' ? 'Open Weekly Tasks' : 'Ava nädala tööd'}
-          </button>
-        </div>
-      )}
+            {/* Search + Quiet Frost Hardiness Select */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 md:justify-end">
+              <div className="relative flex-1 sm:max-w-xs">
+                <Search
+                  size={15}
+                  aria-hidden="true"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--kulv-text-muted,#5F675A)] pointer-events-none"
+                />
+                <input
+                  type="search"
+                  aria-label={isEn ? 'Search crop or family' : 'Otsi taime või sugukonda'}
+                  placeholder={isEn ? 'Search crop or family...' : 'Otsi taime või sugukonda...'}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px]"
+                />
+              </div>
 
-      {/* Legend & Frost Markers */}
-      <div
-        style={{
-          backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-          borderRadius: '12px',
-          padding: '10px 14px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '10px',
-          border: '1px solid var(--kulv-border, #C9BFA9)'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 600 }}>
-            <div style={{ width: '12px', height: '12px', borderRadius: '3px', backgroundColor: '#2E5A36' }} />
-            <span>{isEn ? 'Indoor start' : 'Külv toas'}</span>
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3 min-h-[44px]">
+                <Filter
+                  size={14}
+                  className="text-[var(--kulv-text-muted,#5F675A)] shrink-0"
+                  aria-hidden="true"
+                />
+                <select
+                  aria-label={isEn ? 'Filter by frost hardiness' : 'Filtreeri külmakindluse järgi'}
+                  value={selectedFrostFilter}
+                  onChange={(e) =>
+                    setSelectedFrostFilter(
+                      e.target.value as 'all' | 'safe_now' | 'fleece_needed' | 'warm_only'
+                    )
+                  }
+                  className="bg-transparent border-0 outline-none text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer py-2"
+                >
+                  <option value="all">{isEn ? 'All hardiness' : 'Kõik taimed'}</option>
+                  <option value="safe_now">
+                    {isEn ? 'Hardy (safe now)' : 'Külmakindlad (ohutu külvata)'}
+                  </option>
+                  <option value="fleece_needed">
+                    {isEn ? 'Greenhouse / Fleece' : 'Kasvuhoone / katteloor'}
+                  </option>
+                  <option value="warm_only">
+                    {isEn ? 'Frost-tender' : 'Öökülmatundlikud'}
+                  </option>
+                </select>
+              </div>
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 600 }}>
-            <div style={{ width: '12px', height: '12px', borderRadius: '3px', backgroundColor: '#70856A' }} />
-            <span>{isEn ? 'Greenhouse' : 'Kasvuhoone'}</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 600 }}>
+
+          {ganttScheduleNotice && (
             <div
-              style={{
-                width: '12px',
-                height: '12px',
-                borderRadius: '3px',
-                backgroundColor: 'var(--kulv-primary, #4F6B45)'
-              }}
-            />
-            <span>{isEn ? 'Outdoor planting' : 'Avamaale istutus'}</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 600 }}>
-            <div
-              style={{
-                width: '12px',
-                height: '12px',
-                borderRadius: '3px',
-                backgroundColor: 'var(--kulv-accent, #D97A3D)'
-              }}
-            />
-            <span>{isEn ? 'Harvest' : 'Saagikoristus'}</span>
-          </div>
-        </div>
+              role="status"
+              aria-live="polite"
+              data-testid="gantt_schedule_notice"
+              className="rounded-xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-primary,#4F6B45)] p-3 px-4 flex flex-wrap justify-between items-center gap-2.5 text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+            >
+              <span className="inline-flex items-center gap-2">
+                <CheckCircle2
+                  size={16}
+                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{ganttScheduleNotice}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setViewMode('weekly')}
+                className="min-h-[38px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
+              >
+                {isEn ? 'Open Weekly Tasks' : 'Ava nädala tööd'}
+              </button>
+            </div>
+          )}
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            fontSize: '11px',
-            color: 'var(--kulv-text-muted, #5F675A)'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <Snowflake size={13} color="#2A6F97" />
-            <span>
-              {isEn ? 'Frost-free:' : 'Öökülmavaba:'} <strong>{settings.springFrostDate}</strong>
-            </span>
+          {/* Quiet Unboxed Legend & Frost Markers */}
+          <div className="flex flex-wrap justify-between items-center gap-3 px-1 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#2E5A36]" aria-hidden="true" />
+                <span>{isEn ? 'Indoor start' : 'Külv toas'}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#70856A]" aria-hidden="true" />
+                <span>{isEn ? 'Greenhouse' : 'Kasvuhoone'}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
+                <span
+                  className="w-2.5 h-2.5 rounded-xs bg-[var(--kulv-primary,#4F6B45)]"
+                  aria-hidden="true"
+                />
+                <span>{isEn ? 'Outdoor planting' : 'Avamaale istutus'}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
+                <span
+                  className="w-2.5 h-2.5 rounded-xs bg-[var(--kulv-accent,#D97A3D)]"
+                  aria-hidden="true"
+                />
+                <span>{isEn ? 'Harvest' : 'Saagikoristus'}</span>
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums text-[11px]">
+              <span className="inline-flex items-center gap-1">
+                <Snowflake size={12} className="text-[#2A6F97]" aria-hidden="true" />
+                <span className="font-sans">{isEn ? 'Frost-free:' : 'Öökülmavaba:'}</span>
+                <strong className="text-[var(--kulv-text,#2A2E24)]">{settings.springFrostDate}</strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1">
+                <Snowflake size={12} className="text-[var(--kulv-accent,#D97A3D)]" aria-hidden="true" />
+                <span className="font-sans">{isEn ? 'Autumn frost:' : 'Sügiskülm:'}</span>
+                <strong className="text-[var(--kulv-text,#2A2E24)]">{settings.autumnFrostDate}</strong>
+              </span>
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <Snowflake size={13} color="#D97A3D" />
-            <span>
-              {isEn ? 'Autumn frost:' : 'Sügiskülm:'} <strong>{settings.autumnFrostDate}</strong>
-            </span>
-          </div>
-        </div>
-      </div>
-      </>
+        </>
       )}
 
       {/* VIEW 0: WEEKLY TASK SCHEDULER */}

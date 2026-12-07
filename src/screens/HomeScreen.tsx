@@ -145,6 +145,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   // Expandable Deep-Dive Workbench (collapsed by default for calm ADHD-friendly arrival)
   const [isDeepDiveExpanded, setIsDeepDiveExpanded] = useState<boolean>(false);
   const [activeDeepDiveTab, setActiveDeepDiveTab] = useState<HomeDeepDiveTab>('climate');
+  const [calmFocusMode, setCalmFocusMode] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem('kulv_calm_focus_mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleCalmFocus = useCallback(() => {
+    setCalmFocusMode((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('kulv_calm_focus_mode', next ? 'true' : 'false');
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+  }, []);
 
   const [localOnboardingDismissed, setLocalOnboardingDismissed] = useState<boolean>(
     () => loadOnboardingPrefs().checklistDismissed
@@ -485,6 +504,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   );
 
   const openDeepDiveTab = useCallback((tab: HomeDeepDiveTab, shouldScroll = true) => {
+    setCalmFocusMode(false);
+    try {
+      window.localStorage.setItem('kulv_calm_focus_mode', 'false');
+    } catch {
+      // Ignore storage restrictions
+    }
     setActiveDeepDiveTab(tab);
     setIsDeepDiveExpanded(true);
     if (shouldScroll) {
@@ -645,6 +670,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         activeTaskCount={activeTasks.length}
         completedTaskCount={completedTasks.length}
         language={langCode}
+        calmFocusMode={calmFocusMode}
+        onToggleCalmFocus={handleToggleCalmFocus}
         onOpenAddTask={onOpenAddTask}
         onOpenQuickHarvest={onOpenQuickHarvest ? () => onOpenQuickHarvest() : undefined}
         onOpenClimateDrawer={() => openDeepDiveTab('climate')}
@@ -717,7 +744,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Left Primary Column: Today's Focus Tasks & Upcoming Sowing Windows */}
         <section
           id="today-tasks-section"
-          className="lg:col-span-7 xl:col-span-8 p-5 sm:p-6 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-5"
+          className={`${calmFocusMode ? 'lg:col-span-12' : 'lg:col-span-7 xl:col-span-8'} p-5 sm:p-6 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-5`}
           aria-labelledby="tasks-heading"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1007,25 +1034,47 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </section>
 
         {/* Right Glance Rail: Unified Garden Minimap + Calm 4-Action Strip */}
-        <div className="lg:col-span-5 xl:col-span-4">
-          <GardenGlanceRail
-            beds={beds}
-            plantCount={totalPlantings}
-            temperature={weather.temperature}
-            weatherSummary={weather.weatherDescription}
-            rainRiskPct={weather.precipitation > 0 ? 60 : 15}
-            frostRiskDays={frostDays}
-            language={langCode}
-            onOpenGarden={onNavigateToGarden}
-            onQuickWater={handleQuickWater}
-            onNavigateToCalendar={onNavigateToCalendar}
-            onOpenFrostDrawer={() => openDeepDiveTab('climate')}
-            onOpenAddJournal={onOpenAddJournal}
-            onOpenToolsDrawer={() => openDeepDiveTab('tools')}
-          />
-        </div>
+        {!calmFocusMode && (
+          <div className="lg:col-span-5 xl:col-span-4">
+            <GardenGlanceRail
+              beds={beds}
+              plantCount={totalPlantings}
+              temperature={weather.temperature}
+              weatherSummary={weather.weatherDescription}
+              rainRiskPct={weather.precipitation > 0 ? 60 : 15}
+              frostRiskDays={frostDays}
+              language={langCode}
+              onOpenGarden={onNavigateToGarden}
+              onQuickWater={handleQuickWater}
+              onNavigateToCalendar={onNavigateToCalendar}
+              onOpenFrostDrawer={() => openDeepDiveTab('climate')}
+              onOpenAddJournal={onOpenAddJournal}
+              onOpenToolsDrawer={() => openDeepDiveTab('tools')}
+            />
+          </div>
+        )}
       </div>
 
+      {calmFocusMode ? (
+        <div
+          data-testid="home_calm_focus_exit_strip"
+          className="px-4 py-3 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)]"
+        >
+          <span>
+            {isEn
+              ? 'Garden glance, seed readiness, and climate tools are tucked away while Calm Focus is active.'
+              : 'Aia kiirvaade, seemnevalmidus ja kliimatööriistad on rahuliku fookuse ajaks peidetud.'}
+          </span>
+          <button
+            type="button"
+            onClick={handleToggleCalmFocus}
+            className="min-h-[36px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap transition-colors"
+          >
+            {isEn ? 'Show full overview' : 'Näita kogu ülevaadet'}
+          </button>
+        </div>
+      ) : (
+        <>
       {/* ZONE 3: Quiet Planning Summary Strip (Unboxed Tabular Counts + Calm Secondary Links) */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {/* Seed Readiness Summary */}
@@ -1211,6 +1260,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         onOpenGrowTent={onOpenGrowTent}
         onNavigateToGarden={onNavigateToGarden}
       />
+        </>
+      )}
 
       {/* Lazy Printable Dialogs */}
       <React.Suspense fallback={null}>
