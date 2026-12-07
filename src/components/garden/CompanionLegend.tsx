@@ -26,8 +26,16 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
         type="button"
         onClick={() => setCollapsed(!collapsed)}
         aria-expanded={!collapsed}
-        aria-label={collapsed ? 'Expand legend' : 'Collapse legend'}
-        className="w-full flex items-center justify-between pb-2 border-b border-[var(--kulv-border,#C9BFA9)]/60 cursor-pointer bg-transparent text-left"
+        aria-label={
+          collapsed
+            ? language === 'en'
+              ? 'Expand companion legend'
+              : 'Ava kaaslastaimede legend'
+            : language === 'en'
+              ? 'Collapse companion legend'
+              : 'Ahenda kaaslastaimede legend'
+        }
+        className="w-full min-h-[44px] flex items-center justify-between pb-2 border-b border-[var(--kulv-border,#C9BFA9)]/60 cursor-pointer bg-transparent text-left"
       >
         <div className="flex items-center gap-2">
           <span className="p-1 rounded bg-[var(--kulv-primary,#4F6B45)]/15 text-[var(--kulv-primary,#4F6B45)]">
@@ -103,7 +111,7 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
 
           {/* Source footer */}
           <div className="pt-1.5 border-t border-[var(--kulv-border,#C9BFA9)]/50 text-[10px] text-[var(--kulv-text-muted,#5F675A)] flex items-center gap-1">
-            <ShieldCheck size={12} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" />
+            <ShieldCheck size={12} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
             <span>
               {language === 'en' ? 'Grounded in METK & RHS agronomy' : 'Põhineb METK ja RHS teadusuuringutel'}
             </span>

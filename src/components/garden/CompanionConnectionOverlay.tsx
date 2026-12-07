@@ -299,8 +299,8 @@ export const CompanionConnectionTooltip: React.FC<CompanionConnectionTooltipProp
       <div
         className={`mt-0.5 flex items-center gap-1 text-[10.5px] font-semibold ${
           isBeneficial
-            ? 'text-emerald-700 dark:text-emerald-300'
-            : 'text-red-700 dark:text-red-300'
+            ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+            : 'text-[var(--kulv-danger-text,#8C1D18)]'
         }`}
       >
         {isBeneficial ? (

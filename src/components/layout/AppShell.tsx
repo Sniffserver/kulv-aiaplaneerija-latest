@@ -222,6 +222,9 @@ export const AppShell: React.FC = () => {
   const [calendarWeeklyFocusRequest, setCalendarWeeklyFocusRequest] = useState<{
     nonce: number;
   } | null>(null);
+  const [calendarCareFocusRequest, setCalendarCareFocusRequest] = useState<{
+    nonce: number;
+  } | null>(null);
 
   const openGardenRotation = useCallback(
     (bedId?: string) => {
@@ -234,6 +237,7 @@ export const AppShell: React.FC = () => {
   const openSeedPlanner = useCallback(
     (tab: 'ledger' | 'vault' | 'schedule' = 'ledger') => {
       setCalendarWeeklyFocusRequest(null);
+      setCalendarCareFocusRequest(null);
       setCalendarSeedFocusRequest({ tab, nonce: Date.now() });
       navigateTo('calendar');
     },
@@ -242,7 +246,15 @@ export const AppShell: React.FC = () => {
 
   const openWeeklyScheduler = useCallback(() => {
     setCalendarSeedFocusRequest(null);
+    setCalendarCareFocusRequest(null);
     setCalendarWeeklyFocusRequest({ nonce: Date.now() });
+    navigateTo('calendar');
+  }, [navigateTo]);
+
+  const openWateringPlanner = useCallback(() => {
+    setCalendarSeedFocusRequest(null);
+    setCalendarWeeklyFocusRequest(null);
+    setCalendarCareFocusRequest({ nonce: Date.now() });
     navigateTo('calendar');
   }, [navigateTo]);
   const [showAddPlant, setShowAddPlant] = useState(false);
@@ -252,7 +264,13 @@ export const AppShell: React.FC = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabId>('general');
   const [showBinderDialog, setShowBinderDialog] = useState(false);
+  const [binderInitialMode, setBinderInitialMode] = useState<'binder' | 'labels' | 'health'>('binder');
   const [showShareDialog, setShowShareDialog] = useState(false);
+
+  const openBinderMode = useCallback((mode: 'binder' | 'labels' | 'health' = 'binder') => {
+    setBinderInitialMode(mode);
+    setShowBinderDialog(true);
+  }, []);
 
   const openSettingsTab = useCallback((tab: SettingsTabId = 'general') => {
     setSettingsInitialTab(tab);
@@ -840,6 +858,8 @@ export const AppShell: React.FC = () => {
                   onOpenRotation={openGardenRotation}
                   onOpenSeedPlanner={openSeedPlanner}
                   onOpenWeeklyScheduler={openWeeklyScheduler}
+                  onOpenWateringPlanner={openWateringPlanner}
+                  onOpenHealthReport={() => openBinderMode('health')}
                   onOpenSoilRecipes={() => setShowSoilRecipes(true)}
                   onOpenGrowTent={() => setShowGrowTent(true)}
                   onOpenSettings={() => openSettingsTab('general')}
@@ -871,6 +891,7 @@ export const AppShell: React.FC = () => {
                 <CalendarScreen
                   seedFocusRequest={calendarSeedFocusRequest}
                   weeklyFocusRequest={calendarWeeklyFocusRequest}
+                  careFocusRequest={calendarCareFocusRequest}
                 />
               )}
 
@@ -1131,6 +1152,11 @@ export const AppShell: React.FC = () => {
             isOpen={showBinderDialog}
             onClose={() => setShowBinderDialog(false)}
             language={language}
+            initialMode={binderInitialMode}
+            onJumpToRotation={() => openGardenRotation()}
+            onJumpToSeeds={() => openSeedPlanner('ledger')}
+            onJumpToWatering={openWateringPlanner}
+            onJumpToGarden={() => navigateTo('garden')}
           />
         )}
 

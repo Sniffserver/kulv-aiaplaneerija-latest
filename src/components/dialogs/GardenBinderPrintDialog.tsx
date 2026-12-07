@@ -1,8 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useYardStore } from '../../stores/yardStore';
 import { useCropRotationStore } from '../../stores/cropRotationStore';
+import { useSeedInventoryStore } from '../../stores/seedInventoryStore';
 import { useGarden } from '../../context/GardenContext';
 import { BOTANICAL_FAMILY_DETAILS } from '../../logic/cropRotationEngine';
+import { buildSeasonalGardenHealthReport } from '../../logic/gardenHealthReportEngine';
+import { SOIL_CHARACTERISTICS, SoilType } from '../../logic/irrigationAdvisor';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import {
   Printer,
@@ -15,29 +18,79 @@ import {
   Info,
   ShieldCheck,
   Leaf,
-  Tag
+  Tag,
+  ClipboardCheck,
+  ArrowUpRight,
+  AlertTriangle
 } from 'lucide-react';
+
+export type GardenPrintMode = 'binder' | 'labels' | 'health';
 
 interface GardenBinderPrintDialogProps {
   isOpen: boolean;
   onClose: () => void;
   language?: 'et' | 'en';
-  initialMode?: 'binder' | 'labels';
+  initialMode?: GardenPrintMode;
+  onJumpToRotation?: () => void;
+  onJumpToSeeds?: () => void;
+  onJumpToWatering?: () => void;
+  onJumpToGarden?: () => void;
 }
 
 export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = ({
   isOpen,
   onClose,
   language = 'et',
-  initialMode = 'binder'
+  initialMode = 'binder',
+  onJumpToRotation,
+  onJumpToSeeds,
+  onJumpToWatering,
+  onJumpToGarden
 }) => {
   const plan = useYardStore((s) => s.plan);
-  const { beds, plants } = useGarden();
-  const { successionSlots, selectedYear, selectedRegion } = useCropRotationStore();
+  const { beds, plants, journal, weather, settings } = useGarden();
+  const { successionSlots, historyRecords, selectedYear, selectedRegion } = useCropRotationStore();
+  const { packets, shoppingChecks, customItems } = useSeedInventoryStore();
   const printContentRef = useRef<HTMLDivElement>(null);
-  const [printMode, setPrintMode] = useState<'binder' | 'labels'>(initialMode);
+  const [printMode, setPrintMode] = useState<GardenPrintMode>(initialMode);
   const [includeCareNotes, setIncludeCareNotes] = useState(true);
   const isEn = language === 'en';
+
+  const healthReport = useMemo(
+    () =>
+      buildSeasonalGardenHealthReport({
+        beds,
+        plants,
+        journal,
+        dailyForecast: weather?.dailyForecast || [],
+        successionSlots,
+        historyRecords,
+        packets,
+        shoppingChecks,
+        customItems,
+        selectedYear: selectedYear || new Date().getFullYear(),
+        selectedRegion: selectedRegion || 'north_coast',
+        soilType: (settings?.soilType as SoilType) || 'loam',
+        locationName: settings?.locationName || '',
+        language
+      }),
+    [
+      beds,
+      plants,
+      journal,
+      weather?.dailyForecast,
+      successionSlots,
+      historyRecords,
+      packets,
+      shoppingChecks,
+      customItems,
+      selectedYear,
+      selectedRegion,
+      settings?.soilType,
+      settings?.locationName,
+      language
+    ]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -152,6 +205,8 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
           <div className="flex items-center gap-2 min-w-0">
             {printMode === 'labels' ? (
               <Tag size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+            ) : printMode === 'health' ? (
+              <ClipboardCheck size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
             ) : (
               <FileText size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
             )}
@@ -163,18 +218,22 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                 ? isEn
                   ? 'Waterproof Bed Stake Labels (A4)'
                   : 'Veekindlad peenrasildid (A4 väljalõige)'
-                : isEn
-                  ? 'Printable Garden Binder & Map'
-                  : 'Trükitav aia täisköide ja plaan'}
+                : printMode === 'health'
+                  ? isEn
+                    ? 'Seasonal Garden Health Report (PDF)'
+                    : 'Hooaja aia terviseraport (PDF)'
+                  : isEn
+                    ? 'Printable Garden Binder & Map'
+                    : 'Trükitav aia täisköide ja plaan'}
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Segmented Mode Switcher: Binder vs Bed Labels */}
+            {/* Segmented Mode Switcher: Binder vs Bed Labels vs Health Report */}
             <div
               role="tablist"
               aria-label={isEn ? 'Print layout mode' : 'Trükirežiim'}
-              className="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]"
+              className="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-x-auto max-w-full"
             >
               <button
                 type="button"
@@ -205,6 +264,21 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
               >
                 <Tag size={14} aria-hidden="true" />
                 <span>{isEn ? 'Bed Stake Labels' : 'Peenrasildid'}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={printMode === 'health'}
+                data-testid="print_mode_health_tab"
+                onClick={() => setPrintMode('health')}
+                className={`min-h-[38px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                  printMode === 'health'
+                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                    : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                <ClipboardCheck size={14} aria-hidden="true" />
+                <span>{isEn ? 'Health Report' : 'Terviseraport'}</span>
               </button>
             </div>
 
@@ -259,7 +333,329 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
             fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif"
           }}
         >
-          {printMode === 'labels' ? (
+          {printMode === 'health' ? (
+            <section data-testid="seasonal_health_report_sheet" className="binder-page">
+              {/* Report Masthead */}
+              <div
+                style={{
+                  borderBottom: '2px solid #2B3A26',
+                  paddingBottom: '14px',
+                  marginBottom: '20px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'flex-end',
+                  flexWrap: 'wrap',
+                  gap: '10px'
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: '#4F6B45', textTransform: 'uppercase' }}>
+                    {isEn ? `KÜLV · Season ${healthReport.year}` : `KÜLV · Hooaeg ${healthReport.year}`}
+                  </div>
+                  <h3
+                    className="font-serif-display"
+                    style={{ margin: '4px 0 0 0', fontSize: '22px', fontWeight: 800, color: '#1C2419' }}
+                  >
+                    {isEn ? 'Seasonal Garden Health & Agronomy Report' : 'Hooaja aia tervise- ja agronoomiaraport'}
+                  </h3>
+                  <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#4E5648' }}>
+                    {(healthReport.locationName || (isEn ? 'Nordic Garden' : 'Põhjamaine aed'))} ·{' '}
+                    {isEn
+                      ? SOIL_CHARACTERISTICS[healthReport.soilType].nameEn
+                      : SOIL_CHARACTERISTICS[healthReport.soilType].name}{' '}
+                    · {printDate}
+                  </p>
+                </div>
+
+                <div
+                  style={{
+                    fontSize: '12px',
+                    color: '#2B3A26',
+                    fontVariantNumeric: 'tabular-nums',
+                    textAlign: 'right'
+                  }}
+                >
+                  <strong>
+                    {healthReport.overview.bedCount} {isEn ? 'beds' : 'peenart'}
+                  </strong>{' '}
+                  · {healthReport.overview.totalAreaM2.toFixed(1)} m² ·{' '}
+                  {healthReport.overview.uniqueCropCount} {isEn ? 'crops' : 'kultuuri'}
+                </div>
+              </div>
+
+              {/* Priority Action Checklist */}
+              <div
+                style={{
+                  backgroundColor: '#F3EFE6',
+                  border: '1px solid #C9BFA9',
+                  borderRadius: '10px',
+                  padding: '14px 16px',
+                  marginBottom: '20px'
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    letterSpacing: '0.05em',
+                    textTransform: 'uppercase',
+                    color: '#2B3A26',
+                    marginBottom: '10px'
+                  }}
+                >
+                  {isEn ? 'Priority Next Actions' : 'Prioriteetsed järgmised sammud'}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {healthReport.priorityActions.map((action) => {
+                    const jumpHandler =
+                      action.area === 'rotation'
+                        ? onJumpToRotation
+                        : action.area === 'seeds'
+                          ? onJumpToSeeds
+                          : action.area === 'watering'
+                            ? onJumpToWatering
+                            : onJumpToGarden;
+                    return (
+                      <div
+                        key={action.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          justifyContent: 'space-between',
+                          gap: '12px',
+                          paddingTop: '8px',
+                          borderTop: '1px solid #DDD5C4'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', minWidth: 0 }}>
+                          {action.severity === 'high' ? (
+                            <AlertTriangle size={15} style={{ color: '#9E3219', flexShrink: 0, marginTop: '2px' }} aria-hidden="true" />
+                          ) : (
+                            <CheckCircle2 size={15} style={{ color: '#355E3B', flexShrink: 0, marginTop: '2px' }} aria-hidden="true" />
+                          )}
+                          <div>
+                            <div style={{ fontSize: '13px', fontWeight: 700, color: '#1C2419' }}>
+                              {action.title}
+                            </div>
+                            <div style={{ fontSize: '12px', color: '#4E5648', marginTop: '2px' }}>
+                              {action.detail}
+                            </div>
+                          </div>
+                        </div>
+                        {jumpHandler && (
+                          <button
+                            type="button"
+                            className="no-print"
+                            onClick={() => {
+                              onClose();
+                              jumpHandler();
+                            }}
+                            style={{
+                              minHeight: '36px',
+                              padding: '6px 10px',
+                              borderRadius: '8px',
+                              border: '1px solid #C9BFA9',
+                              backgroundColor: '#FFFFFF',
+                              color: '#2B3A26',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap',
+                              flexShrink: 0
+                            }}
+                          >
+                            <span>{isEn ? 'Open' : 'Ava'}</span>
+                            <ArrowUpRight size={13} aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 4-Domain Agronomy Audit Grid */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                  gap: '14px',
+                  marginBottom: '20px'
+                }}
+              >
+                {/* 1. Crop Rotation */}
+                <div
+                  data-testid="health_section_rotation"
+                  style={{
+                    border: '1px solid #C9BFA9',
+                    borderRadius: '10px',
+                    padding: '14px',
+                    backgroundColor: '#FFFFFF'
+                  }}
+                >
+                  <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#4F6B45' }}>
+                    {isEn ? '1. Multi-Year Crop Rotation' : '1. Viljavahelduse audit'}
+                  </div>
+                  <div style={{ marginTop: '6px', fontSize: '14px', fontWeight: 700, color: '#1C2419', fontVariantNumeric: 'tabular-nums' }}>
+                    {healthReport.rotation.conflictBedsCount} {isEn ? 'conflicts' : 'konflikti'} ·{' '}
+                    {healthReport.rotation.cautionBedsCount} {isEn ? 'caution' : 'tähelepanu'} ·{' '}
+                    {healthReport.rotation.safeBedsCount} {isEn ? 'safe' : 'korras'}
+                  </div>
+                  <div style={{ marginTop: '4px', fontSize: '12px', color: '#4E5648', fontVariantNumeric: 'tabular-nums' }}>
+                    {isEn
+                      ? `Bed history coverage: ${healthReport.rotation.historyCoveragePct}%`
+                      : `Peenarde ajaloo kaetus: ${healthReport.rotation.historyCoveragePct}%`}
+                  </div>
+                  {healthReport.rotation.alerts.length > 0 ? (
+                    <ul style={{ margin: '10px 0 0 16px', padding: 0, fontSize: '12px', color: '#2A2E24', lineHeight: 1.45 }}>
+                      {healthReport.rotation.alerts.slice(0, 4).map((a, idx) => (
+                        <li key={`${a.bedId}-${idx}`} style={{ marginBottom: '4px' }}>
+                          <strong>{a.bedName}:</strong> {a.message}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p style={{ margin: '10px 0 0 0', fontSize: '12px', color: '#355E3B' }}>
+                      {isEn
+                        ? 'No multi-year family repetition conflicts detected.'
+                        : 'Sugukondade korduvuse konflikte ei leitud.'}
+                    </p>
+                  )}
+                </div>
+
+                {/* 2. Companion Planting */}
+                <div
+                  data-testid="health_section_companions"
+                  style={{
+                    border: '1px solid #C9BFA9',
+                    borderRadius: '10px',
+                    padding: '14px',
+                    backgroundColor: '#FFFFFF'
+                  }}
+                >
+                  <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#4F6B45' }}>
+                    {isEn ? '2. Companion Planting Balance' : '2. Seltsilistaimede tasakaal'}
+                  </div>
+                  <div style={{ marginTop: '6px', fontSize: '14px', fontWeight: 700, color: '#1C2419', fontVariantNumeric: 'tabular-nums' }}>
+                    {healthReport.companions.beneficialPairsCount} {isEn ? 'beneficial' : 'toetavat'} ·{' '}
+                    {healthReport.companions.conflictPairsCount} {isEn ? 'incompatible' : 'sobimatut'}
+                  </div>
+                  {healthReport.companions.conflicts.length > 0 ? (
+                    <ul style={{ margin: '10px 0 0 16px', padding: 0, fontSize: '12px', color: '#2A2E24', lineHeight: 1.45 }}>
+                      {healthReport.companions.conflicts.slice(0, 4).map((c, idx) => (
+                        <li key={`${c.bedId}-${idx}`} style={{ marginBottom: '4px' }}>
+                          <strong>{c.bedName}:</strong> {c.plantA} + {c.plantB} — {c.reason}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p style={{ margin: '10px 0 0 0', fontSize: '12px', color: '#355E3B' }}>
+                      {isEn
+                        ? 'All adjacent planted neighbors are compatible.'
+                        : 'Kõik kõrvuti istutatud naabrid sobivad omavahel.'}
+                    </p>
+                  )}
+                </div>
+
+                {/* 3. Seed Vault & Shopping */}
+                <div
+                  data-testid="health_section_seeds"
+                  style={{
+                    border: '1px solid #C9BFA9',
+                    borderRadius: '10px',
+                    padding: '14px',
+                    backgroundColor: '#FFFFFF'
+                  }}
+                >
+                  <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#4F6B45' }}>
+                    {isEn ? '3. Seed Vault & Readiness' : '3. Seemnevaru ja valmidus'}
+                  </div>
+                  <div style={{ marginTop: '6px', fontSize: '14px', fontWeight: 700, color: '#1C2419', fontVariantNumeric: 'tabular-nums' }}>
+                    {healthReport.seeds.usablePackets} {isEn ? 'usable packets' : 'kasutuskõlblikku pakki'} ·{' '}
+                    {healthReport.seeds.uncoveredCropsCount} {isEn ? 'to buy' : 'osta'}
+                  </div>
+                  <div style={{ marginTop: '4px', fontSize: '12px', color: '#4E5648', fontVariantNumeric: 'tabular-nums' }}>
+                    {isEn
+                      ? `Expiring this season: ${healthReport.seeds.expiringSoonCount} · Expired: ${healthReport.seeds.expiredCount}`
+                      : `Aegub sel hooajal: ${healthReport.seeds.expiringSoonCount} · Aegunud: ${healthReport.seeds.expiredCount}`}
+                  </div>
+                  {healthReport.seeds.uncoveredCropNames.length > 0 && (
+                    <p style={{ margin: '8px 0 0 0', fontSize: '12px', color: '#2A2E24' }}>
+                      <strong>{isEn ? 'Missing stock:' : 'Puuduv varu:'}</strong>{' '}
+                      {healthReport.seeds.uncoveredCropNames.join(', ')}
+                    </p>
+                  )}
+                  {healthReport.seeds.expiringPacketNames.length > 0 && (
+                    <p style={{ margin: '6px 0 0 0', fontSize: '12px', color: '#8F3E14' }}>
+                      <strong>{isEn ? 'Check expiry:' : 'Kontrolli säilivust:'}</strong>{' '}
+                      {healthReport.seeds.expiringPacketNames.join(', ')}
+                    </p>
+                  )}
+                </div>
+
+                {/* 4. Water Balance & Harvest */}
+                <div
+                  data-testid="health_section_hydration_harvest"
+                  style={{
+                    border: '1px solid #C9BFA9',
+                    borderRadius: '10px',
+                    padding: '14px',
+                    backgroundColor: '#FFFFFF'
+                  }}
+                >
+                  <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#4F6B45' }}>
+                    {isEn ? '4. Water Balance & Harvest Totals' : '4. Veebilanss ja saagi kokkuvõte'}
+                  </div>
+                  <div style={{ marginTop: '6px', fontSize: '14px', fontWeight: 700, color: '#1C2419', fontVariantNumeric: 'tabular-nums' }}>
+                    {healthReport.hydration.totalRain7Days.toFixed(1)} mm {isEn ? 'rain (7d)' : 'vihma (7p)'} · ~
+                    {healthReport.hydration.totalLitersNeeded} L
+                  </div>
+                  <div style={{ marginTop: '4px', fontSize: '12px', color: '#4E5648', fontVariantNumeric: 'tabular-nums' }}>
+                    {healthReport.hydration.bedsNeedingWaterCount} {isEn ? 'beds due' : 'peenart vajab vett'} ·{' '}
+                    {healthReport.hydration.greenhouseBedCount} {isEn ? 'rain-shielded' : 'vihmavarjus'}
+                  </div>
+                  <div
+                    style={{
+                      marginTop: '10px',
+                      paddingTop: '8px',
+                      borderTop: '1px solid #EAE5D9',
+                      fontSize: '12px',
+                      color: '#2A2E24',
+                      fontVariantNumeric: 'tabular-nums'
+                    }}
+                  >
+                    <strong>{isEn ? 'Recorded season harvest:' : 'Hooaja salvestatud saak:'}</strong>{' '}
+                    {healthReport.harvest.totalSeasonKg.toFixed(1)} kg ({healthReport.harvest.harvestEntriesCount}{' '}
+                    {isEn ? 'logs' : 'kannet'})
+                    {healthReport.harvest.topCropName && (
+                      <span>
+                        {' '}
+                        · {isEn ? 'Top crop:' : 'Parim saak:'} {healthReport.harvest.topCropName} (
+                        {healthReport.harvest.topCropKg.toFixed(1)} kg)
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  textAlign: 'center',
+                  fontSize: '11px',
+                  color: '#888F82',
+                  borderTop: '1px solid #EAE5D9',
+                  paddingTop: '12px'
+                }}
+              >
+                {isEn
+                  ? `KÜLV · Seasonal Garden Health Report (${healthReport.year}) · Ready for A4 PDF export`
+                  : `KÜLV · Hooaja aia terviseraport (${healthReport.year}) · A4 PDF väljatrükk`}
+              </div>
+            </section>
+          ) : printMode === 'labels' ? (
             <section data-testid="waterproof_bed_labels_sheet" className="binder-page">
               <div
                 style={{

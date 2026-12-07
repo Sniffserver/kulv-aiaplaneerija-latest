@@ -5,6 +5,8 @@ import { PlantDetailDialog } from '../components/dialogs/PlantDetailDialog';
 import { SeasonalSowingPrintDialog } from '../components/dialogs/SeasonalSowingPrintDialog';
 import { SeedPlannerTab, SeedTransplantShoppingPanel } from '../components/garden/bed-designer/SeedTransplantShoppingPanel';
 import { WeeklyTaskScheduler } from '../components/calendar/WeeklyTaskScheduler';
+import { WateringFeedingPanel } from '../components/calendar/WateringFeedingPanel';
+import { SoilType } from '../logic/irrigationAdvisor';
 import { GardenBed, Plant } from '../types';
 import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateTime';
 import {
@@ -127,9 +129,14 @@ export interface CalendarWeeklyFocusRequest {
   nonce: number;
 }
 
+export interface CalendarCareFocusRequest {
+  nonce: number;
+}
+
 interface CalendarScreenProps {
   seedFocusRequest?: CalendarSeedFocusRequest | null;
   weeklyFocusRequest?: CalendarWeeklyFocusRequest | null;
+  careFocusRequest?: CalendarCareFocusRequest | null;
 }
 
 interface TimelineRowEntry {
@@ -140,12 +147,17 @@ interface TimelineRowEntry {
   coverType: GardenBed['coverType'];
 }
 
-export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest, weeklyFocusRequest }) => {
+export const CalendarScreen: React.FC<CalendarScreenProps> = ({
+  seedFocusRequest,
+  weeklyFocusRequest,
+  careFocusRequest
+}) => {
   const {
     plants = [],
     beds = [],
     tasks = [],
     settings,
+    updateSettings,
     weather,
     microclimateProfile,
     isWeatherLoading,
@@ -165,8 +177,8 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
   const isEn = language === 'en';
   const monthNames = isEn ? MONTH_NAMES_EN : MONTH_NAMES_ET;
 
-  const [viewMode, setViewMode] = useState<'gantt' | 'weekly' | 'cards' | 'seeds'>(() =>
-    weeklyFocusRequest ? 'weekly' : seedFocusRequest ? 'seeds' : 'gantt'
+  const [viewMode, setViewMode] = useState<'gantt' | 'weekly' | 'care' | 'cards' | 'seeds'>(() =>
+    careFocusRequest ? 'care' : weeklyFocusRequest ? 'weekly' : seedFocusRequest ? 'seeds' : 'gantt'
   );
   const [ganttScope, setGanttScope] = useState<'all' | 'beds'>('all');
   const [ganttScheduleNotice, setGanttScheduleNotice] = useState<string | null>(null);
@@ -187,6 +199,12 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
       setViewMode('weekly');
     }
   }, [weeklyFocusRequest]);
+
+  useEffect(() => {
+    if (careFocusRequest) {
+      setViewMode('care');
+    }
+  }, [careFocusRequest]);
   const [selectedForecastDayIndex, setSelectedForecastDayIndex] = useState<number | null>(null);
   const [showForecastDetails, setShowForecastDetails] = useState(false);
   const [inspectingPlant, setInspectingPlant] = useState<Plant | null>(null);
@@ -450,6 +468,19 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
           >
             <ListChecks size={15} aria-hidden="true" />
             <span>{language === 'en' ? 'Weekly Tasks' : 'Nädala tööd'}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="calendar_tab_care"
+            aria-selected={viewMode === 'care'}
+            onClick={() => setViewMode('care')}
+            className={`kulv-segmented-control__item whitespace-nowrap ${
+              viewMode === 'care' ? 'kulv-segmented-control__item--active' : ''
+            }`}
+          >
+            <Droplets size={15} aria-hidden="true" />
+            <span>{language === 'en' ? 'Water & Feed' : 'Kastmine & väetamine'}</span>
           </button>
           <button
             type="button"
@@ -1064,6 +1095,28 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ seedFocusRequest
           onCompleteTasksBatch={completeTasksBatch}
           onDeferTasksBatch={deferTasksBatch}
           onRestoreTasksSnapshot={restoreTasksSnapshot}
+        />
+      ) : viewMode === 'care' ? (
+        <WateringFeedingPanel
+          beds={beds}
+          plants={plants}
+          tasks={tasks}
+          dailyForecast={dailyForecast}
+          soilType={(settings.soilType as SoilType) || 'loam'}
+          todayIso={tallinnToday.isoDate}
+          language={language}
+          onSelectSoilType={(nextSoil) =>
+            updateSettings(
+              settings.locationName,
+              settings.lat,
+              settings.lng,
+              settings.springFrostDate,
+              settings.autumnFrostDate,
+              settings.themeMode,
+              nextSoil
+            )
+          }
+          onAddTasksBatch={addTasksBatch}
         />
       ) : viewMode === 'seeds' ? (
         <div data-testid="calendar_seed_shopping_view">

@@ -38,6 +38,7 @@ import { useSeedInventoryStore } from '../stores/seedInventoryStore';
 import { buildSeedShoppingReport, SeedActionType } from '../logic/seedTransplantShoppingEngine';
 import { reconcileSeedShopping } from '../logic/seedInventoryEngine';
 import { buildYardRotationAudit } from '../logic/yardRotationAuditEngine';
+import { IrrigationAdvisor, SoilType } from '../logic/irrigationAdvisor';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import {
   buildFrostRemindersIcs,
@@ -55,6 +56,8 @@ import {
   CalendarClock,
   Check,
   CheckCircle2,
+  ClipboardCheck,
+  Droplets,
   Snowflake,
   CheckSquare,
   ChevronDown,
@@ -88,6 +91,8 @@ interface HomeScreenProps {
   onOpenRotation?: (bedId?: string) => void;
   onOpenSeedPlanner?: (tab?: 'ledger' | 'vault' | 'schedule') => void;
   onOpenWeeklyScheduler?: () => void;
+  onOpenWateringPlanner?: () => void;
+  onOpenHealthReport?: () => void;
   onOpenSoilRecipes: () => void;
   onOpenGrowTent: () => void;
   onOpenSettings?: () => void;
@@ -107,6 +112,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenRotation,
   onOpenSeedPlanner,
   onOpenWeeklyScheduler,
+  onOpenWateringPlanner,
+  onOpenHealthReport,
   onOpenSoilRecipes,
   onOpenGrowTent,
   onOpenSettings,
@@ -145,6 +152,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const [showPrintDialog, setShowPrintDialog] = useState<boolean>(false);
   const [showBinderDialog, setShowBinderDialog] = useState<boolean>(false);
+  const [binderInitialMode, setBinderInitialMode] = useState<'binder' | 'labels' | 'health'>('binder');
   const [isBulkMode, setIsBulkMode] = useState<boolean>(false);
   const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(() => new Set());
   const [bulkUndoState, setBulkUndoState] = useState<{
@@ -635,6 +643,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         referenceYear: selectedYear
       }),
     [yardSeedReport, seedPackets, shoppingChecks, customShoppingItems, selectedYear]
+  );
+
+  const careScheduleSummary = useMemo(
+    () =>
+      IrrigationAdvisor.buildGardenCareSchedule({
+        dailyForecast: weather?.dailyForecast || [],
+        soilType: (settings?.soilType as SoilType) || 'loam',
+        beds,
+        plants,
+        language: isEn ? 'en' : 'et'
+      }),
+    [weather?.dailyForecast, settings?.soilType, beds, plants, isEn]
   );
 
   const { upcomingSowings, hasLiveSchedule } = useMemo(() => {
@@ -1346,6 +1366,77 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </button>
           </aside>
         )}
+
+        {/* Rainfall Watering & Seasonal Health Report Summary */}
+        <aside
+          role="note"
+          data-testid="home_care_health_card"
+          aria-label={
+            isEn ? 'Watering balance and seasonal health report' : 'Kastmisbilanss ja hooaja terviseraport'
+          }
+          className="p-4 px-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs lg:col-span-2"
+        >
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <Droplets
+              size={17}
+              className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5 sm:mt-0"
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <div className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Watering & Garden Health' : 'Kastmisplaan & aia tervis'}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[var(--kulv-text-muted,#5F675A)]">
+                <span className="font-mono tabular-nums">
+                  {careScheduleSummary.advice.totalRain7Days.toFixed(1)} mm {isEn ? 'rain (7d)' : 'vihma (7p)'}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums">
+                  ~{careScheduleSummary.totalLitersNeeded} L ({careScheduleSummary.bedsNeedingWaterCount}{' '}
+                  {isEn ? 'beds due' : 'peenart vajab vett'})
+                </span>
+                {conflictBeds.length > 0 && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums font-semibold text-[var(--kulv-danger-text,#8C1D18)]">
+                      {conflictBeds.length} {isEn ? 'rotation alerts' : 'viljavahelduse konflikti'}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <button
+              type="button"
+              data-testid="home_open_watering_planner_btn"
+              onClick={() =>
+                onOpenWateringPlanner ? onOpenWateringPlanner() : onNavigateToCalendar()
+              }
+              className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <Droplets size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+              <span>{isEn ? 'Water & Feed' : 'Kastmine & väetamine'}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="home_open_health_report_btn"
+              onClick={() => {
+                if (onOpenHealthReport) {
+                  onOpenHealthReport();
+                } else {
+                  setBinderInitialMode('health');
+                  setShowBinderDialog(true);
+                }
+              }}
+              className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <ClipboardCheck size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+              <span>{isEn ? 'Health Report (PDF)' : 'Terviseraport (PDF)'}</span>
+            </button>
+          </div>
+        </aside>
       </div>
 
       {/* ZONE 4: Expandable Deep-Dive Tabs & Drawers (Climate, Field Notes, Tools & Print) */}
@@ -1372,7 +1463,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         recentNotes={recentNotes}
         onNavigateToJournal={onNavigateToJournal}
         onOpenAddJournal={onOpenAddJournal}
-        onOpenBinderDialog={() => setShowBinderDialog(true)}
+        onOpenBinderDialog={() => {
+          setBinderInitialMode('binder');
+          setShowBinderDialog(true);
+        }}
         onOpenPrintDialog={() => setShowPrintDialog(true)}
         onOpenSoilRecipes={onOpenSoilRecipes}
         onOpenGrowTent={onOpenGrowTent}
@@ -1398,6 +1492,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             isOpen={showBinderDialog}
             onClose={() => setShowBinderDialog(false)}
             language={language}
+            initialMode={binderInitialMode}
+            onJumpToRotation={onOpenRotation ? () => onOpenRotation() : undefined}
+            onJumpToSeeds={onOpenSeedPlanner ? () => onOpenSeedPlanner('ledger') : undefined}
+            onJumpToWatering={onOpenWateringPlanner}
+            onJumpToGarden={onNavigateToGarden}
           />
         )}
       </React.Suspense>
