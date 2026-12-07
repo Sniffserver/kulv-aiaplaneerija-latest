@@ -27,54 +27,21 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
     <section
       data-testid="home_onboarding_checklist"
       aria-labelledby="home-onboarding-title"
-      style={{
-        padding: '18px 20px',
-        borderRadius: '18px',
-        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-        border: '1px solid var(--kulv-border, #C9BFA9)',
-        boxShadow: 'var(--kulv-shadow-card, 0 1px 3px rgba(0, 0, 0, 0.05))',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '14px'
-      }}
+      className="p-4 sm:p-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-xs flex flex-col gap-3.5"
     >
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          gap: '12px'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0, flex: 1 }}>
-          <div
-            aria-hidden="true"
-            className="kulv-icon-tile"
-          >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
+          <div aria-hidden="true" className="kulv-icon-tile shrink-0">
             <Sprout size={20} />
           </div>
-          <div style={{ minWidth: 0 }}>
+          <div className="min-w-0">
             <h2
               id="home-onboarding-title"
-              className="font-serif-display"
-              style={{
-                fontSize: '1.08rem',
-                fontWeight: 700,
-                color: 'var(--kulv-text, #2A2E24)',
-                margin: 0
-              }}
+              className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)]"
             >
-              {isEn ? 'Getting Started in KÜLV' : 'Alustamise meelespea'}
+              {isEn ? 'Getting started in KÜLV' : 'Alustamise meelespea'}
             </h2>
-            <p
-              style={{
-                fontSize: '0.78rem',
-                color: 'var(--kulv-text-muted, #5F675A)',
-                margin: '3px 0 0 0',
-                lineHeight: 1.45
-              }}
-            >
+            <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed tabular-nums">
               {progress.isAllComplete
                 ? isEn
                   ? 'Your garden basics are ready. You can dismiss this card anytime or revisit the quick tour.'
@@ -86,35 +53,21 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onStartTour}
             data-testid="onboarding_start_tour_btn"
-            style={{
-              minHeight: '44px',
-              padding: '8px 14px',
-              borderRadius: '12px',
-              border: '1px solid var(--kulv-primary, #4F6B45)',
-              backgroundColor: 'var(--kulv-primary-soft, #E2ECE3)',
-              color: 'var(--kulv-primary-strong, #243D2B)',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap'
-            }}
+            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
           >
             <Compass size={15} aria-hidden="true" />
             <span>
               {tourCompleted
                 ? isEn
-                  ? 'Replay 3-Step Tour'
+                  ? 'Replay 3-step tour'
                   : 'Vaata 3-sammulist tuuri uuesti'
                 : isEn
-                  ? 'Take 3-Step Tour'
+                  ? 'Take 3-step tour'
                   : '3-sammuline tutvustus'}
             </span>
           </button>
@@ -124,18 +77,7 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
             onClick={onDismiss}
             data-testid="onboarding_dismiss_btn"
             aria-label={isEn ? 'Dismiss getting started checklist' : 'Sulge alustamise meelespea'}
-            style={{
-              minWidth: '44px',
-              minHeight: '44px',
-              borderRadius: '12px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer'
-            }}
+            className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -149,22 +91,11 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
         aria-valuemin={0}
         aria-valuemax={progress.totalCount}
         aria-valuenow={progress.completedCount}
-        style={{
-          width: '100%',
-          height: '6px',
-          borderRadius: '999px',
-          backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-          overflow: 'hidden'
-        }}
+        className="w-full h-1.5 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
       >
         <div
-          style={{
-            height: '100%',
-            borderRadius: '999px',
-            backgroundColor: 'var(--kulv-primary, #4F6B45)',
-            width: `${pct}%`,
-            transition: 'width 0.3s ease'
-          }}
+          style={{ width: `${pct}%` }}
+          className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200 motion-reduce:transition-none"
         />
       </div>
 
@@ -179,63 +110,24 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
             <li
               key={milestone.id}
               data-testid={`onboarding_step_${milestone.id}`}
-              style={{
-                padding: '14px',
-                borderRadius: '14px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '12px'
-              }}
+              className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex flex-col justify-between gap-3"
             >
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              <div className="flex items-start gap-2.5">
                 <span
                   aria-hidden="true"
-                  style={{
-                    width: '24px',
-                    height: '24px',
-                    borderRadius: '999px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    marginTop: '1px',
-                    border: milestone.completed
-                      ? '1px solid var(--kulv-primary, #4F6B45)'
-                      : '1px solid var(--kulv-border, #C9BFA9)',
-                    backgroundColor: milestone.completed
-                      ? 'var(--kulv-primary, #4F6B45)'
-                      : 'var(--kulv-surface, #FFFDF8)',
-                    color: milestone.completed
-                      ? 'var(--kulv-button-text, #FFFFFF)'
-                      : 'var(--kulv-text-muted, #5F675A)'
-                  }}
+                  className={`w-6 h-6 rounded-full inline-flex items-center justify-center shrink-0 text-xs font-bold tabular-nums mt-0.5 border ${
+                    milestone.completed
+                      ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)]'
+                  }`}
                 >
                   {milestone.completed ? <Check size={13} /> : index + 1}
                 </span>
-                <div style={{ minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: '0.8rem',
-                      fontWeight: 700,
-                      color: 'var(--kulv-text, #2A2E24)',
-                      lineHeight: 1.35
-                    }}
-                  >
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] leading-snug">
                     {title}
                   </div>
-                  <p
-                    style={{
-                      fontSize: '0.72rem',
-                      color: 'var(--kulv-text-muted, #5F675A)',
-                      margin: '4px 0 0 0',
-                      lineHeight: 1.45
-                    }}
-                  >
+                  <p className="m-0 mt-1 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                     {description}
                   </p>
                 </div>
@@ -245,30 +137,16 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
                 type="button"
                 onClick={() => onAction(milestone.id)}
                 data-testid={`onboarding_action_${milestone.id}`}
-                style={{
-                  minHeight: '44px',
-                  padding: '8px 12px',
-                  borderRadius: '10px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  color: 'var(--kulv-primary, #4F6B45)',
-                  fontSize: '0.76rem',
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '8px',
-                  cursor: 'pointer'
-                }}
+                className="min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold flex items-center justify-between gap-2 cursor-pointer transition-colors"
               >
-                <span>
+                <span className="truncate">
                   {milestone.completed
                     ? isEn
                       ? `Review · ${actionLabel}`
                       : `Vaata üle · ${actionLabel}`
                     : actionLabel}
                 </span>
-                <ArrowRight size={13} aria-hidden="true" />
+                <ArrowRight size={13} className="shrink-0" aria-hidden="true" />
               </button>
             </li>
           );

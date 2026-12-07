@@ -1,12 +1,23 @@
 import React, { useMemo } from 'react';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, CartesianGrid } from 'recharts';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ReferenceLine,
+  CartesianGrid
+} from 'recharts';
 import { BedPlantingCell, Plant } from '../types';
-import { Calendar, Sprout, CheckCircle2, Clock, Info, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Clock, Info } from 'lucide-react';
+import { useGarden } from '../context/GardenContext';
 
 export interface PlantGrowthProgressChartProps {
   planting: BedPlantingCell;
   plant: Plant;
-  referenceDate?: string; // Optional reference date, defaults to today
+  referenceDate?: string;
+  language?: 'et' | 'en';
 }
 
 interface StageMilestone {
@@ -16,7 +27,6 @@ interface StageMilestone {
   dayRange: [number, number];
   dateRange: [string, string];
   tip: string;
-  icon: string;
 }
 
 function addDaysToDate(baseDateStr: string, days: number): Date {
@@ -38,10 +48,20 @@ function formatDateEst(date: Date): string {
 export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> = ({
   planting,
   plant,
-  referenceDate
+  referenceDate,
+  language: languageProp
 }) => {
+  const garden = useGarden();
+  const isEn = (languageProp ?? garden?.language ?? 'et') === 'en';
   const totalDays = Math.max(20, plant.daysToMaturity || 70);
   const plantDateStr = planting.dateAdded || '2026-05-15';
+
+  const prefersReducedMotion = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+    []
+  );
 
   const { chartData, daysElapsed, progressPct, daysRemaining, currentStage, stages, todayLabel } = useMemo(() => {
     const today = referenceDate ? new Date(referenceDate) : new Date();
@@ -56,64 +76,71 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
     const pct = Math.min(100, Math.round((elapsed / totalDays) * 100));
     const remaining = Math.max(0, totalDays - elapsed);
 
-    // Stages definitions
     const stageDefs: StageMilestone[] = [
       {
         key: 'germination',
-        name: 'Idanemine',
+        name: isEn ? 'Germination' : 'Idanemine',
         pctRange: [0, 15],
         dayRange: [0, Math.round(totalDays * 0.15)],
-        dateRange: [formatDateEst(plantDate), formatDateEst(addDaysToDate(plantDateStr, Math.round(totalDays * 0.15)))],
-        tip: 'Hoia muld pidevalt niiske ja kaitse öökülma eest.',
-        icon: '🌱'
+        dateRange: [
+          formatDateEst(plantDate),
+          formatDateEst(addDaysToDate(plantDateStr, Math.round(totalDays * 0.15)))
+        ],
+        tip: isEn
+          ? 'Keep soil evenly moist and protect young shoots from night frost.'
+          : 'Hoia muld pidevalt niiske ja kaitse öökülma eest.'
       },
       {
         key: 'vegetative',
-        name: 'Taimetõus & lehemass',
+        name: isEn ? 'Leaf growth' : 'Taimetõus & lehemass',
         pctRange: [15, 45],
         dayRange: [Math.round(totalDays * 0.15), Math.round(totalDays * 0.45)],
         dateRange: [
           formatDateEst(addDaysToDate(plantDateStr, Math.round(totalDays * 0.15))),
           formatDateEst(addDaysToDate(plantDateStr, Math.round(totalDays * 0.45)))
         ],
-        tip: 'Kasta sügavalt ja taga vähemalt 6h päikest.',
-        icon: '🌿'
+        tip: isEn
+          ? 'Water deeply and ensure at least 6 hours of sunlight.'
+          : 'Kasta sügavalt ja taga vähemalt 6h päikest.'
       },
       {
         key: 'flowering',
-        name: 'Õitsemine & viljumine',
+        name: isEn ? 'Flowering & fruiting' : 'Õitsemine & viljumine',
         pctRange: [45, 75],
         dayRange: [Math.round(totalDays * 0.45), Math.round(totalDays * 0.75)],
         dateRange: [
           formatDateEst(addDaysToDate(plantDateStr, Math.round(totalDays * 0.45))),
           formatDateEst(addDaysToDate(plantDateStr, Math.round(totalDays * 0.75)))
         ],
-        tip: 'Suurenda kaaliumirikka komposti/väetise lisamist, tolmeldajad!',
-        icon: '🌸'
+        tip: isEn
+          ? 'Top-dress with potassium-rich compost and welcome pollinators.'
+          : 'Suurenda kaaliumirikka komposti/väetise lisamist, tolmeldajad!'
       },
       {
         key: 'ripening',
-        name: 'Valmimine',
+        name: isEn ? 'Ripening' : 'Valmimine',
         pctRange: [75, 100],
         dayRange: [Math.round(totalDays * 0.75), totalDays],
         dateRange: [
           formatDateEst(addDaysToDate(plantDateStr, Math.round(totalDays * 0.75))),
           formatDateEst(addDaysToDate(plantDateStr, totalDays))
         ],
-        tip: 'Vähenda liigset kastmist, et maitsed kontsentreeruksid.',
-        icon: '☀️'
+        tip: isEn
+          ? 'Ease off heavy watering slightly so fruit flavor concentrates.'
+          : 'Vähenda liigset kastmist, et maitsed kontsentreeruksid.'
       },
       {
         key: 'harvest',
-        name: 'Saagikoristus',
+        name: isEn ? 'Harvest' : 'Saagikoristus',
         pctRange: [100, 115],
         dayRange: [totalDays, Math.round(totalDays * 1.15)],
         dateRange: [
           formatDateEst(addDaysToDate(plantDateStr, totalDays)),
           formatDateEst(addDaysToDate(plantDateStr, Math.round(totalDays * 1.15)))
         ],
-        tip: 'Korista hommikul pärast kaste kuivamist parima maitse tagamiseks.',
-        icon: '🧺'
+        tip: isEn
+          ? 'Harvest in the morning once dew dries for peak crispness and flavor.'
+          : 'Korista hommikul pärast kaste kuivamist parima maitse tagamiseks.'
       }
     ];
 
@@ -124,7 +151,6 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
       }
     }
 
-    // Generate curve samples
     const numPoints = 14;
     const maxDay = Math.round(totalDays * 1.12);
     const step = maxDay / (numPoints - 1);
@@ -137,174 +163,139 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
     dayPoints.add(clampedElapsed);
     const sortedDays = Array.from(dayPoints).sort((a, b) => a - b);
 
+    const dayPrefix = isEn ? 'D' : 'P';
     const data = sortedDays.map((d) => {
       const curDate = addDaysToDate(plantDateStr, d);
-      // S-curve logistic formula
-      const xNorm = (d / totalDays) * 6 - 3; // range -3 to +3
+      const xNorm = (d / totalDays) * 6 - 3;
       const sigmoid = 1 / (1 + Math.exp(-xNorm));
       const calculatedPct = Math.min(100, Math.max(0, Math.round(sigmoid * 100)));
 
-      let stageName = 'Idanemine';
-      if (d >= totalDays) stageName = 'Saak';
-      else if (d >= totalDays * 0.75) stageName = 'Valmimine';
-      else if (d >= totalDays * 0.45) stageName = 'Õitsemine';
-      else if (d >= totalDays * 0.15) stageName = 'Lehekasv';
+      let stageName = isEn ? 'Germination' : 'Idanemine';
+      if (d >= totalDays) stageName = isEn ? 'Harvest' : 'Saak';
+      else if (d >= totalDays * 0.75) stageName = isEn ? 'Ripening' : 'Valmimine';
+      else if (d >= totalDays * 0.45) stageName = isEn ? 'Flowering' : 'Õitsemine';
+      else if (d >= totalDays * 0.15) stageName = isEn ? 'Leaf growth' : 'Lehekasv';
 
       return {
         day: d,
-        displayLabel: `P${d}`,
+        displayLabel: `${dayPrefix}${d}`,
         dateStr: formatDateEst(curDate),
         maturityPct: calculatedPct,
         stage: stageName
       };
     });
 
-    const todayLabelString = `P${clampedElapsed}`;
-
     return {
       chartData: data,
       daysElapsed: elapsed,
-      clampedElapsed,
-      maxDay,
       progressPct: pct,
       daysRemaining: remaining,
       currentStage: activeStage,
       stages: stageDefs,
-      todayLabel: todayLabelString
+      todayLabel: `${dayPrefix}${clampedElapsed}`
     };
-  }, [plantDateStr, totalDays, referenceDate]);
+  }, [plantDateStr, totalDays, referenceDate, isEn]);
 
   return (
     <div
       data-testid="plant_growth_progress_chart"
-      style={{
-        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-        border: '1px solid var(--kulv-border, #C9BFA9)',
-        borderRadius: '14px',
-        padding: '14px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '12px',
-        boxShadow: 'var(--kulv-shadow-card, 0 1px 3px rgba(0,0,0,0.06))'
-      }}
+      className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3.5 shadow-xs flex flex-col gap-3"
     >
       {/* Header Info */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-          gap: '8px'
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '20px' }}>{plant.icon}</span>
-            <span
-              className="font-serif-display"
-              style={{ fontSize: '16px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
-            >
-              {plant.name} – Kasvu edenemine
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="text-lg">
+              {plant.icon}
+            </span>
+            <span className="font-serif-display text-base font-bold text-[var(--kulv-text,#2A2E24)]">
+              {plant.name} · {isEn ? 'Growth curve' : 'Kasvu edenemine'}
             </span>
           </div>
-          <div
-            style={{
-              fontSize: '11px',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              marginTop: '2px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
-          >
+          <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5 flex flex-wrap items-center gap-1.5">
             <span>
-              Istutatud: <strong>{plantDateStr}</strong>
+              {isEn ? 'Planted:' : 'Istutatud:'} <strong>{plantDateStr}</strong>
             </span>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <span>
-              Täisküpsus: <strong>{totalDays} päeva</strong>
+              {isEn ? 'Maturity:' : 'Täisküpsus:'}{' '}
+              <strong>
+                {totalDays} {isEn ? 'days' : 'päeva'}
+              </strong>
             </span>
           </div>
         </div>
 
-        {/* Current status badge */}
         <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            backgroundColor: progressPct >= 100 ? 'rgba(217, 122, 61, 0.15)' : 'rgba(79, 107, 69, 0.15)',
-            border: `1px solid ${progressPct >= 100 ? 'var(--kulv-accent, #D97A3D)' : 'var(--kulv-primary, #4F6B45)'}`,
-            padding: '6px 10px',
-            borderRadius: '8px'
-          }}
+          className={`px-2.5 py-1.5 rounded-xl border text-xs ${
+            progressPct >= 100
+              ? 'border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65 text-[var(--kulv-accent-strong,#8F3E14)]'
+              : 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)]'
+          }`}
         >
-          <span style={{ fontSize: '14px' }}>{currentStage.icon}</span>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)', fontWeight: 600 }}>
-              Hetkestaadium
-            </span>
-            <span
-              style={{
-                fontSize: '12px',
-                fontWeight: 800,
-                color: progressPct >= 100 ? 'var(--kulv-accent, #D97A3D)' : 'var(--kulv-primary, #4F6B45)'
-              }}
-            >
-              {currentStage.name} ({progressPct}%)
-            </span>
+          <div className="text-[10px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? 'Current stage' : 'Hetkestaadium'}
+          </div>
+          <div className="font-bold font-mono tabular-nums">
+            {currentStage.name} ({progressPct}%)
           </div>
         </div>
       </div>
 
-      {/* Progress metrics row */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
-          gap: '8px',
-          backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-          borderRadius: '10px',
-          padding: '10px'
-        }}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)' }}>Möödunud</span>
-          <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-            {daysElapsed} päeva
+      {/* Progress Metrics Row */}
+      <div className="grid grid-cols-3 gap-2 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] px-3 py-2.5">
+        <div className="flex flex-col">
+          <span className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? 'Elapsed' : 'Möödunud'}
+          </span>
+          <span className="text-xs sm:text-sm font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
+            {daysElapsed} {isEn ? 'd' : 'p'}
           </span>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)' }}>Saagikoristuseni</span>
+        <div className="flex flex-col">
+          <span className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? 'Until harvest' : 'Saagikoristuseni'}
+          </span>
           <span
-            style={{
-              fontSize: '14px',
-              fontWeight: 700,
-              color: daysRemaining === 0 ? 'var(--kulv-accent, #D97A3D)' : 'var(--kulv-primary, #4F6B45)'
-            }}
+            className={`text-xs sm:text-sm font-mono tabular-nums font-bold ${
+              daysRemaining === 0
+                ? 'text-[var(--kulv-accent-strong,#8F3E14)]'
+                : 'text-[var(--kulv-primary-strong,#243D2B)]'
+            }`}
           >
-            {daysRemaining === 0 ? 'Valmis korjamiseks!' : `~${daysRemaining} päeva`}
+            {daysRemaining === 0
+              ? isEn
+                ? 'Ready now!'
+                : 'Valmis korjamiseks!'
+              : `~${daysRemaining} ${isEn ? 'd' : 'p'}`}
           </span>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)' }}>Küpsusaste</span>
-          <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>{progressPct}%</span>
+        <div className="flex flex-col">
+          <span className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? 'Maturity' : 'Küpsusaste'}
+          </span>
+          <span className="text-xs sm:text-sm font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
+            {progressPct}%
+          </span>
         </div>
       </div>
 
       {/* Recharts Area Chart */}
-      <div style={{ width: '100%', height: 180, position: 'relative' }}>
+      <div className="w-full h-[180px] relative">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="growthGradient" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#4F6B45" stopOpacity={0.8} />
-                <stop offset="70%" stopColor="#70856A" stopOpacity={0.6} />
-                <stop offset="100%" stopColor="#D97A3D" stopOpacity={0.9} />
+                <stop offset="0%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.55} />
+                <stop offset="70%" stopColor="var(--kulv-chart-5, #70856A)" stopOpacity={0.45} />
+                <stop offset="100%" stopColor="var(--kulv-accent, #D97A3D)" stopOpacity={0.65} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(201, 191, 169, 0.4)" />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              vertical={false}
+              stroke="var(--kulv-chart-grid, rgba(201,191,169,0.4))"
+            />
             <XAxis
               dataKey="displayLabel"
               tickLine={false}
@@ -323,24 +314,15 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
                 if (active && payload && payload.length) {
                   const data = payload[0].payload;
                   return (
-                    <div
-                      style={{
-                        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                        border: '1px solid var(--kulv-border, #C9BFA9)',
-                        borderRadius: '8px',
-                        padding: '8px 10px',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
-                        fontSize: '11px'
-                      }}
-                    >
-                      <div style={{ fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-                        Päev {data.day} · {data.dateStr}
+                    <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2 shadow-md text-xs text-[var(--kulv-text,#2A2E24)]">
+                      <div className="font-bold font-mono tabular-nums">
+                        {isEn ? 'Day' : 'Päev'} {data.day} · {data.dateStr}
                       </div>
-                      <div style={{ color: 'var(--kulv-primary, #4F6B45)', fontWeight: 600, marginTop: '2px' }}>
-                        Staadium: {data.stage}
+                      <div className="text-[var(--kulv-primary-strong,#243D2B)] font-semibold mt-0.5">
+                        {isEn ? 'Stage:' : 'Staadium:'} {data.stage}
                       </div>
-                      <div style={{ color: 'var(--kulv-accent, #D97A3D)', fontWeight: 700, marginTop: '2px' }}>
-                        Küpsus: {data.maturityPct}%
+                      <div className="font-mono tabular-nums text-[var(--kulv-accent-strong,#8F3E14)] font-bold mt-0.5">
+                        {isEn ? 'Maturity:' : 'Küpsus:'} {data.maturityPct}%
                       </div>
                     </div>
                   );
@@ -355,17 +337,17 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
               strokeWidth={2.5}
               fillOpacity={1}
               fill="url(#growthGradient)"
+              isAnimationActive={!prefersReducedMotion}
             />
-            {/* Today reference line */}
             <ReferenceLine
               x={todayLabel}
               stroke="var(--kulv-accent, #D97A3D)"
               strokeWidth={2}
               strokeDasharray="4 4"
               label={{
-                value: `Täna (${progressPct}%)`,
+                value: isEn ? `Today (${progressPct}%)` : `Täna (${progressPct}%)`,
                 position: 'top',
-                fill: 'var(--kulv-accent, #D97A3D)',
+                fill: 'var(--kulv-accent-strong, #8F3E14)',
                 fontSize: 10,
                 fontWeight: 700
               }}
@@ -374,10 +356,12 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
         </ResponsiveContainer>
       </div>
 
-      {/* Stage milestones pills */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>Taime arenguetapid:</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '6px' }}>
+      {/* Stage Milestones */}
+      <div className="flex flex-col gap-2">
+        <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+          {isEn ? 'Growth milestones' : 'Taime arenguetapid'}
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
           {stages.map((stg) => {
             const isCurrent = stg.key === currentStage.key;
             const isPast = progressPct > stg.pctRange[1];
@@ -385,34 +369,32 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
             return (
               <div
                 key={stg.key}
-                style={{
-                  backgroundColor: isCurrent
-                    ? 'var(--kulv-accent-soft, #F3D8C2)'
+                className={`rounded-xl border px-2.5 py-2 flex flex-col gap-0.5 ${
+                  isCurrent
+                    ? 'border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65'
                     : isPast
-                      ? 'rgba(79, 107, 69, 0.1)'
-                      : 'var(--kulv-surface-muted, #EFE6D4)',
-                  border: isCurrent
-                    ? '1.5px solid var(--kulv-accent, #D97A3D)'
-                    : isPast
-                      ? '1px solid rgba(79, 107, 69, 0.3)'
-                      : '1px solid var(--kulv-border, #C9BFA9)',
-                  borderRadius: '8px',
-                  padding: '6px 8px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '2px'
-                }}
+                      ? 'border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/55'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60'
+                }`}
               >
-                <div
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}
-                >
-                  <span style={{ fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-                    {stg.icon} {stg.name}
-                  </span>
-                  {isPast && <CheckCircle2 size={12} color="var(--kulv-primary, #4F6B45)" />}
-                  {isCurrent && <Clock size={12} color="var(--kulv-accent, #D97A3D)" />}
+                <div className="flex items-center justify-between gap-1 text-[11px]">
+                  <span className="font-bold text-[var(--kulv-text,#2A2E24)] truncate">{stg.name}</span>
+                  {isPast && (
+                    <CheckCircle2
+                      size={12}
+                      className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {isCurrent && (
+                    <Clock
+                      size={12}
+                      className="text-[var(--kulv-accent-strong,#8F3E14)] shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
                 </div>
-                <div style={{ fontSize: '9px', color: 'var(--kulv-text-muted, #5F675A)' }}>
+                <div className="text-[10px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
                   {stg.dateRange[0]} – {stg.dateRange[1]}
                 </div>
               </div>
@@ -420,24 +402,15 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
           })}
         </div>
 
-        {/* Current phase care advice */}
-        <div
-          style={{
-            backgroundColor: 'rgba(79, 107, 69, 0.08)',
-            border: '1px solid rgba(79, 107, 69, 0.25)',
-            borderRadius: '8px',
-            padding: '8px 10px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            fontSize: '11px',
-            color: 'var(--kulv-text, #2A2E24)',
-            marginTop: '2px'
-          }}
-        >
-          <Info size={14} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0 }} />
-          <span>
-            <strong>Põhjamaine soovitus praeguseks etapiks:</strong> {currentStage.tip}
+        <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3 py-2 flex items-start gap-2 text-xs text-[var(--kulv-text,#2A2E24)]">
+          <Info
+            size={14}
+            className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+          <span className="leading-relaxed">
+            <strong>{isEn ? 'Current stage tip:' : 'Soovitus praeguseks etapiks:'}</strong>{' '}
+            {currentStage.tip}
           </span>
         </div>
       </div>

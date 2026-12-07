@@ -14,11 +14,13 @@ import {
 } from 'recharts';
 import { JournalEntry, Plant } from '../types';
 import { calculateCropYieldComparison, extractHarvestYears } from '../logic/cropYieldComparison';
+import { useGarden } from '../context/GardenContext';
 import { Sprout, Scale, TrendingUp, Calendar, Filter, Sparkles, AlertCircle } from 'lucide-react';
 
 interface JournalTimelineChartProps {
   entries: JournalEntry[];
   plants: Plant[];
+  language?: 'et' | 'en';
 }
 
 type ChartViewMode = 'yield' | 'growth' | 'activity';
@@ -74,7 +76,37 @@ const MONTH_NAMES_ET = [
   'Dets'
 ];
 
-export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entries, plants }) => {
+const MONTH_NAMES_EN = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec'
+];
+
+export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
+  entries,
+  plants,
+  language: languageProp
+}) => {
+  const garden = useGarden();
+  const isEn = (languageProp ?? garden?.language ?? 'et') === 'en';
+  const monthNames = isEn ? MONTH_NAMES_EN : MONTH_NAMES_ET;
+
+  const prefersReducedMotion = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+    []
+  );
+
   const [viewMode, setViewMode] = useState<ChartViewMode>('yield');
   const [selectedPlantFilter, setSelectedPlantFilter] = useState<string>('all');
   const [comparePreviousYear, setComparePreviousYear] = useState<boolean>(false);
@@ -86,7 +118,6 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
     return calculateCropYieldComparison(entries, currentYear, compareBaseYear);
   }, [entries, currentYear, compareBaseYear]);
 
-  // Derive unique plants referenced in journal entries
   const availablePlants = useMemo(() => {
     const map = new Map<string, { id: string; name: string; icon: string }>();
     for (const e of entries) {
@@ -102,13 +133,12 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
     return Array.from(map.values());
   }, [entries, plants]);
 
-  // Filter entries if plant filter is active
   const filteredEntries = useMemo(() => {
     if (selectedPlantFilter === 'all') return entries;
     return entries.filter((e) => e.plantId === selectedPlantFilter);
   }, [entries, selectedPlantFilter]);
 
-  // 1. Data Processing for YIELD Timeline
+  // 1. YIELD Timeline
   const { yieldData, totalYieldKg, harvestCount, topYieldingPlant } = useMemo(() => {
     const harvestEntries = filteredEntries
       .filter((e) => e.category === 'harvest')
@@ -116,29 +146,21 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
 
     let runningSum = 0;
     const plantTotals = new Map<string, { name: string; icon: string; kg: number }>();
-
     const points: YieldTimelinePoint[] = [];
 
     for (const e of harvestEntries) {
-      // Calculate normalized kg
       let kg = 0;
       if (typeof e.yieldAmount === 'number' && e.yieldAmount > 0) {
         if (e.yieldUnit === 'g') kg = e.yieldAmount / 1000;
-        else if (e.yieldUnit === 'tk')
-          kg = e.yieldAmount * 0.15; // approximate 150g per unit
+        else if (e.yieldUnit === 'tk') kg = e.yieldAmount * 0.15;
         else kg = e.yieldAmount;
       } else {
-        // Fallback estimate based on content text or default small harvest
         const match = e.content.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kilo)/i);
-        if (match) {
-          kg = parseFloat(match[1].replace(',', '.'));
-        } else {
-          kg = 1.0;
-        }
+        kg = match ? parseFloat(match[1].replace(',', '.')) : 1.0;
       }
 
       runningSum += kg;
-      const pName = e.plantName || 'Segasaak';
+      const pName = e.plantName || (isEn ? 'Mixed harvest' : 'Segasaak');
       const foundPlant = plants.find((p) => p.id === e.plantId);
       const icon =
         foundPlant?.icon ||
@@ -150,13 +172,14 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
               ? '🥕'
               : '🧺');
 
-      // Update plant totals
       const cur = plantTotals.get(pName) || { name: pName, icon, kg: 0 };
       cur.kg += kg;
       plantTotals.set(pName, cur);
 
       const d = new Date(e.date);
-      const formattedDate = `${d.getDate()}. ${MONTH_NAMES_ET[d.getMonth()] || ''}`;
+      const formattedDate = isEn
+        ? `${monthNames[d.getMonth()] || ''} ${d.getDate()}`
+        : `${d.getDate()}. ${monthNames[d.getMonth()] || ''}`;
       const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
       points.push({
@@ -172,7 +195,6 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
       });
     }
 
-    // Identify top yielding plant
     let topPlant: { name: string; icon: string; kg: number } | null = null;
     for (const pt of plantTotals.values()) {
       if (!topPlant || pt.kg > topPlant.kg) {
@@ -186,18 +208,14 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
       harvestCount: harvestEntries.length,
       topYieldingPlant: topPlant
     };
-  }, [filteredEntries, plants]);
+  }, [filteredEntries, plants, isEn, monthNames]);
 
-  // 2. Data Processing for GROWTH Timeline
+  // 2. GROWTH Timeline
   const { growthData, trackedCropCount } = useMemo(() => {
-    // Sort all chronological entries
-    const chronological = [...filteredEntries].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-    // Build timeline dates
+    const chronological = [...filteredEntries].sort(
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+    );
     const dateMap = new Map<string, GrowthTimelinePoint>();
-
-    // Seed baseline milestones for key crops if dates span from spring to autumn
-    const crops = ['tomat', 'kurk', 'porgand', 'sibul', 'salat', 'hernes'];
     const currentProgress: Record<string, number> = {
       tomat: 0,
       kurk: 0,
@@ -209,14 +227,15 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
 
     for (const e of chronological) {
       const d = new Date(e.date);
-      const formattedDate = `${d.getDate()}. ${MONTH_NAMES_ET[d.getMonth()] || ''}`;
+      const formattedDate = isEn
+        ? `${monthNames[d.getMonth()] || ''} ${d.getDate()}`
+        : `${d.getDate()}. ${monthNames[d.getMonth()] || ''}`;
 
       if (e.plantId) {
         const pKey = e.plantId.toLowerCase();
         let targetPct = e.growthProgressPct;
 
         if (targetPct === undefined || targetPct === null) {
-          // Infer from stage or category
           if (e.category === 'harvest') targetPct = 100;
           else if (e.growthStage === 'Valmimine') targetPct = 80;
           else if (e.growthStage === 'Õitsemine') targetPct = 60;
@@ -246,9 +265,9 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
       growthData: Array.from(dateMap.values()),
       trackedCropCount: Object.values(currentProgress).filter((v) => v > 0).length
     };
-  }, [filteredEntries]);
+  }, [filteredEntries, isEn, monthNames]);
 
-  // 3. Data Processing for ACTIVITY Timeline (Monthly distribution)
+  // 3. ACTIVITY Timeline
   const activityData = useMemo(() => {
     const monthlyMap = new Map<string, { vaatlus: number; saak: number; probleem: number; ilm: number }>();
 
@@ -267,13 +286,13 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
     }
 
     const sortedKeys = Array.from(monthlyMap.keys()).sort();
-    const result: ActivityTimelinePoint[] = sortedKeys.map((k) => {
+    return sortedKeys.map((k): ActivityTimelinePoint => {
       const parts = k.split('-');
       const monthIdx = parseInt(parts[1], 10) - 1;
       const rec = monthlyMap.get(k)!;
       return {
         month: k,
-        displayMonth: `${MONTH_NAMES_ET[monthIdx]} ${parts[0]}`,
+        displayMonth: `${monthNames[monthIdx] || ''} ${parts[0]}`,
         vaatlus: rec.vaatlus,
         saak: rec.saak,
         probleem: rec.probleem,
@@ -281,49 +300,44 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
         total: rec.vaatlus + rec.saak + rec.probleem + rec.ilm
       };
     });
+  }, [filteredEntries, monthNames]);
 
-    return result;
-  }, [filteredEntries]);
+  const cropLabels: Record<string, string> = isEn
+    ? {
+        tomat: 'Tomato',
+        kurk: 'Cucumber',
+        porgand: 'Carrot',
+        sibul: 'Onion',
+        salat: 'Lettuce',
+        hernes: 'Pea'
+      }
+    : {
+        tomat: 'Tomat',
+        kurk: 'Kurk',
+        porgand: 'Porgand',
+        sibul: 'Sibul',
+        salat: 'Salat',
+        hernes: 'Hernes'
+      };
 
-  // Custom tooltips
   const CustomYieldTooltip = ({ active, payload }: any) => {
     if (active && payload && payload.length) {
       const data: YieldTimelinePoint = payload[0].payload;
       return (
-        <div
-          style={{
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            borderRadius: '10px',
-            padding: '10px 12px',
-            boxShadow: 'var(--kulv-shadow-card, 0 4px 14px rgba(0,0,0,0.15))',
-            fontSize: '12px',
-            color: 'var(--kulv-text, #2A2E24)',
-            minWidth: '180px'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, marginBottom: '4px' }}>
-            <span>{data.plantIcon}</span>
+        <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2.5 shadow-md text-xs text-[var(--kulv-text,#2A2E24)] min-w-[180px]">
+          <div className="flex items-center gap-1.5 font-bold mb-1">
+            <span aria-hidden="true">{data.plantIcon}</span>
             <span>
               {data.displayDate} · {data.plantName}
             </span>
           </div>
-          <div style={{ color: 'var(--kulv-accent-strong, #8F3E14)', fontWeight: 700, fontSize: '13px' }}>
-            Saak: +{data.cropYieldKg} kg
+          <div className="font-mono tabular-nums font-bold text-sm text-[var(--kulv-accent-strong,#8F3E14)]">
+            {isEn ? 'Harvest' : 'Saak'}: +{data.cropYieldKg} kg
           </div>
-          <div style={{ color: 'var(--kulv-primary, #4F6B45)', fontWeight: 600, fontSize: '11px', marginTop: '2px' }}>
-            Kogusaak hooajal: {data.cumulativeKg} kg
+          <div className="font-mono tabular-nums font-semibold text-[11px] text-[var(--kulv-primary-strong,#243D2B)] mt-0.5">
+            {isEn ? 'Season total' : 'Kogusaak hooajal'}: {data.cumulativeKg} kg
           </div>
-          <div
-            style={{
-              fontSize: '11px',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              marginTop: '4px',
-              fontStyle: 'italic'
-            }}
-          >
-            {data.title}
-          </div>
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-1 italic">{data.title}</div>
         </div>
       );
     }
@@ -333,78 +347,35 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
   const CustomGrowthTooltip = ({ active, payload }: any) => {
     if (active && payload && payload.length) {
       const data: GrowthTimelinePoint = payload[0].payload;
+      const rows = [
+        { key: 'tomat', val: data.tomat, color: 'var(--kulv-chart-1, #B4233A)' },
+        { key: 'kurk', val: data.kurk, color: 'var(--kulv-chart-2, #2F6B46)' },
+        { key: 'porgand', val: data.porgand, color: 'var(--kulv-chart-3, #C76424)' },
+        { key: 'sibul', val: data.sibul, color: 'var(--kulv-chart-4, #8A5A10)' },
+        { key: 'salat', val: data.salat, color: 'var(--kulv-chart-5, #4F6B45)' },
+        { key: 'hernes', val: data.hernes, color: 'var(--kulv-chart-6, #176B87)' }
+      ].filter((r) => r.val !== undefined);
+
       return (
-        <div
-          style={{
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            borderRadius: '10px',
-            padding: '10px 12px',
-            boxShadow: 'var(--kulv-shadow-card, 0 4px 14px rgba(0,0,0,0.15))',
-            fontSize: '12px',
-            color: 'var(--kulv-text, #2A2E24)',
-            minWidth: '190px'
-          }}
-        >
-          <div
-            style={{
-              fontWeight: 700,
-              marginBottom: '6px',
-              borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
-              paddingBottom: '4px'
-            }}
-          >
-            {data.displayDate} – Taimekasv
+        <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2.5 shadow-md text-xs text-[var(--kulv-text,#2A2E24)] min-w-[190px]">
+          <div className="font-bold pb-1 mb-1.5 border-b border-[var(--kulv-border,#C9BFA9)]">
+            {data.displayDate} · {isEn ? 'Plant growth' : 'Taimekasv'}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '11px' }}>
-            {data.tomat !== undefined && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#B4233A' }}>
-                <span>🍅 Tomat:</span>
-                <strong>{data.tomat}%</strong>
+          <div className="flex flex-col gap-1 text-[11px]">
+            {rows.map((row) => (
+              <div
+                key={row.key}
+                style={{ color: row.color }}
+                className="flex items-center justify-between gap-3 font-medium"
+              >
+                <span>{cropLabels[row.key] || row.key}</span>
+                <strong className="font-mono tabular-nums">{row.val}%</strong>
               </div>
-            )}
-            {data.kurk !== undefined && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#276749' }}>
-                <span>🥒 Kurk:</span>
-                <strong>{data.kurk}%</strong>
-              </div>
-            )}
-            {data.porgand !== undefined && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#C76D3A' }}>
-                <span>🥕 Porgand:</span>
-                <strong>{data.porgand}%</strong>
-              </div>
-            )}
-            {data.sibul !== undefined && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#854D0E' }}>
-                <span>🧅 Sibul:</span>
-                <strong>{data.sibul}%</strong>
-              </div>
-            )}
-            {data.salat !== undefined && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#385A40' }}>
-                <span>🥬 Salat:</span>
-                <strong>{data.salat}%</strong>
-              </div>
-            )}
-            {data.hernes !== undefined && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#176B87' }}>
-                <span>🫛 Hernes:</span>
-                <strong>{data.hernes}%</strong>
-              </div>
-            )}
+            ))}
           </div>
           {data.milestoneTitle && (
-            <div
-              style={{
-                marginTop: '6px',
-                paddingTop: '4px',
-                borderTop: '1px dashed var(--kulv-border, #C9BFA9)',
-                fontSize: '10px',
-                color: 'var(--kulv-text-muted, #5F675A)'
-              }}
-            >
-              Sissekanne: {data.milestoneTitle}
+            <div className="mt-1.5 pt-1 border-t border-dashed border-[var(--kulv-border,#C9BFA9)] text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Note' : 'Sissekanne'}: {data.milestoneTitle}
             </div>
           )}
         </div>
@@ -417,32 +388,22 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
     if (active && payload && payload.length) {
       const data: ActivityTimelinePoint = payload[0].payload;
       return (
-        <div
-          style={{
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            borderRadius: '10px',
-            padding: '10px 12px',
-            boxShadow: 'var(--kulv-shadow-card, 0 4px 14px rgba(0,0,0,0.15))',
-            fontSize: '12px',
-            color: 'var(--kulv-text, #2A2E24)'
-          }}
-        >
-          <div style={{ fontWeight: 700, marginBottom: '4px' }}>{data.displayMonth}</div>
-          <div style={{ fontSize: '11px', color: 'var(--kulv-primary, #4F6B45)' }}>Vaatlusi: {data.vaatlus}</div>
-          <div style={{ fontSize: '11px', color: 'var(--kulv-accent-strong, #8F3E14)' }}>Saagikorjeid: {data.saak}</div>
-          <div style={{ fontSize: '11px', color: 'var(--kulv-danger-text, #8C1D18)' }}>Probleeme: {data.probleem}</div>
-          <div style={{ fontSize: '11px', color: 'var(--kulv-info-text, #0F556D)' }}>Ilmamärkmeid: {data.ilm}</div>
-          <div
-            style={{
-              fontSize: '11px',
-              fontWeight: 700,
-              marginTop: '4px',
-              borderTop: '1px solid var(--kulv-border, #C9BFA9)',
-              paddingTop: '2px'
-            }}
-          >
-            Kokku sissekandeid: {data.total}
+        <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2.5 shadow-md text-xs text-[var(--kulv-text,#2A2E24)]">
+          <div className="font-bold mb-1">{data.displayMonth}</div>
+          <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)]">
+            {isEn ? 'Observations' : 'Vaatlusi'}: {data.vaatlus}
+          </div>
+          <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-accent-strong,#8F3E14)]">
+            {isEn ? 'Harvests' : 'Saagikorjeid'}: {data.saak}
+          </div>
+          <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-danger-text,#8C1D18)]">
+            {isEn ? 'Issues' : 'Probleeme'}: {data.probleem}
+          </div>
+          <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-info-text,#0F556D)]">
+            {isEn ? 'Weather notes' : 'Ilmamärkmeid'}: {data.ilm}
+          </div>
+          <div className="text-[11px] font-mono tabular-nums font-bold mt-1 pt-1 border-t border-[var(--kulv-border,#C9BFA9)]">
+            {isEn ? 'Total entries' : 'Kokku sissekandeid'}: {data.total}
           </div>
         </div>
       );
@@ -453,61 +414,30 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
   return (
     <div
       data-testid="journal_timeline_visualization"
-      style={{
-        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-        border: '1px solid var(--kulv-border, #C9BFA9)',
-        borderRadius: '14px',
-        padding: '18px 20px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '14px',
-        boxShadow: 'var(--kulv-shadow-card, 0 2px 6px rgba(0,0,0,0.06))'
-      }}
+      className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-4 sm:p-5 shadow-xs flex flex-col gap-3.5"
     >
-      {/* Visual Header & Controls */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px'
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <TrendingUp size={20} color="var(--kulv-primary, #4F6B45)" />
-            <h2
-              className="font-serif-display"
-              style={{
-                margin: 0,
-                fontSize: '18px',
-                fontWeight: 700,
-                color: 'var(--kulv-text, #2A2E24)',
-                letterSpacing: '-0.01em'
-              }}
-            >
-              Aiapäeviku kasvu- ja saagikusgraafik
+      {/* Header & Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <TrendingUp size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+            <h2 className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? 'Harvest & growth timeline' : 'Aiapäeviku kasvu- ja saagikusgraafik'}
             </h2>
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--kulv-text-muted, #5F675A)', marginTop: '2px' }}>
-            Taimede arenguetapid, koristatud saagikogused ja fenoloogilised sündmused ajateljel
-          </div>
+          <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn
+              ? 'Plant stages, logged harvest yields, and seasonal observations over time.'
+              : 'Taimede arenguetapid, koristatud saagikogused ja fenoloogilised sündmused ajateljel.'}
+          </p>
         </div>
 
-        {/* View Mode Switcher & Plant Filter */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          {/* Segmented View Mode Buttons */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Segmented View Mode Tabs */}
           <div
             role="tablist"
-            aria-label="Graafiku režiim"
-            style={{
-              display: 'inline-flex',
-              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-              borderRadius: '8px',
-              padding: '2px',
-              border: '1px solid var(--kulv-border, #C9BFA9)'
-            }}
+            aria-label={isEn ? 'Chart mode' : 'Graafiku režiim'}
+            className="inline-flex items-center p-1 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)]"
           >
             <button
               type="button"
@@ -515,24 +445,14 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
               aria-selected={viewMode === 'yield'}
               onClick={() => setViewMode('yield')}
               data-testid="chart_mode_yield"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '6px 12px',
-                borderRadius: '6px',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '12px',
-                fontWeight: viewMode === 'yield' ? 700 : 500,
-                backgroundColor: viewMode === 'yield' ? 'var(--kulv-surface, #FFFDF8)' : 'transparent',
-                color: viewMode === 'yield' ? 'var(--kulv-accent-strong, #8F3E14)' : 'var(--kulv-text, #2A2E24)',
-                boxShadow: viewMode === 'yield' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                transition: 'all 0.15s ease'
-              }}
+              className={`min-h-[40px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                viewMode === 'yield'
+                  ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-accent-strong,#8F3E14)] font-bold shadow-xs'
+                  : 'bg-transparent text-[var(--kulv-text,#2A2E24)] font-medium'
+              }`}
             >
               <Scale size={14} aria-hidden="true" />
-              <span>Saagikus (kg)</span>
+              <span>{isEn ? 'Yield (kg)' : 'Saagikus (kg)'}</span>
             </button>
 
             <button
@@ -541,24 +461,14 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
               aria-selected={viewMode === 'growth'}
               onClick={() => setViewMode('growth')}
               data-testid="chart_mode_growth"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '6px 12px',
-                borderRadius: '6px',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '12px',
-                fontWeight: viewMode === 'growth' ? 700 : 500,
-                backgroundColor: viewMode === 'growth' ? 'var(--kulv-surface, #FFFDF8)' : 'transparent',
-                color: viewMode === 'growth' ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text, #2A2E24)',
-                boxShadow: viewMode === 'growth' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                transition: 'all 0.15s ease'
-              }}
+              className={`min-h-[40px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                viewMode === 'growth'
+                  ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] font-bold shadow-xs'
+                  : 'bg-transparent text-[var(--kulv-text,#2A2E24)] font-medium'
+              }`}
             >
               <Sprout size={14} aria-hidden="true" />
-              <span>Kasvuprogress (%)</span>
+              <span>{isEn ? 'Growth (%)' : 'Kasvuprogress (%)'}</span>
             </button>
 
             <button
@@ -567,47 +477,28 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
               aria-selected={viewMode === 'activity'}
               onClick={() => setViewMode('activity')}
               data-testid="chart_mode_activity"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '6px 12px',
-                borderRadius: '6px',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '12px',
-                fontWeight: viewMode === 'activity' ? 700 : 500,
-                backgroundColor: viewMode === 'activity' ? 'var(--kulv-surface, #FFFDF8)' : 'transparent',
-                color: viewMode === 'activity' ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text, #2A2E24)',
-                boxShadow: viewMode === 'activity' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                transition: 'all 0.15s ease'
-              }}
+              className={`min-h-[40px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                viewMode === 'activity'
+                  ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] font-bold shadow-xs'
+                  : 'bg-transparent text-[var(--kulv-text,#2A2E24)] font-medium'
+              }`}
             >
               <Calendar size={14} aria-hidden="true" />
-              <span>Aktiivsus</span>
+              <span>{isEn ? 'Activity' : 'Aktiivsus'}</span>
             </button>
           </div>
 
-          {/* Plant filter dropdown */}
           {availablePlants.length > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Filter size={14} color="var(--kulv-text-muted, #5F675A)" />
+            <div className="flex items-center gap-1.5">
+              <Filter size={14} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
               <select
                 value={selectedPlantFilter}
                 onChange={(e) => setSelectedPlantFilter(e.target.value)}
-                aria-label="Filtreeri taime järgi"
+                aria-label={isEn ? 'Filter by plant' : 'Filtreeri taime järgi'}
                 data-testid="journal_chart_plant_filter"
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  color: 'var(--kulv-text, #2A2E24)',
-                  fontSize: '12px',
-                  cursor: 'pointer'
-                }}
+                className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-medium cursor-pointer"
               >
-                <option value="all">Kõik kultuurid</option>
+                <option value="all">{isEn ? 'All crops' : 'Kõik kultuurid'}</option>
                 {availablePlants.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.icon} {p.name}
@@ -618,60 +509,47 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
           )}
 
           {viewMode === 'yield' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 aria-pressed={comparePreviousYear}
                 onClick={() => setComparePreviousYear((prev) => !prev)}
                 data-testid="toggle_compare_previous_year"
-                title="Võrdle käesoleva hooaja saagikust varasema aastaga"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  border: comparePreviousYear
-                    ? '1px solid var(--kulv-primary, #4F6B45)'
-                    : '1px solid var(--kulv-border, #C9BFA9)',
-                  backgroundColor: comparePreviousYear ? 'rgba(79, 107, 69, 0.15)' : 'var(--kulv-surface, #FFFDF8)',
-                  color: comparePreviousYear ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text, #2A2E24)',
-                  fontSize: '12px',
-                  fontWeight: comparePreviousYear ? 700 : 500,
-                  cursor: 'pointer'
-                }}
+                title={
+                  isEn
+                    ? 'Compare this season yield against a previous year'
+                    : 'Võrdle käesoleva hooaja saagikust varasema aastaga'
+                }
+                className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                  comparePreviousYear
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium'
+                }`}
               >
-                <TrendingUp size={14} />
-                <span>Võrdle aastatega</span>
+                <TrendingUp size={14} aria-hidden="true" />
+                <span>{isEn ? 'Compare years' : 'Võrdle aastatega'}</span>
               </button>
 
               {comparePreviousYear && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <div className="flex items-center gap-1.5">
                   <label
                     htmlFor="compare-year-select"
-                    style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}
+                    className="text-xs text-[var(--kulv-text-muted,#5F675A)]"
                   >
-                    Võrdlusbaas:
+                    {isEn ? 'Baseline:' : 'Võrdlusbaas:'}
                   </label>
                   <select
                     id="compare-year-select"
                     value={compareBaseYear}
                     onChange={(e) => setCompareBaseYear(Number(e.target.value))}
                     data-testid="compare_year_select"
-                    style={{
-                      padding: '4px 8px',
-                      borderRadius: '6px',
-                      border: '1px solid var(--kulv-border, #C9BFA9)',
-                      backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                      fontSize: '12px',
-                      color: 'var(--kulv-text, #2A2E24)'
-                    }}
+                    className="min-h-[44px] px-2.5 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
                   >
                     {availableYears
                       .filter((y) => y !== currentYear)
                       .map((y) => (
                         <option key={y} value={y}>
-                          {y}. aasta
+                          {isEn ? `${y}` : `${y}. aasta`}
                         </option>
                       ))}
                   </select>
@@ -682,67 +560,49 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
         </div>
       </div>
 
-      {/* KPI Metric Strip (Tabular Figures) */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-          gap: '10px',
-          backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-          borderRadius: '10px',
-          padding: '12px 14px'
-        }}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>Hooaja kogusaak</span>
-          <span
-            className="tabular-nums"
-            style={{ fontSize: '18px', fontWeight: 800, color: 'var(--kulv-accent-strong, #8F3E14)' }}
-          >
+      {/* KPI Metric Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] px-3.5 py-3">
+        <div className="flex flex-col">
+          <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? 'Season harvest total' : 'Hooaja kogusaak'}
+          </span>
+          <span className="font-mono tabular-nums text-lg font-extrabold text-[var(--kulv-accent-strong,#8F3E14)]">
             {totalYieldKg} kg
           </span>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>Registreeritud korjeid</span>
-          <span
-            className="tabular-nums"
-            style={{ fontSize: '18px', fontWeight: 800, color: 'var(--kulv-text, #2A2E24)' }}
-          >
-            {harvestCount} korda
+        <div className="flex flex-col">
+          <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? 'Logged harvests' : 'Registreeritud korjeid'}
+          </span>
+          <span className="font-mono tabular-nums text-lg font-extrabold text-[var(--kulv-text,#2A2E24)]">
+            {harvestCount} {isEn ? 'logs' : 'korda'}
           </span>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>Jälgitavaid kultuure</span>
-          <span
-            className="tabular-nums"
-            style={{ fontSize: '18px', fontWeight: 800, color: 'var(--kulv-primary, #4F6B45)' }}
-          >
-            {trackedCropCount || availablePlants.length || 3} tk
+        <div className="flex flex-col">
+          <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? 'Tracked crops' : 'Jälgitavaid kultuure'}
+          </span>
+          <span className="font-mono tabular-nums text-lg font-extrabold text-[var(--kulv-primary-strong,#243D2B)]">
+            {trackedCropCount || availablePlants.length || 3} {isEn ? 'crops' : 'tk'}
           </span>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>Suurima saagiga kultuur</span>
-          <span
-            style={{
-              fontSize: '13px',
-              fontWeight: 700,
-              color: 'var(--kulv-text, #2A2E24)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              marginTop: '3px'
-            }}
-          >
+        <div className="flex flex-col min-w-0">
+          <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? 'Top yielding crop' : 'Suurima saagiga kultuur'}
+          </span>
+          <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] flex items-center gap-1 mt-1 truncate">
             {topYieldingPlant ? (
               <>
-                <span>{topYieldingPlant.icon}</span>
-                <span>
+                <span aria-hidden="true">{topYieldingPlant.icon}</span>
+                <span className="truncate font-mono tabular-nums">
                   {topYieldingPlant.name} ({topYieldingPlant.kg} kg)
                 </span>
               </>
+            ) : isEn ? (
+              'Awaiting harvests'
             ) : (
               'Saagid ootel'
             )}
@@ -750,89 +610,44 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
         </div>
       </div>
 
-      {/* Year-over-Year Summary Banner with Per-Crop Breakdown */}
+      {/* Year-over-Year Summary */}
       {viewMode === 'yield' && comparePreviousYear && (
         <div
           data-testid="season_yoy_summary_banner"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-            padding: '12px 14px',
-            backgroundColor: 'rgba(79, 107, 69, 0.08)',
-            border: '1px solid var(--kulv-primary, #4F6B45)',
-            borderRadius: '10px',
-            fontSize: '12px',
-            color: 'var(--kulv-text, #2A2E24)'
-          }}
+          className="flex flex-col gap-2 p-3.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/65 text-xs text-[var(--kulv-text,#2A2E24)]"
         >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '8px',
-              flexWrap: 'wrap'
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                fontWeight: 700,
-                color: 'var(--kulv-primary, #4F6B45)'
-              }}
-            >
-              <Sparkles size={16} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+              <Sparkles size={15} aria-hidden="true" />
               <span>
-                Hooaja saagikuse võrdlus ({currentYear} vs {compareBaseYear})
+                {isEn
+                  ? `Season yield comparison (${currentYear} vs ${compareBaseYear})`
+                  : `Hooaja saagikuse võrdlus (${currentYear} vs ${compareBaseYear})`}
               </span>
             </div>
-            <span style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-              Kokku: <strong>{comparisonSummary.totalCurrentKg} kg</strong> (baasaastal:{' '}
-              <strong>{comparisonSummary.totalCompareKg} kg</strong>)
+            <span className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Total:' : 'Kokku:'} <strong>{comparisonSummary.totalCurrentKg} kg</strong> (
+              {isEn ? 'baseline:' : 'baasaastal:'} <strong>{comparisonSummary.totalCompareKg} kg</strong>)
             </span>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-              gap: '6px',
-              marginTop: '2px'
-            }}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
             {comparisonSummary.rows.map((row) => (
               <div
                 key={row.cropName}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '6px 10px',
-                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  borderRadius: '6px',
-                  fontSize: '11px'
-                }}
+                className="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[11px]"
               >
-                <span style={{ fontWeight: 600 }}>{row.cropName}</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span className="tabular-nums" style={{ color: 'var(--kulv-text, #2A2E24)' }}>
-                    {row.currentYearKg} kg
-                  </span>
+                <span className="font-semibold truncate">{row.cropName}</span>
+                <div className="flex items-center gap-1.5 font-mono tabular-nums shrink-0">
+                  <span className="text-[var(--kulv-text,#2A2E24)]">{row.currentYearKg} kg</span>
                   <span
-                    className="tabular-nums"
-                    style={{
-                      fontWeight: 700,
-                      color:
-                        row.diffPercentage && row.diffPercentage > 0
-                          ? 'var(--kulv-primary, #4F6B45)'
-                          : row.diffPercentage && row.diffPercentage < 0
-                            ? 'var(--kulv-accent-strong, #8F3E14)'
-                            : 'var(--kulv-text-muted, #5F675A)'
-                    }}
+                    className={`font-bold ${
+                      row.diffPercentage && row.diffPercentage > 0
+                        ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+                        : row.diffPercentage && row.diffPercentage < 0
+                          ? 'text-[var(--kulv-accent-strong,#8F3E14)]'
+                          : 'text-[var(--kulv-text-muted,#5F675A)]'
+                    }`}
                   >
                     {row.diffText}
                   </span>
@@ -844,19 +659,22 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
       )}
 
       {/* Main Recharts Container */}
-      <div style={{ width: '100%', minHeight: '260px', height: '280px', position: 'relative' }}>
-        {/* MODE 1: YIELD TIMELINE */}
+      <div className="w-full min-h-[260px] h-[280px] relative">
         {viewMode === 'yield' &&
           (yieldData.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={yieldData} margin={{ top: 12, right: 16, left: -10, bottom: 0 }}>
                 <defs>
                   <linearGradient id="yieldCumulativeGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.4} />
+                    <stop offset="5%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.38} />
                     <stop offset="95%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(149, 139, 121, 0.25)" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="var(--kulv-chart-grid, rgba(149,139,121,0.28))"
+                />
                 <XAxis
                   dataKey="displayDate"
                   tickLine={false}
@@ -877,15 +695,23 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
                   tickLine={false}
                   axisLine={false}
                   unit=" kg"
-                  tick={{ fontSize: 11, fill: 'var(--kulv-primary, #4F6B45)' }}
+                  tick={{ fontSize: 11, fill: 'var(--kulv-primary-strong, #243D2B)' }}
                 />
                 <Tooltip content={<CustomYieldTooltip />} />
                 <Legend
                   verticalAlign="top"
                   height={32}
                   formatter={(val) => (
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--kulv-text, #2A2E24)' }}>
-                      {val === 'cropYieldKg' ? 'Üksikkorje saak (kg)' : 'Kumulatiivne kogusaak (kg)'}
+                    <span className="text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)]">
+                      {val === 'cropYieldKg'
+                        ? isEn
+                          ? 'Single harvest (kg)'
+                          : 'Üksikkorje saak (kg)'
+                        : val === 'cumulativeKg'
+                          ? isEn
+                            ? 'Cumulative total (kg)'
+                            : 'Kumulatiivne kogusaak (kg)'
+                          : val}
                     </span>
                   )}
                 />
@@ -896,6 +722,7 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
                   fill="var(--kulv-accent, #D97A3D)"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={36}
+                  isAnimationActive={!prefersReducedMotion}
                 />
                 <Area
                   yAxisId="cumulative"
@@ -905,49 +732,48 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
                   stroke="var(--kulv-primary, #4F6B45)"
                   strokeWidth={2.5}
                   fill="url(#yieldCumulativeGradient)"
+                  isAnimationActive={!prefersReducedMotion}
                 />
                 {comparePreviousYear && (
                   <Line
                     yAxisId="cumulative"
                     type="monotone"
                     dataKey="previousYearKg"
-                    name="Eelmine aasta (võrdlus)"
-                    stroke="var(--kulv-border-hover, #70856A)"
+                    name={isEn ? 'Previous year (baseline)' : 'Eelmine aasta (võrdlus)'}
+                    stroke="var(--kulv-text-subtle, #79806F)"
                     strokeDasharray="4 4"
                     strokeWidth={2}
                     dot={false}
+                    isAnimationActive={!prefersReducedMotion}
                   />
                 )}
               </ComposedChart>
             </ResponsiveContainer>
           ) : (
-            <div
-              style={{
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                color: 'var(--kulv-text-muted, #5F675A)'
-              }}
-            >
-              <AlertCircle size={24} />
-              <div style={{ fontSize: '13px', fontWeight: 600 }}>
-                Saagikoristuse sissekanded puuduvad valitud filtri puhul.
+            <div className="h-full flex flex-col items-center justify-center gap-2 text-center text-[var(--kulv-text-muted,#5F675A)] px-4">
+              <AlertCircle size={24} aria-hidden="true" />
+              <div className="text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn
+                  ? 'No harvest entries match this filter yet.'
+                  : 'Saagikoristuse sissekanded puuduvad valitud filtri puhul.'}
               </div>
-              <div style={{ fontSize: '12px' }}>
-                Lisa päevikusse uus sissekanne kategooriaga "Saak" koos kogusega kilogrammides.
-              </div>
+              <p className="m-0 text-xs max-w-sm">
+                {isEn
+                  ? 'Add a journal entry in the Harvest category with a weight in kilograms to see your yield curve.'
+                  : 'Lisa päevikusse uus sissekanne kategooriaga "Saak" koos kogusega kilogrammides.'}
+              </p>
             </div>
           ))}
 
-        {/* MODE 2: GROWTH PROGRESS TIMELINE */}
         {viewMode === 'growth' &&
           (growthData.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={growthData} margin={{ top: 12, right: 16, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(149, 139, 121, 0.25)" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="var(--kulv-chart-grid, rgba(149,139,121,0.28))"
+                />
                 <XAxis
                   dataKey="displayDate"
                   tickLine={false}
@@ -965,63 +791,85 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
                 <Legend
                   verticalAlign="top"
                   height={32}
-                  formatter={(val) => {
-                    const labels: Record<string, string> = {
-                      tomat: '🍅 Tomat',
-                      kurk: '🥒 Kurk',
-                      porgand: '🥕 Porgand',
-                      sibul: '🧅 Sibul',
-                      salat: '🥬 Salat',
-                      hernes: '🫛 Hernes'
-                    };
-                    return (
-                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--kulv-text, #2A2E24)' }}>
-                        {labels[val] || val}
-                      </span>
-                    );
-                  }}
+                  formatter={(val) => (
+                    <span className="text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)]">
+                      {cropLabels[val] || val}
+                    </span>
+                  )}
                 />
-                <ReferenceLine y={100} stroke="rgba(217, 122, 61, 0.4)" strokeDasharray="3 3" />
-                <Line type="monotone" dataKey="tomat" stroke="#B4233A" strokeWidth={2.2} dot={{ r: 3 }} connectNulls />
-                <Line type="monotone" dataKey="kurk" stroke="#276749" strokeWidth={2.2} dot={{ r: 3 }} connectNulls />
+                <ReferenceLine y={100} stroke="var(--kulv-accent, #D97A3D)" strokeDasharray="3 3" />
                 <Line
                   type="monotone"
-                  dataKey="porgand"
-                  stroke="#C76D3A"
+                  dataKey="tomat"
+                  stroke="var(--kulv-chart-1, #B4233A)"
                   strokeWidth={2.2}
                   dot={{ r: 3 }}
                   connectNulls
+                  isAnimationActive={!prefersReducedMotion}
                 />
-                <Line type="monotone" dataKey="sibul" stroke="#854D0E" strokeWidth={2} dot={{ r: 3 }} connectNulls />
-                <Line type="monotone" dataKey="hernes" stroke="#176B87" strokeWidth={2} dot={{ r: 3 }} connectNulls />
+                <Line
+                  type="monotone"
+                  dataKey="kurk"
+                  stroke="var(--kulv-chart-2, #2F6B46)"
+                  strokeWidth={2.2}
+                  dot={{ r: 3 }}
+                  connectNulls
+                  isAnimationActive={!prefersReducedMotion}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="porgand"
+                  stroke="var(--kulv-chart-3, #C76424)"
+                  strokeWidth={2.2}
+                  dot={{ r: 3 }}
+                  connectNulls
+                  isAnimationActive={!prefersReducedMotion}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="sibul"
+                  stroke="var(--kulv-chart-4, #8A5A10)"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                  connectNulls
+                  isAnimationActive={!prefersReducedMotion}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="hernes"
+                  stroke="var(--kulv-chart-6, #176B87)"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                  connectNulls
+                  isAnimationActive={!prefersReducedMotion}
+                />
               </ComposedChart>
             </ResponsiveContainer>
           ) : (
-            <div
-              style={{
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                color: 'var(--kulv-text-muted, #5F675A)'
-              }}
-            >
-              <Sprout size={24} />
-              <div style={{ fontSize: '13px', fontWeight: 600 }}>
-                Kasvuprogresse ei ole veel piisavalt registreeritud.
+            <div className="h-full flex flex-col items-center justify-center gap-2 text-center text-[var(--kulv-text-muted,#5F675A)] px-4">
+              <Sprout size={24} aria-hidden="true" />
+              <div className="text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn
+                  ? 'Not enough growth stage logs yet.'
+                  : 'Kasvuprogresse ei ole veel piisavalt registreeritud.'}
               </div>
-              <div style={{ fontSize: '12px' }}>Lisa vaatlusi ja vali taime arengustaadium (% väärtus).</div>
+              <p className="m-0 text-xs max-w-sm">
+                {isEn
+                  ? 'Log field observations with a plant growth stage to track crop progression.'
+                  : 'Lisa vaatlusi ja vali taime arengustaadium (% väärtus).'}
+              </p>
             </div>
           ))}
 
-        {/* MODE 3: ACTIVITY / MONTHLY FREQUENCY */}
         {viewMode === 'activity' &&
           (activityData.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={activityData} margin={{ top: 12, right: 16, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(149, 139, 121, 0.25)" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="var(--kulv-chart-grid, rgba(149,139,121,0.28))"
+                />
                 <XAxis
                   dataKey="displayMonth"
                   tickLine={false}
@@ -1039,62 +887,75 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({ entr
                   verticalAlign="top"
                   height={32}
                   formatter={(val) => {
-                    const labels: Record<string, string> = {
-                      vaatlus: '🌱 Vaatlus',
-                      saak: '🧺 Saagikoristus',
-                      probleem: '🐛 Kahjurid & haigused',
-                      ilm: '⛅ Ilmamärkmed'
-                    };
+                    const labels: Record<string, string> = isEn
+                      ? {
+                          vaatlus: 'Observation',
+                          saak: 'Harvest',
+                          probleem: 'Pests & issues',
+                          ilm: 'Weather'
+                        }
+                      : {
+                          vaatlus: 'Vaatlus',
+                          saak: 'Saagikoristus',
+                          probleem: 'Kahjurid & haigused',
+                          ilm: 'Ilmamärkmed'
+                        };
                     return (
-                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--kulv-text, #2A2E24)' }}>
+                      <span className="text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)]">
                         {labels[val] || val}
                       </span>
                     );
                   }}
                 />
-                <Bar dataKey="vaatlus" stackId="a" fill="var(--kulv-primary, #4F6B45)" maxBarSize={44} />
-                <Bar dataKey="saak" stackId="a" fill="var(--kulv-accent, #D97A3D)" maxBarSize={44} />
-                <Bar dataKey="probleem" stackId="a" fill="var(--kulv-danger, #B85C33)" maxBarSize={44} />
-                <Bar dataKey="ilm" stackId="a" fill="var(--kulv-info, #176B87)" radius={[4, 4, 0, 0]} maxBarSize={44} />
+                <Bar
+                  dataKey="vaatlus"
+                  stackId="a"
+                  fill="var(--kulv-primary, #4F6B45)"
+                  maxBarSize={44}
+                  isAnimationActive={!prefersReducedMotion}
+                />
+                <Bar
+                  dataKey="saak"
+                  stackId="a"
+                  fill="var(--kulv-accent, #D97A3D)"
+                  maxBarSize={44}
+                  isAnimationActive={!prefersReducedMotion}
+                />
+                <Bar
+                  dataKey="probleem"
+                  stackId="a"
+                  fill="var(--kulv-chart-1, #B4233A)"
+                  maxBarSize={44}
+                  isAnimationActive={!prefersReducedMotion}
+                />
+                <Bar
+                  dataKey="ilm"
+                  stackId="a"
+                  fill="var(--kulv-chart-6, #176B87)"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={44}
+                  isAnimationActive={!prefersReducedMotion}
+                />
               </ComposedChart>
             </ResponsiveContainer>
           ) : (
-            <div
-              style={{
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                color: 'var(--kulv-text-muted, #5F675A)'
-              }}
-            >
-              <Calendar size={24} />
-              <div style={{ fontSize: '13px', fontWeight: 600 }}>Päeviku tegevuste andmed puuduvad.</div>
+            <div className="h-full flex flex-col items-center justify-center gap-2 text-center text-[var(--kulv-text-muted,#5F675A)] px-4">
+              <Calendar size={24} aria-hidden="true" />
+              <div className="text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'No journal activity recorded yet.' : 'Päeviku tegevuste andmed puuduvad.'}
+              </div>
             </div>
           ))}
       </div>
 
-      {/* Nordic Botanical Footnote */}
-      <div
-        style={{
-          borderTop: '1px solid var(--kulv-border, #C9BFA9)',
-          paddingTop: '8px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '6px',
-          fontSize: '11px',
-          color: 'var(--kulv-text-muted, #5F675A)'
-        }}
-      >
-        <span>
-          💡 <strong>Põhjamaine aiandusvihje:</strong> Korrapärane saagikuse fikseerimine võimaldab järgmisel kevadel
-          külviplaani kohandada vastavalt tegelikule tarbimisele.
-        </span>
-        <span style={{ fontWeight: 600 }}>Recharts v3.10 Powered</span>
+      {/* Calm Nordic Footnote (zero third-party library tag) */}
+      <div className="pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/60 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+        <strong className="text-[var(--kulv-text,#2A2E24)]">
+          {isEn ? 'Nordic growing tip:' : 'Põhjamaine aiandusvihje:'}
+        </strong>{' '}
+        {isEn
+          ? 'Consistent harvest logging helps tune next spring sowing quantities to what your household truly enjoys.'
+          : 'Korrapärane saagikuse fikseerimine võimaldab järgmisel kevadel külviplaani kohandada vastavalt tegelikule tarbimisele.'}
       </div>
     </div>
   );

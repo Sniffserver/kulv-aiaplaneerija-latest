@@ -1,5 +1,14 @@
-import React, { useState } from 'react';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from 'recharts';
+import React, { useMemo, useState } from 'react';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  ReferenceLine
+} from 'recharts';
 import { WeatherInfo } from '../types';
 import { TrendingUp, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { useGarden } from '../context/GardenContext';
@@ -14,7 +23,13 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
   const isEn = (languageProp ?? garden?.language ?? 'et') === 'en';
   const [chartMode, setChartMode] = useState<'daily' | 'hourly'>('daily');
 
-  // Format 5-day daily forecast data for Recharts
+  const prefersReducedMotion = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+    []
+  );
+
   const dailyData = (weather.dailyForecast || []).slice(0, 5).map((d) => ({
     name: d.dayName,
     date: d.date,
@@ -26,7 +41,6 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
     onKülmaoht: d.tempMin <= 4
   }));
 
-  // Format hourly progression for Recharts if available
   const hourlyData = (weather.hourlyForecast || []).slice(0, 16).map((h) => ({
     name: h.time,
     temp: h.temp,
@@ -41,49 +55,29 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div
-          style={{
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            borderRadius: '10px',
-            padding: '10px 12px',
-            boxShadow: 'var(--kulv-shadow-card, 0 2px 8px rgba(0,0,0,0.15))',
-            fontSize: '12px'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, marginBottom: '4px' }}>
-            <span>{data.icon}</span>
+        <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2.5 shadow-md text-xs text-[var(--kulv-text,#2A2E24)]">
+          <div className="flex items-center gap-1.5 font-bold mb-1">
+            <span aria-hidden="true">{data.icon}</span>
             <span>
               {data.name} ({data.date})
             </span>
           </div>
-          <div className="tabular-nums" style={{ color: 'var(--kulv-accent-strong, #8F3E14)', fontWeight: 600 }}>
+          <div className="font-mono tabular-nums font-semibold text-[var(--kulv-accent-strong,#8F3E14)]">
             {isEn ? 'Day high' : 'Päevane maks'}: {data.maks}°C
           </div>
-          <div className="tabular-nums" style={{ color: 'var(--kulv-primary-strong, #243D2B)', fontWeight: 600 }}>
+          <div className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
             {isEn ? 'Night low' : 'Öine miinimum'}: {data.min}°C
           </div>
           {data.sademed > 0 && (
-            <div className="tabular-nums" style={{ color: 'var(--kulv-info-text, #0F556D)', fontSize: '11px', marginTop: '2px' }}>
+            <div className="font-mono tabular-nums text-[11px] text-[var(--kulv-info-text,#0F556D)] mt-0.5">
               {isEn ? 'Precipitation' : 'Sademed'}: {data.sademed} mm
             </div>
           )}
-          <div style={{ color: 'var(--kulv-text-muted, #5F675A)', fontSize: '11px', marginTop: '2px' }}>
-            {data.kirjeldus}
-          </div>
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5">{data.kirjeldus}</div>
           {data.onKülmaoht && (
-            <div
-              style={{
-                marginTop: '4px',
-                fontSize: '10px',
-                fontWeight: 700,
-                color: 'var(--kulv-danger-text, #8C1D18)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '3px'
-              }}
-            >
-              <AlertTriangle size={12} aria-hidden="true" /> {isEn ? 'Frost risk!' : 'Öökülmaoht!'}
+            <div className="mt-1 text-[11px] font-bold text-[var(--kulv-danger-text,#8C1D18)] flex items-center gap-1">
+              <AlertTriangle size={12} aria-hidden="true" />
+              <span>{isEn ? 'Frost risk!' : 'Öökülmaoht!'}</span>
             </div>
           )}
         </div>
@@ -96,18 +90,9 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div
-          style={{
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            borderRadius: '8px',
-            padding: '8px 10px',
-            boxShadow: 'var(--kulv-shadow-card, 0 2px 6px rgba(0,0,0,0.12))',
-            fontSize: '12px'
-          }}
-        >
-          <div style={{ fontWeight: 600 }}>{data.name}</div>
-          <div className="tabular-nums" style={{ color: 'var(--kulv-primary-strong, #243D2B)', fontWeight: 700, marginTop: '2px' }}>
+        <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2 shadow-md text-xs text-[var(--kulv-text,#2A2E24)]">
+          <div className="font-semibold font-mono tabular-nums">{data.name}</div>
+          <div className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] mt-0.5">
             {isEn ? 'Temperature' : 'Temperatuur'}: {data.temp}°C
           </div>
         </div>
@@ -119,61 +104,34 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
   return (
     <div
       data-testid="temperature_forecast_chart_card"
-      style={{
-        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-        border: '1px solid var(--kulv-border, #C9BFA9)',
-        borderRadius: '16px',
-        padding: '16px',
-        boxShadow: 'var(--kulv-shadow-card, 0 1px 3px rgba(0,0,0,0.08))'
-      }}
+      className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-4 shadow-xs"
     >
       {/* Title & Mode Switcher */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '12px',
-          flexWrap: 'wrap',
-          gap: '8px'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <TrendingUp size={18} color="var(--kulv-primary, #4F6B45)" aria-hidden="true" />
-          <div>
-            <h2 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)', margin: 0 }}>
+      <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <TrendingUp size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <h2 className="m-0 text-sm sm:text-base font-bold text-[var(--kulv-text,#2A2E24)] truncate">
               {isEn ? '5-Day Temperature Forecast' : '5 päeva temperatuurikõver'}
             </h2>
-            <div className="tabular-nums" style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-              {isEn ? 'Location' : 'Asukoht'}: {weather.locationName} ({weather.lat.toFixed(2)}°N, {weather.lng.toFixed(2)}°E)
+            <div className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+              {isEn ? 'Location' : 'Asukoht'}: {weather.locationName} (
+              {(typeof weather.lat === 'number' ? weather.lat : 59.44).toFixed(2)}°N,{' '}
+              {(typeof weather.lng === 'number' ? weather.lng : 24.75).toFixed(2)}°E)
             </div>
           </div>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            gap: '4px',
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-            padding: '2px',
-            borderRadius: '8px'
-          }}
-        >
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)]/60">
           <button
             type="button"
             aria-pressed={chartMode === 'daily'}
             onClick={() => setChartMode('daily')}
-            style={{
-              padding: '5px 10px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '11px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              backgroundColor: chartMode === 'daily' ? 'var(--kulv-surface, #FFFDF8)' : 'transparent',
-              color: chartMode === 'daily' ? 'var(--kulv-text, #2A2E24)' : 'var(--kulv-text-muted, #5F675A)',
-              boxShadow: chartMode === 'daily' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none'
-            }}
+            className={`min-h-[40px] px-3 py-1.5 rounded-lg border-none text-xs cursor-pointer whitespace-nowrap transition-colors ${
+              chartMode === 'daily'
+                ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-bold shadow-xs'
+                : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold'
+            }`}
           >
             {isEn ? 'High / Low' : 'Max / Min'}
           </button>
@@ -181,17 +139,11 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
             type="button"
             aria-pressed={chartMode === 'hourly'}
             onClick={() => setChartMode('hourly')}
-            style={{
-              padding: '5px 10px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '11px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              backgroundColor: chartMode === 'hourly' ? 'var(--kulv-surface, #FFFDF8)' : 'transparent',
-              color: chartMode === 'hourly' ? 'var(--kulv-text, #2A2E24)' : 'var(--kulv-text-muted, #5F675A)',
-              boxShadow: chartMode === 'hourly' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none'
-            }}
+            className={`min-h-[40px] px-3 py-1.5 rounded-lg border-none text-xs cursor-pointer whitespace-nowrap transition-colors ${
+              chartMode === 'hourly'
+                ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-bold shadow-xs'
+                : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold'
+            }`}
           >
             {isEn ? '24h–48h curve' : '24h–48h kõver'}
           </button>
@@ -199,21 +151,21 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
       </div>
 
       {/* Recharts Visualization */}
-      <div style={{ width: '100%', height: '190px' }}>
+      <div className="w-full h-[196px]">
         <ResponsiveContainer width="100%" height="100%">
           {chartMode === 'daily' ? (
             <AreaChart data={dailyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <defs>
                 <linearGradient id="colorMax" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--kulv-accent, #D97A3D)" stopOpacity={0.4} />
+                  <stop offset="5%" stopColor="var(--kulv-accent, #D97A3D)" stopOpacity={0.38} />
                   <stop offset="95%" stopColor="var(--kulv-accent, #D97A3D)" stopOpacity={0.0} />
                 </linearGradient>
                 <linearGradient id="colorMin" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.3} />
+                  <stop offset="5%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.32} />
                   <stop offset="95%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--kulv-border, #C9BFA9)" opacity={0.35} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--kulv-chart-grid, rgba(149,139,121,0.28))" />
               <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--kulv-text-muted, #5F675A)' }} />
               <YAxis
                 unit="°"
@@ -221,15 +173,14 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
                 tick={{ fontSize: 11, fill: 'var(--kulv-text-muted, #5F675A)' }}
               />
               <Tooltip content={<CustomDailyTooltip />} />
-              {/* Critical +4°C Frost Warning Reference Line */}
               <ReferenceLine
                 y={4}
-                stroke="#B4233A"
+                stroke="var(--kulv-chart-frost, #B4233A)"
                 strokeDasharray="4 4"
                 label={{
                   value: isEn ? '+4°C Frost threshold' : '+4°C Öökülmapiir',
                   position: 'insideTopRight',
-                  fill: '#B4233A',
+                  fill: 'var(--kulv-chart-frost, #B4233A)',
                   fontSize: 10,
                   fontWeight: 700
                 }}
@@ -242,6 +193,7 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
                 strokeWidth={2.5}
                 fillOpacity={1}
                 fill="url(#colorMax)"
+                isAnimationActive={!prefersReducedMotion}
               />
               <Area
                 type="monotone"
@@ -251,18 +203,23 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#colorMin)"
+                isAnimationActive={!prefersReducedMotion}
               />
             </AreaChart>
           ) : (
             <AreaChart data={hourlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <defs>
                 <linearGradient id="colorHourly" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.05} />
+                  <stop offset="5%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.38} />
+                  <stop offset="95%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.04} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--kulv-border, #C9BFA9)" opacity={0.35} />
-              <XAxis dataKey="name" tick={{ fontSize: 10, fill: 'var(--kulv-text-muted, #5F675A)' }} interval={2} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--kulv-chart-grid, rgba(149,139,121,0.28))" />
+              <XAxis
+                dataKey="name"
+                tick={{ fontSize: 10, fill: 'var(--kulv-text-muted, #5F675A)' }}
+                interval={2}
+              />
               <YAxis
                 unit="°"
                 domain={['auto', 'auto']}
@@ -271,12 +228,12 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
               <Tooltip content={<CustomHourlyTooltip />} />
               <ReferenceLine
                 y={4}
-                stroke="#B4233A"
+                stroke="var(--kulv-chart-frost, #B4233A)"
                 strokeDasharray="4 4"
                 label={{
                   value: isEn ? '+4°C Frost' : '+4°C Külm',
                   position: 'insideTopRight',
-                  fill: '#B4233A',
+                  fill: 'var(--kulv-chart-frost, #B4233A)',
                   fontSize: 10,
                   fontWeight: 700
                 }}
@@ -288,6 +245,7 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#colorHourly)"
+                isAnimationActive={!prefersReducedMotion}
               />
             </AreaChart>
           )}
@@ -295,58 +253,34 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
       </div>
 
       {/* Legend & Agricultural Summary */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '8px',
-          paddingTop: '10px',
-          marginTop: '6px',
-          borderTop: '1px solid var(--kulv-surface-muted, #EFE6D4)',
-          fontSize: '11px'
-        }}
-      >
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <div
-              style={{
-                width: '8px',
-                height: '8px',
-                borderRadius: '50%',
-                backgroundColor: 'var(--kulv-accent, #D97A3D)'
-              }}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 mt-1.5 border-t border-[var(--kulv-border,#C9BFA9)]/50 text-xs">
+        <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="w-2.5 h-0.5 rounded-full bg-[var(--kulv-accent,#D97A3D)] inline-block"
             />
-            <span className="tabular-nums" style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>
+            <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
               {isEn ? `Day high (${max5DayTemp}°C)` : `Päevane tipp (${max5DayTemp}°C)`}
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <div
-              style={{
-                width: '8px',
-                height: '8px',
-                borderRadius: '50%',
-                backgroundColor: 'var(--kulv-primary, #4F6B45)'
-              }}
+          <div className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="w-2.5 h-0.5 rounded-full bg-[var(--kulv-primary,#4F6B45)] inline-block"
             />
-            <span className="tabular-nums" style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>
+            <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
               {isEn ? `Night low (${min5DayTemp}°C)` : `Öine miinimum (${min5DayTemp}°C)`}
             </span>
           </div>
         </div>
 
         <div
-          className="tabular-nums"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            fontWeight: 700,
-            fontSize: '11px',
-            color: hasFrostRisk ? 'var(--kulv-danger-text, #8C1D18)' : 'var(--kulv-primary-strong, #243D2B)'
-          }}
+          className={`font-mono tabular-nums inline-flex items-center gap-1 font-bold text-xs ${
+            hasFrostRisk
+              ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+              : 'text-[var(--kulv-primary-strong,#243D2B)]'
+          }`}
         >
           {hasFrostRisk ? (
             <>
@@ -368,7 +302,7 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
 
       {/* Actionable Nordic Garden Advice */}
       <div className="mt-2.5 pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/50 flex items-start gap-2 text-xs text-[var(--kulv-text,#2A2E24)]">
-        <span className="font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
+        <span className="font-bold text-[var(--kulv-primary-strong,#243D2B)] shrink-0">
           {isEn ? 'Garden tip:' : 'Aiasoovitus:'}
         </span>
         <span className="leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
@@ -377,8 +311,8 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
               ? 'Frost risk ahead. Cover tender crops with fleece and hold outdoor sowing until night lows stay above +5°C.'
               : 'Öökülmaoht! Kata soojanõudlikud taimed kattelooriga ja lükka avamaale külvamine edasi kuni öised temperatuurid püsivad üle +5°C.'
             : isEn
-            ? 'Conditions are mild for Nordic beds: a good window for transplanting hardened seedlings, mulching, and watering.'
-            : 'Põhjamaine ilmastik on soodne: hea aeg karastatud taimede istutamiseks, multšimiseks ja leotistega väetamiseks.'}
+              ? 'Conditions are mild for Nordic beds: a good window for transplanting hardened seedlings, mulching, and watering.'
+              : 'Põhjamaine ilmastik on soodne: hea aeg karastatud taimede istutamiseks, multšimiseks ja leotistega väetamiseks.'}
         </span>
       </div>
     </div>

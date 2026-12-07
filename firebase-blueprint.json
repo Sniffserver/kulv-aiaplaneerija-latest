@@ -1,0 +1,264 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and sync metadata stored strictly under the owner's UID.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name from Google account."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Verified account email address (private PII, owner-only)."
+        },
+        "schemaVersion": {
+          "type": "number",
+          "description": "Schema version of the synced garden workspace."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the cloud profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile or sync update."
+        }
+      },
+      "required": ["ownerId", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "GardenCoreState": {
+      "title": "GardenCoreState",
+      "description": "Compact core garden settings, yard layout metadata, crop rotation snapshot, and microclimate profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schemaVersion": {
+          "type": "number"
+        },
+        "settings": {
+          "type": "object",
+          "description": "AppSettings map (location, frost dates, language, preferences)."
+        },
+        "yardPlan": {
+          "type": "object",
+          "description": "Yard master plan geometry and entity definitions."
+        },
+        "cropRotation": {
+          "type": "object",
+          "description": "Crop rotation year, region, and history snapshot."
+        },
+        "microclimateProfile": {
+          "type": "object",
+          "description": "Calibrated microclimate profile."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "schemaVersion", "settings", "createdAt", "updatedAt"]
+    },
+    "GardenBedDoc": {
+      "title": "GardenBedDoc",
+      "description": "An individual garden bed with dimensions, plantings, and metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bedId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured GardenBed object with bounded plantings and configuration."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "bedId", "name", "payload", "createdAt", "updatedAt"]
+    },
+    "GardenTaskDoc": {
+      "title": "GardenTaskDoc",
+      "description": "An individual seasonal or daily garden task.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "taskId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "dueDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "isCompleted": {
+          "type": "boolean"
+        },
+        "payload": {
+          "type": "object",
+          "description": "Full GardenTask structured metadata."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "taskId", "title", "isCompleted", "payload", "createdAt", "updatedAt"]
+    },
+    "JournalEntryDoc": {
+      "title": "JournalEntryDoc",
+      "description": "An individual garden journal observation or harvest log (excluding raw base64 image blobs).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "entryId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured JournalEntry without inline base64 photo blobs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "entryId", "title", "date", "category", "payload", "createdAt", "updatedAt"]
+    },
+    "CustomPlantDoc": {
+      "title": "CustomPlantDoc",
+      "description": "A user-created custom plant variety.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plantId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured Plant object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "plantId", "name", "payload", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user account profile and sync metadata."
+    },
+    "/users/{userId}/gardenState/{docId}": {
+      "schema": { "$ref": "#/entities/GardenCoreState" },
+      "description": "Core garden settings, yard master plan, crop rotation, and microclimate state."
+    },
+    "/users/{userId}/beds/{bedId}": {
+      "schema": { "$ref": "#/entities/GardenBedDoc" },
+      "description": "User's synced garden beds."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/GardenTaskDoc" },
+      "description": "User's synced seasonal and daily tasks."
+    },
+    "/users/{userId}/journal/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntryDoc" },
+      "description": "User's synced garden journal observations and harvest entries."
+    },
+    "/users/{userId}/customPlants/{plantId}": {
+      "schema": { "$ref": "#/entities/CustomPlantDoc" },
+      "description": "User's custom plant varieties."
+    }
+  }
+}

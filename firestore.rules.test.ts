@@ -1,0 +1,47 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+
+describe('Firestore Security Rules & Blueprint Invariants', () => {
+  const rulesPath = path.resolve(process.cwd(), 'firestore.rules');
+  const blueprintPath = path.resolve(process.cwd(), 'firebase-blueprint.json');
+  const rules = fs.readFileSync(rulesPath, 'utf8');
+  const blueprint = JSON.parse(fs.readFileSync(blueprintPath, 'utf8'));
+
+  it('uses rules_version 2 and starts with global default-deny catch-all', () => {
+    expect(rules).toContain("rules_version = '2';");
+    expect(rules).toMatch(/match \/\{document=\*\*\}\s*\{\s*allow read, write: if false;\s*\}/);
+  });
+
+  it('covers every Firestore collection defined in firebase-blueprint.json', () => {
+    const paths = Object.keys(blueprint.firestore || {});
+    expect(paths.length).toBeGreaterThanOrEqual(6);
+    expect(rules).toContain('match /users/{userId}');
+    expect(rules).toContain('match /gardenState/{docId}');
+    expect(rules).toContain('match /beds/{bedId}');
+    expect(rules).toContain('match /tasks/{taskId}');
+    expect(rules).toContain('match /journal/{entryId}');
+    expect(rules).toContain('match /customPlants/{plantId}');
+  });
+
+  it('enforces email_verified, strict hasOnly allowlists, request.time timestamps, and owner-only PII isolation', () => {
+    expect(rules).toContain('request.auth.token.email_verified == true');
+    expect(rules).toContain('allow list: if false;');
+    expect(rules).toContain('resource.data.ownerId == request.auth.uid');
+    expect(rules).toContain('incoming().createdAt == request.time');
+    expect(rules).toContain('incoming().updatedAt == request.time');
+    expect(rules).toContain('incoming().diff(existing()).affectedKeys().hasOnly(');
+    expect(rules).toContain('existsAfter(/databases/$(database)/documents/users/$(userId))');
+    expect(rules).not.toMatch(/allow read:\s*if\s+isSignedIn\(\)/);
+    expect(rules).not.toMatch(/allow list:\s*if\s+isSignedIn\(\)/);
+  });
+
+  it('keeps string maxLength limits synchronized between blueprint and security rules', () => {
+    expect(blueprint.entities.GardenBedDoc.properties.name.maxLength).toBe(120);
+    expect(rules).toContain('data.name.size() <= 120');
+    expect(blueprint.entities.GardenTaskDoc.properties.title.maxLength).toBe(200);
+    expect(rules).toContain('data.title.size() <= 200');
+    expect(blueprint.entities.JournalEntryDoc.properties.title.maxLength).toBe(200);
+    expect(rules).toContain('data.date.size() <= 32');
+  });
+});

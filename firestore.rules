@@ -1,0 +1,350 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Pillar 3 & Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function hasOwnerParentAfter(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId))
+        && getAfter(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function hasOwnerParent(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Pillar 2: Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'schemaVersion', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'email', 'schemaVersion', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.schemaVersion is number
+        && data.schemaVersion >= 1
+        && data.schemaVersion <= 100
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGardenCoreState(data, userId) {
+      return data.keys().hasAll(['ownerId', 'schemaVersion', 'settings', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId',
+          'schemaVersion',
+          'settings',
+          'yardPlan',
+          'cropRotation',
+          'microclimateProfile',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.schemaVersion is number
+        && data.schemaVersion >= 1
+        && data.schemaVersion <= 100
+        && data.settings is map
+        && (!('yardPlan' in data) || data.yardPlan is map)
+        && (!('cropRotation' in data) || data.cropRotation is map)
+        && (!('microclimateProfile' in data) || data.microclimateProfile is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGardenBedDoc(data, userId, bedId) {
+      return data.keys().hasAll(['ownerId', 'bedId', 'name', 'payload', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'bedId', 'name', 'payload', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.bedId is string
+        && isValidId(data.bedId)
+        && data.bedId == bedId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.payload is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGardenTaskDoc(data, userId, taskId) {
+      return data.keys().hasAll(['ownerId', 'taskId', 'title', 'isCompleted', 'payload', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId',
+          'taskId',
+          'title',
+          'dueDate',
+          'category',
+          'isCompleted',
+          'payload',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.taskId is string
+        && isValidId(data.taskId)
+        && data.taskId == taskId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && (!('dueDate' in data) || (data.dueDate is string && data.dueDate.size() <= 32))
+        && (!('category' in data) || (data.category is string && data.category.size() <= 40))
+        && data.isCompleted is bool
+        && data.payload is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJournalEntryDoc(data, userId, entryId) {
+      return data.keys().hasAll(['ownerId', 'entryId', 'title', 'date', 'category', 'payload', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'entryId', 'title', 'date', 'category', 'payload', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.entryId is string
+        && isValidId(data.entryId)
+        && data.entryId == entryId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.date is string
+        && data.date.size() >= 1
+        && data.date.size() <= 32
+        && data.category is string
+        && data.category.size() >= 1
+        && data.category.size() <= 40
+        && data.payload is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomPlantDoc(data, userId, plantId) {
+      return data.keys().hasAll(['ownerId', 'plantId', 'name', 'payload', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'plantId', 'name', 'payload', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.plantId is string
+        && isValidId(data.plantId)
+        && data.plantId == plantId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.payload is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection 1: Owner-Isolated User Profile (PII) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'schemaVersion', 'updatedAt']);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // --- Collection 2: Core Garden State ---
+      match /gardenState/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(docId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && docId == 'core'
+          && isValidGardenCoreState(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasOwnerParentAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && docId == 'core'
+          && isValidGardenCoreState(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'schemaVersion',
+            'settings',
+            'yardPlan',
+            'cropRotation',
+            'microclimateProfile',
+            'updatedAt'
+          ])
+          && hasOwnerParent(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(docId) && hasOwnerParent(userId);
+      }
+
+      // --- Collection 3: Garden Beds ---
+      match /beds/{bedId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(bedId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(bedId)
+          && isValidGardenBedDoc(incoming(), userId, bedId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasOwnerParentAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(bedId)
+          && isValidGardenBedDoc(incoming(), userId, bedId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().bedId == existing().bedId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'payload', 'updatedAt'])
+          && hasOwnerParent(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(bedId) && hasOwnerParent(userId);
+      }
+
+      // --- Collection 4: Garden Tasks ---
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(taskId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isValidGardenTaskDoc(incoming(), userId, taskId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasOwnerParentAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isValidGardenTaskDoc(incoming(), userId, taskId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().taskId == existing().taskId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['isCompleted', 'payload', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dueDate', 'category', 'isCompleted', 'payload', 'updatedAt'])
+          )
+          && hasOwnerParent(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(taskId) && hasOwnerParent(userId);
+      }
+
+      // --- Collection 5: Journal Entries ---
+      match /journal/{entryId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidJournalEntryDoc(incoming(), userId, entryId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasOwnerParentAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidJournalEntryDoc(incoming(), userId, entryId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().entryId == existing().entryId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'category', 'payload', 'updatedAt'])
+          && hasOwnerParent(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(entryId) && hasOwnerParent(userId);
+      }
+
+      // --- Collection 6: Custom Plants ---
+      match /customPlants/{plantId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(plantId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(plantId)
+          && isValidCustomPlantDoc(incoming(), userId, plantId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasOwnerParentAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(plantId)
+          && isValidCustomPlantDoc(incoming(), userId, plantId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().plantId == existing().plantId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'payload', 'updatedAt'])
+          && hasOwnerParent(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(plantId) && hasOwnerParent(userId);
+      }
+    }
+  }
+}

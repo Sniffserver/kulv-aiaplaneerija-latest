@@ -224,9 +224,11 @@ async function bootstrapApp(): Promise<void> {
   if (!rootElement) return;
 
   try {
-    const [{ App, GardenProvider, useYardStore }, pwaMod] = await Promise.all([
+    const [{ App, GardenProvider, useYardStore }, pwaMod, authMod, cloudSyncMod] = await Promise.all([
       validateEssentialModules(),
-      import('./lib/pwa/registerSw')
+      import('./lib/pwa/registerSw'),
+      import('./context/AuthContext'),
+      import('./context/CloudSyncContext')
     ]);
 
     if (import.meta.env.DEV || import.meta.env.VITE_ENABLE_BENCHMARK === 'true') {
@@ -235,12 +237,19 @@ async function bootstrapApp(): Promise<void> {
 
     pwaMod.initPwaLifecycle();
 
+    const { AuthProvider } = authMod;
+    const { CloudSyncProvider } = cloudSyncMod;
+
     ReactDOM.createRoot(rootElement).render(
       <React.StrictMode>
         <ScreenErrorBoundary fullScreen>
-          <GardenProvider>
-            <App />
-          </GardenProvider>
+          <AuthProvider>
+            <GardenProvider>
+              <CloudSyncProvider>
+                <App />
+              </CloudSyncProvider>
+            </GardenProvider>
+          </AuthProvider>
         </ScreenErrorBoundary>
       </React.StrictMode>
     );

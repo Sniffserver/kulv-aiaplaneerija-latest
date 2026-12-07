@@ -1,10 +1,12 @@
 import tsParser from '@typescript-eslint/parser';
 import tsPlugin from '@typescript-eslint/eslint-plugin';
+import firebaseRulesPlugin from '@firebase/eslint-plugin-security-rules';
 
 export default [
   {
     ignores: [
       'dist/**',
+      'dist/**/*',
       'node_modules/**',
       'coverage/**',
       'coverage-test/**',
@@ -14,6 +16,7 @@ export default [
       'scripts/**'
     ]
   },
+  firebaseRulesPlugin.configs['flat/recommended'],
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {

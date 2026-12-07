@@ -24,25 +24,25 @@ interface TourStep {
 const TOUR_STEPS: TourStep[] = [
   {
     id: 'nordic-climate',
-    icon: <Sun size={24} aria-hidden="true" />,
+    icon: <Sun size={22} aria-hidden="true" />,
     eyebrowEt: 'Samm 1 / 3 · Põhjamaine kliima',
-    eyebrowEn: 'Step 1 of 3 · Nordic Climate',
+    eyebrowEn: 'Step 1 of 3 · Nordic climate',
     titleEt: 'Tallinna vööndiaeg, öökülm ja mikrokliima',
-    titleEn: 'Tallinn Solar Time, Frost & Microclimate',
+    titleEn: 'Tallinn solar time, frost & microclimate',
     bodyEt:
       'Avalehel näed eraldi mõõdetud kalibreeringut, ilmaprognoosi ja pikaajalist kliimanormi. Päikese liikumine ja valgete ööde valguskaardid arvestavad Eesti suve- ja talveaega.',
     bodyEn:
-      'Your Home cockpit clearly separates measured calibration offsets, 7-day weather forecasts, and historical frost normals. Solar paths and White Nights heatmaps follow true Tallinn civil time.',
+      'Your Home view clearly separates measured calibration offsets, 7-day weather forecasts, and historical frost normals. Solar paths and White Nights heatmaps follow true Tallinn civil time.',
     tipEt: 'Vihje: Kalibreeri oma aia või kasvuhoone öine temperatuurinihe otse Avalehe kliimapaneelis.',
     tipEn: 'Tip: Log night temperature readings in the Home climate panel to calibrate your garden microclimate.'
   },
   {
     id: 'yard-bed-designer',
-    icon: <Grid size={24} aria-hidden="true" />,
+    icon: <Grid size={22} aria-hidden="true" />,
     eyebrowEt: 'Samm 2 / 3 · Aia- ja peenraplaneerija',
-    eyebrowEn: 'Step 2 of 3 · Yard & Bed Designer',
+    eyebrowEn: 'Step 2 of 3 · Yard & bed designer',
     titleEt: 'Lihtne igapäevavaade või täiustatud krunditööriistad',
-    titleEn: 'Calm Simple Mode or Pro Yard Tools',
+    titleEn: 'Calm simple mode or pro yard tools',
     bodyEt:
       'Tavarežiim hoiab Aia vaate rahuliku ja keskendub peenardele, istutusvahedele, seltsilistaimedele ja päikesele. Kui vajad polügoonide joonistamist, katastriotsingut või hoonekihte, lülita Seadetes sisse Täiustatud režiim.',
     bodyEn:
@@ -52,15 +52,15 @@ const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'calendar-journal',
-    icon: <Calendar size={24} aria-hidden="true" />,
+    icon: <Calendar size={22} aria-hidden="true" />,
     eyebrowEt: 'Samm 3 / 3 · Külvikalender ja päevik',
-    eyebrowEn: 'Step 3 of 3 · Calendar & Field Journal',
+    eyebrowEn: 'Step 3 of 3 · Calendar & field journal',
     titleEt: 'Külviajad, külvikord ja saagipäevik',
-    titleEn: 'Sowing Windows, Rotation & Harvest Log',
+    titleEn: 'Sowing windows, rotation & harvest log',
     bodyEt:
-      'Kalender arvutab ettekasvatuse ja avamaakülvi aknad sinu öökülmakuupäevade ja soojussumma (GDD) põhjal. Päevikus saad salvestada tähelepanekud ja saagikogused — kõik andmed püsivad sinu seadmes ka võrguühenduseta.',
+      'Kalender arvutab ettekasvatuse ja avamaakülvi aknad sinu öökülmakuupäevade ja soojussumma (GDD) põhjal. Päevikus saad salvestada tähelepanekud ja saagikogused — kõik töötab ka võrguühenduseta ning soovi korral sünkroonib pilve.',
     bodyEn:
-      'The Calendar computes indoor start and outdoor sowing dates from your frost dates and Growing Degree Days. Log field notes and harvests in the Journal — everything stays local-first and works offline.',
+      'The Calendar computes indoor start and outdoor sowing dates from your frost dates and Growing Degree Days. Log field notes and harvests in the Journal — everything works offline and can optionally sync across devices.',
     tipEt: 'Vihje: Kasuta klaviatuuril Alt+1 kuni Alt+6 vaadete kiireks vahetamiseks.',
     tipEn: 'Tip: Press Alt+1 through Alt+6 on desktop to jump directly between screens.'
   }
@@ -116,16 +116,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1200,
-        backgroundColor: 'rgba(26, 30, 22, 0.56)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px'
-      }}
+      className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
     >
       <div
         ref={dialogRef}
@@ -134,47 +125,29 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
         aria-labelledby="guided-tour-title"
         aria-describedby="guided-tour-body"
         data-testid="guided_tour_modal"
-        style={{
-          width: '100%',
-          maxWidth: '520px',
-          borderRadius: '18px',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          boxShadow: '0 20px 44px rgba(0, 0, 0, 0.22)',
-          padding: '22px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '18px'
-        }}
+        className="w-full sm:max-w-[520px] max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border-t border-x sm:border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl px-5 pt-3 sm:pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4"
       >
-        {/* Top Row: Step Eyebrow & Close */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-            <div aria-hidden="true" className="kulv-icon-tile" style={{ width: '44px', height: '44px' }}>
+        {/* Mobile Drag Handle */}
+        <div className="sm:hidden flex justify-center w-full" aria-hidden="true">
+          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
+        </div>
+
+        {/* Top Row: Step Context & Close */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div aria-hidden="true" className="kulv-icon-tile w-11 h-11 shrink-0">
               {step.icon}
             </div>
-            <div style={{ minWidth: 0 }}>
+            <div className="min-w-0">
               <div
                 data-testid="guided_tour_step_indicator"
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
-                  color: 'var(--kulv-primary, #4F6B45)'
-                }}
+                className="text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] tabular-nums"
               >
                 {isEn ? step.eyebrowEn : step.eyebrowEt}
               </div>
               <h2
                 id="guided-tour-title"
-                className="font-serif-display"
-                style={{
-                  fontSize: '1.22rem',
-                  fontWeight: 700,
-                  color: 'var(--kulv-text, #2A2E24)',
-                  margin: '2px 0 0 0'
-                }}
+                className="font-serif-display m-0 mt-0.5 text-lg font-bold text-[var(--kulv-text,#2A2E24)] leading-snug"
               >
                 {isEn ? step.titleEn : step.titleEt}
               </h2>
@@ -187,56 +160,29 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
             onClick={onClose}
             data-testid="guided_tour_close_btn"
             aria-label={isEn ? 'Close guided tour' : 'Sulge tutvustus'}
-            style={{
-              minWidth: '44px',
-              minHeight: '44px',
-              borderRadius: '12px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              flexShrink: 0
-            }}
+            className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           >
             <X size={18} aria-hidden="true" />
           </button>
         </div>
 
         {/* Body & Calm Tip */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div className="flex flex-col gap-3">
           <p
             id="guided-tour-body"
-            style={{
-              fontSize: '0.9rem',
-              color: 'var(--kulv-text, #2A2E24)',
-              lineHeight: 1.55,
-              margin: 0
-            }}
+            className="m-0 text-sm text-[var(--kulv-text,#2A2E24)] leading-relaxed"
           >
             {isEn ? step.bodyEn : step.bodyEt}
           </p>
 
-          <div
-            style={{
-              padding: '12px 14px',
-              borderRadius: '12px',
-              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              fontSize: '0.78rem',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              lineHeight: 1.45
-            }}
-          >
+          <div className="px-3.5 py-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
             {isEn ? step.tipEn : step.tipEt}
           </div>
         </div>
 
-        {/* Step Dots Indicator */}
+        {/* Accessible 44px Step Indicators */}
         <div
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+          className="flex items-center justify-center gap-1"
           role="tablist"
           aria-label={isEn ? 'Tour steps' : 'Tutvustuse sammud'}
         >
@@ -250,54 +196,29 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
                 aria-selected={active}
                 aria-label={isEn ? `Go to step ${idx + 1}` : `Mine sammule ${idx + 1}`}
                 onClick={() => setStepIndex(idx)}
-                style={{
-                  height: '10px',
-                  width: active ? '28px' : '10px',
-                  borderRadius: '999px',
-                  border: 'none',
-                  padding: 0,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  backgroundColor: active
-                    ? 'var(--kulv-primary, #4F6B45)'
-                    : 'var(--kulv-border, #C9BFA9)'
-                }}
-              />
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center bg-transparent border-none cursor-pointer p-0"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-2.5 rounded-full transition-all motion-reduce:transition-none ${
+                    active
+                      ? 'w-7 bg-[var(--kulv-primary,#4F6B45)]'
+                      : 'w-2.5 bg-[var(--kulv-border,#C9BFA9)]'
+                  }`}
+                />
+              </button>
             );
           })}
         </div>
 
         {/* Footer Controls */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '8px',
-            paddingTop: '12px',
-            borderTop: '1px solid var(--kulv-border, #C9BFA9)'
-          }}
-        >
+        <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]">
           <button
             type="button"
             onClick={() => setStepIndex((prev) => Math.max(prev - 1, 0))}
             disabled={isFirst}
             data-testid="guided_tour_prev_btn"
-            style={{
-              minHeight: '44px',
-              padding: '8px 16px',
-              borderRadius: '12px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-              color: 'var(--kulv-text, #2A2E24)',
-              fontSize: '0.86rem',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              opacity: isFirst ? 0.45 : 1,
-              cursor: isFirst ? 'not-allowed' : 'pointer'
-            }}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
           >
             <ArrowLeft size={15} aria-hidden="true" />
             <span>{isEn ? 'Back' : 'Tagasi'}</span>
@@ -308,20 +229,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
               type="button"
               onClick={() => setStepIndex((prev) => Math.min(prev + 1, TOUR_STEPS.length - 1))}
               data-testid="guided_tour_next_btn"
-              style={{
-                minHeight: '44px',
-                padding: '8px 20px',
-                borderRadius: '12px',
-                border: 'none',
-                backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: 'var(--kulv-button-text, #FFFFFF)',
-                fontSize: '0.86rem',
-                fontWeight: 700,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer'
-              }}
+              className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
               <span>{isEn ? 'Next' : 'Edasi'}</span>
               <ArrowRight size={15} aria-hidden="true" />
@@ -331,23 +239,10 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
               type="button"
               onClick={onComplete}
               data-testid="guided_tour_finish_btn"
-              style={{
-                minHeight: '44px',
-                padding: '8px 20px',
-                borderRadius: '12px',
-                border: 'none',
-                backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: 'var(--kulv-button-text, #FFFFFF)',
-                fontSize: '0.86rem',
-                fontWeight: 700,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer'
-              }}
+              className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
               <Check size={15} aria-hidden="true" />
-              <span>{isEn ? 'Start Planning' : 'Alusta planeerimist'}</span>
+              <span>{isEn ? 'Start planning' : 'Alusta planeerimist'}</span>
             </button>
           )}
         </div>

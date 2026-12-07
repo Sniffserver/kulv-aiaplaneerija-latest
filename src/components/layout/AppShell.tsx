@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useGarden } from '../../context/GardenContext';
+import { useAuth } from '../../context/AuthContext';
+import { useCloudSync } from '../../context/CloudSyncContext';
+import type { SettingsTabId } from '../SettingsModal';
 import { Plant, ColorPalette } from '../../types';
 import { HomeScreen } from '../../screens/HomeScreen';
 import { applyPaletteToDOM } from '../../lib/theme';
@@ -29,7 +32,8 @@ import {
   MoreHorizontal,
   Plus,
   Sun,
-  Moon
+  Moon,
+  Cloud
 } from 'lucide-react';
 
 // Lazy-loaded secondary screens with automatic retry on transient module load errors
@@ -121,6 +125,8 @@ export const AppShell: React.FC = () => {
     toggleDarkMode,
     t
   } = useGarden();
+  const { user, isAvailable: isCloudAvailable } = useAuth();
+  const { status: cloudStatus } = useCloudSync();
 
   const isEn = language === 'en';
 
@@ -218,7 +224,29 @@ export const AppShell: React.FC = () => {
   const [showGrowTent, setShowGrowTent] = useState(false);
   const [showSoilRecipes, setShowSoilRecipes] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabId>('general');
   const [showBinderDialog, setShowBinderDialog] = useState(false);
+
+  const openSettingsTab = useCallback((tab: SettingsTabId = 'general') => {
+    setSettingsInitialTab(tab);
+    setShowSettings(true);
+  }, []);
+
+  const cloudAccountLabel = user
+    ? cloudStatus === 'needs_choice'
+      ? isEn
+        ? 'Sync choice needed'
+        : 'Vali pilveaed'
+      : cloudStatus === 'syncing'
+        ? isEn
+          ? 'Syncing...'
+          : 'Sünkroonin...'
+        : cloudStatus === 'offline'
+          ? isEn
+            ? 'Offline — queued'
+            : 'Võrguta — ootel'
+          : user.displayName?.split(' ')[0] || (isEn ? 'Synced' : 'Sünkroonitud')
+    : null;
   const [showMoreSheet, setShowMoreSheet] = useState(false);
   const [showGuidedTour, setShowGuidedTour] = useState(false);
   const [quickHarvestState, setQuickHarvestState] = useState<{ isOpen: boolean; bedId: string | null }>({
@@ -455,6 +483,34 @@ export const AppShell: React.FC = () => {
             gap: '8px'
           }}
         >
+          {isCloudAvailable && (
+            <button
+              type="button"
+              data-testid="sidebar_cloud_sync_btn"
+              onClick={() => openSettingsTab('data')}
+              className={`w-full min-h-[38px] px-2.5 py-1.5 rounded-xl border text-left text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                cloudStatus === 'needs_choice'
+                  ? 'border-[var(--kulv-warning,#B7791F)] bg-[var(--kulv-warning-bg,#FEF3C7)] text-[var(--kulv-warning-text,#7A4B00)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5 min-w-0">
+                <Cloud
+                  size={14}
+                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  {cloudAccountLabel || (isEn ? 'Cloud sync' : 'Pilvesünk')}
+                </span>
+              </span>
+              {!user && (
+                <span className="text-[11px] font-medium text-[var(--kulv-text-muted,#5F675A)] shrink-0">
+                  {isEn ? 'Sign in' : 'Logi sisse'}
+                </span>
+              )}
+            </button>
+          )}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
               <span
@@ -681,7 +737,7 @@ export const AppShell: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setShowSettings(true)}
+              onClick={() => openSettingsTab('general')}
               data-testid="action_settings"
               title={t('settings_title')}
               aria-label={t('settings_title')}
@@ -721,7 +777,7 @@ export const AppShell: React.FC = () => {
                   onOpenWeeklyScheduler={openWeeklyScheduler}
                   onOpenSoilRecipes={() => setShowSoilRecipes(true)}
                   onOpenGrowTent={() => setShowGrowTent(true)}
-                  onOpenSettings={() => setShowSettings(true)}
+                  onOpenSettings={() => openSettingsTab('general')}
                   onStartTour={() => setShowGuidedTour(true)}
                   onboardingDismissed={onboardingPrefs.checklistDismissed}
                   tourCompleted={onboardingPrefs.tourCompleted}
@@ -872,7 +928,9 @@ export const AppShell: React.FC = () => {
         onOpenTour={() => setShowGuidedTour(true)}
         onToggleLanguage={() => setLanguage(language === 'et' ? 'en' : 'et')}
         onToggleDarkMode={toggleDarkMode}
-        onOpenSettings={() => setShowSettings(true)}
+        onOpenSettings={() => openSettingsTab('general')}
+        onOpenCloudSync={isCloudAvailable ? () => openSettingsTab('data') : undefined}
+        cloudAccountLabel={cloudAccountLabel}
       />
 
       {/* Optional 3-Step Guided Botanical Tour Modal */}
@@ -1021,6 +1079,7 @@ export const AppShell: React.FC = () => {
           <SettingsModal
             isOpen={showSettings}
             onClose={() => setShowSettings(false)}
+            initialTab={settingsInitialTab}
             locationName={settings.locationName}
             springFrostDate={settings.springFrostDate}
             autumnFrostDate={settings.autumnFrostDate}

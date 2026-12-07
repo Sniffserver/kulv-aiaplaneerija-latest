@@ -19,12 +19,14 @@ import {
 import { useGarden } from '../context/GardenContext';
 import { NORDIC_REGIONAL_FROST_DATA } from '../logic/plantingCalendar';
 import { applyPaletteToDOM } from '../lib/theme';
+import { PwaInstallButton } from './pwa/PwaInstallButton';
+import { CloudSyncPanel } from './account/CloudSyncPanel';
 
 export { applyPaletteToDOM };
 
 export type ColorPalette = 'meadow' | 'kulv' | 'gruvbox' | 'catppuccin';
 
-type SettingsTabId = 'general' | 'garden' | 'data';
+export type SettingsTabId = 'general' | 'garden' | 'data';
 
 export interface SettingsModalProps {
   isOpen: boolean;
@@ -35,6 +37,7 @@ export interface SettingsModalProps {
   springFrostDate?: string;
   autumnFrostDate?: string;
   advancedMode?: boolean;
+  initialTab?: SettingsTabId;
   onLaunchTour?: () => void;
   onboardingChecklistDismissed?: boolean;
   onRestoreChecklist?: () => void;
@@ -102,6 +105,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   springFrostDate = '05-20',
   autumnFrostDate = '09-25',
   advancedMode,
+  initialTab = 'general',
   onLaunchTour,
   onboardingChecklistDismissed = false,
   onRestoreChecklist,
@@ -126,7 +130,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     t
   } = useGarden();
 
-  const [activeTab, setActiveTab] = useState<SettingsTabId>('general');
+  const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const [selectedPalette, setSelectedPalette] = useState<ColorPalette>(() => {
@@ -170,7 +174,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    setActiveTab('general');
+    setActiveTab(initialTab);
     setShowResetConfirm(false);
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -179,7 +183,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, initialTab, onClose]);
 
   useEffect(() => {
     setLocation(locationName);
@@ -611,6 +615,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </section>
               )}
+              {/* Install App (PWA) — auto-hides when already running standalone */}
+              <PwaInstallButton language={language} variant="card" />
             </>
           )}
 
@@ -788,6 +794,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* TAB 3: Data & Backup */}
           {activeTab === 'data' && (
             <>
+              {/* Optional Google Account & Multi-Device Cloud Sync */}
+              <CloudSyncPanel
+                language={language}
+                localCounts={{ beds: beds.length, tasks: tasks.length, journal: journal.length }}
+              />
+
               {/* JSON Backup & Restore */}
               <section className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">

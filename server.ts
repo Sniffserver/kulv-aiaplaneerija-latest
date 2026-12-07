@@ -355,12 +355,18 @@ export function createApp(deps: AppDependencies = {}): Express {
             directives: {
               defaultSrc: ["'self'"],
               // Strict script-src: all inline scripts extracted to boot-theme.ts; no 'unsafe-inline'
-              scriptSrc: ["'self'"],
+              scriptSrc: ["'self'", 'https://apis.google.com'],
               // Follow-up ticket KULV-CSP-2026: Refactor dynamic canvas inline styles to CSS modules/classes to eliminate 'unsafe-inline'
               styleSrc: ["'self'", "'unsafe-inline'"],
               imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
               fontSrc: ["'self'", 'data:'],
               connectSrc: ["'self'", 'https:', 'data:', 'blob:'],
+              frameSrc: [
+                "'self'",
+                'https://*.firebaseapp.com',
+                'https://accounts.google.com',
+                'https://apis.google.com'
+              ],
               workerSrc: ["'self'", 'blob:'],
               objectSrc: ["'none'"],
               frameAncestors: ["'self'", 'https:'],

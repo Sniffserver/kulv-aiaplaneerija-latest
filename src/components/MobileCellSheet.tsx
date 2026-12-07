@@ -3,13 +3,9 @@ import { BedPlantingCell, GardenBed, Plant } from '../types';
 import { CompanionEngine, CellSynergyDetails } from '../logic/companionEngine';
 import { CropRotationEngine } from '../logic/cropRotationEngine';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
-
-const PlantGrowthProgressChart = lazyWithRetry(() =>
-  import('./PlantGrowthProgressChart').then((m) => ({ default: m.PlantGrowthProgressChart }))
-);
+import { useGarden } from '../context/GardenContext';
 import {
   X,
-  Sprout,
   Droplets,
   Scissors,
   LineChart,
@@ -24,6 +20,10 @@ import {
 } from 'lucide-react';
 import { BotanicalPlantIcon } from './icons/BotanicalPlantIcon';
 
+const PlantGrowthProgressChart = lazyWithRetry(() =>
+  import('./PlantGrowthProgressChart').then((m) => ({ default: m.PlantGrowthProgressChart }))
+);
+
 export interface MobileCellSheetProps {
   isOpen: boolean;
   cell: BedPlantingCell | null;
@@ -31,6 +31,7 @@ export interface MobileCellSheetProps {
   bed: GardenBed;
   allPlants: Plant[];
   selectedDockPlant?: Plant | null;
+  language?: 'et' | 'en';
   onClose: () => void;
   onHarvest: (cell: BedPlantingCell, keepPlant: boolean) => void;
   onWater: (cell: BedPlantingCell) => void;
@@ -46,6 +47,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
   bed,
   allPlants,
   selectedDockPlant,
+  language: languageProp,
   onClose,
   onHarvest,
   onWater,
@@ -53,10 +55,11 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
   onRemove,
   onPlantCandidate
 }) => {
+  const garden = useGarden();
+  const isEn = (languageProp ?? garden?.language ?? 'et') === 'en';
   const [showGrowthChart, setShowGrowthChart] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
 
-  // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -67,7 +70,6 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Clear feedback when cell changes
   useEffect(() => {
     setActionFeedback(null);
     setShowGrowthChart(false);
@@ -87,93 +89,61 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
 
   const canonicalFamily = plantInfo ? CropRotationEngine.normalizeFamily(plantInfo.family) : '';
 
-  // Quick action handlers
   const handleHarvestClick = (keep: boolean) => {
     if (!cell) return;
     onHarvest(cell, keep);
     setActionFeedback(
-      keep ? 'Saak märgitud koristatuks! Taim jätkab kasvamist.' : 'Saak märgitud ja peenra lahter vabastatud!'
+      keep
+        ? isEn
+          ? 'Harvest logged — plant remains active in the bed.'
+          : 'Saak märgitud koristatuks! Taim jätkab kasvamist.'
+        : isEn
+          ? 'Harvest logged and planting cell freed.'
+          : 'Saak märgitud ja peenra lahter vabastatud!'
     );
     setTimeout(() => {
       if (!keep) onClose();
-    }, 1200);
+    }, 1100);
   };
 
   const handleWaterClick = () => {
     if (!cell) return;
     onWater(cell);
-    setActionFeedback('Kastmiskord märgitud aiapäevikusse!');
-    setTimeout(() => setActionFeedback(null), 2500);
+    setActionFeedback(
+      isEn ? 'Watering logged in your garden journal.' : 'Kastmiskord märgitud aiapäevikusse!'
+    );
+    setTimeout(() => setActionFeedback(null), 2400);
   };
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Lahtri kiirtoimingud"
+      aria-labelledby="mobile-cell-sheet-title"
       data-testid="mobile_cell_sheet"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 900,
-        display: 'flex',
-        alignItems: 'flex-end',
-        justifyContent: 'center',
-        backgroundColor: 'rgba(23, 27, 23, 0.45)',
-        backdropFilter: 'blur(3px)',
-        animation: 'fadeIn 0.2s ease-out'
-      }}
+      className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[3px] p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        style={{
-          width: '100%',
-          maxWidth: '560px',
-          maxHeight: '90vh',
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          borderTopLeftRadius: '20px',
-          borderTopRightRadius: '20px',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          boxShadow: '0 -8px 24px rgba(0,0,0,0.18)',
-          padding: '16px 18px 24px 18px',
-          overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '14px',
-          animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
-        }}
+        className="w-full max-w-[560px] max-h-[88vh] rounded-t-3xl sm:rounded-2xl border-t border-x sm:border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl px-4 sm:px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] overflow-y-auto flex flex-col gap-3.5"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Drag handle */}
-        <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
-          <div
-            style={{
-              width: '40px',
-              height: '4px',
-              borderRadius: '2px',
-              backgroundColor: 'var(--kulv-border, #C9BFA9)',
-              marginBottom: '4px'
-            }}
-          />
+        {/* Drag Handle */}
+        <div className="sm:hidden flex justify-center w-full" aria-hidden="true">
+          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
         </div>
 
-        {/* Top Header Row */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {/* Header Row */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div
-              style={{
-                width: '46px',
-                height: '46px',
-                borderRadius: '12px',
-                backgroundColor: cell ? 'var(--kulv-accent-soft, #F3D8C2)' : 'var(--kulv-surface-muted, #EFE6D4)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '26px',
-                border: '1px solid var(--kulv-border, #C9BFA9)'
-              }}
+              className={`w-12 h-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)] flex items-center justify-center shrink-0 ${
+                cell
+                  ? 'bg-[var(--kulv-accent-soft,#F3D8C2)]'
+                  : 'bg-[var(--kulv-surface-muted,#EFE6D4)]'
+              }`}
             >
               {cell ? (
                 <BotanicalPlantIcon plantId={cell.plantId} plantName={cell.plantName} size={30} ariaHidden />
@@ -181,57 +151,44 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                 <BotanicalPlantIcon plantId="sprout" plantName="seedling" size={30} ariaHidden />
               )}
             </div>
-            <div>
-              <div
-                className="font-serif-display"
-                style={{ fontSize: '18px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
+            <div className="min-w-0">
+              <h2
+                id="mobile-cell-sheet-title"
+                className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate"
               >
-                {cell ? cell.plantName : 'Tühi istutuslahter'}
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--kulv-text-muted, #5F675A)', marginTop: '2px' }}>
-                {bed.name} · Lahter: Veerg {coords.x + 1}, Rida {coords.y + 1}
+                {cell
+                  ? cell.plantName || plantInfo?.name || (isEn ? 'Planted crop' : 'Istutatud taim')
+                  : isEn
+                    ? 'Empty planting cell'
+                    : 'Tühi istutuslahter'}
+              </h2>
+              <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] tabular-nums mt-0.5 truncate">
+                {bed.name} ·{' '}
+                {isEn
+                  ? `Col ${coords.x + 1}, Row ${coords.y + 1}`
+                  : `Veerg ${coords.x + 1}, Rida ${coords.y + 1}`}
               </div>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            aria-label="Sulge aken"
-            className="touch-target"
-            style={{
-              background: 'none',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              borderRadius: '50%',
-              width: '36px',
-              height: '36px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              cursor: 'pointer'
-            }}
+            aria-label={isEn ? 'Close cell actions' : 'Sulge lahtri toimingud'}
+            className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Action feedback toast */}
+        {/* Action Feedback Toast */}
         {actionFeedback && (
           <div
-            style={{
-              backgroundColor: 'rgba(79, 107, 69, 0.15)',
-              border: '1px solid var(--kulv-primary, #4F6B45)',
-              color: 'var(--kulv-primary, #4F6B45)',
-              padding: '10px 14px',
-              borderRadius: '10px',
-              fontSize: '12px',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}
+            role="status"
+            aria-live="polite"
+            className="px-3.5 py-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold flex items-center gap-2"
           >
-            <CheckCircle2 size={16} />
+            <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" />
             <span>{actionFeedback}</span>
           </div>
         )}
@@ -239,33 +196,30 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
         {/* CASE 1: PLANTED CELL INSPECTOR */}
         {cell && plantInfo && (
           <>
-            {/* Quick stats grid */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: '8px',
-                backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                borderRadius: '12px',
-                padding: '10px'
-              }}
-            >
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)' }}>Istutatud</span>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
+            {/* Quick Stats Strip */}
+            <div className="grid grid-cols-3 gap-2 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] px-3 py-2.5">
+              <div className="flex flex-col min-w-0">
+                <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn ? 'Planted' : 'Istutatud'}
+                </span>
+                <span className="text-xs font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] truncate">
                   {cell.dateAdded}
                 </span>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)' }}>Sugukond</span>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
+              <div className="flex flex-col min-w-0">
+                <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn ? 'Family' : 'Sugukond'}
+                </span>
+                <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
                   {plantInfo.family}
                 </span>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)' }}>Täisküpsuseni</span>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-primary, #4F6B45)' }}>
-                  {plantInfo.daysToMaturity} p
+              <div className="flex flex-col min-w-0">
+                <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn ? 'Maturity' : 'Täisküpsuseni'}
+                </span>
+                <span className="text-xs font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)]">
+                  {plantInfo.daysToMaturity} {isEn ? 'd' : 'p'}
                 </span>
               </div>
             </div>
@@ -273,67 +227,53 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
             {/* Companion Synergy Live Status */}
             {synergyDetails && (
               <div
-                style={{
-                  backgroundColor:
-                    synergyDetails.status === 'positive'
-                      ? 'rgba(79, 107, 69, 0.1)'
-                      : synergyDetails.status === 'negative'
-                        ? 'rgba(217, 122, 61, 0.12)'
-                        : 'var(--kulv-surface, #FFFDF8)',
-                  border: `1px solid ${
-                    synergyDetails.status === 'positive'
-                      ? 'var(--kulv-primary, #4F6B45)'
-                      : synergyDetails.status === 'negative'
-                        ? 'var(--kulv-accent, #D97A3D)'
-                        : 'var(--kulv-border, #C9BFA9)'
-                  }`,
-                  borderRadius: '12px',
-                  padding: '10px 12px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '6px'
-                }}
+                className={`rounded-xl border px-3 py-2.5 flex flex-col gap-1.5 ${
+                  synergyDetails.status === 'positive'
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70'
+                    : synergyDetails.status === 'negative'
+                      ? 'border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45'
+                }`}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700 }}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
                     {synergyDetails.status === 'positive' ? (
-                      <CheckCircle2 size={16} color="var(--kulv-primary, #4F6B45)" />
+                      <CheckCircle2 size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
                     ) : synergyDetails.status === 'negative' ? (
-                      <AlertTriangle size={16} color="var(--kulv-accent, #D97A3D)" />
+                      <AlertTriangle size={15} className="text-[var(--kulv-accent-strong,#8F3E14)] shrink-0" aria-hidden="true" />
                     ) : (
-                      <Sparkles size={16} color="var(--kulv-text-muted, #5F675A)" />
+                      <Sparkles size={15} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
                     )}
                     <span>
-                      {synergyDetails.status === 'positive' && 'Taimel on soodsad naabrid (+ sünergia)'}
-                      {synergyDetails.status === 'negative' && 'Hoiatus: ebasoodne naabrus (- antagonism)'}
-                      {synergyDetails.status === 'mixed' && 'Seganaabrus: nii soodsaid kui konfliktseid naabreid'}
-                      {synergyDetails.status === 'neutral' && 'Neutraalne naabrus'}
+                      {synergyDetails.status === 'positive' &&
+                        (isEn ? 'Beneficial companions nearby' : 'Soodsad seltsilistaimed lähedal')}
+                      {synergyDetails.status === 'negative' &&
+                        (isEn ? 'Warning: competing neighbors' : 'Hoiatus: ebasoodne naabrus')}
+                      {synergyDetails.status === 'mixed' &&
+                        (isEn ? 'Mixed neighbor synergy' : 'Seganaabrus: soodsad ja konfliktsed naabrid')}
+                      {synergyDetails.status === 'neutral' &&
+                        (isEn ? 'Neutral neighbors' : 'Neutraalne naabrus')}
                     </span>
                   </div>
-                  <span style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-                    {synergyDetails.relationships.length} naabrit
+                  <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] shrink-0">
+                    {synergyDetails.relationships.length} {isEn ? 'nearby' : 'naabrit'}
                   </span>
                 </div>
 
                 {synergyDetails.relationships.length > 0 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '2px' }}>
+                  <div className="flex flex-col gap-1 pt-0.5">
                     {synergyDetails.relationships.map((rel, idx) => (
                       <div
                         key={idx}
-                        style={{
-                          fontSize: '11px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          color:
-                            rel.type === 'good'
-                              ? 'var(--kulv-primary, #4F6B45)'
-                              : rel.type === 'bad'
-                                ? 'var(--kulv-accent, #D97A3D)'
-                                : 'var(--kulv-text-muted, #5F675A)'
-                        }}
+                        className={`text-xs flex items-center gap-1.5 ${
+                          rel.type === 'good'
+                            ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+                            : rel.type === 'bad'
+                              ? 'text-[var(--kulv-accent-strong,#8F3E14)]'
+                              : 'text-[var(--kulv-text-muted,#5F675A)]'
+                        }`}
                       >
-                        <span>{rel.neighborIcon}</span>
+                        <span aria-hidden="true">{rel.neighborIcon}</span>
                         <span>{rel.reason}</span>
                       </div>
                     ))}
@@ -342,163 +282,111 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
               </div>
             )}
 
-            {/* Crop rotation notice */}
-            <div
-              style={{
-                backgroundColor: 'rgba(79, 107, 69, 0.06)',
-                border: '1px solid rgba(79, 107, 69, 0.2)',
-                borderRadius: '10px',
-                padding: '8px 12px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontSize: '11px',
-                color: 'var(--kulv-text, #2A2E24)'
-              }}
-            >
-              <RotateCcw size={14} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0 }} />
-              <span>
-                <strong>Viljavaheldus ({canonicalFamily}):</strong> järgmisel kevadel ära istuta sellesse lahtrisse
-                teisi {canonicalFamily.toLowerCase()} esindajaid.
+            {/* Crop Rotation Reminder */}
+            <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-3 py-2 flex items-start gap-2 text-xs text-[var(--kulv-text,#2A2E24)]">
+              <RotateCcw
+                size={14}
+                className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <span className="leading-relaxed">
+                <strong>
+                  {isEn ? `Rotation (${canonicalFamily}):` : `Viljavaheldus (${canonicalFamily}):`}
+                </strong>{' '}
+                {isEn
+                  ? `Avoid planting other ${canonicalFamily.toLowerCase()} crops in this spot next spring.`
+                  : `järgmisel kevadel ära istuta sellesse lahtrisse teisi ${canonicalFamily.toLowerCase()} esindajaid.`}
               </span>
             </div>
 
             {/* Primary Touch-Friendly Actions Grid */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-                Kiirtoimingud taimel:
+            <div className="flex flex-col gap-2">
+              <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Quick actions' : 'Kiirtoimingud taimel'}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
-                {/* 1. Log Harvest */}
+              <div className="grid grid-cols-2 gap-2">
                 <button
+                  type="button"
                   onClick={() => handleHarvestClick(false)}
-                  className="touch-target"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '12px 14px',
-                    borderRadius: '10px',
-                    backgroundColor: 'var(--kulv-accent, #D97A3D)',
-                    color: 'white',
-                    border: 'none',
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 4px rgba(217, 122, 61, 0.2)'
-                  }}
+                  className="min-h-[48px] px-3.5 py-2.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors"
                 >
-                  <Scissors size={18} />
-                  <span>Korista saak</span>
+                  <Scissors size={16} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">{isEn ? 'Log harvest' : 'Korista saak'}</span>
                 </button>
 
-                {/* 2. Log Watering */}
                 <button
+                  type="button"
                   onClick={handleWaterClick}
-                  className="touch-target"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '12px 14px',
-                    borderRadius: '10px',
-                    backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                    color: '#2A6F97',
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    cursor: 'pointer'
-                  }}
+                  className="min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-info-text,#0F556D)] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors"
                 >
-                  <Droplets size={18} />
-                  <span>Märgi kastetuks</span>
+                  <Droplets size={16} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">{isEn ? 'Mark watered' : 'Märgi kastetuks'}</span>
                 </button>
 
-                {/* 3. Toggle Recharts Growth Chart */}
                 <button
+                  type="button"
+                  aria-expanded={showGrowthChart}
                   onClick={() => setShowGrowthChart((prev) => !prev)}
-                  className="touch-target"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '12px 14px',
-                    borderRadius: '10px',
-                    backgroundColor: showGrowthChart
-                      ? 'var(--kulv-primary, #4F6B45)'
-                      : 'var(--kulv-surface-muted, #EFE6D4)',
-                    color: showGrowthChart ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    cursor: 'pointer'
-                  }}
+                  className={`min-h-[48px] px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-1.5 cursor-pointer transition-colors ${
+                    showGrowthChart
+                      ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                  }`}
                 >
-                  <LineChart size={18} />
-                  <span>{showGrowthChart ? 'Peida graafik' : 'Kasvu graafik'}</span>
-                  {showGrowthChart ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                  <span className="inline-flex items-center gap-1.5 min-w-0">
+                    <LineChart size={16} className="shrink-0" aria-hidden="true" />
+                    <span className="truncate">
+                      {showGrowthChart
+                        ? isEn
+                          ? 'Hide chart'
+                          : 'Peida graafik'
+                        : isEn
+                          ? 'Growth curve'
+                          : 'Kasvu graafik'}
+                    </span>
+                  </span>
+                  {showGrowthChart ? (
+                    <ChevronUp size={15} className="shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown size={15} className="shrink-0" aria-hidden="true" />
+                  )}
                 </button>
 
-                {/* 4. Add Journal Note */}
                 <button
+                  type="button"
                   onClick={() => {
                     onAddJournalNote(plantInfo, bed);
                     onClose();
                   }}
-                  className="touch-target"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '12px 14px',
-                    borderRadius: '10px',
-                    backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                    color: 'var(--kulv-text, #2A2E24)',
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    cursor: 'pointer'
-                  }}
+                  className="min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors"
                 >
-                  <BookOpen size={18} />
-                  <span>Lisa päevikusse</span>
+                  <BookOpen size={16} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">{isEn ? 'Add to journal' : 'Lisa päevikusse'}</span>
                 </button>
               </div>
 
-              {/* Remove plant button */}
               <button
+                type="button"
                 onClick={() => {
                   onRemove(cell);
                   onClose();
                 }}
-                className="touch-target"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  padding: '10px',
-                  borderRadius: '10px',
-                  backgroundColor: 'transparent',
-                  color: 'var(--kulv-danger-text, #8C1D18)',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  fontWeight: 600,
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                  marginTop: '4px'
-                }}
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent hover:border-[var(--kulv-danger,#B85C33)] text-[var(--kulv-danger-text,#8C1D18)] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer mt-1 transition-colors"
               >
                 <Trash2 size={15} aria-hidden="true" />
-                <span>Eemalda taim ruudustikult</span>
+                <span>{isEn ? 'Remove plant from cell' : 'Eemalda taim ruudustikult'}</span>
               </button>
             </div>
 
-            {/* Expandable Recharts Growth Chart */}
             {showGrowthChart && (
-              <div style={{ marginTop: '8px' }}>
+              <div className="pt-1">
                 <Suspense fallback={null}>
-                  <PlantGrowthProgressChart planting={cell} plant={plantInfo} />
+                  <PlantGrowthProgressChart
+                    planting={cell}
+                    plant={plantInfo}
+                    language={isEn ? 'en' : 'et'}
+                  />
                 </Suspense>
               </div>
             )}
@@ -507,46 +395,35 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
 
         {/* CASE 2: EMPTY CELL QUICK SOWING */}
         {!cell && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div style={{ fontSize: '13px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-              See lahter on tühi ja valmis uueks külviks või istutamiseks.
-            </div>
+          <div className="flex flex-col gap-3">
+            <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+              {isEn
+                ? 'This cell is open and ready for sowing or transplanting.'
+                : 'See lahter on tühi ja valmis uueks külviks või istutamiseks.'}
+            </p>
 
-            {/* Active dock plant quick planter */}
             {selectedDockPlant && onPlantCandidate && (
-              <div
-                style={{
-                  backgroundColor: 'var(--kulv-accent-soft, #F3D8C2)',
-                  border: '1.5px solid var(--kulv-accent, #D97A3D)',
-                  borderRadius: '12px',
-                  padding: '12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div className="rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 p-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <BotanicalPlantIcon
                     plantId={selectedDockPlant.id}
                     plantName={selectedDockPlant.name}
                     size={28}
                     ariaHidden
                   />
-                  <div>
-                    <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--kulv-text, #2A2E24)' }}>
-                      Istuta aktiivne taim: {selectedDockPlant.name}
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+                      {isEn
+                        ? `Plant active crop: ${selectedDockPlant.name}`
+                        : `Istuta aktiivne taim: ${selectedDockPlant.name}`}
                     </div>
                     {prospectiveSynergy && prospectiveSynergy.status !== 'neutral' && (
                       <div
-                        style={{
-                          fontSize: '11px',
-                          color:
-                            prospectiveSynergy.status === 'good'
-                              ? 'var(--kulv-primary, #4F6B45)'
-                              : 'var(--kulv-accent, #D97A3D)',
-                          fontWeight: 700
-                        }}
+                        className={`text-[11px] font-semibold mt-0.5 ${
+                          prospectiveSynergy.status === 'good'
+                            ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+                            : 'text-[var(--kulv-accent-strong,#8F3E14)]'
+                        }`}
                       >
                         {prospectiveSynergy.reason}
                       </div>
@@ -555,78 +432,41 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => {
                     onPlantCandidate(selectedDockPlant, coords.x, coords.y);
-                    setActionFeedback(`Istutatud: ${selectedDockPlant.name}!`);
-                    setTimeout(() => onClose(), 800);
+                    setActionFeedback(
+                      isEn ? `Planted: ${selectedDockPlant.name}` : `Istutatud: ${selectedDockPlant.name}!`
+                    );
+                    setTimeout(() => onClose(), 750);
                   }}
-                  className="touch-target"
-                  style={{
-                    backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '10px 16px',
-                    fontWeight: 700,
-                    fontSize: '12px',
-                    cursor: 'pointer'
-                  }}
+                  className="min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                 >
-                  Istuta siia
+                  {isEn ? 'Plant here' : 'Istuta siia'}
                 </button>
               </div>
             )}
 
-            {/* Quick Plant Picker */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-                Või vali taim kiiresti nimekirjast:
+            <div className="flex flex-col gap-2">
+              <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Or pick a crop directly:' : 'Või vali taim kiiresti nimekirjast:'}
               </div>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(70px, 1fr))',
-                  gap: '8px',
-                  maxHeight: '220px',
-                  overflowY: 'auto',
-                  padding: '2px'
-                }}
-              >
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-[240px] overflow-y-auto p-0.5">
                 {allPlants.map((plant) => (
                   <button
                     key={plant.id}
+                    type="button"
                     onClick={() => {
                       if (onPlantCandidate) {
                         onPlantCandidate(plant, coords.x, coords.y);
-                        setActionFeedback(`Istutatud: ${plant.name}!`);
-                        setTimeout(() => onClose(), 800);
+                        setActionFeedback(isEn ? `Planted: ${plant.name}` : `Istutatud: ${plant.name}!`);
+                        setTimeout(() => onClose(), 750);
                       }
                     }}
-                    style={{
-                      backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                      border: '1px solid var(--kulv-border, #C9BFA9)',
-                      borderRadius: '10px',
-                      padding: '8px 4px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: '2px',
-                      cursor: 'pointer'
-                    }}
+                    className="min-h-[60px] px-2 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
                   >
                     <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={24} ariaHidden />
-                    <span
-                      style={{
-                        fontSize: '10px',
-                        fontWeight: 700,
-                        color: 'var(--kulv-text, #2A2E24)',
-                        textAlign: 'center',
-                        maxWidth: '60px',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap'
-                      }}
-                    >
+                    <span className="text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] truncate max-w-full">
                       {plant.name}
                     </span>
                   </button>

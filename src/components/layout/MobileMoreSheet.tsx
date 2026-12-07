@@ -10,9 +10,11 @@ import {
   Settings,
   Sun,
   Moon,
+  Cloud,
   X
 } from 'lucide-react';
 import { NavigationScreen } from './AppShell';
+import { PwaInstallButton } from '../pwa/PwaInstallButton';
 
 export interface MobileMoreSheetProps {
   isOpen: boolean;
@@ -29,6 +31,8 @@ export interface MobileMoreSheetProps {
   onToggleLanguage: () => void;
   onToggleDarkMode?: () => void;
   onOpenSettings: () => void;
+  onOpenCloudSync?: () => void;
+  cloudAccountLabel?: string | null;
 }
 
 export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
@@ -45,7 +49,9 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   onOpenTour,
   onToggleLanguage,
   onToggleDarkMode,
-  onOpenSettings
+  onOpenSettings,
+  onOpenCloudSync,
+  cloudAccountLabel
 }) => {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const isEn = language === 'en';
@@ -256,6 +262,30 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
               <span className="truncate">{isEn ? '3-Step Tour' : '3-sammuline tuur'}</span>
             </button>
           </div>
+        </div>
+
+        {/* Optional Cloud Sync & Install App Row */}
+        <div className="flex flex-wrap items-center gap-2 empty:hidden">
+          {onOpenCloudSync && (
+            <button
+              type="button"
+              onClick={() => runAndClose(onOpenCloudSync)}
+              data-testid="more_action_cloud_sync"
+              className="flex-1 min-w-[160px] min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold inline-flex items-center justify-between gap-2 cursor-pointer transition-colors"
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <Cloud
+                  size={16}
+                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  {cloudAccountLabel || (isEn ? 'Cloud sync & account' : 'Pilvesünk ja konto')}
+                </span>
+              </span>
+            </button>
+          )}
+          <PwaInstallButton language={language} variant="compact" />
         </div>
 
         {/* Section 3: Quick Theme, Language & Settings */}
