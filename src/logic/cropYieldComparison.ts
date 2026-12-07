@@ -49,8 +49,10 @@ export function extractHarvestYears(journal: JournalEntry[]): number[] {
 export function calculateCropYieldComparison(
   journal: JournalEntry[],
   currentYear: number,
-  compareYear: number
+  compareYear: number,
+  language: 'et' | 'en' = 'et'
 ): YearHarvestComparisonSummary {
+  const isEn = language === 'en';
   const harvestEntries = journal.filter((e) => e.category === 'harvest');
 
   const toKg = (amount?: number | null, unit?: string | null): number => {
@@ -65,7 +67,7 @@ export function calculateCropYieldComparison(
   for (const entry of harvestEntries) {
     if (!entry.date) continue;
     const year = parseInt(entry.date.substring(0, 4), 10);
-    const crop = entry.plantName || entry.title || 'Määramata kultuur';
+    const crop = entry.plantName || entry.title || (isEn ? 'Unnamed crop' : 'Määramata kultuur');
     const kg = toKg(entry.yieldAmount, entry.yieldUnit);
 
     if (year === currentYear) {
@@ -89,14 +91,14 @@ export function calculateCropYieldComparison(
     if (compareKg !== null && compareKg > 0) {
       diffPercentage = Math.round(((currentKg - compareKg) / compareKg) * 100);
       if (diffPercentage > 0) {
-        diffText = `+${diffPercentage}% rohkem`;
+        diffText = isEn ? `+${diffPercentage}% more` : `+${diffPercentage}% rohkem`;
       } else if (diffPercentage < 0) {
-        diffText = `${diffPercentage}% vähem`;
+        diffText = isEn ? `${diffPercentage}% less` : `${diffPercentage}% vähem`;
       } else {
         diffText = '0%';
       }
     } else if (compareKg === 0 && currentKg > 0) {
-      diffText = 'Uus saak';
+      diffText = isEn ? 'New harvest' : 'Uus saak';
     } else {
       // Not present in comparison year: strictly "—", not "0%"
       diffText = '—';
@@ -125,4 +127,102 @@ export function calculateCropYieldComparison(
     totalCurrentKg,
     totalCompareKg
   };
+}
+
+export interface HarvestSeasonInsights {
+  harvestCount: number;
+  topCropName: string | null;
+  topCropKg: number;
+  bestDayDate: string | null;
+  bestDayKg: number;
+}
+
+export function getHarvestSeasonInsights(
+  journal: JournalEntry[],
+  year: number
+): HarvestSeasonInsights {
+  const entries = journal.filter(
+    (e) => e.category === 'harvest' && e.date && parseInt(e.date.substring(0, 4), 10) === year
+  );
+
+  const byCrop = new Map<string, number>();
+  const byDay = new Map<string, number>();
+
+  for (const e of entries) {
+    const raw = e.yieldAmount ?? e.harvestWeightKg ?? 0;
+    const kg = !raw || Number.isNaN(raw) ? 0 : e.yieldUnit === 'g' ? raw / 1000 : raw;
+    const crop = e.plantName || e.title || 'Saak';
+    byCrop.set(crop, (byCrop.get(crop) || 0) + kg);
+    byDay.set(e.date, (byDay.get(e.date) || 0) + kg);
+  }
+
+  let topCropName: string | null = null;
+  let topCropKg = 0;
+  for (const [name, kg] of byCrop.entries()) {
+    if (kg > topCropKg) {
+      topCropKg = Math.round(kg * 100) / 100;
+      topCropName = name;
+    }
+  }
+
+  let bestDayDate: string | null = null;
+  let bestDayKg = 0;
+  for (const [date, kg] of byDay.entries()) {
+    if (kg > bestDayKg) {
+      bestDayKg = Math.round(kg * 100) / 100;
+      bestDayDate = date;
+    }
+  }
+
+  return {
+    harvestCount: entries.length,
+    topCropName,
+    topCropKg,
+    bestDayDate,
+    bestDayKg
+  };
+}
+
+function escapeCsvCell(value: string | number): string {
+  const str = String(value);
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function buildHarvestArchiveCsv(
+  summary: YearHarvestComparisonSummary,
+  language: 'et' | 'en' = 'et'
+): string {
+  const isEn = language === 'en';
+  const header = isEn
+    ? ['Crop', `${summary.currentYear} (kg)`, `${summary.compareYear} (kg)`, 'Change']
+    : ['Kultuur', `${summary.currentYear} (kg)`, `${summary.compareYear} (kg)`, 'Muutus'];
+
+  const lines = [header.map(escapeCsvCell).join(',')];
+  for (const row of summary.rows) {
+    lines.push(
+      [
+        row.cropName,
+        row.currentYearKg.toFixed(2),
+        row.compareYearKg !== null ? row.compareYearKg.toFixed(2) : '—',
+        row.diffText
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+  }
+  lines.push(
+    [
+      isEn ? 'Total' : 'Kokku',
+      summary.totalCurrentKg.toFixed(2),
+      summary.totalCompareKg.toFixed(2),
+      ''
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
 }

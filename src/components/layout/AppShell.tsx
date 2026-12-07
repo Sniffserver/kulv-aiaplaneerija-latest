@@ -33,8 +33,10 @@ import {
   Plus,
   Sun,
   Moon,
-  Cloud
+  Cloud,
+  Share2
 } from 'lucide-react';
+import { parseShareIdFromHash } from '../../services/sharedGardenService';
 
 // Lazy-loaded secondary screens with automatic retry on transient module load errors
 const GardenCanvasScreen = lazyWithRetry(() =>
@@ -84,6 +86,12 @@ const GrowTentDialog = lazyWithRetry(() =>
 const QuickHarvestSheet = lazyWithRetry(() =>
   import('../dialogs/QuickHarvestSheet').then((m) => ({ default: m.QuickHarvestSheet }))
 );
+const ShareGardenModal = lazyWithRetry(() =>
+  import('../garden/ShareGardenModal').then((m) => ({ default: m.ShareGardenModal }))
+);
+const SharedGardenViewer = lazyWithRetry(() =>
+  import('../garden/SharedGardenViewer').then((m) => ({ default: m.SharedGardenViewer }))
+);
 
 const ScreenSkeletonFallback: React.FC<{ label?: string }> = ({ label }) => (
   <div
@@ -130,6 +138,10 @@ export const AppShell: React.FC = () => {
 
   const isEn = language === 'en';
 
+  const [activeShareId, setActiveShareId] = useState<string | null>(() =>
+    typeof window !== 'undefined' ? parseShareIdFromHash(window.location.hash) : null
+  );
+
   const [currentScreen, setCurrentScreen] = useState<NavigationScreen>(() => {
     if (typeof window !== 'undefined') {
       const hash = window.location.hash.replace('#', '') as NavigationScreen;
@@ -141,14 +153,28 @@ export const AppShell: React.FC = () => {
   });
 
   const navigateTo = useCallback((screen: NavigationScreen) => {
+    setActiveShareId(null);
     setCurrentScreen(screen);
     if (typeof window !== 'undefined') {
       window.location.hash = `#${screen}`;
     }
   }, []);
 
+  const openSharePreview = useCallback((shareId: string) => {
+    setActiveShareId(shareId);
+    if (typeof window !== 'undefined') {
+      window.location.hash = `#share=${encodeURIComponent(shareId)}`;
+    }
+  }, []);
+
   useEffect(() => {
     const handleHashChange = () => {
+      const parsedShare = parseShareIdFromHash(window.location.hash);
+      if (parsedShare) {
+        setActiveShareId(parsedShare);
+        return;
+      }
+      setActiveShareId(null);
       const hash = window.location.hash.replace('#', '') as NavigationScreen;
       if (VALID_SCREENS.includes(hash)) {
         setCurrentScreen(hash);
@@ -226,6 +252,7 @@ export const AppShell: React.FC = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabId>('general');
   const [showBinderDialog, setShowBinderDialog] = useState(false);
+  const [showShareDialog, setShowShareDialog] = useState(false);
 
   const openSettingsTab = useCallback((tab: SettingsTabId = 'general') => {
     setSettingsInitialTab(tab);
@@ -377,6 +404,30 @@ export const AppShell: React.FC = () => {
       mobileNavRefs.current[count - 1]?.focus();
     }
   };
+
+  if (activeShareId) {
+    return (
+      <ScreenErrorBoundary
+        resetKey={`share-${activeShareId}`}
+        language={isEn ? 'en' : 'et'}
+        onGoHome={() => navigateTo('home')}
+      >
+        <Suspense
+          fallback={
+            <ScreenSkeletonFallback
+              label={isEn ? 'Loading shared garden plan...' : 'Laadin jagatud aiaplaani...'}
+            />
+          }
+        >
+          <SharedGardenViewer
+            shareId={activeShareId}
+            language={isEn ? 'en' : 'et'}
+            onExitShare={() => navigateTo('home')}
+          />
+        </Suspense>
+      </ScreenErrorBoundary>
+    );
+  }
 
   return (
     <div
@@ -711,6 +762,20 @@ export const AppShell: React.FC = () => {
             </button>
 
             {/* Desktop secondary actions (mobile accesses these via the More sheet to keep top bar calm) */}
+            {isCloudAvailable && (
+              <button
+                type="button"
+                onClick={() => setShowShareDialog(true)}
+                data-testid="action_share_garden"
+                title={isEn ? 'Share read-only garden plan' : 'Jaga kirjutuskaitstud aiaplaani'}
+                aria-label={isEn ? 'Share garden plan' : 'Jaga aiaplaani'}
+                className="kulv-desktop-only-inline-flex touch-target kulv-topbar-icon-btn"
+                style={{ color: 'var(--kulv-primary, #4F6B45)' }}
+              >
+                <Share2 size={18} aria-hidden="true" />
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setShowBinderDialog(true)}
@@ -926,6 +991,7 @@ export const AppShell: React.FC = () => {
         onOpenGrowTent={() => setShowGrowTent(true)}
         onOpenBinder={() => setShowBinderDialog(true)}
         onOpenTour={() => setShowGuidedTour(true)}
+        onOpenShareGarden={isCloudAvailable ? () => setShowShareDialog(true) : undefined}
         onToggleLanguage={() => setLanguage(language === 'et' ? 'en' : 'et')}
         onToggleDarkMode={toggleDarkMode}
         onOpenSettings={() => openSettingsTab('general')}
@@ -946,7 +1012,7 @@ export const AppShell: React.FC = () => {
 
       {/* Lazy Dialogs Boundary */}
       <ScreenErrorBoundary
-        resetKey={`${currentScreen}-${showAddBed}-${showAddTask}-${showAddPlant}-${showAddJournal}-${showSettings}-${showBinderDialog}-${showSoilRecipes}-${showGrowTent}-${quickHarvestState.isOpen}-${Boolean(selectedPlantDetail)}`}
+        resetKey={`${currentScreen}-${showAddBed}-${showAddTask}-${showAddPlant}-${showAddJournal}-${showSettings}-${showBinderDialog}-${showShareDialog}-${showSoilRecipes}-${showGrowTent}-${quickHarvestState.isOpen}-${Boolean(selectedPlantDetail)}`}
         language={isEn ? 'en' : 'et'}
       >
         <Suspense fallback={null}>
@@ -1068,6 +1134,14 @@ export const AppShell: React.FC = () => {
           />
         )}
 
+        {showShareDialog && (
+          <ShareGardenModal
+            isOpen={showShareDialog}
+            onClose={() => setShowShareDialog(false)}
+            onPreviewShare={openSharePreview}
+          />
+        )}
+
         {selectedPlantDetail && (
           <PlantDetailDialog
             plant={selectedPlantDetail}
@@ -1089,6 +1163,7 @@ export const AppShell: React.FC = () => {
             onRestoreChecklist={() => {
               setOnboardingPrefs((prev) => restoreOnboardingChecklist(prev));
             }}
+            onOpenShareGarden={isCloudAvailable ? () => setShowShareDialog(true) : undefined}
             onSaveSettings={handleSaveSettings}
           />
         )}

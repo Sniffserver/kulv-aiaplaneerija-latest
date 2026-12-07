@@ -233,6 +233,95 @@
         }
       },
       "required": ["ownerId", "plantId", "name", "payload", "createdAt", "updatedAt"]
+    },
+    "JournalPhotoDoc": {
+      "title": "JournalPhotoDoc",
+      "description": "Compressed owner-isolated thumbnail photo (<= 180 KB) for a journal entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "entryId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "photoData": {
+          "type": "string",
+          "maxLength": 260000,
+          "pattern": "^data:image/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$"
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "entryId", "photoData", "mimeType", "createdAt", "updatedAt"]
+    },
+    "SharedGardenDoc": {
+      "title": "SharedGardenDoc",
+      "description": "Anonymized, PII-free read-only garden plan snapshot accessible only by exact unguessable shareId.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shareId": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "regionLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "seasonYear": {
+          "type": "number"
+        },
+        "bedCount": {
+          "type": "number"
+        },
+        "plantCount": {
+          "type": "number"
+        },
+        "snapshot": {
+          "type": "object",
+          "description": "PII-free yard geometry, bed layouts, and planted crops."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "shareId", "title", "seasonYear", "bedCount", "plantCount", "snapshot", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -259,6 +348,14 @@
     "/users/{userId}/customPlants/{plantId}": {
       "schema": { "$ref": "#/entities/CustomPlantDoc" },
       "description": "User's custom plant varieties."
+    },
+    "/users/{userId}/journalPhotos/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalPhotoDoc" },
+      "description": "Owner-isolated compressed journal thumbnail photos synced across devices."
+    },
+    "/sharedGardens/{shareId}": {
+      "schema": { "$ref": "#/entities/SharedGardenDoc" },
+      "description": "PII-free read-only shared garden snapshots (exact get by shareId only, no list)."
     }
   }
 }

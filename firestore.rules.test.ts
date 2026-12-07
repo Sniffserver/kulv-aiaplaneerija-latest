@@ -22,6 +22,8 @@ describe('Firestore Security Rules & Blueprint Invariants', () => {
     expect(rules).toContain('match /tasks/{taskId}');
     expect(rules).toContain('match /journal/{entryId}');
     expect(rules).toContain('match /customPlants/{plantId}');
+    expect(rules).toContain('match /journalPhotos/{entryId}');
+    expect(rules).toContain('match /sharedGardens/{shareId}');
   });
 
   it('enforces email_verified, strict hasOnly allowlists, request.time timestamps, and owner-only PII isolation', () => {
@@ -43,5 +45,9 @@ describe('Firestore Security Rules & Blueprint Invariants', () => {
     expect(rules).toContain('data.title.size() <= 200');
     expect(blueprint.entities.JournalEntryDoc.properties.title.maxLength).toBe(200);
     expect(rules).toContain('data.date.size() <= 32');
+    expect(blueprint.entities.JournalPhotoDoc.properties.photoData.maxLength).toBe(260000);
+    expect(rules).toContain('data.photoData.size() <= 260000');
+    expect(blueprint.entities.SharedGardenDoc.properties.shareId.minLength).toBe(16);
+    expect(rules).toContain('id.size() >= 16 && id.size() <= 64');
   });
 });

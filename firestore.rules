@@ -12,6 +12,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidShareId(id) {
+      return id is string && id.size() >= 16 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -181,6 +185,85 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidJournalPhotoDoc(data, userId, entryId) {
+      return data.keys().hasAll(['ownerId', 'entryId', 'photoData', 'mimeType', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId',
+          'entryId',
+          'photoData',
+          'mimeType',
+          'width',
+          'height',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.entryId is string
+        && isValidId(data.entryId)
+        && data.entryId == entryId
+        && data.photoData is string
+        && data.photoData.size() >= 22
+        && data.photoData.size() <= 260000
+        && data.photoData.matches('^data:image/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$')
+        && data.mimeType is string
+        && data.mimeType in ['image/jpeg', 'image/webp', 'image/png']
+        && (!('width' in data) || (data.width is number && data.width >= 1 && data.width <= 2048))
+        && (!('height' in data) || (data.height is number && data.height >= 1 && data.height <= 2048))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedGardenDoc(data, shareId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'shareId',
+          'title',
+          'seasonYear',
+          'bedCount',
+          'plantCount',
+          'snapshot',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'shareId',
+          'title',
+          'regionLabel',
+          'seasonYear',
+          'bedCount',
+          'plantCount',
+          'snapshot',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.shareId is string
+        && isValidShareId(data.shareId)
+        && data.shareId == shareId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && (!('regionLabel' in data) || (data.regionLabel is string && data.regionLabel.size() <= 80))
+        && data.seasonYear is number
+        && data.seasonYear >= 2000
+        && data.seasonYear <= 2100
+        && data.bedCount is number
+        && data.bedCount >= 0
+        && data.bedCount <= 200
+        && data.plantCount is number
+        && data.plantCount >= 0
+        && data.plantCount <= 2000
+        && data.snapshot is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // --- Collection 1: Owner-Isolated User Profile (PII) ---
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
@@ -345,6 +428,70 @@ service cloud.firestore {
 
         allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(plantId) && hasOwnerParent(userId);
       }
+
+      // --- Collection 7: Owner-Isolated Compressed Journal Photos ---
+      match /journalPhotos/{entryId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidJournalPhotoDoc(incoming(), userId, entryId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasOwnerParentAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidJournalPhotoDoc(incoming(), userId, entryId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().entryId == existing().entryId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['photoData', 'mimeType', 'width', 'height', 'updatedAt'])
+          && hasOwnerParent(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(entryId) && hasOwnerParent(userId);
+      }
+    }
+
+    // --- Collection 8: PII-Free Shareable Read-Only Garden Snapshots ---
+    match /sharedGardens/{shareId} {
+      allow get: if isValidShareId(shareId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidShareId(shareId)
+        && isValidSharedGardenDoc(incoming(), shareId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && hasOwnerParentAfter(request.auth.uid);
+
+      allow update: if isVerifiedUser()
+        && isValidShareId(shareId)
+        && existing().ownerId == request.auth.uid
+        && isValidSharedGardenDoc(incoming(), shareId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().shareId == existing().shareId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'regionLabel',
+          'seasonYear',
+          'bedCount',
+          'plantCount',
+          'snapshot',
+          'updatedAt'
+        ])
+        && hasOwnerParent(request.auth.uid);
+
+      allow delete: if isVerifiedUser()
+        && isValidShareId(shareId)
+        && existing().ownerId == request.auth.uid
+        && hasOwnerParent(request.auth.uid);
     }
   }
 }

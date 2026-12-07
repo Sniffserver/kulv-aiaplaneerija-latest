@@ -85,7 +85,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
     setPhotoError(null);
     try {
       setIsCompressing(true);
-      const res = await compressImageFile(file, 1280, 1280, 0.82);
+      const res = await compressImageFile(file, 960, 960, 0.78);
       setPhotoUrl(res.dataUrl);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : null;

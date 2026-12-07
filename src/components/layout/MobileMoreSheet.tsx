@@ -11,6 +11,7 @@ import {
   Sun,
   Moon,
   Cloud,
+  Share2,
   X
 } from 'lucide-react';
 import { NavigationScreen } from './AppShell';
@@ -28,6 +29,7 @@ export interface MobileMoreSheetProps {
   onOpenGrowTent: () => void;
   onOpenBinder: () => void;
   onOpenTour: () => void;
+  onOpenShareGarden?: () => void;
   onToggleLanguage: () => void;
   onToggleDarkMode?: () => void;
   onOpenSettings: () => void;
@@ -47,6 +49,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   onOpenGrowTent,
   onOpenBinder,
   onOpenTour,
+  onOpenShareGarden,
   onToggleLanguage,
   onToggleDarkMode,
   onOpenSettings,
@@ -264,8 +267,23 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
           </div>
         </div>
 
-        {/* Optional Cloud Sync & Install App Row */}
+        {/* Optional Share Plan, Cloud Sync & Install App Row */}
         <div className="flex flex-wrap items-center gap-2 empty:hidden">
+          {onOpenShareGarden && (
+            <button
+              type="button"
+              onClick={() => runAndClose(onOpenShareGarden)}
+              data-testid="more_action_share_garden"
+              className="flex-1 min-w-[140px] min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition-colors"
+            >
+              <Share2
+                size={16}
+                className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">{isEn ? 'Share plan' : 'Jaga plaani'}</span>
+            </button>
+          )}
           {onOpenCloudSync && (
             <button
               type="button"

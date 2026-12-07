@@ -1,26 +1,53 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useYardStore } from '../../stores/yardStore';
 import { useCropRotationStore } from '../../stores/cropRotationStore';
 import { useGarden } from '../../context/GardenContext';
 import { BOTANICAL_FAMILY_DETAILS } from '../../logic/cropRotationEngine';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
-import { Printer, X, MapPin, Calendar, Compass, FileText, CheckCircle2, Info, ShieldCheck, Leaf } from 'lucide-react';
+import {
+  Printer,
+  X,
+  MapPin,
+  Calendar,
+  Compass,
+  FileText,
+  CheckCircle2,
+  Info,
+  ShieldCheck,
+  Leaf,
+  Tag
+} from 'lucide-react';
 
 interface GardenBinderPrintDialogProps {
   isOpen: boolean;
   onClose: () => void;
   language?: 'et' | 'en';
+  initialMode?: 'binder' | 'labels';
 }
 
 export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = ({
   isOpen,
   onClose,
-  language = 'et'
+  language = 'et',
+  initialMode = 'binder'
 }) => {
   const plan = useYardStore((s) => s.plan);
   const { beds, plants } = useGarden();
   const { successionSlots, selectedYear, selectedRegion } = useCropRotationStore();
   const printContentRef = useRef<HTMLDivElement>(null);
+  const [printMode, setPrintMode] = useState<'binder' | 'labels'>(initialMode);
+  const [includeCareNotes, setIncludeCareNotes] = useState(true);
+  const isEn = language === 'en';
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setPrintMode(initialMode);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, initialMode, onClose]);
 
   if (!isOpen) return null;
 
@@ -117,102 +144,302 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
       `}</style>
 
       <div
-        style={{
-          width: '100%',
-          maxWidth: '920px',
-          maxHeight: '92vh',
-          backgroundColor: '#FFFFFF',
-          borderRadius: '14px',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: '0 12px 48px rgba(0,0,0,0.25)',
-          overflow: 'hidden'
-        }}
+        className="w-full max-w-[960px] max-h-[92vh] rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Top Control Bar (Hidden during print) */}
-        <div
-          className="no-print"
-          style={{
-            padding: '14px 20px',
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-            borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <FileText size={18} color="var(--kulv-primary, #4F6B45)" />
+        <div className="no-print px-4 sm:px-5 py-3.5 bg-[var(--kulv-surface-muted,#EFE6D4)] border-b border-[var(--kulv-border,#C9BFA9)] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            {printMode === 'labels' ? (
+              <Tag size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+            ) : (
+              <FileText size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+            )}
             <h2
               id="garden_binder_dialog_title"
-              className="font-serif-display"
-              style={{
-                margin: 0,
-                fontSize: '17px',
-                fontWeight: 700,
-                color: 'var(--kulv-text, #252A22)'
-              }}
+              className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate"
             >
-              {language === 'en'
-                ? 'Printable High-Resolution Garden Binder'
-                : 'Trükitav aia täisköide ja dokumentatsioon'}
+              {printMode === 'labels'
+                ? isEn
+                  ? 'Waterproof Bed Stake Labels (A4)'
+                  : 'Veekindlad peenrasildid (A4 väljalõige)'
+                : isEn
+                  ? 'Printable Garden Binder & Map'
+                  : 'Trükitav aia täisköide ja plaan'}
             </h2>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Segmented Mode Switcher: Binder vs Bed Labels */}
+            <div
+              role="tablist"
+              aria-label={isEn ? 'Print layout mode' : 'Trükirežiim'}
+              className="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={printMode === 'binder'}
+                data-testid="print_mode_binder_tab"
+                onClick={() => setPrintMode('binder')}
+                className={`min-h-[38px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                  printMode === 'binder'
+                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                    : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                <FileText size={14} aria-hidden="true" />
+                <span>{isEn ? 'Garden Map & Binder' : 'Aiaplaan ja köide'}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={printMode === 'labels'}
+                data-testid="print_mode_labels_tab"
+                onClick={() => setPrintMode('labels')}
+                className={`min-h-[38px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                  printMode === 'labels'
+                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                    : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                <Tag size={14} aria-hidden="true" />
+                <span>{isEn ? 'Bed Stake Labels' : 'Peenrasildid'}</span>
+              </button>
+            </div>
+
+            {printMode === 'labels' && (
+              <button
+                type="button"
+                aria-pressed={includeCareNotes}
+                data-testid="print_labels_care_toggle"
+                onClick={() => setIncludeCareNotes((v) => !v)}
+                className="min-h-[42px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                {includeCareNotes
+                  ? isEn
+                    ? 'Spacing & maturity: On'
+                    : 'Vahed ja küpsus: Sees'
+                  : isEn
+                    ? 'Spacing & maturity: Off'
+                    : 'Vahed ja küpsus: Väljas'}
+              </button>
+            )}
+
             <button
+              type="button"
               onClick={handlePrint}
               data-testid="binder_print_action_btn"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 18px',
-                borderRadius: '8px',
-                border: 'none',
-                backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: 'var(--kulv-button-text, #FFFFFF)',
-                fontSize: '13px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.12)'
-              }}
+              className="min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
-              <Printer size={16} />
-              <span>{language === 'en' ? 'Print / Export PDF' : 'Trüki / Salvesta PDF'}</span>
+              <Printer size={16} aria-hidden="true" />
+              <span>{isEn ? 'Print / Save PDF' : 'Trüki / Salvesta PDF'}</span>
             </button>
 
             <button
+              type="button"
               onClick={onClose}
-              aria-label="Sulge aken"
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--kulv-text-muted, #5F675A)',
-                padding: '6px',
-                borderRadius: '6px',
-                display: 'flex',
-                alignItems: 'center'
-              }}
+              aria-label={isEn ? 'Close print studio' : 'Sulge trükiaken'}
+              className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors"
             >
-              <X size={20} />
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {/* Printable Document Body */}
+        {/* Printable Document Body (high-contrast paper surface for ink accuracy) */}
         <div
           ref={printContentRef}
           id="garden_binder_printable"
           style={{
             overflowY: 'auto',
-            padding: '24px 32px',
+            padding: '24px 28px',
             backgroundColor: '#FAFAF8',
             color: '#22251F',
             fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif"
           }}
         >
+          {printMode === 'labels' ? (
+            <section data-testid="waterproof_bed_labels_sheet" className="binder-page">
+              <div
+                style={{
+                  borderBottom: '2px solid #2B3A26',
+                  paddingBottom: '12px',
+                  marginBottom: '20px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'baseline',
+                  flexWrap: 'wrap',
+                  gap: '8px'
+                }}
+              >
+                <div>
+                  <h3
+                    className="font-serif-display"
+                    style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: '#1C2419' }}
+                  >
+                    {isEn
+                      ? `Waterproof Bed & Crop Stake Labels · ${selectedYear || 2026}`
+                      : `Veekindlad peenra- ja taimesildid · ${selectedYear || 2026}`}
+                  </h3>
+                  <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#555C4F' }}>
+                    {isEn
+                      ? 'Cut along dashed guides and laminate or slip into weatherproof stake sleeves.'
+                      : 'Lõika mööda katkendjooni ning lamineeri või aseta veekindlasse silditaskusse.'}
+                  </p>
+                </div>
+                <div style={{ fontSize: '11px', fontFamily: 'monospace', color: '#4F6B45', fontWeight: 700 }}>
+                  {beds.length} {isEn ? 'beds' : 'peenart'} · {printDate}
+                </div>
+              </div>
+
+              {beds.length === 0 ? (
+                <div
+                  style={{
+                    border: '1px dashed #9CA395',
+                    borderRadius: '10px',
+                    padding: '32px',
+                    textAlign: 'center',
+                    color: '#555C4F',
+                    fontSize: '13px'
+                  }}
+                >
+                  {isEn
+                    ? 'Add at least one garden bed first to generate cut-out bed labels.'
+                    : 'Lisa esmalt vähemalt üks peenar, et koostada väljalõigatavad peenrasildid.'}
+                </div>
+              ) : (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+                    gap: '14px'
+                  }}
+                >
+                  {beds.map((bed) => {
+                    const uniquePlantIds = Array.from(new Set(bed.plantings.map((p) => p.plantId)));
+                    const bedPlants = uniquePlantIds
+                      .map((pid) => plants.find((pl) => pl.id === pid))
+                      .filter((pl): pl is NonNullable<typeof pl> => Boolean(pl));
+
+                    return (
+                      <article
+                        key={bed.id}
+                        style={{
+                          border: '1.5px dashed #4F6B45',
+                          borderRadius: '10px',
+                          backgroundColor: '#FFFFFF',
+                          padding: '14px',
+                          breakInside: 'avoid',
+                          pageBreakInside: 'avoid',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'flex-start',
+                            gap: '8px',
+                            borderBottom: '1px solid #DDD6C7',
+                            paddingBottom: '8px'
+                          }}
+                        >
+                          <div>
+                            <div
+                              className="font-serif-display"
+                              style={{ fontSize: '16px', fontWeight: 800, color: '#1C2419' }}
+                            >
+                              {bed.name}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: '11px',
+                                fontFamily: 'monospace',
+                                color: '#555C4F',
+                                marginTop: '2px'
+                              }}
+                            >
+                              {bed.width.toFixed(1)} × {bed.length.toFixed(1)} m ·{' '}
+                              {(bed.width * bed.length).toFixed(1)} m²
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              fontSize: '10px',
+                              fontFamily: 'monospace',
+                              fontWeight: 700,
+                              color: '#2B3A26'
+                            }}
+                          >
+                            KÜLV {selectedYear || 2026}
+                          </span>
+                        </div>
+
+                        {bedPlants.length === 0 ? (
+                          <div style={{ fontSize: '12px', color: '#6A7264', fontStyle: 'italic' }}>
+                            {isEn ? 'Open bed — ready for seasonal sowing' : 'Vaba peenar — valmis külviks'}
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            {bedPlants.slice(0, 6).map((pl) => (
+                              <div
+                                key={pl.id}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: '8px',
+                                  fontSize: '12px'
+                                }}
+                              >
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: '#1C2419' }}>
+                                  <BotanicalPlantIcon plantId={pl.id} plantName={pl.name} size={16} ariaHidden />
+                                  <span>{pl.name}</span>
+                                </span>
+                                {includeCareNotes && (
+                                  <span style={{ fontSize: '10.5px', fontFamily: 'monospace', color: '#555C4F' }}>
+                                    {pl.spacingCm} cm · {pl.daysToMaturity} {isEn ? 'd' : 'p'}
+                                  </span>
+                                )}
+                              </div>
+                            ))}
+                            {bedPlants.length > 6 && (
+                              <div style={{ fontSize: '11px', color: '#555C4F' }}>
+                                +{bedPlants.length - 6} {isEn ? 'more crops' : 'kultuuri veel'}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        <div
+                          style={{
+                            marginTop: 'auto',
+                            paddingTop: '6px',
+                            borderTop: '1px dotted #C9BFA9',
+                            fontSize: '10.5px',
+                            color: '#555C4F',
+                            display: 'flex',
+                            justifyContent: 'space-between'
+                          }}
+                        >
+                          <span>
+                            {isEn ? 'Sown / Planted:' : 'Külvatud:'} ___________
+                          </span>
+                          <span>
+                            {isEn ? 'Sun:' : 'Päike:'} {(bed.calculatedSunHours ?? 7.5).toFixed(1)}h
+                          </span>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          ) : (
+            <>
           {/* ================= PAGE 1: COVER & CADASTRAL DOSSIER ================= */}
           <section className="binder-page" style={{ marginBottom: '40px' }}>
             {/* Header Header */}
@@ -871,6 +1098,8 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
               KÜLV · Põhjamaine aiaplaneerimise süsteem · Väljatrükk köidetav aianduskausta (A4 formaat)
             </div>
           </section>
+            </>
+          )}
         </div>
       </div>
     </div>

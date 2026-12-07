@@ -12,10 +12,12 @@ import {
   BarChart3,
   BookOpen,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  History
 } from 'lucide-react';
 import { JournalTimelineChart } from '../components/JournalTimelineChart';
 import { BedYieldProgressDashboard } from '../components/journal/BedYieldProgressDashboard';
+import { HarvestArchivePanel } from '../components/journal/HarvestArchivePanel';
 import { QuickHarvestSheet } from '../components/dialogs/QuickHarvestSheet';
 import { JournalEntry } from '../types';
 import { generateHarvestCSV } from '../logic/csvExport';
@@ -43,7 +45,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
     language
   } = useGarden();
 
-  const [journalView, setJournalView] = useState<'feed' | 'yield'>('feed');
+  const [journalView, setJournalView] = useState<'feed' | 'yield' | 'archive'>('feed');
   const [localHarvestSheet, setLocalHarvestSheet] = useState<{ isOpen: boolean; bedId: string | null }>({
     isOpen: false,
     bedId: null
@@ -258,6 +260,19 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             <BarChart3 size={15} aria-hidden="true" />
             <span>{isEn ? 'Bed Yield & Progress' : 'Peenarde saagikus'}</span>
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={journalView === 'archive'}
+            data-testid="journal_tab_archive"
+            onClick={() => setJournalView('archive')}
+            className={`kulv-segmented-control__item whitespace-nowrap ${
+              journalView === 'archive' ? 'kulv-segmented-control__item--active' : ''
+            }`}
+          >
+            <History size={15} aria-hidden="true" />
+            <span>{isEn ? 'Season Archive' : 'Saagiarhiiv'}</span>
+          </button>
         </div>
       </header>
 
@@ -268,6 +283,12 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
           plants={plants}
           language={language}
           onOpenQuickHarvest={handleOpenQuickHarvest}
+        />
+      ) : journalView === 'archive' ? (
+        <HarvestArchivePanel
+          entries={journal}
+          language={isEn ? 'en' : 'et'}
+          onLogHarvest={() => handleOpenQuickHarvest()}
         />
       ) : (
         <>

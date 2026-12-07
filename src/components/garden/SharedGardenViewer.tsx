@@ -1,0 +1,313 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Calendar, Grid, MapPin, Sprout } from 'lucide-react';
+import { fetchSharedGarden, type SharedGardenRecord } from '../../services/sharedGardenService';
+
+export interface SharedGardenViewerProps {
+  shareId: string;
+  language: 'et' | 'en';
+  onExitShare: () => void;
+  initialRecord?: SharedGardenRecord | null;
+}
+
+export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
+  shareId,
+  language,
+  onExitShare,
+  initialRecord
+}) => {
+  const isEn = language === 'en';
+  const [record, setRecord] = useState<SharedGardenRecord | null>(initialRecord ?? null);
+  const [loading, setLoading] = useState<boolean>(initialRecord === undefined);
+  const [notFound, setNotFound] = useState<boolean>(initialRecord === null);
+
+  useEffect(() => {
+    if (initialRecord !== undefined) {
+      setRecord(initialRecord);
+      setLoading(false);
+      setNotFound(initialRecord === null);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    setNotFound(false);
+
+    void fetchSharedGarden(shareId)
+      .then((res) => {
+        if (cancelled) return;
+        if (!res) {
+          setRecord(null);
+          setNotFound(true);
+        } else {
+          setRecord(res);
+          setNotFound(false);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setRecord(null);
+        setNotFound(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shareId, initialRecord]);
+
+  const mapLayout = useMemo(() => {
+    if (!record || record.snapshot.beds.length === 0) {
+      return { viewW: 14, viewH: 10, minX: 0, minY: 0 };
+    }
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+
+    for (const b of record.snapshot.beds) {
+      minX = Math.min(minX, b.x);
+      minY = Math.min(minY, b.y);
+      maxX = Math.max(maxX, b.x + b.length);
+      maxY = Math.max(maxY, b.y + b.width);
+    }
+
+    const pad = 1.2;
+    const ox = Math.min(0, minX) - pad;
+    const oy = Math.min(0, minY) - pad;
+    const w = Math.max(record.snapshot.yardWidthM, maxX - ox + pad);
+    const h = Math.max(record.snapshot.yardLengthM, maxY - oy + pad);
+
+    return { viewW: w, viewH: h, minX: ox, minY: oy };
+  }, [record]);
+
+  const coverLabel = (coverType: string) => {
+    if (coverType === 'greenhouse') return isEn ? 'Greenhouse' : 'Kasvuhoone';
+    if (coverType === 'tunnel') return isEn ? 'Polytunnel' : 'Kiletunnel';
+    if (coverType === 'cold_frame') return isEn ? 'Cold frame' : 'Külmlava';
+    return isEn ? 'Open air' : 'Avamaa';
+  };
+
+  return (
+    <div
+      data-testid="shared_garden_viewer"
+      className="min-h-screen bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] flex flex-col"
+    >
+      {/* Calm Read-Only Top Bar */}
+      <header className="sticky top-0 z-20 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/95 backdrop-blur-xs px-4 sm:px-6 py-3">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="font-serif-display text-lg font-bold text-[var(--kulv-primary,#4F6B45)] tracking-tight">
+              KÜLV
+            </span>
+            <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
+              /
+            </span>
+            <span className="text-xs sm:text-sm font-medium text-[var(--kulv-text-muted,#5F675A)] truncate">
+              {isEn ? 'Shared read-only garden plan' : 'Jagatud kirjutuskaitstud aiaplaan'}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            data-testid="shared_garden_back_btn"
+            onClick={onExitShare}
+            className="min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+          >
+            <ArrowLeft size={15} aria-hidden="true" />
+            <span>{isEn ? 'Open my garden' : 'Ava minu aed'}</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+        {loading ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="py-16 flex flex-col items-center justify-center text-center gap-3"
+          >
+            <div
+              className="w-10 h-10 rounded-full border-2 border-[var(--kulv-border,#C9BFA9)] border-t-[var(--kulv-primary,#4F6B45)] animate-spin"
+              aria-hidden="true"
+            />
+            <p className="m-0 text-sm text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Loading shared garden plan...' : 'Laadin jagatud aiaplaani...'}
+            </p>
+          </div>
+        ) : notFound || !record ? (
+          <section className="p-8 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-center flex flex-col items-center gap-3 max-w-lg mx-auto my-8">
+            <h1 className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? 'Garden plan unavailable' : 'Aiaplaan pole saadaval'}
+            </h1>
+            <p className="m-0 text-sm text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+              {isEn
+                ? 'This shared snapshot may have been revoked by its owner or the link is incomplete.'
+                : 'Omanik on selle jagamislingi tühistanud või aadress on vigane.'}
+            </p>
+            <button
+              type="button"
+              onClick={onExitShare}
+              className="mt-2 min-h-[44px] px-5 py-2.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer transition-colors"
+            >
+              {isEn ? 'Return to my garden' : 'Tagasi minu aeda'}
+            </button>
+          </section>
+        ) : (
+          <>
+            {/* Plan Header */}
+            <section className="flex flex-col gap-2">
+              <h1
+                data-testid="shared_garden_title"
+                className="font-serif-display text-balance m-0 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--kulv-text,#2A2E24)]"
+              >
+                {record.title}
+              </h1>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-[var(--kulv-text-muted,#5F675A)]">
+                {record.regionLabel && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                    <span>{record.regionLabel}</span>
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                  <Calendar size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                  <span>{record.seasonYear}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                  <Grid size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                  <span>
+                    {record.bedCount} {isEn ? 'beds' : 'peenart'}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                  <Sprout size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                  <span>
+                    {record.plantCount} {isEn ? 'plants' : 'taime'}
+                  </span>
+                </span>
+              </div>
+            </section>
+
+            {/* Scaled Read-Only SVG Yard Map */}
+            <section className="p-4 sm:p-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]">
+                  {isEn ? 'Garden layout map' : 'Aia paigutuskaart'}
+                </h2>
+                <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                  {record.snapshot.yardWidthM} m × {record.snapshot.yardLengthM} m
+                </span>
+              </div>
+
+              {record.snapshot.beds.length === 0 ? (
+                <p className="m-0 py-8 text-center text-sm text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn ? 'No beds placed in this plan yet.' : 'Selles plaanis pole veel peenraid.'}
+                </p>
+              ) : (
+                <div className="w-full overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-2">
+                  <svg
+                    role="img"
+                    aria-label={isEn ? 'Read-only garden bed layout' : 'Kirjutuskaitstud peenarde paigutus'}
+                    viewBox={`${mapLayout.minX} ${mapLayout.minY} ${mapLayout.viewW} ${mapLayout.viewH}`}
+                    className="w-full h-auto max-h-[380px] block"
+                  >
+                    {record.snapshot.beds.map((bed) => {
+                      const isGreenhouse = bed.coverType === 'greenhouse';
+                      return (
+                        <g
+                          key={bed.id}
+                          transform={`rotate(${bed.rotation || 0} ${bed.x + bed.length / 2} ${bed.y + bed.width / 2})`}
+                        >
+                          <rect
+                            x={bed.x}
+                            y={bed.y}
+                            width={Math.max(0.5, bed.length)}
+                            height={Math.max(0.5, bed.width)}
+                            rx={0.18}
+                            fill={
+                              isGreenhouse
+                                ? 'var(--kulv-info-bg, #E4F2F6)'
+                                : 'var(--kulv-primary-soft, #E2ECE3)'
+                            }
+                            stroke="var(--kulv-primary, #4F6B45)"
+                            strokeWidth={0.08}
+                          />
+                          <text
+                            x={bed.x + bed.length / 2}
+                            y={bed.y + bed.width / 2}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fill="var(--kulv-text, #2A2E24)"
+                            fontSize={Math.min(0.42, Math.max(0.24, bed.width * 0.28))}
+                            fontWeight="600"
+                          >
+                            {bed.name}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+              )}
+            </section>
+
+            {/* Bed & Crop Breakdown */}
+            <section className="flex flex-col gap-3">
+              <h2 className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Beds & planted crops' : 'Peenrad ja külvikava'}
+              </h2>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {record.snapshot.beds.map((bed) => (
+                  <article
+                    key={bed.id}
+                    className="p-4 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2.5"
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="m-0 text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+                        {bed.name}
+                      </h3>
+                      <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] shrink-0">
+                        {bed.width}×{bed.length} m · {coverLabel(bed.coverType)}
+                      </span>
+                    </div>
+
+                    {bed.crops.length === 0 ? (
+                      <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                        {isEn ? 'Ready for planting' : 'Valmis külviks'}
+                      </p>
+                    ) : (
+                      <ul className="m-0 p-0 list-none flex flex-col divide-y divide-[var(--kulv-border,#C9BFA9)]/50">
+                        {bed.crops.map((crop) => (
+                          <li
+                            key={`${bed.id}-${crop.plantId}`}
+                            className="py-1.5 flex items-center justify-between gap-2 text-xs"
+                          >
+                            <span className="text-[var(--kulv-text,#2A2E24)] font-medium truncate">
+                              <span aria-hidden="true" className="mr-1.5">
+                                {crop.plantIcon}
+                              </span>
+                              {crop.plantName}
+                            </span>
+                            <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] shrink-0">
+                              ×{crop.count}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
+          </>
+        )}
+      </main>
+    </div>
+  );
+};
+
+export default SharedGardenViewer;

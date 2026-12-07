@@ -4,8 +4,36 @@
  * Enforces magic bytes verification to block file type spoofing and SVG XSS attacks.
  */
 
+export type CloudPhotoMimeType = 'image/jpeg' | 'image/webp' | 'image/png';
+
+/**
+ * Safety ceiling below the 260,000-char Firestore rule limit on `/users/{uid}/journalPhotos/{entryId}`.
+ */
+export const MAX_CLOUD_PHOTO_CHARS = 250_000;
+
+export const CLOUD_PHOTO_DATA_URL_RE = /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/;
+
+export function extractCloudPhotoMimeType(dataUrl: unknown): CloudPhotoMimeType | null {
+  if (typeof dataUrl !== 'string') return null;
+  const trimmed = dataUrl.trim();
+  if (trimmed.startsWith('data:image/jpeg;base64,')) return 'image/jpeg';
+  if (trimmed.startsWith('data:image/webp;base64,')) return 'image/webp';
+  if (trimmed.startsWith('data:image/png;base64,')) return 'image/png';
+  return null;
+}
+
+export function isValidCloudPhotoDataUrl(dataUrl: unknown): dataUrl is string {
+  if (typeof dataUrl !== 'string') return false;
+  const trimmed = dataUrl.trim();
+  if (trimmed.length < 22 || trimmed.length > MAX_CLOUD_PHOTO_CHARS) {
+    return false;
+  }
+  return CLOUD_PHOTO_DATA_URL_RE.test(trimmed);
+}
+
 export interface CompressionResult {
   dataUrl: string;
+  mimeType: CloudPhotoMimeType;
   originalSize: number;
   compressedSize: number;
   compressionRatio: number;
@@ -37,8 +65,8 @@ export async function sniffImageType(file: File | Blob): Promise<'jpeg' | 'png' 
 
 export async function compressImageFile(
   file: File | Blob,
-  maxWidth = 1280,
-  maxHeight = 1280,
+  maxWidth = 960,
+  maxHeight = 960,
   quality = 0.78
 ): Promise<CompressionResult> {
   const originalSize = file.size;
@@ -53,7 +81,8 @@ export async function compressImageFile(
 
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return {
-      dataUrl: 'data:image/webp;base64,mock',
+      dataUrl: 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=',
+      mimeType: 'image/webp',
       originalSize,
       compressedSize: Math.round(originalSize * 0.2),
       compressionRatio: 0.2,
@@ -80,22 +109,36 @@ export async function compressImageFile(
         // Maintain aspect ratio
         if (width > maxWidth || height > maxHeight) {
           if (width / height > maxWidth / maxHeight) {
-            height = Math.round((height * maxWidth) / width);
+            height = Math.max(1, Math.round((height * maxWidth) / width));
             width = maxWidth;
           } else {
-            width = Math.round((width * maxHeight) / height);
+            width = Math.max(1, Math.round((width * maxHeight) / height));
             height = maxHeight;
           }
         }
 
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
+        const encodeAtSize = (w: number, h: number, q: number): string | null => {
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return null;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, w, h);
 
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
+          let encoded = canvas.toDataURL('image/webp', q);
+          if (!encoded.startsWith('data:image/webp;base64,')) {
+            encoded = canvas.toDataURL('image/jpeg', q);
+          }
+          return encoded;
+        };
+
+        const initial = encodeAtSize(width, height, quality);
+        if (!initial) {
           return resolve({
-            dataUrl: 'data:image/webp;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+            dataUrl: 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=',
+            mimeType: 'image/webp',
             originalSize,
             compressedSize: Math.round(originalSize * 0.3),
             compressionRatio: 0.3,
@@ -104,29 +147,45 @@ export async function compressImageFile(
           });
         }
 
-        // Smooth image rendering
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, width, height);
+        let dataUrl = initial;
+        let finalWidth = width;
+        let finalHeight = height;
 
-        // Try WebP first; browser falls back to JPEG if unsupported
-        let dataUrl = canvas.toDataURL('image/webp', quality);
-        if (!dataUrl.startsWith('data:image/webp')) {
-          dataUrl = canvas.toDataURL('image/jpeg', quality);
+        // Iteratively reduce quality / scale so compressed photo always fits cloud photo limit
+        const attempts: Array<{ scale: number; q: number }> = [
+          { scale: 1, q: Math.min(quality, 0.66) },
+          { scale: 1, q: 0.54 },
+          { scale: 0.78, q: 0.56 },
+          { scale: 0.62, q: 0.48 },
+          { scale: 0.48, q: 0.42 }
+        ];
+
+        for (const step of attempts) {
+          if (dataUrl.length <= MAX_CLOUD_PHOTO_CHARS) break;
+          const nextW = Math.max(120, Math.round(width * step.scale));
+          const nextH = Math.max(120, Math.round(height * step.scale));
+          const nextEncoded = encodeAtSize(nextW, nextH, step.q);
+          if (nextEncoded) {
+            dataUrl = nextEncoded;
+            finalWidth = nextW;
+            finalHeight = nextH;
+          }
         }
 
-        // Calculate approximate size of base64 string
+        const mimeType = extractCloudPhotoMimeType(dataUrl) ?? 'image/jpeg';
         const base64Length = dataUrl.length - (dataUrl.indexOf(',') + 1);
         const compressedSize = Math.round((base64Length * 3) / 4);
-        const compressionRatio = originalSize > 0 ? Math.round((compressedSize / originalSize) * 100) / 100 : 1;
+        const compressionRatio =
+          originalSize > 0 ? Math.round((compressedSize / originalSize) * 100) / 100 : 1;
 
         resolve({
           dataUrl,
+          mimeType,
           originalSize,
           compressedSize,
           compressionRatio,
-          width,
-          height
+          width: finalWidth,
+          height: finalHeight
         });
       };
       img.src = event.target?.result as string;
@@ -135,7 +194,7 @@ export async function compressImageFile(
         Object.defineProperty(img, 'height', { value: 600, configurable: true });
         setTimeout(() => {
           if (typeof img.onload === 'function') {
-            img.onload({} as any);
+            img.onload({} as Event);
           }
         }, 10);
       }

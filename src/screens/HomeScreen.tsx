@@ -40,11 +40,22 @@ import { reconcileSeedShopping } from '../logic/seedInventoryEngine';
 import { buildYardRotationAudit } from '../logic/yardRotationAuditEngine';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import {
+  buildFrostRemindersIcs,
+  downloadIcsFile,
+  evaluateUpcomingFrost,
+  isSnoozedForDate,
+  loadFrostReminderPrefs,
+  maybeSendCalmFrostNotification,
+  saveFrostReminderPrefs,
+  type FrostReminderPreferences
+} from '../services/reminderService';
+import {
   AlertTriangle,
   ArrowRight,
   CalendarClock,
   Check,
   CheckCircle2,
+  Snowflake,
   CheckSquare,
   ChevronDown,
   ChevronUp,
@@ -168,6 +179,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [localOnboardingDismissed, setLocalOnboardingDismissed] = useState<boolean>(
     () => loadOnboardingPrefs().checklistDismissed
   );
+  const [reminderPrefs, setReminderPrefs] = useState<FrostReminderPreferences>(() =>
+    loadFrostReminderPrefs()
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePrefsChange = () => setReminderPrefs(loadFrostReminderPrefs());
+    window.addEventListener('kulv:reminder-prefs-changed', handlePrefsChange);
+    return () => window.removeEventListener('kulv:reminder-prefs-changed', handlePrefsChange);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -413,6 +434,48 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     const diff = daysUntilCalendarMMDD(settings.autumnFrostDate, gardenTimeZone);
     return diff >= 0 ? diff : diff + 365;
   }, [settings?.autumnFrostDate, gardenTimeZone]);
+
+  const todayDateIso = useMemo(() => {
+    const parts = getTodayPartsInTimeZone(gardenTimeZone);
+    return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
+  }, [gardenTimeZone]);
+
+  const upcomingFrostAlert = useMemo(() => {
+    if (!reminderPrefs.enabled || isSnoozedForDate(reminderPrefs, todayDateIso)) return null;
+    return evaluateUpcomingFrost(weather, reminderPrefs.frostThresholdC, 3);
+  }, [weather, reminderPrefs, todayDateIso]);
+
+  useEffect(() => {
+    if (!upcomingFrostAlert) return;
+    maybeSendCalmFrostNotification(weather, reminderPrefs, todayDateIso, isEn ? 'en' : 'et');
+  }, [upcomingFrostAlert, weather, reminderPrefs, todayDateIso, isEn]);
+
+  const handleSnoozeFrostToday = useCallback(() => {
+    const next = saveFrostReminderPrefs({ ...reminderPrefs, snoozedDate: todayDateIso });
+    setReminderPrefs(next);
+  }, [reminderPrefs, todayDateIso]);
+
+  const handleAddFrostTaskFromBanner = useCallback(() => {
+    if (!upcomingFrostAlert) return;
+    const targetDay = upcomingFrostAlert.nextFrostDay;
+    const title = isEn
+      ? `Cover tender plants & close greenhouse (${targetDay.tempMin}°C expected)`
+      : `Kata tundlikud taimed kattelooriga ja sulge kasvuhoone (ootel ${targetDay.tempMin}°C)`;
+    addTask(title, targetDay.date, 'general');
+    handleSnoozeFrostToday();
+  }, [upcomingFrostAlert, isEn, addTask, handleSnoozeFrostToday]);
+
+  const handleExportFrostAlertIcs = useCallback(() => {
+    if (!upcomingFrostAlert) return;
+    const ics = buildFrostRemindersIcs({
+      locationName: settings?.locationName || weather.locationName || 'Tallinn',
+      springFrostDate: settings?.springFrostDate || '05-20',
+      autumnFrostDate: settings?.autumnFrostDate || '09-25',
+      upcomingFrostDays: upcomingFrostAlert.days,
+      language: isEn ? 'en' : 'et'
+    });
+    downloadIcsFile(`kulv_frost_alert_${todayDateIso}.ics`, ics);
+  }, [upcomingFrostAlert, settings, weather.locationName, isEn, todayDateIso]);
 
   const selectedRegion = useCropRotationStore((s) => s.selectedRegion);
   const setSelectedRegion = useCropRotationStore((s) => s.setSelectedRegion);
@@ -676,6 +739,61 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         onOpenQuickHarvest={onOpenQuickHarvest ? () => onOpenQuickHarvest() : undefined}
         onOpenClimateDrawer={() => openDeepDiveTab('climate')}
       />
+
+      {/* Calm Frost Alert Strip (only shown when upcoming forecast <= configured frost threshold) */}
+      {upcomingFrostAlert && (
+        <aside
+          role="region"
+          data-testid="home_frost_reminder_banner"
+          aria-label={isEn ? 'Upcoming frost reminder' : 'Öökülma meelespea'}
+          className="p-3.5 px-4 rounded-xl border border-[var(--kulv-info,#2B6CB0)]/45 bg-[var(--kulv-info-bg,#E0F2FE)]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+        >
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <Snowflake
+              size={16}
+              className="text-[var(--kulv-info-text,#1E3A8A)] shrink-0 mt-0.5 sm:mt-0"
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <span className="font-bold text-[var(--kulv-info-text,#1E3A8A)]">
+                {isEn
+                  ? `Frost caution: ${upcomingFrostAlert.lowestTempC}°C forecast`
+                  : `Öökülma hoiatus: prognoosis kuni ${upcomingFrostAlert.lowestTempC}°C`}
+              </span>
+              <span className="text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
+                {' · '}
+                {upcomingFrostAlert.nextFrostDay.dayName} ({upcomingFrostAlert.nextFrostDay.date})
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="home_frost_add_task_btn"
+              onClick={handleAddFrostTaskFromBanner}
+              className="min-h-[40px] px-3 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] font-bold cursor-pointer whitespace-nowrap transition-colors"
+            >
+              {isEn ? 'Add protection task' : 'Lisa kaitseülesanne'}
+            </button>
+            <button
+              type="button"
+              data-testid="home_frost_ics_btn"
+              onClick={handleExportFrostAlertIcs}
+              className="min-h-[40px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap transition-colors"
+            >
+              {isEn ? 'Calendar (.ics)' : 'Kalender (.ics)'}
+            </button>
+            <button
+              type="button"
+              data-testid="home_frost_snooze_btn"
+              onClick={handleSnoozeFrostToday}
+              className="min-h-[40px] px-2.5 rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] font-semibold cursor-pointer whitespace-nowrap"
+            >
+              {isEn ? 'Snooze today' : 'Lükka edasi'}
+            </button>
+          </div>
+        </aside>
+      )}
 
       {/* Alert-Only Banner: Crop Rotation Conflict (shown strictly when active conflicts exist) */}
       {conflictBeds.length > 0 && (

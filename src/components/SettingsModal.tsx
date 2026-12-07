@@ -14,13 +14,26 @@ import {
   Sun,
   Moon,
   Sliders,
-  MapPin
+  MapPin,
+  Bell,
+  Calendar,
+  Share2
 } from 'lucide-react';
 import { useGarden } from '../context/GardenContext';
 import { NORDIC_REGIONAL_FROST_DATA } from '../logic/plantingCalendar';
 import { applyPaletteToDOM } from '../lib/theme';
 import { PwaInstallButton } from './pwa/PwaInstallButton';
 import { CloudSyncPanel } from './account/CloudSyncPanel';
+import {
+  buildFrostRemindersIcs,
+  downloadIcsFile,
+  evaluateUpcomingFrost,
+  getBrowserNotificationPermission,
+  loadFrostReminderPrefs,
+  requestCalmNotificationPermission,
+  saveFrostReminderPrefs,
+  type FrostReminderPreferences
+} from '../services/reminderService';
 
 export { applyPaletteToDOM };
 
@@ -41,6 +54,7 @@ export interface SettingsModalProps {
   onLaunchTour?: () => void;
   onboardingChecklistDismissed?: boolean;
   onRestoreChecklist?: () => void;
+  onOpenShareGarden?: () => void;
   onSaveSettings?: (settings: {
     palette: ColorPalette;
     location: string;
@@ -109,6 +123,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onLaunchTour,
   onboardingChecklistDismissed = false,
   onRestoreChecklist,
+  onOpenShareGarden,
   onSaveSettings
 }) => {
   const {
@@ -163,8 +178,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     type: 'success' | 'error' | 'info';
     message: string;
   } | null>(null);
+  const [reminderPrefs, setReminderPrefs] = useState<FrostReminderPreferences>(() =>
+    loadFrostReminderPrefs()
+  );
+  const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    getBrowserNotificationPermission()
+  );
+  const [icsFeedback, setIcsFeedback] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const updateReminderPrefs = (patch: Partial<FrostReminderPreferences>) => {
+    setReminderPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      saveFrostReminderPrefs(next);
+      return next;
+    });
+  };
+
+  const handleToggleBrowserNotifications = async () => {
+    if (reminderPrefs.browserNotificationsEnabled) {
+      updateReminderPrefs({ browserNotificationsEnabled: false });
+      return;
+    }
+    const perm = await requestCalmNotificationPermission();
+    setNotifPermission(perm);
+    if (perm === 'granted') {
+      updateReminderPrefs({ enabled: true, browserNotificationsEnabled: true });
+    } else {
+      updateReminderPrefs({ browserNotificationsEnabled: false });
+    }
+  };
+
+  const handleExportFrostIcs = () => {
+    const upcoming = evaluateUpcomingFrost(weather, reminderPrefs.frostThresholdC, 5)?.days ?? [];
+    const ics = buildFrostRemindersIcs({
+      locationName: location || 'Tallinn',
+      springFrostDate: springFrost,
+      autumnFrostDate: autumnFrost,
+      upcomingFrostDays: upcoming,
+      language: language === 'en' ? 'en' : 'et'
+    });
+    downloadIcsFile(`kulv_frost_reminders_${(location || 'aed').toLowerCase()}.ics`, ics);
+    setIcsFeedback(
+      language === 'en'
+        ? 'Calendar file (.ics) downloaded with frost milestones.'
+        : 'Kalendrifail (.ics) öökülma meelespeadega alla laaditud.'
+    );
+  };
 
   useEffect(() => {
     if (currentPalette) {
@@ -788,6 +849,129 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </span>
                 </div>
               </section>
+
+              {/* Calm Frost Alerts & Seasonal Reminders */}
+              <section
+                data-testid="settings_frost_reminders_section"
+                className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                      <Bell size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                      <span>
+                        {isEn ? 'Calm frost alerts & reminders' : 'Rahulikud öökülma meelespead'}
+                      </span>
+                    </div>
+                    <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+                      {isEn
+                        ? 'Show a quiet banner on Home whenever a forecast night drops below your frost threshold.'
+                        : 'Näita Avalehel rahulikku hoiatust, kui öine prognoos langeb alla Sinu läve.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={reminderPrefs.enabled}
+                    aria-label={isEn ? 'Toggle frost alerts' : 'Lülita öökülma meelespead'}
+                    data-testid="settings_frost_alerts_switch"
+                    onClick={() => updateReminderPrefs({ enabled: !reminderPrefs.enabled })}
+                    className={`relative w-12 h-7 min-w-[48px] rounded-full border-none cursor-pointer transition-colors shrink-0 p-0 ${
+                      reminderPrefs.enabled
+                        ? 'bg-[var(--kulv-primary,#4F6B45)]'
+                        : 'bg-[var(--kulv-border,#C9BFA9)]'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`block w-5 h-5 rounded-full bg-[var(--kulv-surface,#FFFDF8)] shadow-xs transition-transform ${
+                        reminderPrefs.enabled ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Frost Threshold Selector */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                    {isEn ? 'Alert when night low ≤' : 'Hoiata, kui öösel ≤'}
+                  </span>
+                  <div
+                    role="group"
+                    aria-label={isEn ? 'Frost alert temperature threshold' : 'Öökülma lävitemperatuur'}
+                    className="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]"
+                  >
+                    {[0, 2, 4].map((temp) => {
+                      const active = reminderPrefs.frostThresholdC === temp;
+                      return (
+                        <button
+                          key={temp}
+                          type="button"
+                          aria-pressed={active}
+                          data-testid={`frost_threshold_${temp}`}
+                          onClick={() => updateReminderPrefs({ frostThresholdC: temp })}
+                          className={`min-h-[36px] px-3 py-1 rounded-lg border-none text-xs font-mono tabular-nums cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                              : 'bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
+                          }`}
+                        >
+                          {temp}°C
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Optional Browser Notifications & Calendar (.ics) Export */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {notifPermission !== 'unsupported' && (
+                    <button
+                      type="button"
+                      data-testid="settings_browser_notif_btn"
+                      onClick={() => {
+                        void handleToggleBrowserNotifications();
+                      }}
+                      className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                        reminderPrefs.browserNotificationsEnabled && notifPermission === 'granted'
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                          : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                      }`}
+                    >
+                      <Bell size={14} aria-hidden="true" />
+                      <span>
+                        {reminderPrefs.browserNotificationsEnabled && notifPermission === 'granted'
+                          ? isEn
+                            ? 'Browser alerts on'
+                            : 'Brauseriteavitused sees'
+                          : notifPermission === 'denied'
+                            ? isEn
+                              ? 'Blocked in browser'
+                              : 'Brauseris blokeeritud'
+                            : isEn
+                              ? 'Enable browser alerts'
+                              : 'Luba brauseriteavitused'}
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    data-testid="settings_export_frost_ics_btn"
+                    onClick={handleExportFrostIcs}
+                    className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                  >
+                    <Calendar size={14} aria-hidden="true" />
+                    <span>{isEn ? 'Export frost calendar (.ics)' : 'Ekspordi kalendrisse (.ics)'}</span>
+                  </button>
+                </div>
+
+                {icsFeedback && (
+                  <p role="status" className="m-0 text-xs font-medium text-[var(--kulv-primary-strong,#243D2B)]">
+                    {icsFeedback}
+                  </p>
+                )}
+              </section>
             </>
           )}
 
@@ -799,6 +983,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 language={language}
                 localCounts={{ beds: beds.length, tasks: tasks.length, journal: journal.length }}
               />
+
+              {/* Shareable Read-Only Garden Plan Snapshot */}
+              {onOpenShareGarden && (
+                <section
+                  data-testid="settings_share_garden_section"
+                  className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="min-w-[200px] flex-1">
+                    <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                      <Share2
+                        size={15}
+                        className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {isEn ? 'Share read-only garden plan' : 'Jaga kirjutuskaitstud aiaplaani'}
+                      </span>
+                    </div>
+                    <p className="m-0 mt-1 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+                      {isEn
+                        ? 'Publish a private-data-free link to your bed layout and crop plan that you can update or revoke anytime.'
+                        : 'Avalda privaatandmetest puhas link oma peenarde paigutusele ja külvikavale, mida saad igal ajal uuendada või tühistada.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="settings_open_share_garden_btn"
+                    onClick={() => {
+                      onClose();
+                      onOpenShareGarden();
+                    }}
+                    className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                  >
+                    <Share2 size={14} aria-hidden="true" />
+                    <span>{isEn ? 'Manage share link' : 'Halda jagamislinki'}</span>
+                  </button>
+                </section>
+              )}
 
               {/* JSON Backup & Restore */}
               <section className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-col gap-3">

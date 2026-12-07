@@ -23,9 +23,15 @@ import type {
   YardPlan
 } from '../types';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import {
+  extractCloudPhotoMimeType,
+  isValidCloudPhotoDataUrl,
+  type CloudPhotoMimeType
+} from '../logic/imageCompressor';
 
 export const CLOUD_SCHEMA_VERSION = 1;
 export const CLOUD_QUERY_LIMIT = 200;
+export const CLOUD_PHOTO_QUERY_LIMIT = 100;
 const FIRESTORE_BATCH_LIMIT = 400;
 
 export interface CloudExistingIndex {
@@ -35,6 +41,7 @@ export interface CloudExistingIndex {
   taskIds: Set<string>;
   journalIds: Set<string>;
   customPlantIds: Set<string>;
+  journalPhotoIds?: Set<string>;
 }
 
 export interface CloudGardenFetchResult {
@@ -47,6 +54,7 @@ export interface CloudGardenFetchResult {
     tasks: number;
     journal: number;
     customPlants: number;
+    photos?: number;
   };
 }
 
@@ -104,12 +112,23 @@ export interface CloudCustomPlantPayload {
   };
 }
 
+export interface CloudJournalPhotoPayload {
+  docId: string;
+  data: {
+    ownerId: string;
+    entryId: string;
+    photoData: string;
+    mimeType: CloudPhotoMimeType;
+  };
+}
+
 export interface CloudPayloadBundle {
   core: CloudCorePayload;
   beds: CloudBedPayload[];
   tasks: CloudTaskPayload[];
   journal: CloudJournalPayload[];
   customPlants: CloudCustomPlantPayload[];
+  journalPhotos: CloudJournalPhotoPayload[];
 }
 
 /**
@@ -283,6 +302,7 @@ export function buildCloudPayloadBundle(
   });
 
   const seenJournalIds = new Set<string>();
+  const journalPhotos: CloudJournalPhotoPayload[] = [];
   const journal: CloudJournalPayload[] = (backup.journal || [])
     .slice(0, CLOUD_QUERY_LIMIT)
     .map((entry, idx) => {
@@ -291,6 +311,27 @@ export function buildCloudPayloadBundle(
         docId = sanitizeFirestoreId(`${docId}_${idx}`, 'journal');
       }
       seenJournalIds.add(docId);
+
+      // Extract compressed cloud-valid journal photo into its dedicated subcollection
+      if (
+        journalPhotos.length < CLOUD_PHOTO_QUERY_LIMIT &&
+        isValidCloudPhotoDataUrl(entry.photoUrl)
+      ) {
+        const trimmedPhoto = entry.photoUrl.trim();
+        const mimeType = extractCloudPhotoMimeType(trimmedPhoto);
+        if (mimeType) {
+          journalPhotos.push({
+            docId,
+            data: {
+              ownerId,
+              entryId: docId,
+              photoData: trimmedPhoto,
+              mimeType
+            }
+          });
+        }
+      }
+
       const stripped = stripInlinePhotoForCloud({ ...entry, id: docId });
       const normalizedEntry = stripUndefinedDeep(stripped);
       return {
@@ -328,7 +369,7 @@ export function buildCloudPayloadBundle(
       };
     });
 
-  return { core, beds, tasks, journal, customPlants };
+  return { core, beds, tasks, journal, customPlants, journalPhotos };
 }
 
 /**
@@ -340,12 +381,19 @@ export function computeGardenSyncFingerprint(backup: GardenBackup): string {
   const sortById = <T extends { docId: string }>(arr: T[]) =>
     [...arr].sort((a, b) => a.docId.localeCompare(b.docId));
 
+  const photoSignatures = sortById(normalized.journalPhotos).map((p) => ({
+    docId: p.docId,
+    len: p.data.photoData.length,
+    tail: p.data.photoData.slice(-24)
+  }));
+
   return JSON.stringify({
     core: normalized.core,
     beds: sortById(normalized.beds),
     tasks: sortById(normalized.tasks),
     journal: sortById(normalized.journal),
-    customPlants: sortById(normalized.customPlants)
+    customPlants: sortById(normalized.customPlants),
+    journalPhotos: photoSignatures
   });
 }
 
@@ -369,7 +417,8 @@ export function reconstructBackupFromCloudDocs(
   taskDocs: DocumentData[],
   journalDocs: DocumentData[],
   customPlantDocs: DocumentData[],
-  localJournal: JournalEntry[] = []
+  localJournal: JournalEntry[] = [],
+  journalPhotoDocs: DocumentData[] = []
 ): GardenBackup {
   const beds = bedDocs
     .map((d) => d.payload as GardenBed | undefined)
@@ -379,9 +428,30 @@ export function reconstructBackupFromCloudDocs(
     .map((d) => d.payload as Task | undefined)
     .filter((item): item is Task => Boolean(item && typeof item === 'object'));
 
+  const cloudPhotoMap = new Map<string, string>();
+  for (const docItem of journalPhotoDocs) {
+    if (
+      typeof docItem?.entryId === 'string' &&
+      isValidCloudPhotoDataUrl(docItem?.photoData)
+    ) {
+      cloudPhotoMap.set(docItem.entryId, docItem.photoData);
+    }
+  }
+
   const rawJournal = journalDocs
     .map((d) => d.payload as JournalEntry | undefined)
-    .filter((item): item is JournalEntry => Boolean(item && typeof item === 'object'));
+    .filter((item): item is JournalEntry => Boolean(item && typeof item === 'object'))
+    .map((entry) => {
+      if (!entry.photoUrl) {
+        const cloudPhoto =
+          cloudPhotoMap.get(entry.id) ||
+          cloudPhotoMap.get(sanitizeFirestoreId(entry.id, 'journal'));
+        if (cloudPhoto) {
+          return { ...entry, photoUrl: cloudPhoto };
+        }
+      }
+      return entry;
+    });
 
   const journal = mergeLocalInlinePhotos(rawJournal, localJournal);
 
@@ -424,6 +494,7 @@ export async function fetchCloudGarden(
   const tasksPath = `users/${uid}/tasks`;
   const journalPath = `users/${uid}/journal`;
   const plantsPath = `users/${uid}/customPlants`;
+  const photosPath = `users/${uid}/journalPhotos`;
 
   let profileExists = false;
   try {
@@ -443,12 +514,16 @@ export async function fetchCloudGarden(
     handleFirestoreError(err, OperationType.GET, corePath);
   }
 
-  const fetchCollection = async (subcollection: string, fullPath: string) => {
+  const fetchCollection = async (
+    subcollection: string,
+    fullPath: string,
+    maxDocs = CLOUD_QUERY_LIMIT
+  ) => {
     try {
       const q = query(
         collection(db!, 'users', uid, subcollection),
         where('ownerId', '==', uid),
-        limit(CLOUD_QUERY_LIMIT)
+        limit(maxDocs)
       );
       const snap = await getDocs(q);
       return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
@@ -457,11 +532,12 @@ export async function fetchCloudGarden(
     }
   };
 
-  const [bedRows, taskRows, journalRows, plantRows] = await Promise.all([
+  const [bedRows, taskRows, journalRows, plantRows, photoRows] = await Promise.all([
     fetchCollection('beds', bedsPath),
     fetchCollection('tasks', tasksPath),
     fetchCollection('journal', journalPath),
-    fetchCollection('customPlants', plantsPath)
+    fetchCollection('customPlants', plantsPath),
+    fetchCollection('journalPhotos', photosPath, CLOUD_PHOTO_QUERY_LIMIT)
   ]);
 
   const existing: CloudExistingIndex = {
@@ -470,7 +546,8 @@ export async function fetchCloudGarden(
     bedIds: new Set(bedRows.map((r) => r.id)),
     taskIds: new Set(taskRows.map((r) => r.id)),
     journalIds: new Set(journalRows.map((r) => r.id)),
-    customPlantIds: new Set(plantRows.map((r) => r.id))
+    customPlantIds: new Set(plantRows.map((r) => r.id)),
+    journalPhotoIds: new Set(photoRows.map((r) => r.id))
   };
 
   const hasCloudGarden = Boolean(coreData);
@@ -481,7 +558,8 @@ export async function fetchCloudGarden(
         taskRows.map((r) => r.data),
         journalRows.map((r) => r.data),
         plantRows.map((r) => r.data),
-        localJournal
+        localJournal,
+        photoRows.map((r) => r.data)
       )
     : null;
 
@@ -494,7 +572,8 @@ export async function fetchCloudGarden(
       beds: bedRows.length,
       tasks: taskRows.length,
       journal: journalRows.length,
-      customPlants: plantRows.length
+      customPlants: plantRows.length,
+      photos: photoRows.length
     }
   };
 }
@@ -751,6 +830,46 @@ export async function pushGardenToCloud(
     }
   }
 
+  // 7. Compressed Journal Photos (`users/{uid}/journalPhotos/{entryId}`)
+  const existingPhotoIds = existing.journalPhotoIds ?? new Set<string>();
+  const nextPhotoIds = new Set<string>();
+  for (const item of bundle.journalPhotos) {
+    nextPhotoIds.add(item.docId);
+    const ref = doc(db, 'users', uid, 'journalPhotos', item.docId);
+    if (existingPhotoIds.has(item.docId)) {
+      ops.push({
+        kind: 'update',
+        path: `users/${uid}/journalPhotos/${item.docId}`,
+        ref,
+        data: {
+          photoData: item.data.photoData,
+          mimeType: item.data.mimeType,
+          updatedAt: serverTimestamp()
+        }
+      });
+    } else {
+      ops.push({
+        kind: 'set',
+        path: `users/${uid}/journalPhotos/${item.docId}`,
+        ref,
+        data: {
+          ...item.data,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        }
+      });
+    }
+  }
+  for (const oldId of existingPhotoIds) {
+    if (!nextPhotoIds.has(oldId)) {
+      ops.push({
+        kind: 'delete',
+        path: `users/${uid}/journalPhotos/${oldId}`,
+        ref: doc(db, 'users', uid, 'journalPhotos', oldId)
+      });
+    }
+  }
+
   // Commit in bounded chunks (<= 400 writes per batch, keeping profile write in chunk 0)
   for (let i = 0; i < ops.length; i += FIRESTORE_BATCH_LIMIT) {
     const chunk = ops.slice(i, i + FIRESTORE_BATCH_LIMIT);
@@ -777,6 +896,7 @@ export async function pushGardenToCloud(
     bedIds: nextBedIds,
     taskIds: nextTaskIds,
     journalIds: nextJournalIds,
-    customPlantIds: nextPlantIds
+    customPlantIds: nextPlantIds,
+    journalPhotoIds: nextPhotoIds
   };
 }
