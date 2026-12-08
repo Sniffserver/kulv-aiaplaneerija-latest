@@ -928,6 +928,15 @@ export function createApp(deps: AppDependencies = {}): Express {
     return res.json(billingService.getCatalog());
   });
 
+  app.get('/api/billing/readiness', billingLimiter, (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const forwardedHost =
+      typeof req.headers['x-forwarded-host'] === 'string'
+        ? req.headers['x-forwarded-host'].split(',')[0]?.trim()
+        : req.header('host');
+    return res.json(billingService.getReadiness(forwardedHost));
+  });
+
   app.post('/api/billing/validate-code', billingLimiter, (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     const parsed = validateReferralSchema.safeParse(req.body);

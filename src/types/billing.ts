@@ -86,17 +86,73 @@ export interface CheckoutInitResponse {
   sandboxMode: boolean;
 }
 
+export interface BillingSellerProfile {
+  name: string;
+  regCode: string;
+  vatNumber: string;
+  address: string;
+  supportEmail: string;
+  configured: boolean;
+}
+
+export interface BillingReadinessResponse {
+  activeProvider: PaymentGatewayProvider;
+  sandboxMode: boolean;
+  gatewayConfigured: boolean;
+  liveReady: boolean;
+  checks: {
+    appUrlHttps: boolean;
+    entitlementSecretConfigured: boolean;
+    montonioConfigured: boolean;
+    makeCommerceConfigured: boolean;
+    sellerProfileConfigured: boolean;
+  };
+  callbacks: {
+    publicBaseUrl: string;
+    returnUrlTemplate: string;
+    montonioWebhookUrl: string;
+    makeCommerceWebhookUrl: string;
+  };
+  seller: BillingSellerProfile;
+}
+
+export interface BillingReceiptSummary {
+  merchantReference: string;
+  planId: PaidBillingPlanId;
+  currency: 'EUR';
+  vatRatePercent: number;
+  originalCents: number;
+  discountCents: number;
+  netCents: number;
+  vatCents: number;
+  grossCents: number;
+  provider: PaymentGatewayProvider;
+  paymentMethod: EstonianPaymentMethodId;
+  referralCode?: string;
+  issuedAt: string;
+  expiresAt?: string;
+  seller: BillingSellerProfile;
+}
+
 export interface OrderVerificationResponse {
   merchantReference: string;
   planId: PaidBillingPlanId;
   status: VerifiedOrderStatus;
   amountCents: number;
+  originalCents?: number;
+  discountCents?: number;
+  netCents?: number;
+  vatCents?: number;
+  vatRatePercent?: number;
   currency: 'EUR';
   provider: PaymentGatewayProvider;
+  paymentMethod?: EstonianPaymentMethodId;
   referralCode?: string;
+  issuedAt?: string;
   updatedAt: string;
   expiresAt?: string;
   entitlementToken?: string;
+  seller?: BillingSellerProfile;
 }
 
 export interface EntitlementVerificationResponse {

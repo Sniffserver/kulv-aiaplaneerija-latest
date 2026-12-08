@@ -10,6 +10,8 @@ import { z } from 'zod';
 import type {
   BillingCatalogResponse,
   BillingPlanSpec,
+  BillingReadinessResponse,
+  BillingSellerProfile,
   CheckoutInitRequest,
   CheckoutInitResponse,
   EntitlementVerificationResponse,
@@ -402,11 +404,43 @@ export function calculatePriceBreakdown(
   };
 }
 
+export function computeEstonianVatBreakdown(
+  grossCents: number,
+  vatRatePercent: number = ESTONIAN_VAT_RATE_PERCENT
+): { netCents: number; vatCents: number; grossCents: number } {
+  const safeGross = Math.max(0, Math.round(grossCents));
+  const netCents = Math.round(safeGross / (1 + vatRatePercent / 100));
+  const vatCents = safeGross - netCents;
+  return { netCents, vatCents, grossCents: safeGross };
+}
+
+export function resolveSellerProfile(env: NodeJS.ProcessEnv): BillingSellerProfile {
+  const name = env.BILLING_SELLER_NAME?.trim() || '';
+  const regCode = env.BILLING_SELLER_REG_CODE?.trim() || '';
+  const vatNumber = env.BILLING_SELLER_VAT_NUMBER?.trim() || '';
+  const address = env.BILLING_SELLER_ADDRESS?.trim() || '';
+  const supportEmail = env.BILLING_SUPPORT_EMAIL?.trim() || '';
+
+  return {
+    name: name || 'KÜLV Aiandustarkvara (ettevõte seadistamisel)',
+    regCode: regCode || 'Reg. nr seadistamisel',
+    vatNumber: vatNumber || 'KMKR seadistamisel',
+    address: address || 'Tallinn, Eesti',
+    supportEmail: supportEmail || 'abi@kulv.ee',
+    configured: Boolean(name && regCode)
+  };
+}
+
 export interface StoredOrderRecord {
   merchantReference: string;
   planId: PaidBillingPlanId;
   paymentMethod: EstonianPaymentMethodId;
   amountCents: number;
+  originalCents: number;
+  discountCents: number;
+  netCents: number;
+  vatCents: number;
+  vatRatePercent: number;
   currency: 'EUR';
   provider: PaymentGatewayProvider;
   status: VerifiedOrderStatus;
@@ -494,6 +528,57 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       gatewayConfigured: provider !== 'unconfigured',
       plans: BILLING_PLANS,
       paymentMethods: ESTONIAN_PAYMENT_METHODS
+    };
+  };
+
+  const getReadiness = (hostHeader?: string): BillingReadinessResponse => {
+    const env = getEnv();
+    const { provider, sandboxMode } = getActiveProvider();
+    const hasMontonio = Boolean(env.MONTONIO_ACCESS_KEY?.trim() && env.MONTONIO_SECRET_KEY?.trim());
+    const hasMakeCommerce = Boolean(
+      env.MAKECOMMERCE_SHOP_ID?.trim() && env.MAKECOMMERCE_SECRET_KEY?.trim()
+    );
+    const entitlementSecretConfigured = Boolean(env.KULV_ENTITLEMENT_SECRET?.trim());
+    const configuredAppUrl = env.APP_URL?.trim() || '';
+    let appUrlHttps = false;
+    if (configuredAppUrl) {
+      try {
+        const parsed = new URL(configuredAppUrl);
+        appUrlHttps = parsed.protocol === 'https:';
+      } catch {
+        appUrlHttps = false;
+      }
+    }
+
+    const publicBaseUrl = resolveSafePublicBaseUrl(env, hostHeader);
+    const seller = resolveSellerProfile(env);
+    const gatewayConfigured = provider !== 'unconfigured';
+    const liveReady =
+      gatewayConfigured &&
+      !sandboxMode &&
+      appUrlHttps &&
+      entitlementSecretConfigured &&
+      seller.configured;
+
+    return {
+      activeProvider: provider,
+      sandboxMode,
+      gatewayConfigured,
+      liveReady,
+      checks: {
+        appUrlHttps,
+        entitlementSecretConfigured,
+        montonioConfigured: hasMontonio,
+        makeCommerceConfigured: hasMakeCommerce,
+        sellerProfileConfigured: seller.configured
+      },
+      callbacks: {
+        publicBaseUrl,
+        returnUrlTemplate: `${publicBaseUrl}/#checkout-return?ref={merchantReference}`,
+        montonioWebhookUrl: `${publicBaseUrl}/api/webhooks/montonio`,
+        makeCommerceWebhookUrl: `${publicBaseUrl}/api/webhooks/makecommerce`
+      },
+      seller
     };
   };
 
@@ -628,6 +713,11 @@ export function createBillingService(config: BillingServiceConfig = {}) {
           planId: input.planId,
           paymentMethod: input.paymentMethod,
           amountCents: quote.finalCents,
+          originalCents: quote.originalCents,
+          discountCents: quote.discountCents,
+          netCents: quote.netCents,
+          vatCents: quote.vatCents,
+          vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
           currency: 'EUR',
           provider: 'montonio',
           status: 'pending',
@@ -721,6 +811,11 @@ export function createBillingService(config: BillingServiceConfig = {}) {
         planId: input.planId,
         paymentMethod: input.paymentMethod,
         amountCents: quote.finalCents,
+        originalCents: quote.originalCents,
+        discountCents: quote.discountCents,
+        netCents: quote.netCents,
+        vatCents: quote.vatCents,
+        vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
         currency: 'EUR',
         provider: 'makecommerce',
         status: 'pending',
@@ -831,18 +926,34 @@ export function createBillingService(config: BillingServiceConfig = {}) {
   const formatOrderResponse = (
     record: StoredOrderRecord,
     nowMs: number = getNow()
-  ): OrderVerificationResponse => ({
-    merchantReference: record.merchantReference,
-    planId: record.planId,
-    status: record.status,
-    amountCents: record.amountCents,
-    currency: record.currency,
-    provider: record.provider,
-    referralCode: record.referralCode,
-    updatedAt: record.updatedAt,
-    expiresAt: record.expiresAt,
-    entitlementToken: signEntitlementToken(record, nowMs)
-  });
+  ): OrderVerificationResponse => {
+    const vatRatePercent = record.vatRatePercent || ESTONIAN_VAT_RATE_PERCENT;
+    const vatCalc =
+      typeof record.netCents === 'number' && typeof record.vatCents === 'number'
+        ? { netCents: record.netCents, vatCents: record.vatCents }
+        : computeEstonianVatBreakdown(record.amountCents, vatRatePercent);
+
+    return {
+      merchantReference: record.merchantReference,
+      planId: record.planId,
+      status: record.status,
+      amountCents: record.amountCents,
+      originalCents: record.originalCents ?? record.amountCents,
+      discountCents: record.discountCents ?? 0,
+      netCents: vatCalc.netCents,
+      vatCents: vatCalc.vatCents,
+      vatRatePercent,
+      currency: record.currency,
+      provider: record.provider,
+      paymentMethod: record.paymentMethod,
+      referralCode: record.referralCode,
+      issuedAt: record.createdAt,
+      updatedAt: record.updatedAt,
+      expiresAt: record.expiresAt,
+      entitlementToken: signEntitlementToken(record, nowMs),
+      seller: resolveSellerProfile(getEnv())
+    };
+  };
 
   const processMontonioWebhook = (orderToken: string): OrderVerificationResponse => {
     const secretKey = getEnv().MONTONIO_SECRET_KEY?.trim();
@@ -872,9 +983,15 @@ export function createBillingService(config: BillingServiceConfig = {}) {
 
     const existing = orders.get(merchantReference);
     const planId: PaidBillingPlanId = existing?.planId ?? 'pro_annual';
+    const planSpec = BILLING_PLANS.find((p) => p.id === planId);
     const amountCents =
       existing?.amountCents ??
-      (typeof decoded.grandTotal === 'number' ? Math.round(decoded.grandTotal * 100) : 2900);
+      (typeof decoded.grandTotal === 'number'
+        ? Math.round(decoded.grandTotal * 100)
+        : (planSpec?.priceCents ?? 2900));
+    const originalCents = existing?.originalCents ?? Math.max(amountCents, planSpec?.priceCents ?? amountCents);
+    const discountCents = existing?.discountCents ?? Math.max(0, originalCents - amountCents);
+    const vatCalc = computeEstonianVatBreakdown(amountCents, ESTONIAN_VAT_RATE_PERCENT);
     const isoNow = new Date(nowMs).toISOString();
     const expiresAt = mappedStatus === 'paid' ? computeSubscriptionExpiry(planId, nowMs) : undefined;
 
@@ -883,6 +1000,11 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       planId,
       paymentMethod: existing?.paymentMethod ?? 'swedbank',
       amountCents,
+      originalCents,
+      discountCents,
+      netCents: existing?.netCents ?? vatCalc.netCents,
+      vatCents: existing?.vatCents ?? vatCalc.vatCents,
+      vatRatePercent: existing?.vatRatePercent ?? ESTONIAN_VAT_RATE_PERCENT,
       currency: 'EUR',
       provider: 'montonio',
       status: mappedStatus,
@@ -930,11 +1052,15 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     const planId: PaidBillingPlanId =
       existing?.planId ??
       (payload.merchant_data === 'pro_monthly' ? 'pro_monthly' : 'pro_annual');
+    const planSpec = BILLING_PLANS.find((p) => p.id === planId);
     const amountCents =
       existing?.amountCents ??
       (typeof payload.amount === 'number' || typeof payload.amount === 'string'
         ? Math.round(Number(payload.amount) * 100)
-        : 2900);
+        : (planSpec?.priceCents ?? 2900));
+    const originalCents = existing?.originalCents ?? Math.max(amountCents, planSpec?.priceCents ?? amountCents);
+    const discountCents = existing?.discountCents ?? Math.max(0, originalCents - amountCents);
+    const vatCalc = computeEstonianVatBreakdown(amountCents, ESTONIAN_VAT_RATE_PERCENT);
     const isoNow = new Date(nowMs).toISOString();
     const expiresAt = mappedStatus === 'paid' ? computeSubscriptionExpiry(planId, nowMs) : undefined;
 
@@ -943,6 +1069,11 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       planId,
       paymentMethod: existing?.paymentMethod ?? 'swedbank',
       amountCents,
+      originalCents,
+      discountCents,
+      netCents: existing?.netCents ?? vatCalc.netCents,
+      vatCents: existing?.vatCents ?? vatCalc.vatCents,
+      vatRatePercent: existing?.vatRatePercent ?? ESTONIAN_VAT_RATE_PERCENT,
       currency: 'EUR',
       provider: 'makecommerce',
       status: mappedStatus,
@@ -964,6 +1095,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
 
   return {
     getCatalog,
+    getReadiness,
     validateReferral: (planId: PaidBillingPlanId, code: string) =>
       calculatePriceBreakdown(planId, code),
     initiateCheckout,

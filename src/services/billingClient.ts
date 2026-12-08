@@ -5,9 +5,13 @@
 
 import type {
   BillingCatalogResponse,
+  BillingReadinessResponse,
+  BillingReceiptSummary,
+  BillingSellerProfile,
   CheckoutInitRequest,
   CheckoutInitResponse,
   EntitlementVerificationResponse,
+  EstonianPaymentMethodId,
   OrderVerificationResponse,
   PaidBillingPlanId,
   ReferralQuoteResponse
@@ -131,6 +135,15 @@ export function formatEurCents(cents: number, language: 'et' | 'en'): string {
   return `${euros.replace('.', ',')} €`;
 }
 
+export const DEFAULT_BILLING_SELLER_PROFILE: BillingSellerProfile = {
+  name: 'KÜLV Aiandustarkvara (ettevõte seadistamisel)',
+  regCode: 'Reg. nr seadistamisel',
+  vatNumber: 'KMKR seadistamisel',
+  address: 'Tallinn, Eesti',
+  supportEmail: 'abi@kulv.ee',
+  configured: false
+};
+
 export async function fetchBillingCatalog(signal?: AbortSignal): Promise<BillingCatalogResponse> {
   const response = await fetch('/api/billing/plans', {
     method: 'GET',
@@ -141,6 +154,24 @@ export async function fetchBillingCatalog(signal?: AbortSignal): Promise<Billing
     throw new BillingClientError(response.status, 'CATALOG_ERROR', 'Could not load billing plans.');
   }
   return (await response.json()) as BillingCatalogResponse;
+}
+
+export async function fetchBillingReadiness(
+  signal?: AbortSignal
+): Promise<BillingReadinessResponse> {
+  const response = await fetch('/api/billing/readiness', {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    signal
+  });
+  if (!response.ok) {
+    throw new BillingClientError(
+      response.status,
+      'READINESS_ERROR',
+      'Could not load billing readiness.'
+    );
+  }
+  return (await response.json()) as BillingReadinessResponse;
 }
 
 export async function validateReferralCode(
@@ -242,6 +273,18 @@ export async function verifyEntitlementTokenWithServer(
 
 const VERIFIED_PLAN_STORAGE_KEY = 'kulv_verified_plan_v1';
 
+export interface StoredReceiptMetadata {
+  amountCents: number;
+  originalCents?: number;
+  discountCents?: number;
+  netCents: number;
+  vatCents: number;
+  vatRatePercent: number;
+  paymentMethod?: EstonianPaymentMethodId;
+  referralCode?: string;
+  issuedAt: string;
+}
+
 export interface StoredVerifiedPlan {
   planId: PaidBillingPlanId;
   merchantReference: string;
@@ -249,6 +292,160 @@ export interface StoredVerifiedPlan {
   verifiedAt: string;
   entitlementToken?: string;
   provider?: 'montonio' | 'makecommerce';
+  receipt?: StoredReceiptMetadata;
+}
+
+export function buildReceiptFromOrder(
+  order: OrderVerificationResponse,
+  sellerOverride?: BillingSellerProfile
+): BillingReceiptSummary {
+  const vatRatePercent = order.vatRatePercent ?? 24;
+  const grossCents = Math.max(0, Math.round(order.amountCents));
+  const netCents =
+    typeof order.netCents === 'number'
+      ? order.netCents
+      : Math.round(grossCents / (1 + vatRatePercent / 100));
+  const vatCents = typeof order.vatCents === 'number' ? order.vatCents : grossCents - netCents;
+  const originalCents = order.originalCents ?? grossCents;
+  const discountCents = order.discountCents ?? Math.max(0, originalCents - grossCents);
+
+  return {
+    merchantReference: order.merchantReference,
+    planId: order.planId,
+    currency: 'EUR',
+    vatRatePercent,
+    originalCents,
+    discountCents,
+    netCents,
+    vatCents,
+    grossCents,
+    provider: order.provider,
+    paymentMethod: order.paymentMethod ?? 'swedbank',
+    referralCode: order.referralCode,
+    issuedAt: order.issuedAt ?? order.updatedAt,
+    expiresAt: order.expiresAt,
+    seller: sellerOverride ?? order.seller ?? DEFAULT_BILLING_SELLER_PROFILE
+  };
+}
+
+export function buildReceiptFromStoredPlan(
+  plan: StoredVerifiedPlan,
+  sellerOverride?: BillingSellerProfile
+): BillingReceiptSummary {
+  const defaultGross = plan.planId === 'pro_monthly' ? 490 : 2900;
+  const vatRatePercent = plan.receipt?.vatRatePercent ?? 24;
+  const grossCents = plan.receipt?.amountCents ?? defaultGross;
+  const netCents =
+    plan.receipt?.netCents ?? Math.round(grossCents / (1 + vatRatePercent / 100));
+  const vatCents = plan.receipt?.vatCents ?? grossCents - netCents;
+  const originalCents = plan.receipt?.originalCents ?? Math.max(grossCents, defaultGross);
+  const discountCents = plan.receipt?.discountCents ?? Math.max(0, originalCents - grossCents);
+
+  return {
+    merchantReference: plan.merchantReference,
+    planId: plan.planId,
+    currency: 'EUR',
+    vatRatePercent,
+    originalCents,
+    discountCents,
+    netCents,
+    vatCents,
+    grossCents,
+    provider: plan.provider ?? 'montonio',
+    paymentMethod: plan.receipt?.paymentMethod ?? 'swedbank',
+    referralCode: plan.receipt?.referralCode,
+    issuedAt: plan.receipt?.issuedAt ?? plan.verifiedAt,
+    expiresAt: plan.expiresAt,
+    seller: sellerOverride ?? DEFAULT_BILLING_SELLER_PROFILE
+  };
+}
+
+export function formatEstonianVatReceiptText(
+  receipt: BillingReceiptSummary,
+  language: 'et' | 'en'
+): string {
+  const isEn = language === 'en';
+  const planTitle =
+    receipt.planId === 'pro_monthly'
+      ? isEn
+        ? 'KÜLV Pro Monthly Subscription'
+        : 'KÜLV Pro Kuumakse'
+      : isEn
+        ? 'KÜLV Pro Annual Pass (12 months)'
+        : 'KÜLV Pro Aastapass (12 kuud)';
+  const paymentMethodSpec = DEFAULT_BILLING_CATALOG.paymentMethods.find(
+    (m) => m.id === receipt.paymentMethod
+  );
+  const paymentMethodLabel = paymentMethodSpec
+    ? isEn
+      ? paymentMethodSpec.labelEn
+      : paymentMethodSpec.label
+    : receipt.paymentMethod;
+  const providerLabel =
+    receipt.provider === 'makecommerce'
+      ? 'MakeCommerce / Maksekeskus'
+      : receipt.provider === 'montonio'
+        ? 'Montonio'
+        : 'KÜLV';
+  const issuedDate = receipt.issuedAt.slice(0, 10);
+  const validUntil = receipt.expiresAt ? receipt.expiresAt.slice(0, 10) : '—';
+
+  const lines: string[] = [
+    isEn ? 'KÜLV — ESTONIAN VAT RECEIPT (24% VAT)' : 'KÜLV — KÄIBEMAKSUGA KVIITUNG / ARVE (KM 24%)',
+    '============================================================',
+    `${isEn ? 'Receipt / Order Ref' : 'Kviitungi / tellimuse nr'}: ${receipt.merchantReference}`,
+    `${isEn ? 'Issue Date' : 'Väljastamise kuupäev'}: ${issuedDate}`,
+    `${isEn ? 'Subscription Valid Until' : 'Paketi kehtivusaeg kuni'}: ${validUntil}`,
+    `${isEn ? 'Payment Gateway' : 'Maksevahendaja'}: ${providerLabel} (${paymentMethodLabel})`,
+    '',
+    isEn ? 'SELLER' : 'MÜÜJA',
+    `${receipt.seller.name}`,
+    `${isEn ? 'Reg. code' : 'Registrikood'}: ${receipt.seller.regCode}`,
+    `${isEn ? 'VAT ID (KMKR)' : 'KMKR nr'}: ${receipt.seller.vatNumber}`,
+    `${isEn ? 'Address' : 'Aadress'}: ${receipt.seller.address}`,
+    `${isEn ? 'Support' : 'Klienditugi'}: ${receipt.seller.supportEmail}`,
+    '',
+    isEn ? 'LINE ITEMS' : 'TEENUSED',
+    `- ${planTitle}: ${formatEurCents(receipt.originalCents, language)}`
+  ];
+
+  if (receipt.discountCents > 0) {
+    lines.push(
+      `- ${isEn ? 'Partner discount' : 'Partneri soodustus'}${
+        receipt.referralCode ? ` (${receipt.referralCode})` : ''
+      }: -${formatEurCents(receipt.discountCents, language)}`
+    );
+  }
+
+  lines.push(
+    '------------------------------------------------------------',
+    `${isEn ? 'Subtotal (excl. VAT)' : 'Netosumma (KM-ta)'}: ${formatEurCents(receipt.netCents, language)}`,
+    `${isEn ? `Estonian VAT (${receipt.vatRatePercent}%)` : `Käibemaks (${receipt.vatRatePercent}%)`}: ${formatEurCents(receipt.vatCents, language)}`,
+    `${isEn ? 'TOTAL PAID (EUR)' : 'KOKKU TASUTUD (EUR)'}: ${formatEurCents(receipt.grossCents, language)}`,
+    '============================================================',
+    isEn
+      ? 'Paid in full via Estonian bank link / card. Keep for personal or small-business bookkeeping.'
+      : 'Tasutud täies mahus Eesti pangalingi või kaardiga. Sobib isiklikuks ja ettevõtte raamatupidamiseks.'
+  );
+
+  return lines.join('\n');
+}
+
+export function downloadEstonianVatReceiptTxt(
+  receipt: BillingReceiptSummary,
+  language: 'et' | 'en'
+): void {
+  const text = formatEstonianVatReceiptText(receipt, language);
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const safeRef = receipt.merchantReference.replace(/[^A-Z0-9-]/gi, '');
+  link.href = url;
+  link.download = `kulv-kviitung-${safeRef || 'pro'}.txt`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function loadStoredVerifiedPlan(): StoredVerifiedPlan | null {

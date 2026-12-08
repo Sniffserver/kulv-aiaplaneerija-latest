@@ -61,6 +61,12 @@ describe('Firestore Security Rules & Blueprint Invariants', () => {
     expect(rules).toContain('id.size() >= 16 && id.size() <= 64');
     expect(blueprint.entities.CloudSubscriptionDoc.properties.entitlementToken.maxLength).toBe(2048);
     expect(rules).toContain('data.entitlementToken.size() <= 2048');
+    expect(blueprint.entities.CloudSubscriptionDoc.properties.amountCents.maximum).toBe(100000);
+    expect(rules).toContain('data.amountCents <= 100000');
+    expect(blueprint.entities.CloudSubscriptionDoc.properties.vatRatePercent.maximum).toBe(50);
+    expect(rules).toContain('data.vatRatePercent <= 50');
+    expect(blueprint.entities.CloudSubscriptionDoc.properties.referralCode.maxLength).toBe(32);
+    expect(rules).toContain('data.referralCode.size() <= 32');
     expect(blueprint.entities.CloudClinicUsageDoc.properties.usedCount.maximum).toBe(30);
     expect(rules).toContain('data.usedCount <= 30');
   });

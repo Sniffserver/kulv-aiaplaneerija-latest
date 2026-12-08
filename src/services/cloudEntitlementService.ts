@@ -16,8 +16,8 @@ import {
   writeBatch
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import type { StoredVerifiedPlan } from './billingClient';
-import type { PaidBillingPlanId } from '../types/billing';
+import type { StoredReceiptMetadata, StoredVerifiedPlan } from './billingClient';
+import type { EstonianPaymentMethodId, PaidBillingPlanId } from '../types/billing';
 import type { PlantClinicQuotaSnapshot } from '../types/plantDiagnosis';
 
 export const SUBSCRIPTION_DOC_ID = 'active';
@@ -27,6 +27,14 @@ const PROFILE_SCHEMA_VERSION = 1;
 const ORDER_REF_REGEX = /^KULV-[A-Z0-9-]{6,48}$/;
 const MONTH_KEY_REGEX = /^20[2-9][0-9]-(0[1-9]|1[0-2])$/;
 const COMPACT_JWT_REGEX = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+const VALID_PAYMENT_METHODS = new Set<EstonianPaymentMethodId>([
+  'swedbank',
+  'seb',
+  'lhv',
+  'coop',
+  'luminor',
+  'card'
+]);
 
 export interface CloudSubscriptionRecord {
   ownerId: string;
@@ -35,6 +43,7 @@ export interface CloudSubscriptionRecord {
   entitlementToken: string;
   provider: 'montonio' | 'makecommerce';
   expiresAt: string;
+  receipt?: StoredReceiptMetadata;
 }
 
 export interface CloudClinicUsageRecord {
@@ -109,17 +118,81 @@ export async function fetchCloudSubscription(
     ) {
       return null;
     }
+    const receipt: StoredReceiptMetadata | undefined =
+      typeof data.amountCents === 'number' &&
+      Number.isInteger(data.amountCents) &&
+      typeof data.netCents === 'number' &&
+      Number.isInteger(data.netCents) &&
+      typeof data.vatCents === 'number' &&
+      Number.isInteger(data.vatCents) &&
+      typeof data.vatRatePercent === 'number' &&
+      Number.isInteger(data.vatRatePercent) &&
+      typeof data.issuedAt === 'string'
+        ? {
+            amountCents: data.amountCents,
+            originalCents:
+              typeof data.originalCents === 'number' && Number.isInteger(data.originalCents)
+                ? data.originalCents
+                : undefined,
+            discountCents:
+              typeof data.discountCents === 'number' && Number.isInteger(data.discountCents)
+                ? data.discountCents
+                : undefined,
+            netCents: data.netCents,
+            vatCents: data.vatCents,
+            vatRatePercent: data.vatRatePercent,
+            paymentMethod:
+              typeof data.paymentMethod === 'string' &&
+              VALID_PAYMENT_METHODS.has(data.paymentMethod as EstonianPaymentMethodId)
+                ? (data.paymentMethod as EstonianPaymentMethodId)
+                : undefined,
+            referralCode:
+              typeof data.referralCode === 'string' && data.referralCode.length <= 32
+                ? data.referralCode
+                : undefined,
+            issuedAt: data.issuedAt
+          }
+        : undefined;
+
     return {
       ownerId: userId,
       planId: data.planId,
       merchantReference: data.merchantReference,
       entitlementToken: data.entitlementToken,
       provider: data.provider,
-      expiresAt: data.expiresAt
+      expiresAt: data.expiresAt,
+      receipt
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, subPath);
   }
+}
+
+function buildOptionalReceiptFields(receipt?: StoredReceiptMetadata): Record<string, unknown> {
+  if (!receipt) return {};
+  const clampCents = (value: number) => Math.max(0, Math.min(100000, Math.round(value)));
+  const fields: Record<string, unknown> = {
+    amountCents: clampCents(receipt.amountCents),
+    netCents: clampCents(receipt.netCents),
+    vatCents: clampCents(receipt.vatCents),
+    vatRatePercent: Math.max(0, Math.min(50, Math.round(receipt.vatRatePercent)))
+  };
+  if (typeof receipt.originalCents === 'number' && Number.isFinite(receipt.originalCents)) {
+    fields.originalCents = clampCents(receipt.originalCents);
+  }
+  if (typeof receipt.discountCents === 'number' && Number.isFinite(receipt.discountCents)) {
+    fields.discountCents = clampCents(receipt.discountCents);
+  }
+  if (receipt.paymentMethod && VALID_PAYMENT_METHODS.has(receipt.paymentMethod)) {
+    fields.paymentMethod = receipt.paymentMethod;
+  }
+  if (receipt.referralCode && receipt.referralCode.trim().length > 0) {
+    fields.referralCode = receipt.referralCode.trim().slice(0, 32);
+  }
+  if (receipt.issuedAt && receipt.issuedAt.length >= 10 && receipt.issuedAt.length <= 40) {
+    fields.issuedAt = receipt.issuedAt;
+  }
+  return fields;
 }
 
 export async function saveCloudSubscription(
@@ -145,6 +218,7 @@ export async function saveCloudSubscription(
   const userRef = doc(db, 'users', userId);
   const subRef = doc(db, 'users', userId, 'subscription', SUBSCRIPTION_DOC_ID);
   const subPath = `users/${userId}/subscription/${SUBSCRIPTION_DOC_ID}`;
+  const receiptFields = buildOptionalReceiptFields(plan.receipt);
 
   try {
     const [userSnap, subSnap] = await Promise.all([getDoc(userRef), getDoc(subRef)]);
@@ -161,6 +235,7 @@ export async function saveCloudSubscription(
         entitlementToken: plan.entitlementToken.trim(),
         provider,
         expiresAt: plan.expiresAt,
+        ...receiptFields,
         updatedAt: serverTimestamp()
       });
     } else {
@@ -171,6 +246,7 @@ export async function saveCloudSubscription(
         entitlementToken: plan.entitlementToken.trim(),
         provider,
         expiresAt: plan.expiresAt,
+        ...receiptFields,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });

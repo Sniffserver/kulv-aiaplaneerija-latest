@@ -12,11 +12,20 @@ import {
   KeyRound,
   Sparkles,
   ArrowRight,
-  Loader2
+  Loader2,
+  FileText
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCloudSync } from '../../context/CloudSyncContext';
 import { getClientEntitlements } from '../../lib/entitlements';
+import {
+  buildReceiptFromStoredPlan,
+  fetchBillingReadiness,
+  loadStoredVerifiedPlan
+} from '../../services/billingClient';
+import { EstonianVatReceiptModal } from '../monetization/EstonianVatReceiptModal';
+import { LivePaymentSetupKit } from '../monetization/LivePaymentSetupKit';
+import type { BillingReceiptSummary } from '../../types/billing';
 
 export interface CloudSyncPanelProps {
   language: 'et' | 'en';
@@ -94,13 +103,28 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
     ok: boolean;
     message: string;
   } | null>(null);
+  const [activeReceipt, setActiveReceipt] = useState<BillingReceiptSummary | null>(null);
+  const [loadingReceipt, setLoadingReceipt] = useState(false);
 
   // Depend on entitlementsRevision so Pro status updates immediately after sync or restore
   void entitlementsRevision;
   const entitlements = getClientEntitlements();
   const isPro = entitlements.tier === 'pro';
+  const storedPlan = loadStoredVerifiedPlan();
   const expiryLabel = formatExpiryDate(entitlements.expiresAt, language);
   const syncedTimeLabel = formatSyncTime(lastSyncedAt, language);
+
+  const handleOpenVatReceipt = async () => {
+    const plan = loadStoredVerifiedPlan();
+    if (!plan || loadingReceipt) return;
+    setLoadingReceipt(true);
+    try {
+      const readiness = await fetchBillingReadiness().catch(() => null);
+      setActiveReceipt(buildReceiptFromStoredPlan(plan, readiness?.seller));
+    } finally {
+      setLoadingReceipt(false);
+    }
+  };
   const planNameLabel = isPro
     ? entitlements.planId === 'pro_monthly'
       ? isEn
@@ -211,6 +235,23 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
           </button>
         )}
 
+        {isPro && storedPlan && (
+          <button
+            type="button"
+            data-testid="cloud_open_vat_receipt_btn"
+            disabled={loadingReceipt}
+            onClick={() => void handleOpenVatReceipt()}
+            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+          >
+            {loadingReceipt ? (
+              <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+            ) : (
+              <FileText size={13} aria-hidden="true" />
+            )}
+            <span>{isEn ? 'VAT Receipt (24%)' : 'Kviitung (KM 24%)'}</span>
+          </button>
+        )}
+
         <button
           type="button"
           data-testid="cloud_restore_order_toggle"
@@ -282,6 +323,16 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
             </div>
           )}
         </form>
+      )}
+
+      <LivePaymentSetupKit language={language} />
+
+      {activeReceipt && (
+        <EstonianVatReceiptModal
+          receipt={activeReceipt}
+          language={language}
+          onClose={() => setActiveReceipt(null)}
+        />
       )}
     </div>
   );

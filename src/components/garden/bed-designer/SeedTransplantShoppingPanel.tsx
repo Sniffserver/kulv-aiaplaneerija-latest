@@ -28,6 +28,11 @@ import {
 import { SeedPacketEditorSheet } from '../../dialogs/SeedPacketEditorSheet';
 import { EstonianSeedStoreLinks } from '../../monetization/EstonianSeedStoreLinks';
 import {
+  buildEstonianStoreBaskets,
+  computeRecommendedStarterSupplies
+} from '../../../logic/estonianStoreShoppingEngine';
+import { EstonianStoreBasketsView } from './EstonianStoreBasketsView';
+import {
   Archive,
   CalendarClock,
   Check,
@@ -37,9 +42,11 @@ import {
   Minus,
   Package,
   Plus,
+  Printer,
   Search,
   ShoppingCart,
   Sprout,
+  Store,
   Trash2
 } from 'lucide-react';
 
@@ -91,12 +98,15 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
   const deleteCustomItem = useSeedInventoryStore((s) => s.deleteCustomItem);
   const clearPurchasedCustomItems = useSeedInventoryStore((s) => s.clearPurchasedCustomItems);
   const movePurchasedSeedsToVault = useSeedInventoryStore((s) => s.movePurchasedSeedsToVault);
+  const preferredEstonianStore = useSeedInventoryStore((s) => s.preferredEstonianStore);
+  const setPreferredEstonianStore = useSeedInventoryStore((s) => s.setPreferredEstonianStore);
 
   const [scope, setScope] = useState<'bed' | 'yard'>(activeBed ? defaultScope : 'yard');
   const [waveFilter, setWaveFilter] = useState<SeasonWaveFilter>('all');
   const [methodFilter, setMethodFilter] = useState<SeedShoppingMethodFilter>('all');
   const [bufferPct, setBufferPct] = useState<SeedBufferPct>(20);
   const [viewTab, setViewTab] = useState<SeedPlannerTab>(initialTab);
+  const [ledgerViewMode, setLedgerViewMode] = useState<'crops' | 'stores'>('crops');
   const [copyState, setCopyState] = useState<'idle' | 'copied'>('idle');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
@@ -162,6 +172,26 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
         referenceYear: selectedYear
       }),
     [report, packets, shoppingChecks, customItems, selectedYear]
+  );
+
+  const storePlan = useMemo(
+    () =>
+      buildEstonianStoreBaskets({
+        reconciled,
+        customItems,
+        preference: preferredEstonianStore
+      }),
+    [reconciled, customItems, preferredEstonianStore]
+  );
+
+  const recommendedSupplies = useMemo(
+    () =>
+      computeRecommendedStarterSupplies({
+        beds: scopedBeds,
+        report,
+        existingCustomItems: customItems
+      }),
+    [scopedBeds, report, customItems]
   );
 
   const visibleShoppingItems = useMemo(() => {
@@ -288,6 +318,30 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
     );
   };
 
+  const handleAddRecommendedSupplies = () => {
+    if (recommendedSupplies.length === 0) return;
+    for (const supply of recommendedSupplies) {
+      addCustomItem({
+        name: isEn ? supply.nameEn : supply.nameEt,
+        category: supply.category,
+        quantity: supply.quantity,
+        unit: isEn ? supply.unitEn : supply.unitEt,
+        unitPriceEur: supply.unitPriceEur
+      });
+    }
+    showNotice(
+      isEn
+        ? `Added ${recommendedSupplies.length} recommended starter supplies to your Estonian store baskets.`
+        : `Lisati ${recommendedSupplies.length} soovitatud külvitarvikut Eesti poodide ostukorvidesse.`
+    );
+  };
+
+  const handlePrintShoppingList = () => {
+    if (typeof window !== 'undefined' && typeof window.print === 'function') {
+      window.print();
+    }
+  };
+
   const handleOpenAddPacket = (plant?: Plant) => {
     setEditingPacket(null);
     setPrefillPlant(plant || null);
@@ -346,7 +400,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
     <section
       data-testid="seed_transplant_shopping_panel"
       aria-label={isEn ? 'Seed inventory and shopping list planner' : 'Seemnevaru ja ostunimekiri'}
-      className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
+      className="kulv-print-document rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
     >
       {/* Header Row: Title, Scope Toggle, Export & Add Packet Controls */}
       <div className="px-3.5 py-3 border-b border-[var(--kulv-border,#C9BFA9)]/80 flex items-center justify-between gap-2.5 flex-wrap">
@@ -435,10 +489,21 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
             data-testid="seed_download_csv_btn"
             disabled={viewTab === 'vault' ? packets.length === 0 : reconciled.items.length === 0 && customItems.length === 0}
             onClick={handleDownloadCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45"
+            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 kulv-no-print"
           >
             <Download size={14} aria-hidden="true" />
             <span>{isEn ? 'CSV' : 'CSV'}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="seed_print_list_btn"
+            disabled={reconciled.items.length === 0 && customItems.length === 0 && packets.length === 0}
+            onClick={handlePrintShoppingList}
+            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 kulv-no-print"
+          >
+            <Printer size={14} aria-hidden="true" />
+            <span>{isEn ? 'Print' : 'Prindi'}</span>
           </button>
         </div>
       </div>
@@ -458,7 +523,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
 
       {/* Filters & Buffer Strip (relevant for Shopping List & Schedule) */}
       {viewTab !== 'vault' && (
-        <div className="px-3.5 py-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex items-center justify-between gap-2.5 flex-wrap bg-[var(--kulv-bg,#FAF6ED)]/40">
+        <div className="px-3.5 py-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex items-center justify-between gap-2.5 flex-wrap bg-[var(--kulv-bg,#FAF6ED)]/40 kulv-no-print">
           <div className="flex items-center gap-1.5 flex-wrap">
             {(['all', 'spring', 'summer', 'autumn'] as SeasonWaveFilter[]).map((w) => (
               <button
@@ -582,7 +647,11 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
             className="text-sm font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] mt-0.5"
           >
             {report.totalSeedlingPlugs} {isEn ? 'plugs' : 'istikut'}
-            {reconciled.estimatedBudgetEur > 0 ? ` · €${reconciled.estimatedBudgetEur.toFixed(2)}` : ''}
+            {reconciled.estimatedBudgetEur > 0
+              ? ` · €${reconciled.estimatedBudgetEur.toFixed(2)}`
+              : storePlan.grandEstimatedTotalEur > 0
+                ? ` · ~€${storePlan.grandEstimatedTotalEur.toFixed(2)}`
+                : ''}
           </div>
           <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
             {report.estimatedTrays40Cell > 0
@@ -662,27 +731,69 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
       {/* TAB 1: GAP-RECONCILED INTERACTIVE SHOPPING LIST */}
       {viewTab === 'ledger' && (
         <div data-testid="seed_shopping_list_view" className="flex flex-col">
-          {/* Shopping controls bar: Filter + Move Purchased to Vault */}
-          <div className="px-3.5 py-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/60 flex items-center justify-between gap-2.5 flex-wrap">
+          {/* Shopping controls bar: View Mode Toggle (By Crop / By Estonian Store) + Filter + Move Purchased to Vault */}
+          <div className="px-3.5 py-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/60 flex items-center justify-between gap-2.5 flex-wrap kulv-no-print">
             <div className="flex items-center gap-2 flex-wrap">
-              <button
-                type="button"
-                data-testid="seed_filter_only_missing_btn"
-                aria-pressed={onlyNeedToBuy}
-                onClick={() => setOnlyNeedToBuy((prev) => !prev)}
-                className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap transition-colors ${
-                  onlyNeedToBuy
-                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
-                }`}
+              <div
+                role="group"
+                aria-label={isEn ? 'Shopping list grouping' : 'Ostunimekirja vaade'}
+                className="inline-flex items-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 p-0.5"
               >
-                {isEn
-                  ? `Only items to buy (${reconciled.toBuyCropCount})`
-                  : `Ainult juurde ostetavad (${reconciled.toBuyCropCount})`}
-              </button>
-              <span className="text-xs text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
-                {reconciled.coveredCount} {isEn ? 'already in vault' : 'juba seemnevarus'}
-              </span>
+                <button
+                  type="button"
+                  data-testid="seed_ledger_mode_crops"
+                  aria-pressed={ledgerViewMode === 'crops'}
+                  onClick={() => setLedgerViewMode('crops')}
+                  className={`px-2.5 py-1.5 min-h-[38px] sm:min-h-[34px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
+                    ledgerViewMode === 'crops'
+                      ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                      : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                  }`}
+                >
+                  {isEn ? 'By Crop' : 'Kultuuride järgi'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="seed_ledger_mode_stores"
+                  aria-pressed={ledgerViewMode === 'stores'}
+                  onClick={() => setLedgerViewMode('stores')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] sm:min-h-[34px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
+                    ledgerViewMode === 'stores'
+                      ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                      : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                  }`}
+                >
+                  <Store size={13} aria-hidden="true" />
+                  <span>
+                    {isEn
+                      ? `By Estonian Store (${storePlan.totalStoresWithItems})`
+                      : `Eesti poodide järgi (${storePlan.totalStoresWithItems})`}
+                  </span>
+                </button>
+              </div>
+
+              {ledgerViewMode === 'crops' && (
+                <>
+                  <button
+                    type="button"
+                    data-testid="seed_filter_only_missing_btn"
+                    aria-pressed={onlyNeedToBuy}
+                    onClick={() => setOnlyNeedToBuy((prev) => !prev)}
+                    className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap transition-colors ${
+                      onlyNeedToBuy
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
+                    }`}
+                  >
+                    {isEn
+                      ? `Only items to buy (${reconciled.toBuyCropCount})`
+                      : `Ainult juurde ostetavad (${reconciled.toBuyCropCount})`}
+                  </button>
+                  <span className="text-xs text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
+                    {reconciled.coveredCount} {isEn ? 'already in vault' : 'juba seemnevarus'}
+                  </span>
+                </>
+              )}
             </div>
 
             {checkedSeedRows.length > 0 && (
@@ -702,7 +813,19 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
             )}
           </div>
 
-          {visibleShoppingItems.length === 0 ? (
+          {ledgerViewMode === 'stores' ? (
+            <EstonianStoreBasketsView
+              plan={storePlan}
+              year={selectedYear}
+              language={language}
+              preferredStore={preferredEstonianStore}
+              onChangePreferredStore={setPreferredEstonianStore}
+              onToggleCropCheck={toggleShoppingCheck}
+              onToggleCustomCheck={toggleCustomItem}
+              recommendedSupplies={recommendedSupplies}
+              onAddRecommendedSupplies={handleAddRecommendedSupplies}
+            />
+          ) : visibleShoppingItems.length === 0 ? (
             <div
               data-testid="seed_shopping_empty_state"
               className="px-3.5 py-6 text-center text-xs text-[var(--kulv-text-muted,#5F675A)]"

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   CustomShoppingItem,
+  EstonianStorePreference,
   SeedInventorySnapshot,
   SeedPacket,
   ShoppingItemCheckState
@@ -22,6 +23,7 @@ export interface SeedInventoryState {
   packets: SeedPacket[];
   shoppingChecks: Record<string, ShoppingItemCheckState>;
   customItems: CustomShoppingItem[];
+  preferredEstonianStore: EstonianStorePreference;
 
   addPacket: (packet: Omit<SeedPacket, 'id' | 'updatedAt'>) => string;
   updatePacket: (id: string, patch: Partial<SeedPacket>) => void;
@@ -31,6 +33,7 @@ export interface SeedInventoryState {
   toggleShoppingCheck: (checkKey: string) => void;
   setShoppingQuantity: (checkKey: string, quantity: number | undefined) => void;
   setShoppingPrice: (checkKey: string, unitPriceEur: number | undefined) => void;
+  setPreferredEstonianStore: (store: EstonianStorePreference) => void;
   clearPurchasedChecks: (checkKeys: string[]) => void;
 
   addCustomItem: (item: Omit<CustomShoppingItem, 'id' | 'checked'>) => string;
@@ -124,7 +127,8 @@ export function createInitialSeedInventorySnapshot(): SeedInventorySnapshot {
   return {
     packets: INITIAL_SEED_PACKETS.map((p) => ({ ...p })),
     shoppingChecks: {},
-    customItems: []
+    customItems: [],
+    preferredEstonianStore: 'auto'
   };
 }
 
@@ -132,6 +136,7 @@ export const useSeedInventoryStore = create<SeedInventoryState>()((set, get) => 
   packets: INITIAL_SEED_PACKETS.map((p) => ({ ...p })),
   shoppingChecks: {},
   customItems: [],
+  preferredEstonianStore: 'auto',
 
   addPacket: (packet) => {
     const id = `pkt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -244,6 +249,10 @@ export const useSeedInventoryStore = create<SeedInventoryState>()((set, get) => 
         }
       };
     });
+  },
+
+  setPreferredEstonianStore: (preferredEstonianStore) => {
+    set({ preferredEstonianStore });
   },
 
   clearPurchasedChecks: (checkKeys) => {
@@ -384,22 +393,39 @@ export const useSeedInventoryStore = create<SeedInventoryState>()((set, get) => 
     return {
       packets: s.packets,
       shoppingChecks: s.shoppingChecks,
-      customItems: s.customItems
+      customItems: s.customItems,
+      preferredEstonianStore: s.preferredEstonianStore
     };
   },
 
   hydrateSeedInventoryState: (snapshot) => {
+    const validStores = new Set<EstonianStorePreference>([
+      'auto',
+      'seemnemaailm',
+      'hansaplant',
+      'gardest',
+      'bauhof',
+      'krauta'
+    ]);
     set((state) => ({
       packets: Array.isArray(snapshot.packets) ? snapshot.packets : state.packets,
       shoppingChecks:
         snapshot.shoppingChecks && typeof snapshot.shoppingChecks === 'object'
           ? snapshot.shoppingChecks
           : state.shoppingChecks,
-      customItems: Array.isArray(snapshot.customItems) ? snapshot.customItems : state.customItems
+      customItems: Array.isArray(snapshot.customItems) ? snapshot.customItems : state.customItems,
+      preferredEstonianStore:
+        snapshot.preferredEstonianStore && validStores.has(snapshot.preferredEstonianStore)
+          ? snapshot.preferredEstonianStore
+          : state.preferredEstonianStore
     }));
   },
 
   resetToDemoInventory: () => {
-    set(createInitialSeedInventorySnapshot());
+    const initial = createInitialSeedInventorySnapshot();
+    set({
+      ...initial,
+      preferredEstonianStore: initial.preferredEstonianStore ?? 'auto'
+    });
   }
 }));

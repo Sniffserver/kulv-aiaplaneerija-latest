@@ -39,8 +39,17 @@ export interface CustomShoppingItem {
   notes?: string;
 }
 
+export type EstonianStorePreference =
+  | 'auto'
+  | 'seemnemaailm'
+  | 'hansaplant'
+  | 'gardest'
+  | 'bauhof'
+  | 'krauta';
+
 export interface SeedInventorySnapshot {
   packets: SeedPacket[];
   shoppingChecks: Record<string, ShoppingItemCheckState>;
   customItems: CustomShoppingItem[];
+  preferredEstonianStore?: EstonianStorePreference;
 }

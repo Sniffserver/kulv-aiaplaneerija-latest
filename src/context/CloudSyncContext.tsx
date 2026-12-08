@@ -267,7 +267,8 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             expiresAt: verified.expiresAt ?? cloudSub.expiresAt,
             verifiedAt: new Date().toISOString(),
             entitlementToken: cloudSub.entitlementToken,
-            provider: cloudSub.provider
+            provider: cloudSub.provider,
+            receipt: cloudSub.receipt
           });
           setCloudPlanSynced(true);
           setEntitlementsRevision((prev) => prev + 1);
@@ -524,13 +525,32 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           };
         }
 
+        const vatRatePercent = order.vatRatePercent ?? 24;
+        const netCents =
+          typeof order.netCents === 'number'
+            ? order.netCents
+            : Math.round(order.amountCents / (1 + vatRatePercent / 100));
+        const vatCents =
+          typeof order.vatCents === 'number' ? order.vatCents : order.amountCents - netCents;
+
         const planRecord: StoredVerifiedPlan = {
           planId: order.planId,
           merchantReference: order.merchantReference,
           expiresAt: order.expiresAt,
           verifiedAt: new Date().toISOString(),
           entitlementToken: order.entitlementToken,
-          provider: order.provider === 'makecommerce' ? 'makecommerce' : 'montonio'
+          provider: order.provider === 'makecommerce' ? 'makecommerce' : 'montonio',
+          receipt: {
+            amountCents: order.amountCents,
+            originalCents: order.originalCents,
+            discountCents: order.discountCents,
+            netCents,
+            vatCents,
+            vatRatePercent,
+            paymentMethod: order.paymentMethod,
+            referralCode: order.referralCode,
+            issuedAt: order.issuedAt ?? order.updatedAt
+          }
         };
 
         const synced = await syncVerifiedPlanToCloud(planRecord);

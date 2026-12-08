@@ -1323,3 +1323,40 @@
   }
 }
 
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .app-header,
+  .bottom-nav-bar,
+  .kulv-no-print {
+    display: none !important;
+  }
+
+  .kulv-print-overlay {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+  }
+
+  .kulv-print-document {
+    max-width: 100% !important;
+    border: 1px solid #d4d4d4 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .kulv-print-document * {
+    color: #111111 !important;
+    box-shadow: none !important;
+  }
+}
+
+

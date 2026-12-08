@@ -17,6 +17,7 @@ import {
   formatEurCents,
   validateReferralCode
 } from '../../services/billingClient';
+import { LivePaymentSetupKit } from './LivePaymentSetupKit';
 import type {
   BillingCatalogResponse,
   EstonianPaymentMethodId,
@@ -513,13 +514,18 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
           </div>
 
           {checkoutError && (
-            <div
-              role="alert"
-              data-testid="checkout_error_banner"
-              className="rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 p-3.5 text-xs text-[var(--kulv-danger-text,#8C1D18)] flex items-start gap-2.5"
-            >
-              <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
-              <span className="leading-relaxed font-medium">{checkoutError.message}</span>
+            <div className="flex flex-col gap-2">
+              <div
+                role="alert"
+                data-testid="checkout_error_banner"
+                className="rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 p-3.5 text-xs text-[var(--kulv-danger-text,#8C1D18)] flex items-start gap-2.5"
+              >
+                <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+                <span className="leading-relaxed font-medium">{checkoutError.message}</span>
+              </div>
+              {checkoutError.code === 'GATEWAY_NOT_CONFIGURED' && (
+                <LivePaymentSetupKit language={language} defaultOpen />
+              )}
             </div>
           )}
 

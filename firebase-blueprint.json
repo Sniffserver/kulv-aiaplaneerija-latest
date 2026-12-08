@@ -358,6 +358,49 @@
           "minLength": 10,
           "maxLength": 40
         },
+        "amountCents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "originalCents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "discountCents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "netCents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "vatCents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "vatRatePercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["swedbank", "seb", "lhv", "coop", "luminor", "card"]
+        },
+        "referralCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "issuedAt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
