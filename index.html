@@ -8,10 +8,10 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self' https: data: blob:; script-src 'self' 'nonce-__KULV_CSP_NONCE__' https://apis.google.com blob: data:; style-src 'self' 'unsafe-inline' https: data:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss: ws: data: blob:; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self' blob:;"
     />
-    <title>KÜLV – Eesti aia- ja külvikalender ning peenarde planeerija</title>
+    <title>KÜLV – Eesti külvikalender ja aia planeerija</title>
     <meta
       name="description"
-      content="Planeeri Eesti kliimasse sobiv aed: interaktiivne peenraplaan, külvikalender, öökülmahoiatused, viljavaheldus ja AI Taimekliinik ühes tasuta veebirakenduses."
+      content="Planeeri Eesti kliimasse sobiv aed: peenraplaan, külvikalender, öökülmahoiatused, seemnevaru ja AI Taimekliinik ühes tasuta veebirakenduses."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="/" />
@@ -19,20 +19,22 @@
     <meta property="og:locale" content="et_EE" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="KÜLV – Eesti aia- ja külvikalender ning peenarde planeerija" />
+    <meta property="og:url" content="/" />
+    <meta property="og:title" content="KÜLV – Eesti külvikalender ja aia planeerija" />
     <meta
       property="og:description"
-      content="Planeeri Eesti kliimasse sobiv aed: peenarde paigutus, külvikalender, öökülmahoiatused, viljavaheldus ja AI Taimekliinik."
+      content="Planeeri Eesti kliimasse sobiv aed: peenraplaan, külvikalender, öökülmahoiatused, seemnevaru ja AI Taimekliinik ühes tasuta veebirakenduses."
     />
     <meta property="og:image" content="/og-share-card.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="720" />
-    <meta property="og:image:alt" content="KÜLV – põhjamaised seemnepakid, ürdid ja aiatööriistad linasel paberil" />
+    <meta property="og:image:alt" content="KÜLV – Eesti seemnepakid, värsked ürdid ja aiapäevik hommikuvalguses" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="KÜLV – Eesti aia- ja külvikalender" />
+    <meta name="twitter:title" content="KÜLV – Eesti külvikalender ja aia planeerija" />
     <meta
       name="twitter:description"
-      content="Eesti kliimasse loodud peenarde planeerija, külvikalender, öökülmahoiatused ja AI Taimekliinik."
+      content="Eesti kliimasse loodud peenraplaan, külvikalender, öökülmahoiatused, seemnevaru ja AI Taimekliinik."
     />
     <meta name="twitter:image" content="/og-share-card.jpg" />
     <meta name="twitter:image:alt" content="KÜLV põhjamaine aiaplaneerija" />
@@ -46,13 +48,27 @@
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "KÜLV",
-        "alternateName": "KÜLV – Eesti aia- ja taimekasvatuse planeerija",
+        "alternateName": "KÜLV – Eesti külvikalender ja aia planeerija",
+        "url": "/",
         "applicationCategory": "LifestyleApplication",
         "operatingSystem": "All",
         "inLanguage": ["et", "en"],
         "areaServed": "EE",
-        "description": "Põhjamaine aia- ja taimekasvatuse planeerija Eesti kliimasse: peenarde paigutus, külvikalender, öökülmahoiatused, viljavaheldus, seemnevaru ning AI Taimekliinik.",
+        "description": "Põhjamaine aia- ja taimekasvatuse planeerija Eesti kliimasse: peenarde paigutus, külvikalender, öökülmahoiatused, viljavaheldus, Eesti aiapoodide seemnenimekiri ning AI Taimekliinik.",
         "image": "/og-share-card.jpg",
+        "screenshot": "/og-share-card.jpg",
+        "featureList": [
+          "Eesti piirkondlik külvikalender ja öökülmahoiatused",
+          "Interaktiivne peenraplaan ja viljavahelduse kontroll",
+          "Eesti aiapoodide seemnete ostunimekiri ja seemnevaru",
+          "AI Taimekliinik taimehaiguste ja kahjurite tuvastamiseks",
+          "Võrguühenduseta PWA tugi telefonis ja tahvlis"
+        ],
+        "publisher": {
+          "@type": "Organization",
+          "name": "KÜLV",
+          "url": "/"
+        },
         "offers": [
           {
             "@type": "Offer",

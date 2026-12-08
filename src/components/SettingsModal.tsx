@@ -34,6 +34,12 @@ import {
   saveFrostReminderPrefs,
   type FrostReminderPreferences
 } from '../services/reminderService';
+import {
+  COMFORT_PREFS_EVENT,
+  loadComfortPreferences,
+  updateComfortPreferences,
+  type ComfortPreferences
+} from '../logic/comfortPreferences';
 
 export { applyPaletteToDOM };
 
@@ -187,6 +193,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     getBrowserNotificationPermission()
   );
   const [icsFeedback, setIcsFeedback] = useState<string | null>(null);
+  const [comfortPrefs, setComfortPrefs] = useState<ComfortPreferences>(() =>
+    loadComfortPreferences()
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleComfortEvent = () => setComfortPrefs(loadComfortPreferences());
+    window.addEventListener(COMFORT_PREFS_EVENT, handleComfortEvent);
+    return () => window.removeEventListener(COMFORT_PREFS_EVENT, handleComfortEvent);
+  }, []);
+
+  const toggleComfortSetting = (key: 'calmFocusMode' | 'easyReadMode' | 'reducedMotion') => {
+    setComfortPrefs((prev) => updateComfortPreferences({ [key]: !prev[key] }));
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -599,6 +619,82 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {isEn ? activePaletteInfo.descriptionEn : activePaletteInfo.description}
                   </p>
                 )}
+              </section>
+
+              {/* Focus & Sensory Comfort (ADHD-Friendly Controls) */}
+              <section
+                data-testid="settings_comfort_section"
+                className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 flex flex-col gap-3"
+              >
+                <div>
+                  <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                    {isEn ? 'Focus & Sensory Comfort' : 'Fookus ja lugemismugavus'}
+                  </div>
+                  <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                    {isEn
+                      ? 'Saved locally on this device to reduce visual clutter and eye fatigue.'
+                      : 'Salvestatakse sellesse seadmesse, et vähendada ekraanimüra ja silmade väsimust.'}
+                  </p>
+                </div>
+
+                {[
+                  {
+                    key: 'calmFocusMode' as const,
+                    testId: 'settings_toggle_calm_focus',
+                    title: isEn ? 'Calm Focus (One Step at a Time)' : 'Rahulik fookus (üks samm korraga)',
+                    desc: isEn
+                      ? 'Spotlight one task with a silent 5/10/15m timer and tuck extra panels away.'
+                      : 'Tõstab esile ühe aiatöö vaikse 5/10/15 min taimeriga ja peidab lisapaneelid.'
+                  },
+                  {
+                    key: 'easyReadMode' as const,
+                    testId: 'settings_toggle_easy_read',
+                    title: isEn ? 'Easy Read Typography' : 'Mugav lugemisvaade (suurem kiri)',
+                    desc: isEn
+                      ? 'Slightly larger text size and airier line spacing for easier scanning.'
+                      : 'Veidi suurem kiri ja õhulisem reavahe rahulikumaks lugemiseks.'
+                  },
+                  {
+                    key: 'reducedMotion' as const,
+                    testId: 'settings_toggle_reduced_motion',
+                    title: isEn ? 'Still Mode (Reduced Motion)' : 'Rahulik liikumine (vähem animatsioone)',
+                    desc: isEn
+                      ? 'Turns off transitions and animations across KÜLV.'
+                      : 'Peatab üleminekud ja animatsioonid kogu rakenduses.'
+                  }
+                ].map((item) => {
+                  const active = comfortPrefs[item.key];
+                  return (
+                    <div
+                      key={item.key}
+                      className="flex items-center justify-between gap-3 pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/65 first:pt-0 first:border-t-0"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                          {item.title}
+                        </div>
+                        <div className="text-[11.5px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5 leading-snug">
+                          {item.desc}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={active}
+                        data-testid={item.testId}
+                        aria-label={item.title}
+                        onClick={() => toggleComfortSetting(item.key)}
+                        className={`min-h-[36px] min-w-[60px] px-2.5 rounded-lg border text-xs font-semibold cursor-pointer shrink-0 transition-colors ${
+                          active
+                            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                            : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                        }`}
+                      >
+                        {active ? (isEn ? 'On' : 'Sees') : isEn ? 'Off' : 'Väljas'}
+                      </button>
+                    </div>
+                  );
+                })}
               </section>
 
               {/* Workspace Complexity (Simple vs Advanced) */}

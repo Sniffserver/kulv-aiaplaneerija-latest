@@ -37,8 +37,17 @@ import {
   Share2,
   ShieldCheck,
   Sparkles,
-  Tag
+  Tag,
+  Search
 } from 'lucide-react';
+import { QuickJumpPalette } from './QuickJumpPalette';
+import {
+  applyComfortPreferencesToDOM,
+  COMFORT_PREFS_EVENT,
+  loadComfortPreferences,
+  updateComfortPreferences,
+  type ComfortPreferences
+} from '../../logic/comfortPreferences';
 import { parseShareIdFromHash } from '../../services/sharedGardenService';
 import { syncSeoMetadata } from '../../lib/seoMetadata';
 import {
@@ -285,9 +294,15 @@ export const AppShell: React.FC = () => {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  // Global Alt+1..6 keyboard screen shortcuts (disabled inside text fields)
+  // Global Alt+1..6 keyboard screen shortcuts and Cmd/Ctrl+K Quick Jump
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setShowQuickJump((prev) => !prev);
+        return;
+      }
+
       if (!event.altKey || event.ctrlKey || event.metaKey) return;
       const target = event.target as HTMLElement | null;
       if (
@@ -308,6 +323,32 @@ export const AppShell: React.FC = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [navigateTo]);
+
+  // App-wide sensory & focus comfort preferences
+  const [comfortPrefs, setComfortPrefs] = useState<ComfortPreferences>(() =>
+    loadComfortPreferences()
+  );
+  const [showQuickJump, setShowQuickJump] = useState(false);
+
+  useEffect(() => {
+    applyComfortPreferencesToDOM(comfortPrefs);
+  }, [comfortPrefs]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleComfortEvent = () => setComfortPrefs(loadComfortPreferences());
+    window.addEventListener(COMFORT_PREFS_EVENT, handleComfortEvent);
+    return () => window.removeEventListener(COMFORT_PREFS_EVENT, handleComfortEvent);
+  }, []);
+
+  const handleToggleComfortPref = useCallback(
+    (key: 'calmFocusMode' | 'easyReadMode' | 'reducedMotion') => {
+      const current = loadComfortPreferences();
+      const next = updateComfortPreferences({ [key]: !current[key] });
+      setComfortPrefs(next);
+    },
+    []
+  );
 
   // Modals, mobile sheet & onboarding state
   const [showAddBed, setShowAddBed] = useState(false);
@@ -968,8 +1009,23 @@ export const AppShell: React.FC = () => {
             </span>
           </div>
 
-          {/* Right: Screen-Contextual Primary Action + Desktop Secondary Tools */}
+          {/* Right: Quick Jump Trigger + Screen-Contextual Primary Action + Desktop Secondary Tools */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={() => setShowQuickJump(true)}
+              data-testid="action_quick_jump"
+              title={isEn ? 'Quick Jump & Search (Ctrl+K)' : 'Kiirhüpe ja otsing (Ctrl+K)'}
+              aria-label={isEn ? 'Quick Jump and Search' : 'Kiirhüpe ja otsing'}
+              className="min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            >
+              <Search size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">{isEn ? 'Quick Jump' : 'Kiirhüpe'}</span>
+              <span className="hidden lg:inline font-mono tabular-nums text-[10.5px] text-[var(--kulv-text-muted,#5F675A)]">
+                ⌘K
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={contextualAction.onClick}
@@ -1233,8 +1289,36 @@ export const AppShell: React.FC = () => {
         onOpenPricing={() => openPublicView('pricing')}
         onOpenLanding={() => openPublicView('landing')}
         onOpenLegal={() => setLegalModalTab('privacy')}
+        onOpenQuickJump={() => setShowQuickJump(true)}
         planTier={entitlements.tier}
         cloudAccountLabel={cloudAccountLabel}
+      />
+
+      {/* Global Quick Jump Command Palette (Cmd/Ctrl+K) */}
+      <QuickJumpPalette
+        isOpen={showQuickJump}
+        language={isEn ? 'en' : 'et'}
+        isDarkMode={isDarkMode}
+        comfortPrefs={comfortPrefs}
+        beds={beds}
+        plants={plants}
+        isCloudAvailable={isCloudAvailable}
+        onClose={() => setShowQuickJump(false)}
+        onNavigate={navigateTo}
+        onSelectPlant={(plant) => setSelectedPlantDetail(plant)}
+        onOpenAddTask={() => setShowAddTask(true)}
+        onOpenAddBed={() => setShowAddBed(true)}
+        onOpenSeedPlanner={(tab) => openSeedPlanner(tab)}
+        onOpenPlantClinic={openPlantClinic}
+        onOpenSoilRecipes={() => setShowSoilRecipes(true)}
+        onOpenGrowTent={() => setShowGrowTent(true)}
+        onOpenBinder={() => setShowBinderDialog(true)}
+        onOpenShareGarden={() => setShowShareDialog(true)}
+        onOpenSettings={() => openSettingsTab('general')}
+        onToggleDarkMode={toggleDarkMode}
+        onToggleCalmFocus={() => handleToggleComfortPref('calmFocusMode')}
+        onToggleEasyRead={() => handleToggleComfortPref('easyReadMode')}
+        onToggleReducedMotion={() => handleToggleComfortPref('reducedMotion')}
       />
 
       {/* Optional 3-Step Guided Botanical Tour Modal */}

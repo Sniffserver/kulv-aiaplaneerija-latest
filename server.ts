@@ -31,6 +31,12 @@ import type {
   PlantDiagnosisRequest,
   PlantDiagnosisResult
 } from './src/types/plantDiagnosis.ts';
+import {
+  buildRobotsTxt,
+  buildSitemapXml,
+  injectAbsoluteSeoUrls,
+  resolvePublicOrigin
+} from './src/server/seoService.ts';
 
 export const WEATHER_CACHE_TTL_MS = 5 * 60 * 1000;
 export const WEATHER_STALE_TTL_MS = 60 * 60 * 1000;
@@ -572,6 +578,20 @@ export function createApp(deps: AppDependencies = {}): Express {
       },
       timestamp: new Date().toISOString()
     });
+  });
+
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    const origin = resolvePublicOrigin(process.env, req);
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.status(200).send(buildRobotsTxt(origin));
+  });
+
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const origin = resolvePublicOrigin(process.env, req);
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.status(200).send(buildSitemapXml(origin));
   });
 
   type UpstreamWeatherResult =
@@ -1123,10 +1143,87 @@ export async function registerStaticServing(app: Express): Promise<void> {
         appType: 'spa'
       });
 
+      app.use((req: Request, res: Response, next: NextFunction) => {
+        if (
+          (req.method !== 'GET' && req.method !== 'HEAD') ||
+          req.path.startsWith('/api') ||
+          req.path === '/health' ||
+          req.path === '/readyz' ||
+          req.path === '/robots.txt' ||
+          req.path === '/sitemap.xml' ||
+          isModuleOrAssetPath(req.path)
+        ) {
+          return next();
+        }
+
+        const origin = resolvePublicOrigin(process.env, req);
+        const chunks: Buffer[] = [];
+        const origWrite = res.write.bind(res);
+        const origEnd = res.end.bind(res);
+
+        res.write = ((
+          chunk: unknown,
+          encodingOrCb?: BufferEncoding | ((error: Error | null | undefined) => void),
+          cb?: (error: Error | null | undefined) => void
+        ) => {
+          const contentType = String(res.getHeader('content-type') || '');
+          if (contentType && !contentType.includes('text/html')) {
+            return origWrite(chunk as Parameters<typeof origWrite>[0], encodingOrCb as BufferEncoding, cb);
+          }
+          if (chunk !== undefined && chunk !== null) {
+            const enc = typeof encodingOrCb === 'string' ? encodingOrCb : 'utf8';
+            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), enc));
+          }
+          const callback = typeof encodingOrCb === 'function' ? encodingOrCb : cb;
+          if (callback) callback(null);
+          return true;
+        }) as typeof res.write;
+
+        res.end = ((
+          chunk?: unknown,
+          encodingOrCb?: BufferEncoding | (() => void),
+          cb?: () => void
+        ) => {
+          if (chunk !== undefined && chunk !== null && typeof chunk !== 'function') {
+            const enc = typeof encodingOrCb === 'string' ? encodingOrCb : 'utf8';
+            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), enc));
+          }
+          const callback: (() => void) | undefined =
+            typeof chunk === 'function'
+              ? (chunk as () => void)
+              : typeof encodingOrCb === 'function'
+                ? encodingOrCb
+                : cb;
+
+          const bodyBuf = Buffer.concat(chunks);
+          const contentType = String(res.getHeader('content-type') || '');
+          if (contentType.includes('text/html') && bodyBuf.length > 0) {
+            const transformedHtml = injectAbsoluteSeoUrls(bodyBuf.toString('utf8'), origin);
+            const transformedBuf = Buffer.from(transformedHtml, 'utf8');
+            res.removeHeader('Content-Length');
+            res.setHeader('Content-Length', transformedBuf.length);
+            return origEnd(transformedBuf, callback);
+          }
+
+          if (bodyBuf.length > 0) {
+            return origEnd(bodyBuf, callback);
+          }
+          return origEnd(callback);
+        }) as typeof res.end;
+
+        next();
+      });
+
       app.use(vite.middlewares);
 
       app.use((req: Request, res: Response, next: NextFunction) => {
-        if (req.path.startsWith('/api') || req.path === '/health' || req.path === '/readyz') {
+        if (
+          req.path.startsWith('/api') ||
+          req.path === '/health' ||
+          req.path === '/readyz' ||
+          req.path === '/robots.txt' ||
+          req.path === '/sitemap.xml'
+        ) {
           return next();
         }
         if (isModuleOrAssetPath(req.path)) {
@@ -1144,6 +1241,7 @@ export async function registerStaticServing(app: Express): Promise<void> {
 
   app.use(
     express.static(distPath, {
+      index: false,
       setHeaders: (res, filePath) => {
         if (filePath.endsWith('.html')) {
           res.setHeader('Cache-Control', 'no-store');
@@ -1155,7 +1253,13 @@ export async function registerStaticServing(app: Express): Promise<void> {
           res.setHeader('Cache-Control', 'no-cache');
         } else if (filePath.includes(`${path.sep}assets${path.sep}`) && !filePath.includes(`${path.sep}aistudio${path.sep}`)) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-        } else if (filePath.endsWith('.webp') || filePath.endsWith('.woff2') || filePath.endsWith('.png') || filePath.endsWith('.svg')) {
+        } else if (
+          filePath.endsWith('.webp') ||
+          filePath.endsWith('.woff2') ||
+          filePath.endsWith('.png') ||
+          filePath.endsWith('.jpg') ||
+          filePath.endsWith('.svg')
+        ) {
           res.setHeader('Cache-Control', 'public, max-age=604800');
         }
       }
@@ -1167,7 +1271,13 @@ export async function registerStaticServing(app: Express): Promise<void> {
       return next();
     }
 
-    if (req.path.startsWith('/api') || req.path === '/health' || req.path === '/readyz') {
+    if (
+      req.path.startsWith('/api') ||
+      req.path === '/health' ||
+      req.path === '/readyz' ||
+      req.path === '/robots.txt' ||
+      req.path === '/sitemap.xml'
+    ) {
       return next();
     }
 
@@ -1176,8 +1286,18 @@ export async function registerStaticServing(app: Express): Promise<void> {
       return res.status(404).type('text/plain').send('Asset not found');
     }
 
-    res.setHeader('Cache-Control', 'no-store');
-    res.sendFile(path.join(distPath, 'index.html'));
+    const indexPath = path.join(distPath, 'index.html');
+    const origin = resolvePublicOrigin(process.env, req);
+    try {
+      const rawHtml = fs.readFileSync(indexPath, 'utf8');
+      const html = injectAbsoluteSeoUrls(rawHtml, origin);
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).send(html);
+    } catch {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.sendFile(indexPath);
+    }
   });
 
   app.use((_req: Request, res: Response) => {

@@ -6,6 +6,7 @@ interface TaskCardProps {
   task: Task;
   onToggle: (taskId: string) => void;
   onDelete: (taskId: string) => void;
+  onDeferTomorrow?: (taskId: string) => void;
   language?: 'et' | 'en';
   isBulkMode?: boolean;
   isSelected?: boolean;
@@ -26,6 +27,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
     task,
     onToggle,
     onDelete,
+    onDeferTomorrow,
     language = 'et',
     isBulkMode = false,
     isSelected = false,
@@ -136,16 +138,34 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
         </div>
 
         {!isBulkMode && (
-          <button
-            type="button"
-            onClick={() => onDelete(task.id)}
-            data-testid={`task_delete_${task.id}`}
-            title={isEn ? 'Delete task' : 'Kustuta ülesanne'}
-            aria-label={isEn ? `Delete task ${task.title}` : `Kustuta ülesanne ${task.title}`}
-            className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-0 bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer transition-colors"
-          >
-            <Trash2 size={16} aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-0.5 shrink-0">
+            {onDeferTomorrow && !task.completed && (
+              <button
+                type="button"
+                onClick={() => onDeferTomorrow(task.id)}
+                data-testid={`task_defer_tomorrow_${task.id}`}
+                title={isEn ? 'Move to tomorrow (+1 day)' : 'Lükka homseks (+1 päev)'}
+                aria-label={
+                  isEn
+                    ? `Move task to tomorrow: ${task.title}`
+                    : `Lükka ülesanne homseks: ${task.title}`
+                }
+                className="min-h-[44px] px-2.5 shrink-0 rounded-xl border-0 bg-transparent text-xs font-mono tabular-nums font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              >
+                {isEn ? '+1d' : '+1p'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onDelete(task.id)}
+              data-testid={`task_delete_${task.id}`}
+              title={isEn ? 'Delete task' : 'Kustuta ülesanne'}
+              aria-label={isEn ? `Delete task ${task.title}` : `Kustuta ülesanne ${task.title}`}
+              className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-0 bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            >
+              <Trash2 size={16} aria-hidden="true" />
+            </button>
+          </div>
         )}
       </div>
     );

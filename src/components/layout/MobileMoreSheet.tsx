@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Sparkles,
   Tag,
+  Search,
   X
 } from 'lucide-react';
 import { NavigationScreen } from './AppShell';
@@ -42,6 +43,7 @@ export interface MobileMoreSheetProps {
   onOpenPricing?: () => void;
   onOpenLanding?: () => void;
   onOpenLegal?: () => void;
+  onOpenQuickJump?: () => void;
   planTier?: 'free' | 'pro';
   cloudAccountLabel?: string | null;
 }
@@ -67,6 +69,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   onOpenPricing,
   onOpenLanding,
   onOpenLegal,
+  onOpenQuickJump,
   planTier = 'free',
   cloudAccountLabel
 }) => {
@@ -158,6 +161,31 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
             <X size={18} aria-hidden="true" />
           </button>
         </div>
+
+        {onOpenQuickJump && (
+          <button
+            type="button"
+            onClick={() => runAndClose(onOpenQuickJump)}
+            data-testid="more_action_quick_jump"
+            className="min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/55 bg-[var(--kulv-surface-muted,#EFE6D4)]/65 hover:border-[var(--kulv-primary,#4F6B45)] text-left flex items-center gap-3 cursor-pointer transition-colors"
+          >
+            <Search
+              size={17}
+              className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+              aria-hidden="true"
+            />
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Quick Jump & Search' : 'Kiirhüpe ja otsing'}
+              </div>
+              <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
+                {isEn
+                  ? 'Find any plant, bed, tool, or focus mode fast'
+                  : 'Leia taim, peenar, tööriist või fookusrežiim hetkega'}
+              </div>
+            </div>
+          </button>
+        )}
 
         {/* Section 1: Secondary Screens */}
         <div className="flex flex-col gap-2">

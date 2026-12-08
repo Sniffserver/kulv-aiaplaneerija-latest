@@ -1,0 +1,132 @@
+/**
+ * Server-side Estonian SEO & OpenGraph metadata utilities for KÜLV.
+ * Resolves validated public origins from APP_URL or request headers,
+ * upgrades relative canonical/OG/Twitter/JSON-LD URLs to absolute URLs
+ * for social crawlers, and generates dynamic robots.txt and sitemap.xml.
+ */
+
+export interface SeoOriginRequestLike {
+  headers?: {
+    host?: string;
+    'x-forwarded-host'?: string | string[];
+    'x-forwarded-proto'?: string | string[];
+  };
+  protocol?: string;
+}
+
+const SAFE_HOST_PATTERN = /^[a-z0-9.-]+(:\d{1,5})?$/i;
+
+function pickHeaderValue(value: string | string[] | undefined): string {
+  if (!value) return '';
+  const first = Array.isArray(value) ? value[0] : value;
+  return (first || '').split(',')[0].trim();
+}
+
+export function resolvePublicOrigin(
+  env: NodeJS.ProcessEnv = process.env,
+  req?: SeoOriginRequestLike
+): string {
+  const configuredAppUrl = env.APP_URL?.trim();
+  if (configuredAppUrl) {
+    try {
+      const parsed = new URL(configuredAppUrl);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.origin;
+      }
+    } catch {
+      // Fall through to request host resolution
+    }
+  }
+
+  const rawHost =
+    pickHeaderValue(req?.headers?.['x-forwarded-host']) ||
+    pickHeaderValue(req?.headers?.host);
+
+  if (rawHost && SAFE_HOST_PATTERN.test(rawHost)) {
+    const forwardedProto = pickHeaderValue(req?.headers?.['x-forwarded-proto']).toLowerCase();
+    const isLocalHost =
+      rawHost.startsWith('localhost') ||
+      rawHost.startsWith('127.0.0.1') ||
+      rawHost.startsWith('0.0.0.0');
+    const protocol =
+      forwardedProto === 'http' || forwardedProto === 'https'
+        ? forwardedProto
+        : isLocalHost
+          ? 'http'
+          : 'https';
+    return `${protocol}://${rawHost}`;
+  }
+
+  return 'https://kulv.ee';
+}
+
+/**
+ * Upgrades relative canonical, OpenGraph, Twitter, and JSON-LD URLs in index.html
+ * to absolute origin URLs required by Facebook, WhatsApp, X, Slack, and Google crawlers.
+ */
+export function injectAbsoluteSeoUrls(html: string, rawOrigin: string): string {
+  const origin = rawOrigin.replace(/\/+$/, '');
+  return html
+    .replace(
+      /<link\s+rel="canonical"\s+href="\/"\s*\/>/gi,
+      `<link rel="canonical" href="${origin}/" />`
+    )
+    .replace(
+      /<meta\s+property="og:url"\s+content="\/"\s*\/>/gi,
+      `<meta property="og:url" content="${origin}/" />`
+    )
+    .replace(
+      /content="\/og-share-card\.jpg"/gi,
+      `content="${origin}/og-share-card.jpg"`
+    )
+    .replace(
+      /"image":\s*"\/og-share-card\.jpg"/gi,
+      `"image": "${origin}/og-share-card.jpg"`
+    )
+    .replace(
+      /"screenshot":\s*"\/og-share-card\.jpg"/gi,
+      `"screenshot": "${origin}/og-share-card.jpg"`
+    )
+    .replace(
+      /"url":\s*"\/"/gi,
+      `"url": "${origin}/"`
+    );
+}
+
+export function buildRobotsTxt(rawOrigin: string): string {
+  const origin = rawOrigin.replace(/\/+$/, '');
+  return [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /api/',
+    '',
+    `Sitemap: ${origin}/sitemap.xml`,
+    ''
+  ].join('\n');
+}
+
+export function buildSitemapXml(
+  rawOrigin: string,
+  lastModIso: string = new Date().toISOString().slice(0, 10)
+): string {
+  const origin = rawOrigin.replace(/\/+$/, '');
+  const safeLastMod = /^\d{4}-\d{2}-\d{2}$/.test(lastModIso)
+    ? lastModIso
+    : new Date().toISOString().slice(0, 10);
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    '  <url>',
+    `    <loc>${origin}/</loc>`,
+    `    <lastmod>${safeLastMod}</lastmod>`,
+    '    <changefreq>weekly</changefreq>',
+    '    <priority>1.0</priority>',
+    `    <xhtml:link rel="alternate" hreflang="et" href="${origin}/" />`,
+    `    <xhtml:link rel="alternate" hreflang="en" href="${origin}/?lang=en" />`,
+    `    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}/" />`,
+    '  </url>',
+    '</urlset>',
+    ''
+  ].join('\n');
+}

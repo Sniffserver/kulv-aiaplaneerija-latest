@@ -168,6 +168,18 @@
         paletteThemeColors[palette][shouldUseDark ? 'dark' : 'light']
       );
     }
+
+    const rawComfort = localStorage.getItem('kulv_comfort_prefs_v1');
+    if (rawComfort) {
+      const parsedComfort = JSON.parse(rawComfort) as {
+        easyReadMode?: boolean;
+        reducedMotion?: boolean;
+        calmFocusMode?: boolean;
+      };
+      document.documentElement.dataset.easyRead = parsedComfort.easyReadMode ? 'true' : 'false';
+      document.documentElement.dataset.reducedMotion = parsedComfort.reducedMotion ? 'true' : 'false';
+      document.documentElement.dataset.calmFocus = parsedComfort.calmFocusMode ? 'true' : 'false';
+    }
   } catch {
     // Storage can be blocked in privacy modes; fallback to stock cream botanical theme
     document.documentElement.classList.remove('dark');

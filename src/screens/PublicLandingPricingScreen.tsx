@@ -10,9 +10,10 @@ import {
   Sun
 } from 'lucide-react';
 import landingHeroUrl from '../assets/images/kulv_landing_hero_1796652434237.jpg';
-import seedFlatlayUrl from '../assets/images/kulv_og_share_card_1796652433641.jpg';
+import seedFlatlayUrl from '../assets/images/kulv_estonian_og_share_card_1796723719295.jpg';
 import { EstonianSeedStoreLinks } from '../components/monetization/EstonianSeedStoreLinks';
 import { EstonianCheckoutSheet } from '../components/monetization/EstonianCheckoutSheet';
+import { SocialSharePreviewCard } from '../components/monetization/SocialSharePreviewCard';
 import {
   DEFAULT_BILLING_CATALOG,
   fetchBillingCatalog,
@@ -722,6 +723,14 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               );
             })}
           </div>
+        </section>
+
+        {/* Estonian Social Share Card Preview & Community Sharing */}
+        <section
+          id="kulv-share-card"
+          className="max-w-[900px] mx-auto px-4 sm:px-6 pb-12 sm:pb-16"
+        >
+          <SocialSharePreviewCard language={language} />
         </section>
       </main>
 

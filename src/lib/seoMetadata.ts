@@ -23,44 +23,44 @@ interface SeoDescriptor {
 
 const SEO_DESCRIPTORS: Record<SeoViewKey, SeoDescriptor> = {
   landing: {
-    titleEt: 'KÜLV – Eesti aia- ja külvikalender ning peenarde planeerija',
-    titleEn: 'KÜLV – Nordic Garden Planner, Sowing Calendar & Plant Clinic',
+    titleEt: 'KÜLV – Eesti külvikalender ja aia planeerija',
+    titleEn: 'KÜLV – Estonian Garden & Sowing Calendar Planner',
     descriptionEt:
-      'Planeeri Eesti kliimasse sobiv aed: interaktiivne peenraplaan, külvikalender, öökülmahoiatused, viljavaheldus ja AI Taimekliinik ühes veebirakenduses.',
+      'Planeeri Eesti kliimasse sobiv aed: peenraplaan, külvikalender, öökülmahoiatused, seemnevaru ja AI Taimekliinik ühes tasuta veebirakenduses.',
     descriptionEn:
-      'Plan your Nordic kitchen garden with raised-bed layouts, Estonian frost alerts, crop rotation, seed inventory, and AI Plant Clinic.'
+      'Plan your Nordic garden for Estonian climate zones: bed designer, sowing calendar, frost alerts, seed vault, and AI Plant Clinic in one free web app.'
   },
   pricing: {
-    titleEt: 'Hinnakiri ja KÜLV Pro – Eesti pangalingid ja aastapass',
-    titleEn: 'Pricing & KÜLV Pro – Monthly and Annual Plans',
+    titleEt: 'KÜLV Pro hinnakiri – Eesti pangalingid ja aastapass',
+    titleEn: 'KÜLV Pro Pricing – Estonian Bank Links & Annual Pass',
     descriptionEt:
       'Alusta tasuta või vali KÜLV Pro kuumakse (€4.90) või aastapass (€29). Mugav tasumine Eesti pangalinkidega (Swedbank, SEB, LHV, Coop, Luminor).',
     descriptionEn:
-      'Start free or upgrade to KÜLV Pro (€4.90/mo or €29/yr) with Estonian bank links and card checkout for unlimited beds, rotation, and AI Clinic.'
+      'Start free or upgrade to KÜLV Pro (€4.90/mo or €29/yr) with Estonian bank links, 24% VAT receipts, unlimited beds, rotation, and AI Clinic.'
   },
   legal: {
-    titleEt: 'Privaatsuspoliitika, kasutustingimused ja kontakt – KÜLV',
-    titleEn: 'Privacy Policy, Terms of Service & Legal Info – KÜLV',
+    titleEt: 'Privaatsuspoliitika ja kasutustingimused – KÜLV',
+    titleEn: 'Privacy Policy, Terms & Legal Info – KÜLV',
     descriptionEt:
       'KÜLV isikuandmete kaitse (GDPR / AKI), 14-päevase taganemisõiguse, kohaliku salvestuse ja teenusepakkuja kontaktandmete keskus.',
     descriptionEn:
       'EU GDPR privacy notice, Estonian consumer withdrawal terms, local storage disclosures, and operator contact details for KÜLV.'
   },
   home: {
-    titleEt: 'Aia ülevaade – KÜLV aiaplaneerija',
-    titleEn: 'Garden Overview – KÜLV Garden Planner',
+    titleEt: 'Avaleht ja öökülmakokkuvõte – KÜLV aiaplaneerija',
+    titleEn: 'Dashboard & Frost Digest – KÜLV Garden Planner',
     descriptionEt:
-      'Sinu tänased aiatööd, Eesti öökülmariski prognoos, kastmisplaan ja kiirteed peenardesse ning Taimekliinikusse.',
+      'Sinu tänased aiatööd, 14 päeva Eesti külviaknad, öökülmahoiatused brauseris, kastmisplaan ja kiirteed peenardesse ning Taimekliinikusse.',
     descriptionEn:
-      'Daily garden tasks, local frost forecast, rainfall-tuned watering schedule, and quick shortcuts to beds and Plant Clinic.'
+      'Daily garden tasks, 14-day Estonian sowing windows, calibrated frost alerts, rainfall-tuned watering schedule, and Plant Clinic shortcuts.'
   },
   garden: {
-    titleEt: 'Peenrad ja viljavaheldus – KÜLV',
-    titleEn: 'Garden Beds & Crop Rotation – KÜLV',
+    titleEt: 'Peenrad ja viljavaheldus – KÜLV aiaplaneerija',
+    titleEn: 'Garden Beds & Crop Rotation – KÜLV Planner',
     descriptionEt:
-      'Kujunda kõrgpeenrad ja kasvuhoone, kontrolli seltsilistaimi ning planeeri mitmeaastane viljavaheldus.',
+      'Kujunda kõrgpeenrad ja kasvuhoone, kontrolli seltsilistaimi, planeeri viljavaheldus ning koosta Eesti aiapoodide ostunimekiri.',
     descriptionEn:
-      'Design raised beds and greenhouses with companion planting overlays and multi-year crop rotation checks.'
+      'Design raised beds and greenhouses with companion planting overlays, multi-year crop rotation checks, and Estonian store seed baskets.'
   },
   plants: {
     titleEt: 'Taimekataloog ja Eesti seemnepoed – KÜLV',
@@ -71,12 +71,12 @@ const SEO_DESCRIPTORS: Record<SeoViewKey, SeoDescriptor> = {
       'Nordic vegetables, herbs, and berry varieties with seed vault tracking and direct Estonian seed store links.'
   },
   calendar: {
-    titleEt: 'Külvikalender ja seemnete ostunimekiri – KÜLV',
-    titleEn: 'Sowing Calendar & Seed Shopping List – KÜLV',
+    titleEt: 'Eesti külvikalender ja ostunimekiri – KÜLV',
+    titleEn: 'Estonian Sowing Calendar & Seed List – KÜLV',
     descriptionEt:
-      'Eesti külvikalender, ettekasvatuse ajakava, kastmisplaan ning seemnete ostunimekiri kohalike poodide linkidega.',
+      'Eesti külvikalender, ettekasvatuse ajakava, kastmisplaan ning seemnete ostunimekiri Seemnemaailma, Hansaplanti, Gardesti ja Bauhofi linkidega.',
     descriptionEn:
-      'Estonian sowing schedule, indoor seed-starting timeline, watering calendar, and seed shopping list.'
+      'Estonian sowing schedule, indoor seed-starting timeline, watering calendar, and store-grouped Estonian seed shopping list.'
   },
   journal: {
     titleEt: 'Aiapäevik ja AI Taimekliinik – KÜLV',
@@ -96,6 +96,27 @@ const SEO_DESCRIPTORS: Record<SeoViewKey, SeoDescriptor> = {
   }
 };
 
+export function getSeoPreviewDescriptor(
+  view: SeoViewKey,
+  language: 'et' | 'en'
+): {
+  title: string;
+  description: string;
+  ogImagePath: string;
+  ogImageAlt: string;
+} {
+  const descriptor = SEO_DESCRIPTORS[view] || SEO_DESCRIPTORS.landing;
+  return {
+    title: language === 'en' ? descriptor.titleEn : descriptor.titleEt,
+    description: language === 'en' ? descriptor.descriptionEn : descriptor.descriptionEt,
+    ogImagePath: '/og-share-card.jpg',
+    ogImageAlt:
+      language === 'en'
+        ? 'KÜLV – Estonian heirloom seed packets, fresh herbs, and garden journal in morning light'
+        : 'KÜLV – Eesti seemnepakid, värsked ürdid ja aiapäevik hommikuvalguses'
+  };
+}
+
 function upsertMeta(selector: string, attribute: 'name' | 'property', key: string, content: string): void {
   if (typeof document === 'undefined') return;
   let el = document.querySelector<HTMLMetaElement>(selector);
@@ -110,23 +131,24 @@ function upsertMeta(selector: string, attribute: 'name' | 'property', key: strin
 export function syncSeoMetadata(view: SeoViewKey, language: 'et' | 'en'): void {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
 
-  const descriptor = SEO_DESCRIPTORS[view] || SEO_DESCRIPTORS.landing;
-  const title = language === 'en' ? descriptor.titleEn : descriptor.titleEt;
-  const description = language === 'en' ? descriptor.descriptionEn : descriptor.descriptionEt;
+  const preview = getSeoPreviewDescriptor(view, language);
   const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
-  const ogImageUrl = `${window.location.origin}/og-share-card.jpg`;
+  const ogImageUrl = `${window.location.origin}${preview.ogImagePath}`;
 
-  document.title = title;
+  document.title = preview.title;
   document.documentElement.lang = language === 'en' ? 'en' : 'et';
 
-  upsertMeta('meta[name="description"]', 'name', 'description', description);
-  upsertMeta('meta[property="og:title"]', 'property', 'og:title', title);
-  upsertMeta('meta[property="og:description"]', 'property', 'og:description', description);
+  upsertMeta('meta[name="description"]', 'name', 'description', preview.description);
+  upsertMeta('meta[property="og:title"]', 'property', 'og:title', preview.title);
+  upsertMeta('meta[property="og:description"]', 'property', 'og:description', preview.description);
   upsertMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
   upsertMeta('meta[property="og:image"]', 'property', 'og:image', ogImageUrl);
-  upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', title);
-  upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description);
+  upsertMeta('meta[property="og:image:alt"]', 'property', 'og:image:alt', preview.ogImageAlt);
+  upsertMeta('meta[property="og:locale"]', 'property', 'og:locale', language === 'en' ? 'en_US' : 'et_EE');
+  upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', preview.title);
+  upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', preview.description);
   upsertMeta('meta[name="twitter:image"]', 'name', 'twitter:image', ogImageUrl);
+  upsertMeta('meta[name="twitter:image:alt"]', 'name', 'twitter:image:alt', preview.ogImageAlt);
 
   let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (!canonicalLink) {

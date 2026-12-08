@@ -8,10 +8,25 @@ import {
   HomeDeepDiveTab,
   HomeDeepDiveWorkbench
 } from '../components/home/HomeDeepDiveWorkbench';
+import { EstonianSowingDigestCard } from '../components/home/EstonianSowingDigestCard';
+import { QuickTaskCaptureBar } from '../components/home/QuickTaskCaptureBar';
+import { OneStepFocusCard } from '../components/home/OneStepFocusCard';
 import { HomeOnboardingChecklist } from '../components/onboarding/HomeOnboardingChecklist';
 import { BotanicalImage } from '../components/common/BotanicalImage';
 import { ESTONIAN_REGIONS } from '../logic/estonianFrostEngine';
 import type { EstonianRegionId } from '../types/rotation';
+import type { Task } from '../types';
+import {
+  COMFORT_PREFS_EVENT,
+  loadComfortPreferences,
+  updateComfortPreferences,
+  type ComfortPreferences,
+  type SprintDurationMinutes
+} from '../logic/comfortPreferences';
+import {
+  getEarlierOpenTasks,
+  pickActiveFocusTask
+} from '../logic/adhdTaskFlowEngine';
 import {
   BulkDeferPresetDays,
   pruneSelectedTaskIds,
@@ -137,6 +152,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     addMicroclimateSample,
     removeMicroclimateSample,
     addTask,
+    rescheduleTask,
     updateSettings,
     toggleTask,
     deleteTask,
@@ -160,31 +176,37 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(() => new Set());
   const [bulkUndoState, setBulkUndoState] = useState<{
     snapshots: TaskBatchSnapshot[];
+    deletedTask?: Task;
     message: string;
   } | null>(null);
   const [showCompletedList, setShowCompletedList] = useState<boolean>(false);
+  const [showFocusRemainingList, setShowFocusRemainingList] = useState<boolean>(false);
+  const [skippedFocusIds, setSkippedFocusIds] = useState<Set<string>>(() => new Set());
 
   // Expandable Deep-Dive Workbench (collapsed by default for calm ADHD-friendly arrival)
   const [isDeepDiveExpanded, setIsDeepDiveExpanded] = useState<boolean>(false);
   const [activeDeepDiveTab, setActiveDeepDiveTab] = useState<HomeDeepDiveTab>('climate');
-  const [calmFocusMode, setCalmFocusMode] = useState<boolean>(() => {
-    try {
-      return typeof window !== 'undefined' && window.localStorage.getItem('kulv_calm_focus_mode') === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const [comfortPrefs, setComfortPrefs] = useState<ComfortPreferences>(() =>
+    loadComfortPreferences()
+  );
+  const calmFocusMode = comfortPrefs.calmFocusMode;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleComfortChange = () => setComfortPrefs(loadComfortPreferences());
+    window.addEventListener(COMFORT_PREFS_EVENT, handleComfortChange);
+    return () => window.removeEventListener(COMFORT_PREFS_EVENT, handleComfortChange);
+  }, []);
 
   const handleToggleCalmFocus = useCallback(() => {
-    setCalmFocusMode((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem('kulv_calm_focus_mode', next ? 'true' : 'false');
-      } catch {
-        // Ignore storage restrictions
-      }
+    setComfortPrefs((prev) => {
+      const next = updateComfortPreferences({ calmFocusMode: !prev.calmFocusMode });
       return next;
     });
+  }, []);
+
+  const handleSprintMinutesChange = useCallback((minutes: SprintDurationMinutes) => {
+    setComfortPrefs(updateComfortPreferences({ defaultSprintMinutes: minutes }));
   }, []);
 
   const [localOnboardingDismissed, setLocalOnboardingDismissed] = useState<boolean>(
@@ -412,11 +434,62 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const handleBulkUndo = useCallback(() => {
     if (!bulkUndoState) return;
-    if (restoreTasksSnapshot) {
+    if (bulkUndoState.deletedTask) {
+      const restored = bulkUndoState.deletedTask;
+      addTask(restored.title, restored.dueDate, restored.category, {
+        plantId: restored.plantId ?? null,
+        bedId: restored.bedId ?? null,
+        bedName: restored.bedName ?? null,
+        milestoneKey: restored.milestoneKey ?? null,
+        source: restored.source ?? 'manual'
+      });
+    } else if (restoreTasksSnapshot && bulkUndoState.snapshots.length > 0) {
       restoreTasksSnapshot(bulkUndoState.snapshots);
     }
     setBulkUndoState(null);
-  }, [bulkUndoState, restoreTasksSnapshot]);
+  }, [bulkUndoState, restoreTasksSnapshot, addTask]);
+
+  const handleDeleteTaskWithUndo = useCallback(
+    (taskId: string) => {
+      const target = tasks.find((t) => t.id === taskId);
+      deleteTask(taskId);
+      if (target) {
+        setBulkUndoState({
+          snapshots: [],
+          deletedTask: target,
+          message: isEn ? `Removed "${target.title}".` : `Eemaldati "${target.title}".`
+        });
+      }
+    },
+    [tasks, deleteTask, isEn]
+  );
+
+  const handleDeferSingleTaskTomorrow = useCallback(
+    (taskId: string) => {
+      const target = tasks.find((t) => t.id === taskId);
+      const snapshots = deferTasksBatch ? deferTasksBatch([taskId], 1) : [];
+      if (snapshots.length > 0 && target) {
+        setBulkUndoState({
+          snapshots,
+          message: isEn
+            ? `Moved "${target.title}" to tomorrow (+1d).`
+            : `Tõsteti "${target.title}" homseks (+1p).`
+        });
+      }
+    },
+    [tasks, deferTasksBatch, isEn]
+  );
+
+  const handleSkipFocusTask = useCallback((taskId: string) => {
+    setSkippedFocusIds((prev) => {
+      const next = new Set(prev);
+      next.add(taskId);
+      if (next.size >= activeTasks.length) {
+        return new Set();
+      }
+      return next;
+    });
+  }, [activeTasks.length]);
 
   const gardenTimeZone = resolveGardenTimeZone(weather.timezone || DEFAULT_GARDEN_TIMEZONE);
 
@@ -578,12 +651,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   );
 
   const openDeepDiveTab = useCallback((tab: HomeDeepDiveTab, shouldScroll = true) => {
-    setCalmFocusMode(false);
-    try {
-      window.localStorage.setItem('kulv_calm_focus_mode', 'false');
-    } catch {
-      // Ignore storage restrictions
-    }
+    setComfortPrefs(updateComfortPreferences({ calmFocusMode: false }));
     setActiveDeepDiveTab(tab);
     setIsDeepDiveExpanded(true);
     if (shouldScroll) {
@@ -708,6 +776,47 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       res.message
     );
   };
+
+  const handleQuickCaptureAdd = useCallback(
+    (title: string, category: Task['category']) => {
+      addTask(title, todayDateIso, category, { source: 'manual' });
+      showCalmToast(
+        isEn ? `Added for today: ${title}` : `Lisatud tänaseks: ${title}`,
+        isEn
+          ? 'Captured right into Today’s Focus.'
+          : 'Salvestatud otse tänasesse fookusesse.'
+      );
+    },
+    [addTask, todayDateIso, showCalmToast, isEn]
+  );
+
+  const earlierOpenTasks = useMemo(
+    () => getEarlierOpenTasks(tasks, todayDateIso),
+    [tasks, todayDateIso]
+  );
+
+  const handleMoveEarlierTasksToToday = useCallback(() => {
+    if (earlierOpenTasks.length === 0 || !rescheduleTask) return;
+    const snapshots: TaskBatchSnapshot[] = earlierOpenTasks.map((t) => ({
+      id: t.id,
+      completed: t.completed,
+      dueDate: t.dueDate
+    }));
+    earlierOpenTasks.forEach((t) => {
+      rescheduleTask(t.id, todayDateIso);
+    });
+    setBulkUndoState({
+      snapshots,
+      message: isEn
+        ? `Fresh start: moved ${snapshots.length} earlier ${snapshots.length === 1 ? 'task' : 'tasks'} to today.`
+        : `Värske algus: tõsteti ${snapshots.length} varasem ${snapshots.length === 1 ? 'töö' : 'tööd'} tänaseks.`
+    });
+  }, [earlierOpenTasks, rescheduleTask, todayDateIso, isEn]);
+
+  const focusQueue = useMemo(
+    () => pickActiveFocusTask(activeTasks, skippedFocusIds),
+    [activeTasks, skippedFocusIds]
+  );
 
   const nextFocusTask = activeTasks[0] ?? null;
   const remainingActiveTasks = activeTasks.slice(1);
@@ -971,6 +1080,41 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           )}
 
+          {!isBulkMode && (
+            <QuickTaskCaptureBar
+              language={langCode}
+              showStarterPrompts={activeTasks.length === 0}
+              onQuickAdd={handleQuickCaptureAdd}
+            />
+          )}
+
+          {!isBulkMode && earlierOpenTasks.length > 0 && typeof rescheduleTask === 'function' && (
+            <div
+              data-testid="home_overdue_fresh_start_bar"
+              className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+            >
+              <span className="text-[var(--kulv-text,#2A2E24)]">
+                <span className="font-semibold">
+                  {isEn ? 'Ready when you are' : 'Omas tempos'}
+                </span>
+                <span className="text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
+                  {' · '}
+                  {isEn
+                    ? `${earlierOpenTasks.length} earlier ${earlierOpenTasks.length === 1 ? 'task' : 'tasks'} waiting`
+                    : `${earlierOpenTasks.length} varasem ${earlierOpenTasks.length === 1 ? 'töö ootab' : 'tööd ootab'}`}
+                </span>
+              </span>
+              <button
+                type="button"
+                data-testid="home_move_earlier_today_btn"
+                onClick={handleMoveEarlierTasksToToday}
+                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors"
+              >
+                {isEn ? 'Move all to today' : 'Tõsta kõik tänaseks'}
+              </button>
+            </div>
+          )}
+
           {isBulkMode && activeTasks.length > 0 && (
             <TaskBulkActionBar
               selectedCount={selectedTaskIds.size}
@@ -1015,6 +1159,61 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <span>{isEn ? 'Plan next garden task' : 'Lisa järgmine aiatöö'}</span>
               </button>
             </div>
+          ) : calmFocusMode && !isBulkMode && focusQueue.focusTask ? (
+            <div className="flex flex-col gap-4">
+              <OneStepFocusCard
+                task={focusQueue.focusTask}
+                remainingCount={focusQueue.remainingTasks.length}
+                language={langCode}
+                defaultSprintMinutes={comfortPrefs.defaultSprintMinutes}
+                onSprintMinutesChange={handleSprintMinutesChange}
+                onComplete={handleToggleTaskWithFeedback}
+                onDeferTomorrow={handleDeferSingleTaskTomorrow}
+                onSkipNext={handleSkipFocusTask}
+              />
+
+              {focusQueue.remainingTasks.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    data-testid="home_focus_toggle_remaining_btn"
+                    aria-expanded={showFocusRemainingList}
+                    onClick={() => setShowFocusRemainingList((prev) => !prev)}
+                    className="min-h-[40px] px-2 self-start text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 bg-transparent border-0 cursor-pointer"
+                  >
+                    <span>
+                      {showFocusRemainingList
+                        ? isEn
+                          ? 'Hide other open tasks'
+                          : 'Peida ülejäänud ülesanded'
+                        : isEn
+                          ? `Peek at ${focusQueue.remainingTasks.length} other open ${focusQueue.remainingTasks.length === 1 ? 'task' : 'tasks'}`
+                          : `Piilu veel ${focusQueue.remainingTasks.length} avatud ${focusQueue.remainingTasks.length === 1 ? 'ülesannet' : 'ülesannet'}`}
+                    </span>
+                    {showFocusRemainingList ? (
+                      <ChevronUp size={14} aria-hidden="true" />
+                    ) : (
+                      <ChevronDown size={14} aria-hidden="true" />
+                    )}
+                  </button>
+
+                  {showFocusRemainingList && (
+                    <div className="flex flex-col gap-2">
+                      {focusQueue.remainingTasks.map((task) => (
+                        <TaskCard
+                          key={task.id}
+                          task={task}
+                          onToggle={handleToggleTaskWithFeedback}
+                          onDelete={handleDeleteTaskWithUndo}
+                          onDeferTomorrow={handleDeferSingleTaskTomorrow}
+                          language={langCode}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           ) : (
             <div className="flex flex-col gap-3.5">
               {/* Gentle "Up Next" Highlight to reduce ADHD starting friction */}
@@ -1035,7 +1234,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     <TaskCard
                       task={nextFocusTask}
                       onToggle={handleToggleTaskWithFeedback}
-                      onDelete={deleteTask}
+                      onDelete={handleDeleteTaskWithUndo}
+                      onDeferTomorrow={handleDeferSingleTaskTomorrow}
                       language={langCode}
                       isBulkMode={isBulkMode}
                       isSelected={selectedTaskIds.has(nextFocusTask.id)}
@@ -1060,7 +1260,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       key={task.id}
                       task={task}
                       onToggle={handleToggleTaskWithFeedback}
-                      onDelete={deleteTask}
+                      onDelete={handleDeleteTaskWithUndo}
+                      onDeferTomorrow={handleDeferSingleTaskTomorrow}
                       language={langCode}
                       isBulkMode={isBulkMode}
                       isSelected={selectedTaskIds.has(task.id)}
@@ -1109,7 +1310,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         key={task.id}
                         task={task}
                         onToggle={handleToggleTaskWithFeedback}
-                        onDelete={deleteTask}
+                        onDelete={handleDeleteTaskWithUndo}
                         language={langCode}
                         isBulkMode={isBulkMode}
                         isSelected={selectedTaskIds.has(task.id)}
@@ -1121,7 +1322,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           )}
 
-          {/* Slim Upcoming Sowing Windows Footer */}
+          {/* Slim Upcoming Sowing Windows Footer (hidden during Calm Focus to minimize visual noise) */}
+          {!calmFocusMode && (
           <div className="pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/70">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
@@ -1172,6 +1374,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               ))}
             </div>
           </div>
+          )}
         </section>
 
         {/* Right Glance Rail: Unified Garden Minimap + Calm 4-Action Strip */}
@@ -1216,6 +1419,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       ) : (
         <>
+      {/* ZONE 2.5: Estonian Seasonal Sowing Digest & Browser Reminder Alerts */}
+      <EstonianSowingDigestCard
+        regionId={activeEstonianRegion}
+        dailyForecast={weather.dailyForecast || []}
+        weatherSource={weather.source}
+        timeZone={weather.timezone}
+        microclimateProfile={microclimateProfile}
+        beds={beds}
+        plants={plants}
+        tasks={tasks}
+        language={langCode}
+        onAddDigestTask={handleCreateFrostTask}
+        onOpenShoppingList={() =>
+          onOpenSeedPlanner ? onOpenSeedPlanner('ledger') : onNavigateToCalendar()
+        }
+        onOpenCalendar={onNavigateToCalendar}
+      />
+
       {/* ZONE 3: Quiet Planning Summary Strip (Unboxed Tabular Counts + Calm Secondary Links) */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {/* Seed Readiness Summary */}
