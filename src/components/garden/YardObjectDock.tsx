@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { GARDEN_ENTITY_PRESETS, EntityPreset } from '../../data/gardenEntityPresets';
 import { GardenBed, Plant } from '../../types';
 import { CompanionEngine, CompanionRecommendation } from '../../logic/companionEngine';
+import { normalizeEstonianSearch } from '../../logic/quickJumpEngine';
+import { useComfortPreferences } from '../../hooks/useComfortPreferences';
 import {
   Plus,
   Home,
@@ -115,7 +117,10 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
   plants = [],
   language = 'et'
 }) => {
+  const { calmFocusMode } = useComfortPreferences();
   const [activeTab, setActiveTab] = useState<TabKey>('growing');
+  // Compact single-row quick-add strip by default so the 2D garden map stays immediately above the fold.
+  const [isCatalogExpanded, setIsCatalogExpanded] = useState<boolean>(false);
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
@@ -123,6 +128,12 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
   const [growingFilter, setGrowingFilter] = useState<GrowingFilterKey>('all');
   const [onlyGoodCompanions, setOnlyGoodCompanions] = useState<boolean>(false);
   const [expandedPresetId, setExpandedPresetId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (calmFocusMode) {
+      setIsCatalogExpanded(false);
+    }
+  }, [calmFocusMode]);
 
   // Reset back to unified Plants & Beds tab whenever Advanced Mode is turned off
   useEffect(() => {
@@ -161,6 +172,12 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
 
   const unifiedGrowingPresets = useMemo(
     () => [...(GARDEN_ENTITY_PRESETS.beds || []), ...(GARDEN_ENTITY_PRESETS.plants || [])],
+    []
+  );
+
+  // Quick-add strip presets shown in calm compact mode (Beds & Greenhouse for instant 1-tap adding)
+  const quickAddBedPresets = useMemo(
+    () => (GARDEN_ENTITY_PRESETS.beds || []).slice(0, 6),
     []
   );
 
@@ -205,7 +222,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
   }, [activeTab, unifiedGrowingPresets]);
 
   const filteredPresets = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeEstonianSearch(searchQuery);
 
     return rawTabPresets.filter((preset) => {
       if (activeTab === 'growing' && growingFilter !== 'all') {
@@ -219,17 +236,17 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
       }
 
       if (!q) return true;
-      const haystack = [
-        preset.name,
-        preset.nameEn || '',
-        preset.description,
-        preset.descriptionEn || '',
-        preset.companionSummaryEt || '',
-        preset.companionSummaryEn || '',
-        ...(preset.companionPlantIds || [])
-      ]
-        .join(' ')
-        .toLowerCase();
+      const haystack = normalizeEstonianSearch(
+        [
+          preset.name,
+          preset.nameEn || '',
+          preset.description,
+          preset.descriptionEn || '',
+          preset.companionSummaryEt || '',
+          preset.companionSummaryEn || '',
+          ...(preset.companionPlantIds || [])
+        ].join(' ')
+      );
       return haystack.includes(q);
     });
   }, [rawTabPresets, activeTab, growingFilter, onlyGoodCompanions, targetCrops.length, companionFeedbackById, searchQuery]);
@@ -282,7 +299,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
 
             <div className="min-w-0 flex-1">
               <div className="text-[13px] font-bold text-[var(--kulv-text,#2A2E24)] truncate">{title}</div>
-              <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] tabular-nums truncate mt-0.5">
+              <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] truncate mt-0.5">
                 {preset.defaultWidth} × {preset.defaultLength} m · {language === 'en' ? 'H' : 'K'} {preset.defaultHeight} m
                 {sunLabel ? ` · ${sunLabel}` : ''}
               </div>
@@ -322,17 +339,11 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
         {liveFeedback && (
           <div
             data-testid={`preset_companion_hint_${preset.id}`}
-            className="mx-2.5 mb-2 pl-2 border-l-2 flex items-center gap-1.5 text-[11px] font-semibold leading-snug"
-            style={{
-              borderColor:
-                liveFeedback.status === 'incompatible'
-                  ? 'var(--kulv-danger, #B85C33)'
-                  : 'var(--kulv-primary, #4F6B45)',
-              color:
-                liveFeedback.status === 'incompatible'
-                  ? 'var(--kulv-danger-text, #8C1D18)'
-                  : 'var(--kulv-primary-strong, var(--kulv-primary, #243D2B))'
-            }}
+            className={`mx-2.5 mb-2 px-2 py-1 rounded-md flex items-center gap-1.5 text-[11px] font-semibold leading-snug ${
+              liveFeedback.status === 'incompatible'
+                ? 'bg-[var(--kulv-accent-soft,#F3D8C2)]/65 text-[var(--kulv-danger-text,#8C1D18)]'
+                : 'bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)]'
+            }`}
           >
             {liveFeedback.status === 'incompatible' ? (
               <AlertTriangle size={12} className="shrink-0" aria-hidden="true" />
@@ -365,9 +376,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
               </div>
             )}
             {liveFeedback?.detail && (
-              <div
-                className="p-2 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]"
-              >
+              <div className="p-2 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]">
                 <div className="font-semibold mb-0.5">{liveFeedback.label}</div>
                 <div>{liveFeedback.detail}</div>
               </div>
@@ -384,7 +393,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
       aria-label={language === 'en' ? 'Yard object dock' : 'Aiaobjektide dokk'}
       className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col overflow-hidden"
     >
-      {/* Header Row */}
+      {/* Calm Header Row */}
       <div
         className={`flex items-center justify-between gap-2 px-3 py-1 bg-[var(--kulv-surface-muted,#EFE6D4)] ${
           isCollapsed ? '' : 'border-b border-[var(--kulv-border,#C9BFA9)]'
@@ -393,34 +402,92 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           <Sprout size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
           <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
-            {activeTab === 'growing'
-              ? language === 'en'
-                ? `Plants & Beds (${filteredPresets.length})`
-                : `Taimestik & Peenrad (${filteredPresets.length})`
-              : activeTab === 'structures'
-                ? language === 'en'
-                  ? `Buildings (${filteredPresets.length})`
-                  : `Ehitised (${filteredPresets.length})`
-                : language === 'en'
-                  ? `Infrastructure & Water (${filteredPresets.length})`
-                  : `Taristu & Vesi (${filteredPresets.length})`}
+            {language === 'en' ? 'Add to garden' : 'Lisa aeda'}
+          </span>
+          <span className="hidden sm:inline text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+            · {unifiedGrowingPresets.length} {language === 'en' ? 'presets' : 'malli'}
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsCollapsed((prev) => !prev)}
-          data-testid="dock_collapse_toggle"
-          aria-expanded={!isCollapsed}
-          aria-label={isCollapsed ? 'Laienda objektide dokk' : 'Ahenda objektide dokk'}
-          className="inline-flex items-center gap-1 min-h-[44px] px-2.5 text-xs font-bold text-[var(--kulv-primary,#4F6B45)] bg-transparent border-0 cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <span>{isCollapsed ? (language === 'en' ? 'Open dock' : 'Ava dokk') : language === 'en' ? 'Hide' : 'Peida'}</span>
-          {isCollapsed ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {!isCollapsed && (
+            <button
+              type="button"
+              onClick={() => setIsCatalogExpanded((prev) => !prev)}
+              data-testid="dock_expand_catalog_btn"
+              aria-expanded={isCatalogExpanded}
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-lg text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+            >
+              <Search size={13} aria-hidden="true" />
+              <span>
+                {isCatalogExpanded
+                  ? language === 'en'
+                    ? 'Compact bar'
+                    : 'Kompaktne riba'
+                  : language === 'en'
+                    ? 'Browse all & search'
+                    : 'Sirvi kõiki ja otsi'}
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setIsCollapsed((prev) => !prev)}
+            data-testid="dock_collapse_toggle"
+            aria-expanded={!isCollapsed}
+            aria-label={isCollapsed ? 'Laienda objektide dokk' : 'Ahenda objektide dokk'}
+            className="inline-flex items-center gap-1 min-h-[44px] px-2.5 text-xs font-bold text-[var(--kulv-primary,#4F6B45)] bg-transparent border-0 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>{isCollapsed ? (language === 'en' ? 'Open' : 'Ava') : language === 'en' ? 'Hide' : 'Peida'}</span>
+            {isCollapsed ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronUp size={16} aria-hidden="true" />}
+          </button>
+        </div>
       </div>
 
-      {!isCollapsed && (
+      {/* Compact Single-Row Quick-Add Strip (keeps 2D garden canvas above the fold!) */}
+      {!isCollapsed && !isCatalogExpanded && (
+        <div
+          data-testid="dock_compact_strip"
+          className="px-3 py-2 flex items-center gap-2 overflow-x-auto bg-[var(--kulv-surface,#FFFDF8)]"
+        >
+          {quickAddBedPresets.map((preset) => {
+            const title = getPresetTitle(preset, language);
+            return (
+              <div
+                key={preset.id}
+                draggable
+                onDragStart={(e) => onDragStartPreset && onDragStartPreset(e, preset)}
+                data-testid={`preset_card_${preset.id}`}
+                className="inline-flex items-center gap-2 pl-2.5 pr-1 py-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55 hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 transition-colors"
+              >
+                <span className="text-base leading-none cursor-grab" aria-hidden="true">
+                  {preset.icon}
+                </span>
+                <div className="flex flex-col leading-tight">
+                  <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap">{title}</span>
+                  <span className="text-[10px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
+                    {preset.defaultWidth}×{preset.defaultLength} m
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onAddPreset(preset)}
+                  data-testid={`preset_add_${preset.id}`}
+                  title={language === 'en' ? `Add to garden: ${title}` : `Lisa aeda: ${title}`}
+                  aria-label={language === 'en' ? `Add ${title}` : `Lisa ${title}`}
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-button-text,#FFFFFF)] flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  <Plus size={16} aria-hidden="true" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Full Searchable Catalog (Progressive Disclosure) */}
+      {!isCollapsed && isCatalogExpanded && (
         <>
           {/* Category Tabs (shown only in Advanced Mode where Buildings / Infrastructure are unlocked) */}
           {advancedMode && (
@@ -573,7 +640,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
                       <span>{language === 'en' ? 'Beds & Greenhouse' : 'Peenrad ja kasvuhooned'}</span>
-                      <span className="tabular-nums">{bedPresetsSection.length}</span>
+                      <span className="font-mono tabular-nums">{bedPresetsSection.length}</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                       {bedPresetsSection.map(renderPresetCard)}
@@ -585,7 +652,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
                       <span>{language === 'en' ? 'Plants, Trees & Companions' : 'Taimestik, puud ja kaaslased'}</span>
-                      <span className="tabular-nums">{plantPresetsSection.length}</span>
+                      <span className="font-mono tabular-nums">{plantPresetsSection.length}</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                       {plantPresetsSection.map(renderPresetCard)}

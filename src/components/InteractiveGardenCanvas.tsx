@@ -33,6 +33,8 @@ import { BedHarvestPanel } from './garden/bed-designer/BedHarvestPanel';
 import { BedGeometryEditorPanel } from './garden/bed-designer/BedGeometryEditorPanel';
 import { BedConstructionPanel } from './garden/bed-designer/BedConstructionPanel';
 import { SeasonalWaveSwitcher } from './garden/bed-designer/SeasonalWaveSwitcher';
+import { BedPlantPickerDock } from './garden/bed-designer/BedPlantPickerDock';
+import { useComfortPreferences } from '../hooks/useComfortPreferences';
 import {
   calculateSpecializedBedInsights,
   resolveComposableBed
@@ -69,7 +71,10 @@ import {
   Layers,
   PenTool,
   Thermometer,
-  GitBranch
+  GitBranch,
+  SlidersHorizontal,
+  Undo2,
+  ArrowLeftRight
 } from 'lucide-react';
 import { BotanicalPlantIcon } from './icons/BotanicalPlantIcon';
 
@@ -128,12 +133,31 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
       setActiveTab('layout');
     }
   }, [initialDesignerTab]);
+  const { calmFocusMode } = useComfortPreferences();
   const [activeWave, setActiveWave] = useState<SeasonWaveFilter>('all');
-  const [undoPlantingsSnapshot, setUndoPlantingsSnapshot] = useState<{
-    plantings: BedPlantingCell[];
-    layoutMode?: BedLayoutMode;
-  } | null>(null);
+  const [undoHistory, setUndoHistory] = useState<
+    Array<{
+      plantings: BedPlantingCell[];
+      layoutMode?: BedLayoutMode;
+    }>
+  >([]);
   const [waveActionNotice, setWaveActionNotice] = useState<string | null>(null);
+  const [showViewOptions, setShowViewOptions] = useState<boolean>(false);
+
+  // Reset per-bed undo history and cell inspection when switching beds
+  useEffect(() => {
+    setUndoHistory([]);
+    setInspectingCell(null);
+    setInspectingFreeId(null);
+    setWaveActionNotice(null);
+  }, [bed.id]);
+
+  // Collapse secondary view options whenever Calm Focus Mode turns on
+  useEffect(() => {
+    if (calmFocusMode) {
+      setShowViewOptions(false);
+    }
+  }, [calmFocusMode]);
 
   const resolvedSpec = useMemo(() => resolveComposableBed(bed), [bed]);
   const bedInsights = useMemo(() => calculateSpecializedBedInsights(resolvedSpec), [resolvedSpec]);
@@ -224,16 +248,22 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   );
 
   const captureUndoSnapshot = () => {
-    setUndoPlantingsSnapshot({
-      plantings: bed.plantings.map((p) => ({ ...p })),
-      layoutMode: bed.layoutMode
-    });
+    setUndoHistory((prev) => [
+      ...prev.slice(-19),
+      {
+        plantings: bed.plantings.map((p) => ({ ...p })),
+        layoutMode: bed.layoutMode
+      }
+    ]);
   };
 
+  const canUndoPlantings = undoHistory.length > 0;
+
   const handleUndoPlantings = () => {
-    if (!undoPlantingsSnapshot) return;
-    replaceBedPlantings(bed.id, undoPlantingsSnapshot.plantings, undoPlantingsSnapshot.layoutMode);
-    setUndoPlantingsSnapshot(null);
+    if (undoHistory.length === 0) return;
+    const latest = undoHistory[undoHistory.length - 1];
+    replaceBedPlantings(bed.id, latest.plantings, latest.layoutMode);
+    setUndoHistory((prev) => prev.slice(0, -1));
     setWaveActionNotice(null);
     setInspectingCell(null);
     setInspectingFreeId(null);
@@ -305,6 +335,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     const plantId = e.dataTransfer.getData('text/plain');
     const plant = allPlants.find((p) => p.id === plantId) || selectedPlant;
     if (plant) {
+      captureUndoSnapshot();
       onPlantInCell(bed.id, plant, x, y, writeWave);
       setInspectingCell(null);
     }
@@ -314,11 +345,16 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     if (!evaluateGridCell(x, y).inside) return;
     setActiveCellCoords({ x, y });
     const planted = visiblePlantings.find((p) => p.gridX === x && p.gridY === y);
+    const isNarrowViewport = typeof window !== 'undefined' && window.innerWidth < 768;
     if (planted) {
       setInspectingCell({ x, y, planting: planted });
-      setIsMobileSheetOpen(true);
+      if (isNarrowViewport) {
+        setIsMobileSheetOpen(true);
+      }
     } else if (selectedPlant) {
+      captureUndoSnapshot();
       onPlantInCell(bed.id, selectedPlant, x, y, writeWave);
+      setInspectingCell(null);
     } else {
       setInspectingCell(null);
       setIsMobileSheetOpen(true);
@@ -345,6 +381,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
       e.preventDefault();
       const planted = visiblePlantings.find((p) => p.gridX === x && p.gridY === y);
       if (planted) {
+        captureUndoSnapshot();
         onRemoveFromCell(bed.id, x, y, writeWave);
         if (inspectingCell?.x === x && inspectingCell?.y === y) {
           setInspectingCell(null);
@@ -522,12 +559,18 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     }
   };
 
+  const activeViewOverlayCount =
+    (activeMode === 'free' ? 1 : 0) +
+    (showCompanionLinks ? 1 : 0) +
+    (heatmapActive ? 1 : 0) +
+    (showHarmonyDrawer ? 1 : 0);
+
   return (
     <div
       data-testid="interactive_garden_canvas"
       className="flex flex-col gap-3 h-full"
     >
-      {/* 3-Mode Bed Designer Primary Mode Bar */}
+      {/* Calm 3-Mode Primary Bar */}
       <div
         role="tablist"
         aria-label={language === 'en' ? 'Bed Designer modes' : 'Peenrakujundaja režiimid'}
@@ -546,8 +589,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           }`}
         >
           <Grid size={14} className="shrink-0" aria-hidden="true" />
-          <span className="sm:hidden">{language === 'en' ? '1. Layout' : '1. Paigutus'}</span>
-          <span className="hidden sm:inline">{language === 'en' ? '1. Layout (2D)' : '1. Paigutus (2D)'}</span>
+          <span>{language === 'en' ? '1. Planting' : '1. Istutamine'}</span>
         </button>
 
         <button
@@ -563,8 +605,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           }`}
         >
           <Layers size={14} className="shrink-0" aria-hidden="true" />
-          <span className="sm:hidden">{language === 'en' ? '2. 2.5D Build' : '2. 2.5D Ehitus'}</span>
-          <span className="hidden sm:inline">{language === 'en' ? '2. Construction (2.5D)' : '2. Konstruktsioon (2.5D)'}</span>
+          <span>{language === 'en' ? '2. Bed Build' : '2. Peenra ehitus'}</span>
         </button>
 
         <button
@@ -580,37 +621,118 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           }`}
         >
           <Sprout size={14} className="shrink-0" aria-hidden="true" />
-          <span>{language === 'en' ? '3. Growing' : '3. Kasvatamine'}</span>
+          <span className="sm:hidden">{language === 'en' ? '3. Season' : '3. Hooaeg'}</span>
+          <span className="hidden sm:inline">{language === 'en' ? '3. Season & Advice' : '3. Hooaeg & nõu'}</span>
         </button>
       </div>
 
-      {/* Bed Designer Controls Header */}
-      <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3.5 flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2.5 flex-wrap">
-          <div className="min-w-0">
-            <div className="font-serif-display text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate">
-              {bed.name}
-            </div>
-            <div className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
-              {resolvedSpec.metrics.boundingWidthM} × {resolvedSpec.metrics.boundingLengthM} m · {resolvedSpec.metrics.netAreaM2} m² · P {resolvedSpec.metrics.totalPerimeterM} m ·{' '}
-              {activeMode === 'grid'
-                ? language === 'en'
-                  ? `Grid ${cols}×${rows}`
-                  : `Ruudustik ${cols}×${rows}`
-                : language === 'en'
-                  ? `Free ${spacingAnalysis.dimensions.lengthCm}×${spacingAnalysis.dimensions.widthCm} cm`
-                  : `Vaba ${spacingAnalysis.dimensions.lengthCm}×${spacingAnalysis.dimensions.widthCm} cm`}{' '}
-              · <Sun size={11} className="inline -mt-0.5 text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />{' '}
-              {bed.calculatedSunHours}h
-              {bedInsights.thermalBoostC > 0 && (
+      {/* Guided 2-Step Planting Banner + Single "View Options" Disclosure Toggle */}
+      <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-2.5">
+        <div
+          data-testid="guided_planting_banner"
+          className="flex items-center justify-between gap-2.5 flex-wrap"
+        >
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            {selectedPlant && designerMode !== 'construction' && activeTab !== 'geometry' ? (
+              <div className="w-10 h-10 rounded-xl bg-[var(--kulv-accent-soft,#F3D8C2)]/80 border border-[var(--kulv-accent-strong,#8F3E14)]/30 flex items-center justify-center shrink-0">
+                <BotanicalPlantIcon
+                  plantId={selectedPlant.id}
+                  plantName={selectedPlant.name}
+                  size={26}
+                  ariaHidden
+                />
+              </div>
+            ) : (
+              <div className="w-10 h-10 rounded-xl bg-[var(--kulv-primary-soft,#E2ECE3)] flex items-center justify-center text-[var(--kulv-primary-strong,#243D2B)] shrink-0">
+                <Sprout size={18} aria-hidden="true" />
+              </div>
+            )}
+
+            <div className="min-w-0 flex-1">
+              {designerMode === 'layout' && activeTab === 'layout' ? (
                 <>
-                  {' '}· <Thermometer size={11} className="inline -mt-0.5 text-[var(--kulv-primary,#385A40)]" aria-hidden="true" /> +{bedInsights.thermalBoostC}°C
+                  <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+                    {selectedPlant
+                      ? language === 'en'
+                        ? `Active plant: ${selectedPlant.name} — tap any open soil slot to plant`
+                        : `Valitud taim: ${selectedPlant.name} — puuduta vaba mullapesa istutamiseks`
+                      : language === 'en'
+                        ? 'Step 1: Choose a plant below, then tap a soil slot'
+                        : 'Samm 1: Vali alt taim ja puuduta seejärel mullapesa'}
+                  </div>
+                  <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5 truncate">
+                    {visiblePlantings.length}/{cols * rows} {language === 'en' ? 'slots' : 'pesa'} ·{' '}
+                    {bedHarmony.harmonyPercentage}% {language === 'en' ? 'harmony' : 'koosmõju'} ·{' '}
+                    <Sun size={11} className="inline -mt-0.5 text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />{' '}
+                    {bed.calculatedSunHours}h
+                    {bedInsights.thermalBoostC > 0 && (
+                      <>
+                        {' '}· <Thermometer size={11} className="inline -mt-0.5 text-[var(--kulv-primary,#385A40)]" aria-hidden="true" /> +{bedInsights.thermalBoostC}°C
+                      </>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="font-serif-display text-base font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+                    {bed.name}
+                  </div>
+                  <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5 truncate">
+                    {resolvedSpec.metrics.boundingWidthM} × {resolvedSpec.metrics.boundingLengthM} m · {resolvedSpec.metrics.netAreaM2} m² ·{' '}
+                    {bed.calculatedSunHours}h {language === 'en' ? 'sun' : 'päikest'}
+                  </div>
                 </>
               )}
             </div>
           </div>
 
-          {/* Primary interactive controls (>=44px mobile touch targets, single-line) */}
+          <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+            {/* Always-ready 1-tap Undo safety net */}
+            {canUndoPlantings && (
+              <button
+                type="button"
+                data-testid="guided_planting_undo_btn"
+                onClick={handleUndoPlantings}
+                className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-accent-strong,#8F3E14)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-accent-strong,#8F3E14)] text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
+              >
+                <Undo2 size={14} aria-hidden="true" />
+                <span>{language === 'en' ? 'Undo' : 'Võta tagasi'}</span>
+                <span className="font-mono tabular-nums text-[11px]">({undoHistory.length})</span>
+              </button>
+            )}
+
+            {/* Single Progressive-Disclosure "View options" toggle */}
+            <button
+              type="button"
+              data-testid="bed_view_options_toggle"
+              aria-expanded={showViewOptions}
+              aria-controls="bed-view-options-tray"
+              onClick={() => setShowViewOptions((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                showViewOptions || activeViewOverlayCount > 0
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
+              }`}
+            >
+              <SlidersHorizontal size={14} aria-hidden="true" />
+              <span>{language === 'en' ? 'View options' : 'Vaate valikud'}</span>
+              {activeViewOverlayCount > 0 && (
+                <span className="font-mono tabular-nums text-[11px]">· {activeViewOverlayCount}</span>
+              )}
+              {showViewOptions ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Collapsible View Options Tray (Grid/Free, Spacing Rings, Guides, Harmony, Companion Links, Synergy Map) */}
+        <div
+          id="bed-view-options-tray"
+          data-testid="bed_view_options_tray"
+          aria-hidden={!showViewOptions}
+          className={`${
+            showViewOptions ? 'flex' : 'hidden'
+          } flex-col gap-2.5 pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/65`}
+        >
           <div className="flex items-center gap-2 flex-wrap">
             {/* Switchable Grid / Free Mode Segmented Control */}
             <div
@@ -654,7 +776,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               aria-pressed={showSpacingRings}
               data-testid="toggle_spacing_rings_btn"
               onClick={() => setShowSpacingRings((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                 showSpacingRings
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -671,7 +793,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 aria-pressed={showStructureGuides}
                 data-testid="toggle_structure_guides_btn"
                 onClick={() => setShowStructureGuides((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                   showStructureGuides
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -688,7 +810,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               aria-expanded={showHarmonyDrawer}
               onClick={() => setShowHarmonyDrawer((prev) => !prev)}
               data-testid="toggle_companion_harmony_drawer_btn"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]"
             >
               <Sprout size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
               <span className="font-mono tabular-nums">
@@ -706,7 +828,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 setHoveredGridEdge(null);
               }}
               data-testid="toggle_companion_links_btn"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                 showCompanionLinks
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -722,7 +844,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               aria-pressed={heatmapActive}
               onClick={() => setHeatmapActive((prev) => !prev)}
               data-testid="toggle_companion_heatmap_btn"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                 heatmapActive
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -752,7 +874,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               <button
                 type="button"
                 onClick={() => setPendingGridSwitch(null)}
-                className="px-2.5 py-1.5 min-h-[34px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold cursor-pointer"
+                className="px-3 min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold cursor-pointer"
               >
                 {language === 'en' ? 'Stay in Free Mode' : 'Jää vabapaigutusse'}
               </button>
@@ -760,7 +882,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 type="button"
                 data-testid="confirm_grid_switch_btn"
                 onClick={handleConfirmGridSwitch}
-                className="px-2.5 py-1.5 min-h-[34px] rounded-md border-none bg-[var(--kulv-danger-text,#8C1D18)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold cursor-pointer"
+                className="px-3 min-h-[44px] rounded-md border-none bg-[var(--kulv-danger-text,#8C1D18)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold cursor-pointer"
               >
                 {language === 'en' ? 'Switch & Merge' : 'Lülita ruudustikule'}
               </button>
@@ -780,9 +902,9 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 type="button"
                 aria-label={language === 'en' ? 'Close harmony breakdown' : 'Sulge harmoonia analüüs'}
                 onClick={() => setShowHarmonyDrawer(false)}
-                className="border-none bg-transparent cursor-pointer text-[var(--kulv-text-muted,#5F675A)]"
+                className="w-9 h-9 flex items-center justify-center border-none bg-transparent cursor-pointer text-[var(--kulv-text-muted,#5F675A)]"
               >
-                <X size={14} aria-hidden="true" />
+                <X size={15} aria-hidden="true" />
               </button>
             </div>
             <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">{bedHarmony.summary}</div>
@@ -808,11 +930,13 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           </div>
         )}
 
-        {/* Workspace Tool Sub-Tab Strip */}
+        {/* Workspace Tool Sub-Tab Strip: visible when View Options is open, or in Growing / Geometry workspace */}
         <div
           role="tablist"
           aria-label={language === 'en' ? 'Bed Designer tools' : 'Peenra kujundaja tööriistad'}
-          className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/60"
+          className={`${
+            showViewOptions || designerMode === 'growing' || activeTab === 'geometry' ? 'flex' : 'hidden'
+          } items-center gap-1.5 flex-wrap pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/60`}
         >
           {tabs.map((tab) => {
             const selected = designerMode !== 'construction' && activeTab === tab.id;
@@ -824,7 +948,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 aria-selected={selected}
                 data-testid={`bed_designer_tab_${tab.id}`}
                 onClick={() => handleSelectToolTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border ${
+                className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                   selected
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)]'
@@ -897,7 +1021,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
             setInspectingFreeId(null);
           }}
           onClearWave={handleClearWave}
-          canUndo={Boolean(undoPlantingsSnapshot)}
+          canUndo={canUndoPlantings}
           onUndo={handleUndoPlantings}
           regionId={selectedRegion}
           language={language}
@@ -942,12 +1066,14 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
             isDarkMode={isDarkMode}
             onPlaceFree={(xCm, yCm) => {
               if (selectedPlant) {
+                captureUndoSnapshot();
                 plantFreeInBed(bed.id, selectedPlant, xCm, yCm, writeWave);
               }
             }}
             onMovePlant={(plantingId, xCm, yCm) => movePlantInBed(bed.id, plantingId, xCm, yCm)}
             onSelectPlanting={(planting) => setInspectingFreeId(planting.id)}
             onRemovePlanting={(plantingId) => {
+              captureUndoSnapshot();
               removePlantById(bed.id, plantingId);
               if (inspectingFreeId === plantingId) setInspectingFreeId(null);
             }}
@@ -1324,41 +1450,6 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                               </>
                             )}
                           </button>
-
-                          {planted && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onRemoveFromCell(bed.id, c, r, writeWave);
-                                if (inspectingCell?.x === c && inspectingCell?.y === r) {
-                                  setInspectingCell(null);
-                                  setIsMobileSheetOpen(false);
-                                }
-                              }}
-                              title={language === 'en' ? 'Remove plant' : 'Eemalda taim'}
-                              aria-label={`${language === 'en' ? 'Remove' : 'Eemalda'} ${planted.plantName}`}
-                              style={{
-                                position: 'absolute',
-                                top: '2px',
-                                right: '2px',
-                                background: 'var(--kulv-surface, #FFFDF8)',
-                                color: 'var(--kulv-danger-text, #8C1D18)',
-                                border: '1px solid var(--kulv-border, #C9BFA9)',
-                                borderRadius: '50%',
-                                width: '16px',
-                                height: '16px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                                padding: 0,
-                                zIndex: 5
-                              }}
-                            >
-                              <X size={10} aria-hidden="true" />
-                            </button>
-                          )}
                         </div>
                       );
                     })}
@@ -1423,74 +1514,102 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               </div>
             )}
 
-            {/* Occupied Grid Cell Inspector Card */}
+            {/* Touch-Safe Occupied Grid Cell Action Bar */}
             {inspectingCell && (
-              <div className="w-full max-w-[480px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-2">
+              <div
+                data-testid="occupied_cell_action_bar"
+                className="w-full max-w-[480px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-2.5"
+              >
                 {(() => {
                   const plantInfo = allPlants.find((p) => p.id === inspectingCell.planting.plantId);
                   const familyName = plantInfo?.family || 'Taim';
                   const canonicalFam = CropRotationEngine.normalizeFamily(familyName);
+                  const canSwapWithSelected =
+                    Boolean(selectedPlant) && selectedPlant!.id !== inspectingCell.planting.plantId;
                   return (
                     <>
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
                           <BotanicalPlantIcon
                             plantId={inspectingCell.planting.plantId}
                             plantName={inspectingCell.planting.plantName}
                             size={28}
                             ariaHidden
                           />
-                          <div>
-                            <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
                               {inspectingCell.planting.plantName}
                             </div>
-                            <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                            <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] truncate">
                               {canonicalFam} · ({inspectingCell.x + 1}, {inspectingCell.y + 1})
-                              {plantInfo ? ` · ${plantInfo.spacingCm}cm` : ''}
+                              {plantInfo ? ` · ${plantInfo.spacingCm} cm` : ''}
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setActiveTab('harvest')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-md border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)]/10 text-[var(--kulv-primary-strong,#243D2B)] text-[11px] font-bold cursor-pointer"
-                          >
-                            <Scale size={12} aria-hidden="true" />
-                            <span>{language === 'en' ? 'Log harvest' : 'Logi saak'}</span>
-                          </button>
+                        <button
+                          type="button"
+                          aria-label={language === 'en' ? 'Close cell inspector' : 'Sulge lahtri vaade'}
+                          onClick={() => setInspectingCell(null)}
+                          className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer shrink-0"
+                        >
+                          <X size={16} aria-hidden="true" />
+                        </button>
+                      </div>
 
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {canSwapWithSelected && selectedPlant && (
                           <button
                             type="button"
-                            aria-pressed={showDesktopGrowthChart}
-                            onClick={() => setShowDesktopGrowthChart((prev) => !prev)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-[11px] font-bold cursor-pointer"
-                          >
-                            <LineChart size={12} aria-hidden="true" />
-                            <span>{language === 'en' ? 'Growth' : 'Kasv'}</span>
-                          </button>
-
-                          <button
-                            type="button"
+                            data-testid="inspected_cell_swap_btn"
                             onClick={() => {
-                              onRemoveFromCell(bed.id, inspectingCell.x, inspectingCell.y, writeWave);
+                              captureUndoSnapshot();
+                              onPlantInCell(bed.id, selectedPlant, inspectingCell.x, inspectingCell.y, writeWave);
                               setInspectingCell(null);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] text-[11px] font-bold cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold cursor-pointer whitespace-nowrap"
                           >
-                            <Trash2 size={12} aria-hidden="true" />
+                            <ArrowLeftRight size={13} aria-hidden="true" />
+                            <span>
+                              {language === 'en'
+                                ? `Replace with ${selectedPlant.name}`
+                                : `Asenda: ${selectedPlant.name}`}
+                            </span>
                           </button>
+                        )}
 
-                          <button
-                            type="button"
-                            aria-label={language === 'en' ? 'Close cell inspector' : 'Sulge lahtri vaade'}
-                            onClick={() => setInspectingCell(null)}
-                            className="bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] cursor-pointer p-1"
-                          >
-                            <X size={15} aria-hidden="true" />
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('harvest')}
+                          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                        >
+                          <Scale size={13} aria-hidden="true" />
+                          <span>{language === 'en' ? 'Log harvest' : 'Logi saak'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          aria-pressed={showDesktopGrowthChart}
+                          onClick={() => setShowDesktopGrowthChart((prev) => !prev)}
+                          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                        >
+                          <LineChart size={13} aria-hidden="true" />
+                          <span>{language === 'en' ? 'Growth' : 'Kasv'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          data-testid="inspected_cell_remove_btn"
+                          onClick={() => {
+                            captureUndoSnapshot();
+                            onRemoveFromCell(bed.id, inspectingCell.x, inspectingCell.y, writeWave);
+                            setInspectingCell(null);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-danger-text,#8C1D18)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                        >
+                          <Trash2 size={13} aria-hidden="true" />
+                          <span>{language === 'en' ? 'Remove' : 'Eemalda'}</span>
+                        </button>
                       </div>
 
                       {showDesktopGrowthChart && plantInfo && (
@@ -1511,90 +1630,16 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
       {/* Active Workspace Tab Content */}
       {designerMode === 'layout' && activeTab === 'layout' && (
         <div className="flex flex-col gap-3">
-          {/* Draggable & Tap-to-Select Plant Dock */}
-          <div
-            data-testid="plant_tray_dock"
-            className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-2"
-          >
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
-                {language === 'en'
-                  ? 'Plant Dock (Tap to select or drag onto grid)'
-                  : 'Taimede dokk (Puuduta valimiseks või lohista ruudustikule)'}
-              </div>
-              {selectedPlant && (
-                <div className="text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-primary,#4F6B45)]">
-                  {selectedPlant.name} ({selectedPlant.spacingCm} cm · {selectedPlant.rowSpacingCm} cm)
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(74px,1fr))] gap-2 max-h-56 overflow-y-auto p-0.5">
-              {allPlants.map((plant) => {
-                const isSelected = selectedPlant?.id === plant.id;
-                return (
-                  <button
-                    key={plant.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    data-testid={`dock_plant_${plant.id}`}
-                    draggable
-                    onDragStart={(e) => handleDragStart(e, plant)}
-                    onClick={() => setSelectedPlant(plant)}
-                    className={`rounded-lg p-2 flex flex-col items-center cursor-pointer select-none transition-colors ${
-                      isSelected
-                        ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] border-2 border-[var(--kulv-accent-strong,#8F3E14)]'
-                        : 'bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)]'
-                    }`}
-                  >
-                    <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={26} ariaHidden />
-                    <span className="text-[10px] font-bold mt-1 text-center max-w-[66px] truncate text-[var(--kulv-text,#2A2E24)]">
-                      {plant.name}
-                    </span>
-                    <span
-                      className={`text-[9px] font-mono tabular-nums ${
-                        isSelected
-                          ? 'text-[var(--kulv-text,#2A2E24)]'
-                          : 'text-[var(--kulv-text-muted,#5F675A)]'
-                      }`}
-                    >
-                      {plant.spacingCm}cm
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Companion Quick-Pick Helpers */}
-            {selectedPlant && (suggestedCompanions.good.length > 0 || suggestedCompanions.bad.length > 0) && (
-              <div className="pt-2 border-t border-[var(--kulv-surface-muted,#EFE6D4)] flex flex-col gap-1.5 text-[11px]">
-                {suggestedCompanions.good.length > 0 && (
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-bold text-[var(--kulv-primary-strong,#243D2B)]">
-                      ✓ {language === 'en' ? 'Synergies:' : 'Toetavad:'}
-                    </span>
-                    {suggestedCompanions.good.slice(0, 4).map((gp) => (
-                      <button
-                        key={gp.id}
-                        type="button"
-                        onClick={() => setSelectedPlant(gp)}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)]/10 text-[var(--kulv-primary-strong,#243D2B)] text-[11px] font-semibold cursor-pointer"
-                      >
-                        <BotanicalPlantIcon plantId={gp.id} plantName={gp.name} size={13} ariaHidden />
-                        <span>{gp.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {suggestedCompanions.bad.length > 0 && (
-                  <div className="flex items-center gap-1.5 flex-wrap text-[var(--kulv-danger-text,#8C1D18)]">
-                    <span className="font-bold">✕ {language === 'en' ? 'Avoid:' : 'Väldi kõrval:'}</span>
-                    <span>{suggestedCompanions.bad.slice(0, 4).map((bp) => bp.name).join(' · ')}</span>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          {/* Companion-Smart, Estonian Diacritic-Searchable Plant Picker */}
+          <BedPlantPickerDock
+            allPlants={allPlants}
+            selectedPlant={selectedPlant}
+            onSelectPlant={setSelectedPlant}
+            onDragStartPlant={handleDragStart}
+            bedPlantings={visiblePlantings}
+            suggestedCompanions={suggestedCompanions}
+            language={language}
+          />
 
           {/* Transparent Bed Capacity, Smart Row Fill & Live Spacing Diagnostics */}
           <BedCapacitySpacingPanel
@@ -1603,7 +1648,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
             selectedPlant={selectedPlant}
             spacingAnalysis={spacingAnalysis}
             activeWave={activeWave}
-            canUndo={Boolean(undoPlantingsSnapshot)}
+            canUndo={canUndoPlantings}
             onUndo={handleUndoPlantings}
             onApplySmartRowFill={(nextPlantings, summaryText, targetWave) => {
               captureUndoSnapshot();
@@ -1643,7 +1688,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           selectedPlant={selectedPlant}
           bedHarmony={bedHarmony}
           language={language}
-          canUndo={Boolean(undoPlantingsSnapshot)}
+          canUndo={canUndoPlantings}
           onUndo={handleUndoPlantings}
           onOpenOptimizer={() => {
             setDesignerMode('growing');
@@ -1693,10 +1738,12 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         onWater={handleWater}
         onAddJournalNote={handleAddJournalNote}
         onRemove={(cellToRemove) => {
+          captureUndoSnapshot();
           onRemoveFromCell(bed.id, cellToRemove.gridX, cellToRemove.gridY, writeWave);
           setInspectingCell(null);
         }}
         onPlantCandidate={(plant, x, y) => {
+          captureUndoSnapshot();
           onPlantInCell(bed.id, plant, x, y, writeWave);
         }}
       />

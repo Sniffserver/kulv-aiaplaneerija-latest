@@ -264,7 +264,7 @@ export function buildSeasonalGardenHealthReport(
   let harvestEntriesCount = 0;
   const cropKgMap = new Map<string, number>();
 
-  for (const entry of journal) {
+  for (const entry of journal || []) {
     if (entry.category !== 'harvest') continue;
     if (entry.date && !entry.date.startsWith(yearPrefix)) continue;
 

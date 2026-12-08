@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Undo2,
   Redo2,
@@ -15,9 +15,15 @@ import {
   Leaf,
   Sun,
   Flame,
-  PenTool
+  PenTool,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronUp,
+  HelpCircle,
+  Maximize2
 } from 'lucide-react';
 import { SOLAR_SEASON_PRESETS, SolarSeasonPresetId } from '../../logic/solarEngine';
+import { useComfortPreferences } from '../../hooks/useComfortPreferences';
 
 interface YardPlanToolbarProps {
   language: 'et' | 'en';
@@ -103,490 +109,456 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
   isEditingShape = false,
   onToggleEditShape
 }) => {
-  const btnBase: React.CSSProperties = {
-    minHeight: '40px',
-    padding: '6px 10px',
-    borderRadius: '8px',
-    border: '1px solid var(--kulv-border, #C9BFA9)',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '5px',
-    fontSize: '11.5px',
-    fontWeight: 600,
-    cursor: 'pointer',
-    whiteSpace: 'nowrap',
-    transition: 'all 0.15s ease'
-  };
+  const { calmFocusMode } = useComfortPreferences();
+  const [showToolsTray, setShowToolsTray] = useState<boolean>(false);
+
+  // Quietly collapse secondary tools whenever Calm Focus Mode is turned on
+  useEffect(() => {
+    if (calmFocusMode) {
+      setShowToolsTray(false);
+    }
+  }, [calmFocusMode]);
+
+  const isEn = language === 'en';
+  const activeOverlayCount = (showSunHeatmap ? 1 : 0) + (showCompanionOverlay ? 1 : 0);
+
+  const btnNeutral =
+    'min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150';
+
+  const btnSubtle =
+    'min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150';
 
   return (
     <div
       data-testid="yard_plan_toolbar"
-      style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '8px',
-        paddingBottom: '10px',
-        borderBottom: '1px solid var(--kulv-border, #C9BFA9)'
-      }}
+      className="flex flex-col gap-2.5 pb-2.5 border-b border-[var(--kulv-border,#C9BFA9)]"
     >
-      {/* Left: History, Plot Actions, Viewport, Drawing Tools & Overlays */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          onClick={onUndo}
-          disabled={!canUndo}
-          data-testid="yard_undo_btn"
-          title={`${t('action_undo')} (Ctrl+Z)`}
-          aria-label={t('action_undo')}
-          style={{
-            ...btnBase,
-            backgroundColor: canUndo ? 'var(--kulv-surface-muted, #EFE6D4)' : 'transparent',
-            color: canUndo ? 'var(--kulv-text, #2A2E24)' : 'var(--kulv-text-muted, #8A8E85)',
-            cursor: canUndo ? 'pointer' : 'not-allowed',
-            opacity: canUndo ? 1 : 0.45
-          }}
-        >
-          <Undo2 size={14} />
-          <span>{t('action_undo')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onRedo}
-          disabled={!canRedo}
-          data-testid="yard_redo_btn"
-          title={`${t('action_redo')} (Ctrl+Y)`}
-          aria-label={t('action_redo')}
-          style={{
-            ...btnBase,
-            backgroundColor: canRedo ? 'var(--kulv-surface-muted, #EFE6D4)' : 'transparent',
-            color: canRedo ? 'var(--kulv-text, #2A2E24)' : 'var(--kulv-text-muted, #8A8E85)',
-            cursor: canRedo ? 'pointer' : 'not-allowed',
-            opacity: canRedo ? 1 : 0.45
-          }}
-        >
-          <Redo2 size={14} />
-          <span>{t('action_redo')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenPresets}
-          data-testid="starter_presets_btn"
-          title={t('action_templates')}
-          aria-label={t('action_templates')}
-          style={{
-            ...btnBase,
-            border: '1.5px solid var(--kulv-primary, #4F6B45)',
-            backgroundColor: showPresetsModal ? 'var(--kulv-primary, #4F6B45)' : 'rgba(79, 107, 69, 0.1)',
-            color: showPresetsModal ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-primary, #385A40)',
-            fontWeight: 700
-          }}
-        >
-          <LayoutTemplate size={14} />
-          <span>{t('action_templates')}</span>
-        </button>
-
-        {advancedMode && (
-          <button
-            type="button"
-            onClick={onOpenCadastral}
-            data-testid="yard_open_cadastral_search_btn"
-            title={
-              language === 'en'
-                ? 'Find your parcel by cadastral ID and official boundaries'
-                : 'Leia oma krunt (katastritunnus ja ametlikud krundipiirid)'
-            }
-            aria-label={t('action_find_parcel')}
-            style={{
-              ...btnBase,
-              border: cadastralCode
-                ? '1px solid var(--kulv-primary, #4F6B45)'
-                : '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: cadastralCode ? 'rgba(79, 107, 69, 0.12)' : 'var(--kulv-surface-muted, #EFE6D4)',
-              color: cadastralCode ? 'var(--kulv-primary, #385A40)' : 'var(--kulv-text, #2A2E24)',
-              fontWeight: 700
-            }}
-          >
-            <MapPin size={14} />
-            <span>{cadastralCode ? `${cadastralCode}` : t('action_find_parcel')}</span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={onOpenBinder}
-          data-testid="yard_open_binder_dialog_btn"
-          title={
-            language === 'en'
-              ? 'Open and print full garden binder'
-              : 'Ava ja trüki aia täisköide (krundipass, peenrad, seltsilised ja kalender)'
-          }
-          aria-label={t('action_binder')}
-          style={{
-            ...btnBase,
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-            color: 'var(--kulv-text, #2A2E24)',
-            fontWeight: 700
-          }}
-        >
-          <Printer size={14} />
-          <span>{t('action_binder')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenShortcuts}
-          data-testid="keyboard_shortcuts_btn"
-          title={language === 'en' ? 'Keyboard shortcuts (?)' : 'Klaviatuuri kiirklahvid (?)'}
-          aria-label={t('action_shortcuts')}
-          style={{
-            ...btnBase,
-            backgroundColor: showShortcutsModal ? 'rgba(79, 107, 69, 0.15)' : 'var(--kulv-surface-muted, #EFE6D4)',
-            color: 'var(--kulv-text, #2A2E24)',
-            fontWeight: 700
-          }}
-        >
-          <span>?</span>
-          <span className="hidden xl:inline">{t('action_shortcuts')}</span>
-        </button>
-
-        <div style={{ width: '1px', height: '20px', backgroundColor: 'var(--kulv-border, #C9BFA9)', margin: '0 2px' }} />
-
-        <button
-          type="button"
-          onClick={onZoomIn}
-          title={t('action_zoom_in')}
-          aria-label={t('action_zoom_in')}
-          style={{
-            ...btnBase,
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-            color: 'var(--kulv-text, #2A2E24)'
-          }}
-        >
-          <ZoomIn size={14} />
-          <span className="hidden 2xl:inline">{t('action_zoom_in')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onZoomOut}
-          title={t('action_zoom_out')}
-          aria-label={t('action_zoom_out')}
-          style={{
-            ...btnBase,
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-            color: 'var(--kulv-text, #2A2E24)'
-          }}
-        >
-          <ZoomOut size={14} />
-          <span className="hidden 2xl:inline">{t('action_zoom_out')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onFitView}
-          title={t('action_fit_view')}
-          aria-label={t('action_fit_view')}
-          style={{
-            ...btnBase,
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-            color: 'var(--kulv-text, #2A2E24)'
-          }}
-        >
-          <span>{t('action_fit_view')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleSnap}
-          aria-pressed={snapToGrid}
-          title={t('action_snap')}
-          style={{
-            ...btnBase,
-            border: snapToGrid ? '1px solid var(--kulv-primary, #4F6B45)' : '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: snapToGrid ? 'rgba(79, 107, 69, 0.14)' : 'transparent',
-            color: snapToGrid ? 'var(--kulv-primary, #385A40)' : 'var(--kulv-text-muted, #5F675A)',
-            fontWeight: snapToGrid ? 700 : 500
-          }}
-        >
-          <Magnet size={14} />
-          <span>{t('action_snap')}</span>
-        </button>
-
-        <div style={{ width: '1px', height: '20px', backgroundColor: 'var(--kulv-border, #C9BFA9)', margin: '0 2px' }} />
-
-        {/* Drawing Tools */}
-        <button
-          type="button"
-          onClick={() => onSelectTool('select')}
-          data-testid="tool_select_btn"
-          aria-pressed={toolMode === 'select'}
-          title={t('action_select_tool')}
-          style={{
-            ...btnBase,
-            border:
-              toolMode === 'select'
-                ? '1px solid var(--kulv-primary, #4F6B45)'
-                : '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: toolMode === 'select' ? 'var(--kulv-surface-muted, #EFE6D4)' : 'transparent',
-            color: toolMode === 'select' ? 'var(--kulv-primary, #385A40)' : 'var(--kulv-text, #2A2E24)',
-            fontWeight: toolMode === 'select' ? 700 : 500
-          }}
-        >
-          <MousePointer size={14} />
-          <span>{t('action_select_tool')}</span>
-        </button>
-
-        {!advancedMode && (
-          <button
-            type="button"
-            onClick={() => onSelectTool(toolMode === 'polygon' ? 'select' : 'polygon')}
-            data-testid="tool_draw_bed_btn"
-            aria-pressed={toolMode === 'polygon'}
-            title={language === 'en' ? 'Draw custom bed shape point-by-point' : 'Joonista vabakujuline peenar punkt-punkti haaval'}
-            style={{
-              ...btnBase,
-              border:
-                toolMode === 'polygon'
-                  ? '1px solid var(--kulv-accent-strong, #8F3E14)'
-                  : '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: toolMode === 'polygon' ? 'var(--kulv-accent-soft, #F3D8C2)' : 'transparent',
-              color: toolMode === 'polygon' ? 'var(--kulv-accent-strong, #8F3E14)' : 'var(--kulv-text, #2A2E24)',
-              fontWeight: toolMode === 'polygon' ? 700 : 500
-            }}
-          >
-            <PenTool size={14} aria-hidden="true" />
-            <span>{language === 'en' ? 'Draw Bed' : 'Joonista peenar'}</span>
-          </button>
-        )}
-
-        {canEditShape && onToggleEditShape && (
-          <button
-            type="button"
-            onClick={onToggleEditShape}
-            data-testid="yard_edit_shape_btn"
-            aria-pressed={isEditingShape}
-            title={
-              language === 'en'
-                ? 'Drag corners or click edge midpoints to reshape selected bed'
-                : 'Lohista nurki või lisa külgedele tipupunkte valitud peenra kuju muutmiseks'
-            }
-            style={{
-              ...btnBase,
-              border: isEditingShape
-                ? '1.5px solid var(--kulv-primary, #4F6B45)'
-                : '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: isEditingShape ? 'var(--kulv-primary, #4F6B45)' : 'rgba(79, 107, 69, 0.1)',
-              color: isEditingShape ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-primary, #385A40)',
-              fontWeight: 700
-            }}
-          >
-            <Pentagon size={14} aria-hidden="true" />
-            <span>{language === 'en' ? 'Edit Vertices' : 'Muuda nurki'}</span>
-          </button>
-        )}
-
-        {advancedMode && (
-          <>
+      {/* Primary Single-Row Calm Map Bar: Undo/Redo, Core Draw/Select, Zoom, and Overlays & Tools Toggle */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {/* History Controls */}
+          <div className="inline-flex items-center gap-1" role="group" aria-label={isEn ? 'History' : 'Ajalugu'}>
             <button
               type="button"
-              onClick={() => onSelectTool('polygon')}
-              data-testid="tool_polygon_btn"
-              aria-pressed={toolMode === 'polygon'}
-              title={language === 'en' ? 'Draw custom polygon bed (P)' : 'Vabakujuline polügoon-peenar (P)'}
-              style={{
-                ...btnBase,
-                border:
+              onClick={onUndo}
+              disabled={!canUndo}
+              data-testid="yard_undo_btn"
+              title={`${t('action_undo')} (Ctrl+Z)`}
+              aria-label={t('action_undo')}
+              className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                canUndo
+                  ? 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] cursor-pointer'
+                  : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] opacity-45 cursor-not-allowed'
+              }`}
+            >
+              <Undo2 size={15} aria-hidden="true" />
+              <span className="hidden sm:inline">{t('action_undo')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onRedo}
+              disabled={!canRedo}
+              data-testid="yard_redo_btn"
+              title={`${t('action_redo')} (Ctrl+Y)`}
+              aria-label={t('action_redo')}
+              className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                canRedo
+                  ? 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] cursor-pointer'
+                  : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] opacity-45 cursor-not-allowed'
+              }`}
+            >
+              <Redo2 size={15} aria-hidden="true" />
+              <span className="hidden md:inline">{t('action_redo')}</span>
+            </button>
+          </div>
+
+          <div className="hidden sm:block w-px h-6 bg-[var(--kulv-border,#C9BFA9)] mx-0.5" aria-hidden="true" />
+
+          {/* Core Spatial Mode Controls */}
+          <div className="inline-flex items-center gap-1.5 flex-wrap" role="group" aria-label={isEn ? 'Map tools' : 'Kaardi tööriistad'}>
+            <button
+              type="button"
+              onClick={() => onSelectTool('select')}
+              data-testid="tool_select_btn"
+              aria-pressed={toolMode === 'select'}
+              title={t('action_select_tool')}
+              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                toolMode === 'select'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
+              }`}
+            >
+              <MousePointer size={15} aria-hidden="true" />
+              <span>{t('action_select_tool')}</span>
+            </button>
+
+            {!advancedMode && (
+              <button
+                type="button"
+                onClick={() => onSelectTool(toolMode === 'polygon' ? 'select' : 'polygon')}
+                data-testid="tool_draw_bed_btn"
+                aria-pressed={toolMode === 'polygon'}
+                title={
+                  isEn
+                    ? 'Draw custom bed shape point-by-point'
+                    : 'Joonista vabakujuline peenar punkt-punkti haaval'
+                }
+                className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
                   toolMode === 'polygon'
-                    ? '1px solid var(--kulv-accent-strong, #8F3E14)'
-                    : '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: toolMode === 'polygon' ? 'var(--kulv-accent-soft, #F3D8C2)' : 'transparent',
-                color: toolMode === 'polygon' ? 'var(--kulv-accent-strong, #8F3E14)' : 'var(--kulv-text, #2A2E24)',
-                fontWeight: toolMode === 'polygon' ? 700 : 500
-              }}
-            >
-              <Pentagon size={14} aria-hidden="true" />
-              <span>{t('action_polygon_tool')}</span>
-            </button>
+                    ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)] font-bold'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
+                }`}
+              >
+                <PenTool size={15} aria-hidden="true" />
+                <span>{isEn ? 'Draw Bed' : 'Joonista peenar'}</span>
+              </button>
+            )}
 
+            {advancedMode && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onSelectTool('polygon')}
+                  data-testid="tool_polygon_btn"
+                  aria-pressed={toolMode === 'polygon'}
+                  title={isEn ? 'Draw custom polygon bed (P)' : 'Vabakujuline polügoon-peenar (P)'}
+                  className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                    toolMode === 'polygon'
+                      ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)] font-bold'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
+                  }`}
+                >
+                  <Pentagon size={15} aria-hidden="true" />
+                  <span>{t('action_polygon_tool')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onSelectTool('polyline')}
+                  data-testid="tool_polyline_btn"
+                  aria-pressed={toolMode === 'polyline'}
+                  title={isEn ? 'Draw path or linear hedge' : 'Aiarada / jooneline hekk'}
+                  className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                    toolMode === 'polyline'
+                      ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)] font-bold'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
+                  }`}
+                >
+                  <Spline size={15} aria-hidden="true" />
+                  <span>{t('action_polyline_tool')}</span>
+                </button>
+              </>
+            )}
+
+            {canEditShape && onToggleEditShape && (
+              <button
+                type="button"
+                onClick={onToggleEditShape}
+                data-testid="yard_edit_shape_btn"
+                aria-pressed={isEditingShape}
+                title={
+                  isEn
+                    ? 'Drag corners or click edge midpoints to reshape selected bed'
+                    : 'Lohista nurki või lisa külgedele tipupunkte valitud peenra kuju muutmiseks'
+                }
+                className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                  isEditingShape
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                    : 'border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                }`}
+              >
+                <Pentagon size={15} aria-hidden="true" />
+                <span>{isEn ? 'Edit Vertices' : 'Muuda nurki'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Right: Viewport Zoom + Single Progressive-Disclosure "Overlays & Tools" Toggle */}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="inline-flex items-center gap-1" role="group" aria-label={isEn ? 'Zoom' : 'Suum'}>
             <button
               type="button"
-              onClick={() => onSelectTool('polyline')}
-              data-testid="tool_polyline_btn"
-              aria-pressed={toolMode === 'polyline'}
-              title={language === 'en' ? 'Draw path or linear hedge' : 'Aiarada / jooneline hekk'}
-              style={{
-                ...btnBase,
-                border:
-                  toolMode === 'polyline'
-                    ? '1px solid var(--kulv-accent-strong, #8F3E14)'
-                    : '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: toolMode === 'polyline' ? 'var(--kulv-accent-soft, #F3D8C2)' : 'transparent',
-                color: toolMode === 'polyline' ? 'var(--kulv-accent-strong, #8F3E14)' : 'var(--kulv-text, #2A2E24)',
-                fontWeight: toolMode === 'polyline' ? 700 : 500
-              }}
+              onClick={onZoomOut}
+              title={t('action_zoom_out')}
+              aria-label={t('action_zoom_out')}
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] inline-flex items-center justify-center cursor-pointer transition-colors duration-150"
             >
-              <Spline size={14} />
-              <span>{t('action_polyline_tool')}</span>
+              <ZoomOut size={16} aria-hidden="true" />
             </button>
-          </>
-        )}
+            <button
+              type="button"
+              onClick={onFitView}
+              title={t('action_fit_view')}
+              aria-label={t('action_fit_view')}
+              className={btnNeutral}
+            >
+              <Maximize2 size={14} aria-hidden="true" />
+              <span>{t('action_fit_view')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onZoomIn}
+              title={t('action_zoom_in')}
+              aria-label={t('action_zoom_in')}
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] inline-flex items-center justify-center cursor-pointer transition-colors duration-150"
+            >
+              <ZoomIn size={16} aria-hidden="true" />
+            </button>
+          </div>
 
-        <div style={{ width: '1px', height: '20px', backgroundColor: 'var(--kulv-border, #C9BFA9)', margin: '0 2px' }} />
-
-        {/* 2D Agronomy Overlays: Sun-Exposure Heatmap + Companion Harmony */}
-        <button
-          type="button"
-          onClick={onToggleSunHeatmap}
-          data-testid="sun_heatmap_toggle_btn"
-          aria-pressed={showSunHeatmap}
-          title={
-            language === 'en'
-              ? 'Show cumulative seasonal sun-exposure heatmap across the yard'
-              : 'Kuva krundi hooajaline päikesevalguse soojuskaart'
-          }
-          style={{
-            ...btnBase,
-            border: showSunHeatmap
-              ? '1.5px solid var(--kulv-accent-strong, #8F3E14)'
-              : '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: showSunHeatmap ? 'var(--kulv-accent-soft, #F3D8C2)' : 'rgba(217, 122, 61, 0.08)',
-            color: showSunHeatmap ? 'var(--kulv-accent-strong, #8F3E14)' : 'var(--kulv-text, #2A2E24)',
-            fontWeight: 700
-          }}
-        >
-          <Flame size={14} aria-hidden="true" />
-          <span>{t('action_sun_heatmap')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleCompanionOverlay}
-          data-testid="companion_overlay_toggle_btn"
-          aria-pressed={showCompanionOverlay}
-          title={
-            showCompanionOverlay
-              ? language === 'en'
-                ? 'Hide Companion Intelligence Overlay'
-                : 'Peida kaaslastaimede kiht'
-              : language === 'en'
-                ? 'Show Companion Intelligence'
-                : 'Kaaslastaimede sünergia ja seosed'
-          }
-          style={{
-            ...btnBase,
-            border: showCompanionOverlay
-              ? '1px solid var(--kulv-primary, #4F6B45)'
-              : '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: showCompanionOverlay ? 'var(--kulv-primary, #4F6B45)' : 'rgba(79, 107, 69, 0.08)',
-            color: showCompanionOverlay ? 'var(--kulv-button-text, #FFFFFF)' : 'var(--kulv-text, #2A2E24)',
-            fontWeight: 700
-          }}
-        >
-          <Leaf size={14} aria-hidden="true" />
-          <span>{t('action_companions_overlay')}</span>
-        </button>
-
-        {/* Soft-deleted Trash recovery button (Advanced pro tool) */}
-        {advancedMode && deletedCount > 0 && (
           <button
             type="button"
-            onClick={onToggleTrash}
-            data-testid="trash_drawer_toggle_btn"
-            aria-pressed={showTrashDrawer}
-            title={language === 'en' ? 'View and restore deleted objects' : 'Vaata ja taasta kustutatud objektid'}
-            style={{
-              ...btnBase,
-              border: '1px solid var(--kulv-accent-strong, #8F3E14)',
-              backgroundColor: showTrashDrawer ? 'var(--kulv-accent-soft, #F3D8C2)' : 'transparent',
-              color: 'var(--kulv-accent-strong, #8F3E14)',
-              fontWeight: 700
-            }}
+            onClick={() => setShowToolsTray((prev) => !prev)}
+            data-testid="yard_tools_drawer_toggle"
+            aria-expanded={showToolsTray}
+            aria-controls="yard-tools-secondary-tray"
+            className={`min-h-[44px] px-3.5 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+              showToolsTray || activeOverlayCount > 0
+                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)]'
+            }`}
           >
-            <ArchiveRestore size={14} />
-            <span>
-              {language === 'en' ? 'Trash' : 'Prügikast'} ({deletedCount})
-            </span>
+            <SlidersHorizontal size={15} aria-hidden="true" />
+            <span>{isEn ? 'Overlays & Tools' : 'Kihid ja tööriistad'}</span>
+            {activeOverlayCount > 0 && (
+              <span className="font-mono tabular-nums text-[11px]">· {activeOverlayCount}</span>
+            )}
+            {showToolsTray ? (
+              <ChevronUp size={15} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={15} aria-hidden="true" />
+            )}
           </button>
-        )}
+        </div>
       </div>
 
-      {/* Right: Real-time Sun Simulation Slider & Season Selector */}
+      {/* Collapsible Secondary Overlays, Sun Simulation & Setup Tray (keeps DOM mounted for smooth progressive disclosure) */}
       <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          padding: '5px 10px',
-          borderRadius: '8px',
-          fontSize: '11.5px',
-          minHeight: '38px'
-        }}
+        id="yard-tools-secondary-tray"
+        data-testid="yard_tools_secondary_tray"
+        aria-hidden={!showToolsTray}
+        className={`${
+          showToolsTray ? 'flex' : 'hidden'
+        } flex-col gap-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55 p-3`}
       >
-        <Sun size={15} color="var(--kulv-accent-strong, #8F3E14)" aria-hidden="true" />
-        <span style={{ fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>{t('action_sun_simulation')}:</span>
-        <select
-          aria-label={language === 'en' ? 'Solar season preset' : 'Päikese hooaeg'}
-          value={solarSeasonId}
-          onChange={(e) => onChangeSolarSeason(e.target.value as SolarSeasonPresetId)}
-          data-testid="solar_season_select"
-          style={{
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            borderRadius: '6px',
-            padding: '3px 6px',
-            fontSize: '11px',
-            fontWeight: 600,
-            color: 'var(--kulv-text, #2A2E24)',
-            cursor: 'pointer'
-          }}
-        >
-          {SOLAR_SEASON_PRESETS.map((s) => (
-            <option key={s.id} value={s.id}>
-              {language === 'en' ? s.labelEn.split(' (')[0] : s.labelEt.split(' (')[0]}
-            </option>
-          ))}
-        </select>
-        <input
-          type="range"
-          min="4"
-          max="23"
-          step="0.5"
-          aria-label={t('solar_hour')}
-          value={solarHour}
-          onChange={(e) => onChangeSolarHour(parseFloat(e.target.value))}
-          style={{ width: '86px', accentColor: 'var(--kulv-accent, #D97A3D)', cursor: 'pointer' }}
-        />
-        <span
-          data-testid="toolbar_solar_clock"
-          className="font-mono tabular-nums"
-          title={
-            solarNoonFormatted
-              ? language === 'en'
-                ? `True Tallinn civil time (${solarZoneAbbr}) · Astronomical solar noon ${solarNoonFormatted}`
-                : `Tallinna vööndiaeg (${solarZoneAbbr}) · Astronoomiline keskpäev ${solarNoonFormatted}`
-              : undefined
-          }
-          style={{ fontWeight: 800, color: 'var(--kulv-accent-strong, #8F3E14)' }}
-        >
-          {String(Math.floor(solarHour)).padStart(2, '0')}:{solarHour % 1 !== 0 ? '30' : '00'} {solarZoneAbbr}
-        </span>
-        <span
-          data-testid="toolbar_solar_altitude"
-          className="font-mono tabular-nums"
-          style={{ color: 'var(--kulv-text-muted, #5F675A)', fontSize: '10.5px' }}
-        >
-          {solarAltitude > 0
-            ? `${Math.round(solarAltitude)}°${solarAzimuth !== undefined ? ` · ${Math.round(solarAzimuth)}°` : ''}`
-            : language === 'en'
-              ? 'Below horizon'
-              : 'Horisondi all'}
-        </span>
+        {/* Row A: Environment Overlays & Live Sun Simulation */}
+        <div className="flex items-center justify-between gap-2.5 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)] mr-1">
+              {isEn ? 'Overlays' : 'Kihid'}
+            </span>
+
+            <button
+              type="button"
+              onClick={onToggleSunHeatmap}
+              data-testid="sun_heatmap_toggle_btn"
+              aria-pressed={showSunHeatmap}
+              title={
+                isEn
+                  ? 'Show cumulative seasonal sun-exposure heatmap across the yard'
+                  : 'Kuva krundi hooajaline päikesevalguse soojuskaart'
+              }
+              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                showSunHeatmap
+                  ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-accent-strong,#8F3E14)]/60'
+              }`}
+            >
+              <Flame size={15} aria-hidden="true" />
+              <span>{t('action_sun_heatmap')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleCompanionOverlay}
+              data-testid="companion_overlay_toggle_btn"
+              aria-pressed={showCompanionOverlay}
+              title={
+                showCompanionOverlay
+                  ? isEn
+                    ? 'Hide Companion Intelligence Overlay'
+                    : 'Peida kaaslastaimede kiht'
+                  : isEn
+                    ? 'Show Companion Intelligence'
+                    : 'Kaaslastaimede sünergia ja seosed'
+              }
+              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                showCompanionOverlay
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+              }`}
+            >
+              <Leaf size={15} aria-hidden="true" />
+              <span>{t('action_companions_overlay')}</span>
+            </button>
+          </div>
+
+          {/* Real-time Sun Simulation Slider & Season Selector */}
+          <div className="flex items-center gap-2 flex-wrap rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-1.5 min-h-[44px] text-xs">
+            <Sun size={15} className="text-[var(--kulv-accent-strong,#8F3E14)] shrink-0" aria-hidden="true" />
+            <span className="font-bold text-[var(--kulv-text,#2A2E24)]">{t('action_sun_simulation')}:</span>
+            <select
+              aria-label={isEn ? 'Solar season preset' : 'Päikese hooaeg'}
+              value={solarSeasonId}
+              onChange={(e) => onChangeSolarSeason(e.target.value as SolarSeasonPresetId)}
+              data-testid="solar_season_select"
+              className="rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] px-2 py-1 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+            >
+              {SOLAR_SEASON_PRESETS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {isEn ? s.labelEn.split(' (')[0] : s.labelEt.split(' (')[0]}
+                </option>
+              ))}
+            </select>
+            <input
+              type="range"
+              min="4"
+              max="23"
+              step="0.5"
+              aria-label={t('solar_hour')}
+              value={solarHour}
+              onChange={(e) => onChangeSolarHour(parseFloat(e.target.value))}
+              className="w-24 accent-[var(--kulv-accent,#D97A3D)] cursor-pointer"
+            />
+            <span
+              data-testid="toolbar_solar_clock"
+              className="font-mono tabular-nums font-bold text-[var(--kulv-accent-strong,#8F3E14)]"
+              title={
+                solarNoonFormatted
+                  ? isEn
+                    ? `True Tallinn civil time (${solarZoneAbbr}) · Astronomical solar noon ${solarNoonFormatted}`
+                    : `Tallinna vööndiaeg (${solarZoneAbbr}) · Astronoomiline keskpäev ${solarNoonFormatted}`
+                  : undefined
+              }
+            >
+              {String(Math.floor(solarHour)).padStart(2, '0')}:{solarHour % 1 !== 0 ? '30' : '00'} {solarZoneAbbr}
+            </span>
+            <span
+              data-testid="toolbar_solar_altitude"
+              className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
+            >
+              {solarAltitude > 0
+                ? `${Math.round(solarAltitude)}°${solarAzimuth !== undefined ? ` · ${Math.round(solarAzimuth)}°` : ''}`
+                : isEn
+                  ? 'Below horizon'
+                  : 'Horisondi all'}
+            </span>
+          </div>
+        </div>
+
+        {/* Row B: Canvas Helpers, Templates, Cadastral, Print & Trash */}
+        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/65">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)] mr-1">
+            {isEn ? 'Plot & Setup' : 'Krunt ja seaded'}
+          </span>
+
+          <button
+            type="button"
+            onClick={onToggleSnap}
+            aria-pressed={snapToGrid}
+            title={t('action_snap')}
+            className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+              snapToGrid
+                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
+                : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] font-semibold'
+            }`}
+          >
+            <Magnet size={15} aria-hidden="true" />
+            <span>{t('action_snap')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenPresets}
+            data-testid="starter_presets_btn"
+            title={t('action_templates')}
+            aria-label={t('action_templates')}
+            className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+              showPresetsModal
+                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                : 'border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)]'
+            }`}
+          >
+            <LayoutTemplate size={15} aria-hidden="true" />
+            <span>{t('action_templates')}</span>
+          </button>
+
+          {advancedMode && (
+            <button
+              type="button"
+              onClick={onOpenCadastral}
+              data-testid="yard_open_cadastral_search_btn"
+              title={
+                isEn
+                  ? 'Find your parcel by cadastral ID and official boundaries'
+                  : 'Leia oma krunt (katastritunnus ja ametlikud krundipiirid)'
+              }
+              aria-label={t('action_find_parcel')}
+              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                cadastralCode
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
+              }`}
+            >
+              <MapPin size={15} aria-hidden="true" />
+              <span>{cadastralCode ? `${cadastralCode}` : t('action_find_parcel')}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onOpenBinder}
+            data-testid="yard_open_binder_dialog_btn"
+            title={
+              isEn
+                ? 'Open and print full garden binder'
+                : 'Ava ja trüki aia täisköide (krundipass, peenrad, seltsilised ja kalender)'
+            }
+            aria-label={t('action_binder')}
+            className={`${btnSubtle} bg-[var(--kulv-surface,#FFFDF8)]`}
+          >
+            <Printer size={15} aria-hidden="true" />
+            <span>{t('action_binder')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenShortcuts}
+            data-testid="keyboard_shortcuts_btn"
+            title={isEn ? 'Keyboard shortcuts (?)' : 'Klaviatuuri kiirklahvid (?)'}
+            aria-label={t('action_shortcuts')}
+            className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+              showShortcutsModal
+                ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                : 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
+            }`}
+          >
+            <HelpCircle size={15} aria-hidden="true" />
+            <span>{t('action_shortcuts')}</span>
+          </button>
+
+          {advancedMode && deletedCount > 0 && (
+            <button
+              type="button"
+              onClick={onToggleTrash}
+              data-testid="trash_drawer_toggle_btn"
+              aria-pressed={showTrashDrawer}
+              title={isEn ? 'View and restore deleted objects' : 'Vaata ja taasta kustutatud objektid'}
+              className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-accent-strong,#8F3E14)] inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                showTrashDrawer
+                  ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)]'
+                  : 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-accent-strong,#8F3E14)]'
+              }`}
+            >
+              <ArchiveRestore size={15} aria-hidden="true" />
+              <span className="font-mono tabular-nums">
+                {isEn ? 'Trash' : 'Prügikast'} ({deletedCount})
+              </span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

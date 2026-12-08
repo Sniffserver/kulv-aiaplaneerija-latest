@@ -1,0 +1,361 @@
+import React, { useMemo, useState } from 'react';
+import { BedPlantingCell, Plant } from '../../../types';
+import { CompanionEngine } from '../../../logic/companionEngine';
+import { normalizeEstonianSearch } from '../../../logic/quickJumpEngine';
+import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
+import { Search, X, CheckCircle, AlertTriangle, Sparkles, Sprout } from 'lucide-react';
+
+export type BedPlantFilterMode = 'all' | 'good_here' | 'in_bed' | 'easy';
+
+interface BedPlantPickerDockProps {
+  allPlants: Plant[];
+  selectedPlant: Plant | null;
+  onSelectPlant: (plant: Plant) => void;
+  onDragStartPlant: (e: React.DragEvent, plant: Plant) => void;
+  bedPlantings: BedPlantingCell[];
+  suggestedCompanions: { good: Plant[]; bad: Plant[] };
+  language: 'et' | 'en';
+}
+
+type PlantBedCompatStatus = 'good' | 'caution' | 'neutral';
+
+interface PlantBedCompat {
+  status: PlantBedCompatStatus;
+  partnerName?: string;
+}
+
+function isEasyNordicPlant(plant: Plant): boolean {
+  if (!plant.isNordicSuitable) return false;
+  const manageableWater = plant.waterNeed === 'low' || plant.waterNeed === 'medium';
+  const fastOrDirect = plant.daysToMaturity <= 75 || plant.weeksBeforeFrostSowIndoors === null;
+  return manageableWater && fastOrDirect;
+}
+
+export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
+  allPlants,
+  selectedPlant,
+  onSelectPlant,
+  onDragStartPlant,
+  bedPlantings,
+  suggestedCompanions,
+  language
+}) => {
+  const isEn = language === 'en';
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [filterMode, setFilterMode] = useState<BedPlantFilterMode>('all');
+
+  const uniqueBedPlantIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const p of bedPlantings) {
+      ids.add(p.plantId);
+    }
+    return ids;
+  }, [bedPlantings]);
+
+  // Evaluate each catalog plant against the crops currently growing in this bed
+  const compatByPlantId = useMemo(() => {
+    const map = new Map<string, PlantBedCompat>();
+    if (uniqueBedPlantIds.size === 0) return map;
+
+    const existingIds = Array.from(uniqueBedPlantIds);
+    for (const plant of allPlants) {
+      let beneficialPartner: string | undefined;
+      let conflictPartner: string | undefined;
+
+      for (const existingId of existingIds) {
+        if (existingId === plant.id) continue;
+        const rec = CompanionEngine.evaluatePair(plant.id, existingId, allPlants, language);
+        if (rec.classification === 'incompatible' && !conflictPartner) {
+          conflictPartner = rec.plantB;
+        } else if (rec.classification === 'beneficial' && !beneficialPartner) {
+          beneficialPartner = rec.plantB;
+        }
+      }
+
+      if (conflictPartner) {
+        map.set(plant.id, { status: 'caution', partnerName: conflictPartner });
+      } else if (beneficialPartner) {
+        map.set(plant.id, { status: 'good', partnerName: beneficialPartner });
+      } else {
+        map.set(plant.id, { status: 'neutral' });
+      }
+    }
+
+    return map;
+  }, [allPlants, uniqueBedPlantIds, language]);
+
+  const filterCounts = useMemo(() => {
+    let goodHere = 0;
+    let inBed = 0;
+    let easy = 0;
+
+    for (const plant of allPlants) {
+      if (uniqueBedPlantIds.has(plant.id)) inBed++;
+      if (isEasyNordicPlant(plant)) easy++;
+      if (uniqueBedPlantIds.size > 0) {
+        if (compatByPlantId.get(plant.id)?.status === 'good') goodHere++;
+      } else if (plant.isNordicSuitable) {
+        goodHere++;
+      }
+    }
+
+    return {
+      all: allPlants.length,
+      good_here: goodHere,
+      in_bed: inBed,
+      easy
+    };
+  }, [allPlants, uniqueBedPlantIds, compatByPlantId]);
+
+  const filteredPlants = useMemo(() => {
+    const normQuery = normalizeEstonianSearch(searchQuery);
+
+    return allPlants.filter((plant) => {
+      if (filterMode === 'good_here') {
+        if (uniqueBedPlantIds.size > 0) {
+          if (compatByPlantId.get(plant.id)?.status !== 'good') return false;
+        } else if (!plant.isNordicSuitable) {
+          return false;
+        }
+      } else if (filterMode === 'in_bed') {
+        if (!uniqueBedPlantIds.has(plant.id)) return false;
+      } else if (filterMode === 'easy') {
+        if (!isEasyNordicPlant(plant)) return false;
+      }
+
+      if (!normQuery) return true;
+
+      const haystack = normalizeEstonianSearch(
+        [
+          plant.name,
+          plant.nameEn || '',
+          plant.scientificName || '',
+          plant.family || '',
+          ...(plant.varieties || [])
+        ].join(' ')
+      );
+      return haystack.includes(normQuery);
+    });
+  }, [allPlants, filterMode, searchQuery, uniqueBedPlantIds, compatByPlantId]);
+
+  const filterButtons: Array<{ key: BedPlantFilterMode; label: string; count: number }> = [
+    { key: 'all', label: isEn ? 'All' : 'Kõik', count: filterCounts.all },
+    {
+      key: 'good_here',
+      label: isEn ? 'Good here' : 'Sobib siia',
+      count: filterCounts.good_here
+    },
+    {
+      key: 'easy',
+      label: isEn ? 'Easy' : 'Lihtne',
+      count: filterCounts.easy
+    },
+    ...(filterCounts.in_bed > 0
+      ? [
+          {
+            key: 'in_bed' as const,
+            label: isEn ? 'In bed' : 'Peenras',
+            count: filterCounts.in_bed
+          }
+        ]
+      : [])
+  ];
+
+  return (
+    <div
+      data-testid="plant_tray_dock"
+      className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-2.5"
+    >
+      {/* Header Row */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+          <Sprout size={14} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+          <span>
+            {isEn
+              ? 'Step 1 · Choose a plant (tap to pick or drag onto soil)'
+              : 'Samm 1 · Vali taim (puuduta või lohista mulda)'}
+          </span>
+        </div>
+        {selectedPlant && (
+          <div className="text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)]">
+            {selectedPlant.name} · {selectedPlant.spacingCm} cm × {selectedPlant.rowSpacingCm} cm
+          </div>
+        )}
+      </div>
+
+      {/* Estonian Diacritic-Insensitive Instant Search + 1-Tap Filters */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div className="relative flex-1 min-w-[180px]">
+          <Search
+            size={15}
+            aria-hidden="true"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--kulv-text-muted,#5F675A)] pointer-events-none"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            data-testid="bed_plant_search_input"
+            aria-label={isEn ? 'Search crops to plant' : 'Otsi taimi istutamiseks'}
+            placeholder={
+              isEn ? 'Search tomato, basil, carrot...' : 'Otsi tomat, basiilik, porgand, kõrvits...'
+            }
+            className="w-full min-h-[44px] pl-9 pr-10 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 text-xs text-[var(--kulv-text,#2A2E24)] placeholder:text-[var(--kulv-text-subtle,#79806F)] focus:outline-2 focus:outline-[var(--kulv-focus,#4F6B45)]"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label={isEn ? 'Clear plant search' : 'Tühjenda taimeotsing'}
+              className="absolute right-0 top-0 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-0 cursor-pointer"
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <div
+          role="group"
+          aria-label={isEn ? 'Filter plants' : 'Filtreeri taimi'}
+          className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+        >
+          {filterButtons.map((btn) => {
+            const active = filterMode === btn.key;
+            return (
+              <button
+                key={btn.key}
+                type="button"
+                aria-pressed={active}
+                data-testid={`plant_filter_${btn.key}`}
+                onClick={() => setFilterMode(btn.key)}
+                className={`inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg border text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  active
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]/60'
+                }`}
+              >
+                {btn.key === 'good_here' && <Sparkles size={13} aria-hidden="true" />}
+                <span>{btn.label}</span>
+                <span className="font-mono tabular-nums text-[11px] opacity-85">{btn.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Helpful empty-bed context when filtering by "Good here" */}
+      {filterMode === 'good_here' && uniqueBedPlantIds.size === 0 && (
+        <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+          {isEn
+            ? 'This bed is empty right now — showing reliable Nordic starter crops. Companion matches appear automatically after your first plant.'
+            : 'Peenar on praegu tühi — kuvame kindlaid põhjamaa algustaimi. Kaaslaste soovitused ilmuvad automaatselt pärast esimest taime.'}
+        </div>
+      )}
+
+      {/* Plant Selection Grid */}
+      {filteredPlants.length === 0 ? (
+        <div
+          data-testid="bed_plant_picker_empty"
+          className="py-5 px-4 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] text-center flex flex-col items-center gap-2"
+        >
+          <p className="m-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+            {isEn ? 'No plants match your current filter.' : 'Praeguse filtriga sobivaid taimi ei leitud.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setFilterMode('all');
+            }}
+            className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+          >
+            {isEn ? 'Show all plants' : 'Kuva kõik taimed'}
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-2 max-h-60 overflow-y-auto p-0.5">
+          {filteredPlants.map((plant) => {
+            const isSelected = selectedPlant?.id === plant.id;
+            const compat = compatByPlantId.get(plant.id);
+            return (
+              <button
+                key={plant.id}
+                type="button"
+                aria-pressed={isSelected}
+                data-testid={`dock_plant_${plant.id}`}
+                draggable
+                onDragStart={(e) => onDragStartPlant(e, plant)}
+                onClick={() => onSelectPlant(plant)}
+                className={`rounded-xl p-2 min-h-[76px] flex flex-col items-center justify-center gap-0.5 cursor-pointer select-none transition-colors ${
+                  isSelected
+                    ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] border-2 border-[var(--kulv-accent-strong,#8F3E14)]'
+                    : 'bg-[var(--kulv-surface-muted,#EFE6D4)]/70 border border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                }`}
+              >
+                <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={26} ariaHidden />
+                <span className="text-[11px] font-bold mt-0.5 text-center max-w-[78px] truncate text-[var(--kulv-text,#2A2E24)]">
+                  {plant.name}
+                </span>
+                <span className="text-[10px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                  {plant.spacingCm} cm
+                </span>
+                {compat?.status === 'good' && (
+                  <span
+                    data-testid={`plant_compat_good_${plant.id}`}
+                    className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--kulv-primary-strong,#243D2B)]"
+                  >
+                    <CheckCircle size={10} aria-hidden="true" />
+                    <span>{isEn ? 'Match' : 'Sobib'}</span>
+                  </span>
+                )}
+                {compat?.status === 'caution' && (
+                  <span
+                    data-testid={`plant_compat_caution_${plant.id}`}
+                    className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--kulv-danger-text,#8C1D18)]"
+                  >
+                    <AlertTriangle size={10} aria-hidden="true" />
+                    <span>{isEn ? 'Caution' : 'Väldi'}</span>
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Companion Quick-Pick Helpers for Currently Active Plant */}
+      {selectedPlant && (suggestedCompanions.good.length > 0 || suggestedCompanions.bad.length > 0) && (
+        <div className="pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/55 flex flex-col gap-1.5 text-[11px]">
+          {suggestedCompanions.good.length > 0 && (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="inline-flex items-center gap-1 font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+                <CheckCircle size={12} aria-hidden="true" />
+                <span>{isEn ? 'Pairs well with:' : 'Sobivad naabrid:'}</span>
+              </span>
+              {suggestedCompanions.good.slice(0, 4).map((gp) => (
+                <button
+                  key={gp.id}
+                  type="button"
+                  onClick={() => onSelectPlant(gp)}
+                  className="inline-flex items-center gap-1 px-2.5 min-h-[36px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-primary-soft,#E2ECE3)]/75 text-[var(--kulv-primary-strong,#243D2B)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--kulv-primary-soft,#E2ECE3)] transition-colors"
+                >
+                  <BotanicalPlantIcon plantId={gp.id} plantName={gp.name} size={13} ariaHidden />
+                  <span>{gp.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {suggestedCompanions.bad.length > 0 && (
+            <div className="flex items-center gap-1.5 flex-wrap text-[var(--kulv-danger-text,#8C1D18)]">
+              <span className="inline-flex items-center gap-1 font-bold">
+                <AlertTriangle size={12} aria-hidden="true" />
+                <span>{isEn ? 'Avoid next to:' : 'Väldi kõrval:'}</span>
+              </span>
+              <span>{suggestedCompanions.bad.slice(0, 4).map((bp) => bp.name).join(' · ')}</span>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

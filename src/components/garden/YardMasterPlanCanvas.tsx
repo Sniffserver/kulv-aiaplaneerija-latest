@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
+import { Sprout, RotateCw, Trash2, Compass, Pentagon } from 'lucide-react';
 import { YardPlan, GardenEntity, Point2D } from '../../types';
 import { SolarEngine } from '../../logic/solarEngine';
 import { SoilRecipesDialog } from '../dialogs/SoilRecipesDialog';
@@ -477,20 +478,20 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     isLayerVisible
   ]);
 
+  const selectedMatchedBed = useMemo(() => {
+    if (!selection.selectedEntity) return null;
+    return beds.find((b) => b.id === selection.selectedEntity?.id) || null;
+  }, [beds, selection.selectedEntity]);
+
+  const selectedBedSlotCount = useMemo(() => {
+    if (!selectedMatchedBed) return 0;
+    const cols = Math.max(3, Math.round(selectedMatchedBed.length / 0.5));
+    const rows = Math.max(2, Math.round(selectedMatchedBed.width / 0.5));
+    return cols * rows;
+  }, [selectedMatchedBed]);
+
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '8px',
-        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-        border: '1px solid var(--kulv-border, #C9BFA9)',
-        borderRadius: '14px',
-        padding: '12px',
-        boxShadow: 'var(--kulv-shadow-card, 0 1px 3px rgba(0,0,0,0.06))',
-        position: 'relative'
-      }}
-    >
+    <div className="flex flex-col gap-2.5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 relative">
       {/* Top Toolbar */}
       <YardPlanToolbar
         language={language === 'en' ? 'en' : 'et'}
@@ -550,6 +551,114 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
           setDrawError(null);
         }}
       />
+
+      {/* Contextual 1-Line Guided Action Strip (Idle / Selected Bed CTA) */}
+      {toolMode === 'select' && (
+        <div
+          data-testid="yard_contextual_guide_strip"
+          className="flex items-center justify-between gap-2.5 flex-wrap rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/55 px-3 py-2 text-xs text-[var(--kulv-text,#2A2E24)]"
+        >
+          {selection.selectedEntity ? (
+            <>
+              <div className="flex items-center gap-2 min-w-0">
+                <Sprout size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  <strong className="font-bold">{selection.selectedEntity.name}</strong>
+                  {selectedMatchedBed ? (
+                    <span className="text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
+                      {' · '}
+                      {selectedMatchedBed.plantings.length}/{selectedBedSlotCount}{' '}
+                      {language === 'en' ? 'slots planted' : 'pesa istutatud'}
+                    </span>
+                  ) : (
+                    <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                      {' · '}
+                      {language === 'en' ? 'Drag to reposition on the map' : 'Lohista kaardil ümber paigutamiseks'}
+                    </span>
+                  )}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                {selectedMatchedBed && onSelectBedDetail && (
+                  <button
+                    type="button"
+                    data-testid="contextual_plant_in_bed_btn"
+                    onClick={() => onSelectBedDetail(selectedMatchedBed.id)}
+                    className="min-h-[44px] px-3.5 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5436)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                  >
+                    <Sprout size={14} aria-hidden="true" />
+                    <span>{language === 'en' ? 'Plant in Bed' : 'Istuta peenrasse'}</span>
+                  </button>
+                )}
+
+                {canEditSelectedShape && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEditingShape((prev) => !prev);
+                      setDraggingVertexIdx(null);
+                      setDrawError(null);
+                    }}
+                    aria-pressed={isEditingShape}
+                    className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                  >
+                    <Pentagon size={14} aria-hidden="true" />
+                    <span>{language === 'en' ? 'Reshape' : 'Muuda kuju'}</span>
+                  </button>
+                )}
+
+                {!selection.selectedEntity.locked && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleRotateSelected}
+                      aria-label={language === 'en' ? 'Rotate 45 degrees' : 'Pööra 45 kraadi'}
+                      className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                    >
+                      <RotateCw size={14} aria-hidden="true" />
+                      <span className="hidden sm:inline">{language === 'en' ? 'Rotate' : 'Pööra'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDeleteSelected}
+                      aria-label={language === 'en' ? 'Delete selected item' : 'Kustuta valitud objekt'}
+                      className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-danger-text,#8C1D18)] hover:border-[var(--kulv-danger,#B85C33)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                      <span className="hidden sm:inline">{language === 'en' ? 'Remove' : 'Eemalda'}</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-2 min-w-0 text-[var(--kulv-text-muted,#5F675A)]">
+                <Compass size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                <span>
+                  {language === 'en'
+                    ? 'Tap any bed to move it or plant inside · Drag or tap + above to place new beds.'
+                    : 'Puuduta peenart, et seda liigutada või taimi istutada · Lisa uusi peenraid ülemiselt ribalt.'}
+                </span>
+              </div>
+              {beds.length > 0 && onSelectBedDetail && (
+                <button
+                  type="button"
+                  data-testid="contextual_quick_open_bed_btn"
+                  onClick={() => onSelectBedDetail(beds[0].id)}
+                  className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                >
+                  <Sprout size={14} aria-hidden="true" />
+                  <span>
+                    {language === 'en' ? `Plant in ${beds[0].name}` : `Istuta: ${beds[0].name}`}
+                  </span>
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {/* Drawing Helper, Error & Non-Blocking Overlap Banners */}
       <YardDrawingStatusBanners
