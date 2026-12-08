@@ -23,6 +23,8 @@ describe('Firestore Security Rules & Blueprint Invariants', () => {
     expect(rules).toContain('match /journal/{entryId}');
     expect(rules).toContain('match /customPlants/{plantId}');
     expect(rules).toContain('match /journalPhotos/{entryId}');
+    expect(rules).toContain('match /subscription/{docId}');
+    expect(rules).toContain('match /clinicUsage/{monthKey}');
     expect(rules).toContain('match /sharedGardens/{shareId}');
   });
 
@@ -38,6 +40,14 @@ describe('Firestore Security Rules & Blueprint Invariants', () => {
     expect(rules).not.toMatch(/allow list:\s*if\s+isSignedIn\(\)/);
   });
 
+  it('enforces singleton subscription doc, monotonic clinicUsage increments, and denies clinicUsage deletion', () => {
+    expect(rules).toContain("docId == 'active'");
+    expect(rules).toContain('isValidCloudSubscriptionDoc(incoming(), userId)');
+    expect(rules).toContain('isValidCloudClinicUsageDoc(incoming(), userId, monthKey)');
+    expect(rules).toContain('incoming().usedCount >= existing().usedCount + 1');
+    expect(rules).toContain('allow delete: if false;');
+  });
+
   it('keeps string maxLength limits synchronized between blueprint and security rules', () => {
     expect(blueprint.entities.GardenBedDoc.properties.name.maxLength).toBe(120);
     expect(rules).toContain('data.name.size() <= 120');
@@ -49,5 +59,9 @@ describe('Firestore Security Rules & Blueprint Invariants', () => {
     expect(rules).toContain('data.photoData.size() <= 260000');
     expect(blueprint.entities.SharedGardenDoc.properties.shareId.minLength).toBe(16);
     expect(rules).toContain('id.size() >= 16 && id.size() <= 64');
+    expect(blueprint.entities.CloudSubscriptionDoc.properties.entitlementToken.maxLength).toBe(2048);
+    expect(rules).toContain('data.entitlementToken.size() <= 2048');
+    expect(blueprint.entities.CloudClinicUsageDoc.properties.usedCount.maximum).toBe(30);
+    expect(rules).toContain('data.usedCount <= 30');
   });
 });

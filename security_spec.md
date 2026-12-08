@@ -23,3 +23,7 @@
 10. **Value Poisoning on Allowed Key** (`UPDATE /users/alice/tasks/t1` setting `title: 12345` or `isCompleted: "yes"`): fails `isValidGardenTaskDoc(incoming())` -> DENIED.
 11. **Orphaned Subcollection Write** (`CREATE /users/alice/beds/bed1` without existing `/users/alice` parent document): fails Master Gate `existsAfter` check -> DENIED.
 12. **Blanket User Enumeration** (`LIST /users`): no `allow list` on `/users` -> DENIED.
+13. **Monthly Quota Decrement / Reset** (`UPDATE /users/alice/clinicUsage/2026-05` setting `usedCount: 0` or `existing().usedCount`): fails strict monotonic `incoming().usedCount >= existing().usedCount + 1` -> DENIED.
+14. **Monthly Quota Ledger Deletion** (`DELETE /users/alice/clinicUsage/2026-05`): `allow delete: if false;` -> DENIED.
+15. **Non-Singleton Subscription Document / Malformed Token** (`CREATE /users/alice/subscription/other` or non-JWT `entitlementToken`): fails `docId == 'active'` and compact JWT regex check -> DENIED.
+

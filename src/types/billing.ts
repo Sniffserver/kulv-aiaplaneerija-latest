@@ -96,4 +96,13 @@ export interface OrderVerificationResponse {
   referralCode?: string;
   updatedAt: string;
   expiresAt?: string;
+  entitlementToken?: string;
+}
+
+export interface EntitlementVerificationResponse {
+  valid: boolean;
+  planId?: PaidBillingPlanId;
+  merchantReference?: string;
+  expiresAt?: string;
+  reason?: string;
 }

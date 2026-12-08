@@ -36,10 +36,16 @@ import {
   Cloud,
   Share2,
   ShieldCheck,
+  Sparkles,
   Tag
 } from 'lucide-react';
 import { parseShareIdFromHash } from '../../services/sharedGardenService';
 import { syncSeoMetadata } from '../../lib/seoMetadata';
+import {
+  getClientEntitlements,
+  markLandingSeen,
+  shouldShowFirstVisitLanding
+} from '../../lib/entitlements';
 import {
   EstonianLegalCenterModal,
   type LegalTabId
@@ -163,22 +169,40 @@ export const AppShell: React.FC = () => {
     t
   } = useGarden();
   const { user, isAvailable: isCloudAvailable } = useAuth();
-  const { status: cloudStatus } = useCloudSync();
+  const { status: cloudStatus, entitlementsRevision } = useCloudSync();
 
   const isEn = language === 'en';
 
   const [activeShareId, setActiveShareId] = useState<string | null>(() =>
     typeof window !== 'undefined' ? parseShareIdFromHash(window.location.hash) : null
   );
-  const [publicView, setPublicView] = useState<'landing' | 'pricing' | null>(() =>
-    typeof window !== 'undefined' ? parsePublicViewFromHash(window.location.hash) : null
-  );
+  const [publicView, setPublicView] = useState<'landing' | 'pricing' | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const rawHash = window.location.hash;
+    const explicitPublic = parsePublicViewFromHash(rawHash);
+    if (explicitPublic) return explicitPublic;
+    if (parseShareIdFromHash(rawHash) || parseCheckoutReturnRef(rawHash) || rawHash === '#legal') {
+      return null;
+    }
+    return shouldShowFirstVisitLanding({ hash: rawHash }) ? 'landing' : null;
+  });
   const [legalModalTab, setLegalModalTab] = useState<LegalTabId | null>(() =>
     typeof window !== 'undefined' && window.location.hash === '#legal' ? 'privacy' : null
   );
   const [checkoutReturnRef, setCheckoutReturnRef] = useState<string | null>(() =>
     typeof window !== 'undefined' ? parseCheckoutReturnRef(window.location.hash) : null
   );
+  const [entitlementsTick, setEntitlementsTick] = useState<number>(0);
+
+  const entitlements = getClientEntitlements();
+  // Keep entitlements synced when user verifies checkout, restores from cloud, or updates storage in another tab
+  useEffect(() => {
+    const refresh = () => setEntitlementsTick((n) => n + 1);
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, []);
+  void entitlementsTick;
+  void entitlementsRevision;
 
   const [currentScreen, setCurrentScreen] = useState<NavigationScreen>(() => {
     if (typeof window !== 'undefined') {
@@ -191,6 +215,7 @@ export const AppShell: React.FC = () => {
   });
 
   const navigateTo = useCallback((screen: NavigationScreen) => {
+    markLandingSeen();
     setActiveShareId(null);
     setPublicView(null);
     setCurrentScreen(screen);
@@ -703,25 +728,58 @@ export const AppShell: React.FC = () => {
               )}
             </button>
           )}
-          <div className="flex items-center justify-between gap-1.5 text-[11px]">
+          <div className="flex flex-col gap-1.5 text-[11px]">
             <button
               type="button"
               data-testid="sidebar_open_pricing_btn"
               onClick={() => openPublicView('pricing')}
-              className="min-h-[32px] px-2 py-1 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="w-full min-h-[34px] px-2.5 py-1 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] font-bold flex items-center justify-between gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Tag size={12} aria-hidden="true" />
-              <span>{isEn ? 'KÜLV Pro' : 'KÜLV Pro'}</span>
+              <span className="inline-flex items-center gap-1">
+                {entitlements.tier === 'pro' ? (
+                  <Sparkles size={12} aria-hidden="true" />
+                ) : (
+                  <Tag size={12} aria-hidden="true" />
+                )}
+                <span>
+                  {entitlements.tier === 'pro'
+                    ? isEn
+                      ? 'KÜLV Pro'
+                      : 'KÜLV Pro'
+                    : isEn
+                      ? 'KÜLV Free'
+                      : 'KÜLV Tasuta'}
+                </span>
+              </span>
+              <span className="font-mono tabular-nums text-[10.5px] opacity-85">
+                {entitlements.tier === 'pro'
+                  ? isEn
+                    ? 'Active'
+                    : 'Aktiivne'
+                  : isEn
+                    ? 'Upgrade'
+                    : 'Pro'}
+              </span>
             </button>
-            <button
-              type="button"
-              data-testid="sidebar_open_legal_btn"
-              onClick={() => setLegalModalTab('privacy')}
-              className="min-h-[32px] px-2 py-1 rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-            >
-              <ShieldCheck size={12} aria-hidden="true" />
-              <span>{isEn ? 'GDPR & Terms' : 'GDPR & info'}</span>
-            </button>
+            <div className="flex items-center justify-between gap-1">
+              <button
+                type="button"
+                data-testid="sidebar_open_landing_btn"
+                onClick={() => openPublicView('landing')}
+                className="min-h-[30px] px-1.5 py-1 rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              >
+                <span>{isEn ? 'Public page' : 'Avaleht'}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="sidebar_open_legal_btn"
+                onClick={() => setLegalModalTab('privacy')}
+                className="min-h-[30px] px-1.5 py-1 rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              >
+                <ShieldCheck size={12} aria-hidden="true" />
+                <span>{isEn ? 'GDPR & Terms' : 'GDPR & info'}</span>
+              </button>
+            </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
@@ -1044,6 +1102,7 @@ export const AppShell: React.FC = () => {
                   onOpenAddEntry={() => setShowAddJournal(true)}
                   onOpenQuickHarvest={openQuickHarvest}
                   clinicFocusRequest={journalClinicFocusRequest}
+                  onOpenPricing={() => openPublicView('pricing')}
                 />
               )}
 
@@ -1055,6 +1114,7 @@ export const AppShell: React.FC = () => {
               merchantReference={checkoutReturnRef}
               language={isEn ? 'en' : 'et'}
               onDismiss={() => setCheckoutReturnRef(null)}
+              onPlanVerified={() => setEntitlementsTick((n) => n + 1)}
             />
           )}
         </main>
@@ -1171,7 +1231,9 @@ export const AppShell: React.FC = () => {
         onOpenSettings={() => openSettingsTab('general')}
         onOpenCloudSync={isCloudAvailable ? () => openSettingsTab('data') : undefined}
         onOpenPricing={() => openPublicView('pricing')}
+        onOpenLanding={() => openPublicView('landing')}
         onOpenLegal={() => setLegalModalTab('privacy')}
+        planTier={entitlements.tier}
         cloudAccountLabel={cloudAccountLabel}
       />
 
@@ -1195,6 +1257,8 @@ export const AppShell: React.FC = () => {
         {showAddBed && (
           <AddBedDialog
             isOpen={showAddBed}
+            currentBedCount={beds.length}
+            onOpenPricing={() => openPublicView('pricing')}
             onDismiss={() => setShowAddBed(false)}
             onConfirm={(name, type, w, l, cover, notes, config) => {
               addBed(name, type, w, l, cover, notes, config);
@@ -1345,6 +1409,7 @@ export const AppShell: React.FC = () => {
               setOnboardingPrefs((prev) => restoreOnboardingChecklist(prev));
             }}
             onOpenShareGarden={isCloudAvailable ? () => setShowShareDialog(true) : undefined}
+            onOpenPricing={() => openPublicView('pricing')}
             onSaveSettings={handleSaveSettings}
           />
         )}

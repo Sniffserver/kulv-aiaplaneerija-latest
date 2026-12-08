@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Cloud,
   CloudOff,
@@ -8,10 +8,15 @@ import {
   LogOut,
   AlertCircle,
   UploadCloud,
-  DownloadCloud
+  DownloadCloud,
+  KeyRound,
+  Sparkles,
+  ArrowRight,
+  Loader2
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCloudSync } from '../../context/CloudSyncContext';
+import { getClientEntitlements } from '../../lib/entitlements';
 
 export interface CloudSyncPanelProps {
   language: 'et' | 'en';
@@ -20,6 +25,7 @@ export interface CloudSyncPanelProps {
     tasks: number;
     journal: number;
   };
+  onOpenPricing?: () => void;
 }
 
 function formatSyncTime(iso: string | null, language: 'et' | 'en'): string | null {
@@ -36,7 +42,26 @@ function formatSyncTime(iso: string | null, language: 'et' | 'en'): string | nul
   }
 }
 
-export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({ language, localCounts }) => {
+function formatExpiryDate(iso: string | null | undefined, language: 'et' | 'en'): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'et-EE', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    }).format(date);
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
+export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
+  language,
+  localCounts,
+  onOpenPricing
+}) => {
   const isEn = language === 'en';
   const {
     user,
@@ -53,12 +78,213 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({ language, localC
     lastSyncedAt,
     syncError,
     cloudSummary,
+    cloudPlanSynced,
+    cloudClinicUsed,
+    entitlementsRevision,
     syncNow,
     chooseUploadLocal,
-    chooseLoadCloud
+    chooseLoadCloud,
+    restoreOrderReference
   } = useCloudSync();
 
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  const [orderInput, setOrderInput] = useState('');
+  const [restoring, setRestoring] = useState(false);
+  const [restoreFeedback, setRestoreFeedback] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
+  // Depend on entitlementsRevision so Pro status updates immediately after sync or restore
+  void entitlementsRevision;
+  const entitlements = getClientEntitlements();
+  const isPro = entitlements.tier === 'pro';
+  const expiryLabel = formatExpiryDate(entitlements.expiresAt, language);
   const syncedTimeLabel = formatSyncTime(lastSyncedAt, language);
+  const planNameLabel = isPro
+    ? entitlements.planId === 'pro_monthly'
+      ? isEn
+        ? 'KÜLV Pro Monthly'
+        : 'KÜLV Pro Kuumakse'
+      : isEn
+        ? 'KÜLV Pro Annual'
+        : 'KÜLV Pro Aastapass'
+    : isEn
+      ? 'KÜLV Free'
+      : 'KÜLV Tasuta';
+
+  const handleRestoreSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (restoring || orderInput.trim().length === 0) return;
+    setRestoring(true);
+    setRestoreFeedback(null);
+    const res = await restoreOrderReference(orderInput);
+    setRestoring(false);
+    setRestoreFeedback({ ok: res.ok, message: res.message });
+    if (res.ok) {
+      setOrderInput('');
+    }
+  };
+
+  const subscriptionSection = (
+    <div
+      data-testid="cloud_subscription_section"
+      className="pt-3 mt-1 border-t border-[var(--kulv-border,#C9BFA9)]/80 flex flex-col gap-2.5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+            <Sparkles
+              size={14}
+              className={
+                isPro
+                  ? 'text-[var(--kulv-primary,#4F6B45)] shrink-0'
+                  : 'text-[var(--kulv-text-muted,#5F675A)] shrink-0'
+              }
+              aria-hidden="true"
+            />
+            <span data-testid="cloud_plan_label">{planNameLabel}</span>
+          </div>
+          <p className="m-0 mt-0.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
+            {isPro ? (
+              <>
+                {isEn ? 'Unlimited beds' : 'Piiramatu arv peenraid'}
+                {' · '}
+                {typeof cloudClinicUsed === 'number'
+                  ? `${cloudClinicUsed} / ${entitlements.monthlyClinicLimit} ${isEn ? 'AI scans this month' : 'AI analüüsi sel kuul'}`
+                  : `${entitlements.monthlyClinicLimit} ${isEn ? 'AI scans/mo' : 'AI analüüsi/kuu'}`}
+                {expiryLabel
+                  ? ` · ${isEn ? 'Valid until' : 'Kehtib kuni'} ${expiryLabel}`
+                  : ''}
+              </>
+            ) : (
+              <>
+                {isEn ? 'Up to 2 beds' : 'Kuni 2 peenart'}
+                {' · '}
+                {typeof cloudClinicUsed === 'number'
+                  ? `${cloudClinicUsed} / ${entitlements.monthlyClinicLimit} ${isEn ? 'AI scans this month' : 'AI analüüsi sel kuul'}`
+                  : `${entitlements.monthlyClinicLimit} ${isEn ? 'AI scans/mo' : 'AI analüüsi/kuu'}`}
+              </>
+            )}
+          </p>
+        </div>
+
+        <span
+          data-testid="cloud_plan_sync_indicator"
+          className={`text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 ${
+            isPro && cloudPlanSynced
+              ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+              : 'text-[var(--kulv-text-muted,#5F675A)]'
+          }`}
+        >
+          {isPro && cloudPlanSynced && <CheckCircle2 size={13} aria-hidden="true" />}
+          <span>
+            {isPro
+              ? cloudPlanSynced
+                ? isEn
+                  ? 'Synced to cloud'
+                  : 'Pilves sünkroonitud'
+                : isEn
+                  ? 'Active on this device'
+                  : 'Aktiivne selles seadmes'
+              : user
+                ? isEn
+                  ? 'Quota synced'
+                  : 'Limiit sünkroonitud'
+                : isEn
+                  ? 'Local only'
+                  : 'Ainult selles seadmes'}
+          </span>
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {!isPro && onOpenPricing && (
+          <button
+            type="button"
+            data-testid="cloud_upgrade_pro_btn"
+            onClick={onOpenPricing}
+            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+          >
+            <span>{isEn ? 'Upgrade to KÜLV Pro' : 'Uuenda KÜLV Pro paketile'}</span>
+            <ArrowRight size={13} aria-hidden="true" />
+          </button>
+        )}
+
+        <button
+          type="button"
+          data-testid="cloud_restore_order_toggle"
+          aria-expanded={restoreOpen}
+          onClick={() => {
+            setRestoreOpen((prev) => !prev);
+            setRestoreFeedback(null);
+          }}
+          className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+        >
+          <KeyRound size={13} aria-hidden="true" />
+          <span>
+            {isEn ? 'Restore purchase by order ref' : 'Taasta ost tellimuskoodiga'}
+          </span>
+        </button>
+      </div>
+
+      {restoreOpen && (
+        <form
+          onSubmit={handleRestoreSubmit}
+          data-testid="cloud_restore_order_form"
+          className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2"
+        >
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn
+                ? 'Estonian bank-link order reference (from confirmation email)'
+                : 'Pangalingi tellimuskood (kinnituskirjast, nt KULV-...)'}
+            </span>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                data-testid="cloud_restore_order_input"
+                value={orderInput}
+                onChange={(e) => setOrderInput(e.target.value)}
+                placeholder="KULV-2026-XXXXXX"
+                autoComplete="off"
+                spellCheck={false}
+                className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-xs font-mono text-[var(--kulv-text,#2A2E24)]"
+              />
+              <button
+                type="submit"
+                data-testid="cloud_restore_order_submit"
+                disabled={restoring || orderInput.trim().length === 0}
+                className="min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] disabled:opacity-50 text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              >
+                {restoring && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
+                <span>{isEn ? 'Verify & Sync' : 'Kinnita ja sünkrooni'}</span>
+              </button>
+            </div>
+          </label>
+
+          {restoreFeedback && (
+            <div
+              role={restoreFeedback.ok ? 'status' : 'alert'}
+              data-testid="cloud_restore_order_feedback"
+              className={`p-2.5 rounded-lg text-xs font-medium flex items-center gap-2 ${
+                restoreFeedback.ok
+                  ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                  : 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)]'
+              }`}
+            >
+              {restoreFeedback.ok ? (
+                <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
+              ) : (
+                <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
+              )}
+              <span>{restoreFeedback.message}</span>
+            </div>
+          )}
+        </form>
+      )}
+    </div>
+  );
 
   if (!isAvailable) {
     return (
@@ -75,6 +301,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({ language, localC
             ? 'Cloud sync is unavailable in this environment. Your garden remains safely saved on this device.'
             : 'Pilvesünkroonimine ei ole selles keskkonnas aktiivne. Sinu aia andmed püsivad turvaliselt selles seadmes.'}
         </p>
+        {subscriptionSection}
       </section>
     );
   }
@@ -100,8 +327,8 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({ language, localC
 
         <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
           {isEn
-            ? 'Sign in with Google to keep your beds, tasks, and garden journal synced privately across phone and desktop. Works offline-first.'
-            : 'Logi sisse Google kontoga, et hoida oma peenrad, aiatööd ja päevik privaatselt sünkroonis telefoni ja arvuti vahel.'}
+            ? 'Sign in with Google to keep your beds, tasks, journal, and KÜLV Pro subscription synced privately across phone and desktop. Works offline-first.'
+            : 'Logi sisse Google kontoga, et hoida oma peenrad, aiatööd, päevik ja KÜLV Pro pakett privaatselt sünkroonis telefoni ja arvuti vahel.'}
         </p>
 
         <button
@@ -135,6 +362,8 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({ language, localC
             <span>{authError}</span>
           </div>
         )}
+
+        {subscriptionSection}
       </section>
     );
   }
@@ -296,6 +525,8 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({ language, localC
           <span>{isEn ? 'Sign out' : 'Logi välja'}</span>
         </button>
       </div>
+
+      {subscriptionSection}
     </section>
   );
 };

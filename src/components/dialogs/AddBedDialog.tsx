@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Sparkles, X } from 'lucide-react';
 import { GardenBed } from '../../types';
 import { useGarden } from '../../context/GardenContext';
 import { BED_QUICK_PRESETS, getDefaultSoilLayers } from '../../logic/bedConstructionEngine';
 import { BedShapePresetId, createPresetBedGeometry } from '../../logic/bedGeometryEngine';
+import { canAddAnotherBed, getClientEntitlements } from '../../lib/entitlements';
 
 interface AddBedDialogProps {
   isOpen: boolean;
@@ -17,6 +18,8 @@ interface AddBedDialogProps {
     notes: string,
     config?: Partial<GardenBed>
   ) => void;
+  currentBedCount?: number;
+  onOpenPricing?: () => void;
 }
 
 const SHAPE_OPTIONS: Array<{ id: BedShapePresetId; labelEt: string; labelEn: string }> = [
@@ -28,11 +31,22 @@ const SHAPE_OPTIONS: Array<{ id: BedShapePresetId; labelEt: string; labelEn: str
   { id: 'keyhole', labelEt: 'Võtmeauk', labelEn: 'Keyhole' }
 ];
 
-export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, onConfirm }) => {
-  const { language } = useGarden();
+export const AddBedDialog: React.FC<AddBedDialogProps> = ({
+  isOpen,
+  onDismiss,
+  onConfirm,
+  currentBedCount,
+  onOpenPricing
+}) => {
+  const { language, beds } = useGarden();
   const isEn = language === 'en';
+  const effectiveBedCount = currentBedCount ?? beds.length;
+  const entitlements = getClientEntitlements();
+  const bedAllowance = canAddAnotherBed(effectiveBedCount, entitlements);
 
-  const [name, setName] = useState(isEn ? 'Bed 1' : 'Peenar 1');
+  const [name, setName] = useState(
+    isEn ? `Bed ${effectiveBedCount + 1}` : `Peenar ${effectiveBedCount + 1}`
+  );
   const [selectedPresetId, setSelectedPresetId] = useState<string>('raised');
   const [shapePreset, setShapePreset] = useState<BedShapePresetId>('rectangle');
   const [type, setType] = useState<'raisedBed' | 'inGroundBed' | 'greenhouse' | 'pot'>('raisedBed');
@@ -69,6 +83,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!bedAllowance.allowed) return;
     const w = Math.max(0.3, parseFloat(widthStr) || 1.2);
     const l = Math.max(0.3, parseFloat(lengthStr) || 2.4);
     const builtShape = createPresetBedGeometry(shapePreset, w, l);
@@ -103,167 +118,293 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({ isOpen, onDismiss, o
           <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
         </div>
 
-        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]">
-          <h2
-            id="add-bed-dialog-title"
-            className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]"
-          >
-            {isEn ? 'Add new garden bed' : 'Lisa uus peenar'}
-          </h2>
+        <div className="flex items-start justify-between gap-3 px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]">
+          <div className="min-w-0">
+            <h2
+              id="add-bed-dialog-title"
+              className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]"
+            >
+              {isEn ? 'Add new garden bed' : 'Lisa uus peenar'}
+            </h2>
+            <p
+              data-testid="add_bed_capacity_subtitle"
+              className="m-0 mt-0.5 text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]"
+            >
+              {bedAllowance.maxBeds !== null
+                ? isEn
+                  ? `Beds: ${effectiveBedCount} / ${bedAllowance.maxBeds} · KÜLV Free`
+                  : `Peenraid: ${effectiveBedCount} / ${bedAllowance.maxBeds} · KÜLV Tasuta`
+                : isEn
+                  ? `Beds: ${effectiveBedCount} · Unlimited (KÜLV Pro)`
+                  : `Peenraid: ${effectiveBedCount} · Piiramatu (KÜLV Pro)`}
+            </p>
+          </div>
           <button
             type="button"
             onClick={onDismiss}
             aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer transition-colors"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0"
           >
             <X size={20} aria-hidden="true" />
           </button>
         </div>
 
-        <form id="add-bed-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-4">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-              {isEn ? 'Bed name' : 'Peenra nimetus'}
-            </span>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              data-testid="add_bed_name_input"
-              required
-              className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
-            />
-          </label>
+        {!bedAllowance.allowed ? (
+          <>
+            <div
+              data-testid="add_bed_pro_gate"
+              className="flex-1 overflow-y-auto px-5 py-5 flex flex-col gap-4"
+            >
+              <div className="rounded-xl border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-bg,#F7F1E8)] p-4 flex items-start gap-3">
+                <Sparkles
+                  size={20}
+                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <h3 className="font-serif-display text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0">
+                    {isEn
+                      ? '2-bed free allowance reached'
+                      : 'Tasuta paketi 2 peenra piir on käes'}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[var(--kulv-text-muted,#5F675A)] m-0 leading-relaxed">
+                    {isEn
+                      ? 'Your existing garden beds, crop layouts, harvest logs, and exports remain 100% accessible. Upgrade to KÜLV Pro to add unlimited beds and greenhouses.'
+                      : 'Sinu olemasolevad peenrad, istutused, päevikumärkmed ja eksport jäävad alati 100% kättesaadavaks. Piiramatu arvu peenarde ja kasvuhoonete lisamiseks uuenda KÜLV Pro paketile.'}
+                  </p>
+                </div>
+              </div>
 
-          {/* Composable Bed Type Presets */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-              {isEn ? 'Bed type & construction' : 'Peenra tüüp ja konstruktsioon'}
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {BED_QUICK_PRESETS.map((preset) => {
-                const isSelected = preset.id === selectedPresetId;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    data-testid={`add_bed_preset_${preset.id}`}
-                    onClick={() => handleSelectPreset(preset.id)}
-                    className={`min-h-[52px] px-3 py-2 rounded-xl border text-left flex flex-col gap-0.5 cursor-pointer transition-colors ${
-                      isSelected
-                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
-                    }`}
-                  >
-                    <span className="text-xs font-bold">
-                      {isEn ? preset.labelEn || preset.labelEt : preset.labelEt}
+              <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-4 flex flex-col gap-2.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                    KÜLV Pro
+                  </span>
+                  <span className="text-xs font-mono tabular-nums font-semibold text-[var(--kulv-primary,#4F6B45)]">
+                    {isEn ? '€4.90/mo · €29/year' : '4,90 € / kuu · 29 € / aasta'}
+                  </span>
+                </div>
+                <ul className="m-0 p-0 list-none space-y-2 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2
+                      size={15}
+                      className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {isEn
+                        ? 'Unlimited raised beds, open-ground plots, greenhouses & custom shapes'
+                        : 'Piiramatu arv kõrgpeenraid, avamaapeenraid, kasvuhooneid ja erikujusid'}
                     </span>
-                    <span className={`text-[11px] ${isSelected ? 'opacity-90' : 'text-[var(--kulv-text-muted,#5F675A)]'}`}>
-                      {isEn ? preset.subtitleEn || preset.subtitleEt : preset.subtitleEt}
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2
+                      size={15}
+                      className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {isEn
+                        ? '4-year automatic crop rotation wizard & 30 monthly AI Plant Clinic photo scans'
+                        : '4-aastane automaatne viljavahelduse nõustaja ja 30 AI taimekliiniku fotoanalüüsi kuus'}
                     </span>
-                  </button>
-                );
-              })}
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2
+                      size={15}
+                      className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {isEn
+                        ? 'Estonian bank links via Montonio & MakeCommerce (Swedbank, SEB, LHV, Coop, Luminor)'
+                        : 'Eesti pangalingid Montonio ja MakeCommerce kaudu (Swedbank, SEB, LHV, Coop, Luminor)'}
+                    </span>
+                  </li>
+                </ul>
+              </div>
             </div>
-          </div>
 
-          {/* Shape Preset Selector */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-              {isEn
-                ? 'Shape (editable later in Bed Designer)'
-                : 'Kuju (hiljem muudetav Peenrakujundajas)'}
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {SHAPE_OPTIONS.map((opt) => {
-                const active = opt.id === shapePreset;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-pressed={active}
-                    data-testid={`add_bed_shape_${opt.id}`}
-                    onClick={() => setShapePreset(opt.id)}
-                    className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs cursor-pointer whitespace-nowrap transition-colors ${
-                      active
-                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
-                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
-                    }`}
-                  >
-                    {isEn ? opt.labelEn : opt.labelEt}
-                  </button>
-                );
-              })}
+            <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={onDismiss}
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
+              >
+                {isEn ? 'Stay on Free' : 'Jää tasuta paketile'}
+              </button>
+              <button
+                type="button"
+                data-testid="add_bed_upgrade_cta"
+                onClick={() => {
+                  onDismiss();
+                  onOpenPricing?.();
+                }}
+                className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              >
+                <span>
+                  {isEn ? 'Unlock unlimited beds — KÜLV Pro' : 'Ava piiramatu arv peenraid — KÜLV Pro'}
+                </span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
             </div>
-          </div>
+          </>
+        ) : (
+          <>
+            <form
+              id="add-bed-form"
+              onSubmit={handleSubmit}
+              className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-4"
+            >
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                  {isEn ? 'Bed name' : 'Peenra nimetus'}
+                </span>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  data-testid="add_bed_name_input"
+                  required
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+                />
+              </label>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-                {isEn ? 'Width (m)' : 'Laius (m)'}
-              </span>
-              <input
-                type="number"
-                step="0.1"
-                min="0.3"
-                max="10"
-                value={widthStr}
-                onChange={(e) => setWidthStr(e.target.value)}
-                required
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-                {isEn ? 'Length (m)' : 'Pikkus (m)'}
-              </span>
-              <input
-                type="number"
-                step="0.1"
-                min="0.5"
-                max="20"
-                value={lengthStr}
-                onChange={(e) => setLengthStr(e.target.value)}
-                required
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
-              />
-            </label>
-          </div>
+              {/* Composable Bed Type Presets */}
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                  {isEn ? 'Bed type & construction' : 'Peenra tüüp ja konstruktsioon'}
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {BED_QUICK_PRESETS.map((preset) => {
+                    const isSelected = preset.id === selectedPresetId;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        data-testid={`add_bed_preset_${preset.id}`}
+                        onClick={() => handleSelectPreset(preset.id)}
+                        className={`min-h-[52px] px-3 py-2 rounded-xl border text-left flex flex-col gap-0.5 cursor-pointer transition-colors ${
+                          isSelected
+                            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                            : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                        }`}
+                      >
+                        <span className="text-xs font-bold">
+                          {isEn ? preset.labelEn || preset.labelEt : preset.labelEt}
+                        </span>
+                        <span
+                          className={`text-[11px] ${
+                            isSelected ? 'opacity-90' : 'text-[var(--kulv-text-muted,#5F675A)]'
+                          }`}
+                        >
+                          {isEn ? preset.subtitleEn || preset.subtitleEt : preset.subtitleEt}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-              {isEn ? 'Soil & bed notes' : 'Märkmed mullast vms.'}
-            </span>
-            <input
-              type="text"
-              value={notes}
-              placeholder={
-                isEn ? 'e.g. Compost blend, organic fertilizer' : 'nt. Kompostimuld, orgaaniline väetis'
-              }
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
-            />
-          </label>
-        </form>
+              {/* Shape Preset Selector */}
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                  {isEn
+                    ? 'Shape (editable later in Bed Designer)'
+                    : 'Kuju (hiljem muudetav Peenrakujundajas)'}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {SHAPE_OPTIONS.map((opt) => {
+                    const active = opt.id === shapePreset;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        aria-pressed={active}
+                        data-testid={`add_bed_shape_${opt.id}`}
+                        onClick={() => setShapePreset(opt.id)}
+                        className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs cursor-pointer whitespace-nowrap transition-colors ${
+                          active
+                            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                            : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
+                        }`}
+                      >
+                        {isEn ? opt.labelEn : opt.labelEt}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-        <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-end gap-2.5">
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
-          >
-            {isEn ? 'Cancel' : 'Loobu'}
-          </button>
-          <button
-            type="submit"
-            form="add-bed-form"
-            data-testid="confirm_add_bed_btn"
-            className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
-          >
-            {isEn ? 'Add bed' : 'Lisa peenar'}
-          </button>
-        </div>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                    {isEn ? 'Width (m)' : 'Laius (m)'}
+                  </span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.3"
+                    max="10"
+                    value={widthStr}
+                    onChange={(e) => setWidthStr(e.target.value)}
+                    required
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                    {isEn ? 'Length (m)' : 'Pikkus (m)'}
+                  </span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.5"
+                    max="20"
+                    value={lengthStr}
+                    onChange={(e) => setLengthStr(e.target.value)}
+                    required
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                  />
+                </label>
+              </div>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                  {isEn ? 'Soil & bed notes' : 'Märkmed mullast vms.'}
+                </span>
+                <input
+                  type="text"
+                  value={notes}
+                  placeholder={
+                    isEn ? 'e.g. Compost blend, organic fertilizer' : 'nt. Kompostimuld, orgaaniline väetis'
+                  }
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+                />
+              </label>
+            </form>
+
+            <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={onDismiss}
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
+              >
+                {isEn ? 'Cancel' : 'Loobu'}
+              </button>
+              <button
+                type="submit"
+                form="add-bed-form"
+                data-testid="confirm_add_bed_btn"
+                className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
+              >
+                {isEn ? 'Add bed' : 'Lisa peenar'}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

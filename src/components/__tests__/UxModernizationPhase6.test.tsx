@@ -179,6 +179,7 @@ describe('Phase 6 — UX Modernization', () => {
   });
 
   it('provides skip-to-content, 5-tab mobile bar + More sheet, contextual top bar CTA, and Alt+2 keyboard shortcut in AppShell', () => {
+    window.location.hash = '#home';
     render(
       <GardenProvider>
         <AppShell />

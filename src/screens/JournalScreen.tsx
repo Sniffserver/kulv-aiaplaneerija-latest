@@ -31,12 +31,14 @@ interface JournalScreenProps {
   onOpenAddEntry: () => void;
   onOpenQuickHarvest?: (bedId?: string) => void;
   clinicFocusRequest?: { nonce: number } | null;
+  onOpenPricing?: () => void;
 }
 
 export const JournalScreen: React.FC<JournalScreenProps> = ({
   onOpenAddEntry,
   onOpenQuickHarvest,
-  clinicFocusRequest
+  clinicFocusRequest,
+  onOpenPricing
 }) => {
   const {
     journal,
@@ -333,6 +335,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             });
           }}
           onSwitchToJournalFeed={() => setJournalView('feed')}
+          onOpenPricing={onOpenPricing}
         />
       ) : journalView === 'yield' ? (
         <BedYieldProgressDashboard

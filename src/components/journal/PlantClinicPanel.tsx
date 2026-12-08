@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
   BookOpen,
   CalendarPlus,
   Camera,
@@ -21,10 +22,12 @@ import type {
   DiagnosisCategory,
   DiagnosisConfidence,
   DiagnosisSeverity,
+  PlantClinicQuotaSnapshot,
   PlantDiagnosisResult
 } from '../../types/plantDiagnosis';
 import {
   computeDueDateOffset,
+  fetchPlantClinicQuota,
   formatDiagnosisJournalContent,
   inferBedEnvironment,
   PlantDiagnosisClientError,
@@ -32,6 +35,8 @@ import {
   preparePlantPhotoForDiagnosis,
   requestPlantPhotoDiagnosis
 } from '../../services/plantDiagnosisService';
+import { getClientEntitlements } from '../../lib/entitlements';
+import { useCloudSync } from '../../context/CloudSyncContext';
 
 export interface PlantClinicPanelProps {
   beds: GardenBed[];
@@ -55,6 +60,35 @@ export interface PlantClinicPanelProps {
     meta: { plantId?: string | null; bedId?: string | null; bedName?: string | null }
   ) => void;
   onSwitchToJournalFeed?: () => void;
+  onOpenPricing?: () => void;
+  initialQuota?: PlantClinicQuotaSnapshot | null;
+}
+
+function buildDefaultQuotaSnapshot(): PlantClinicQuotaSnapshot {
+  const ent = getClientEntitlements();
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const nextMonthStart = new Date(Date.UTC(year, month + 1, 1, 0, 0, 0, 0));
+  return {
+    plan: ent.tier,
+    used: 0,
+    limit: ent.monthlyClinicLimit,
+    remaining: ent.monthlyClinicLimit,
+    monthKey: `${year}-${String(month + 1).padStart(2, '0')}`,
+    resetAt: nextMonthStart.toISOString()
+  };
+}
+
+function formatResetDate(isoDate: string | undefined, isEn: boolean): string {
+  if (typeof isoDate !== 'string' || isoDate.trim().length === 0) return '';
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return isoDate.slice(0, 10);
+  return new Intl.DateTimeFormat(isEn ? 'en-GB' : 'et-EE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  }).format(parsed);
 }
 
 function formatFileSizeKb(bytes: number): string {
@@ -124,9 +158,12 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
   language,
   onSaveJournalEntry,
   onScheduleTreatmentTask,
-  onSwitchToJournalFeed
+  onSwitchToJournalFeed,
+  onOpenPricing,
+  initialQuota
 }) => {
   const isEn = language === 'en';
+  const { cloudClinicUsed, entitlementsRevision, recordClinicUsageToCloud } = useCloudSync();
 
   const [photo, setPhoto] = useState<PreparedPlantPhoto | null>(null);
   const [selectedBedId, setSelectedBedId] = useState<string>('');
@@ -136,7 +173,11 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
 
   const [phase, setPhase] = useState<'idle' | 'compressing' | 'analyzing' | 'result' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [quotaExhaustedError, setQuotaExhaustedError] = useState<boolean>(false);
   const [result, setResult] = useState<PlantDiagnosisResult | null>(null);
+  const [quota, setQuota] = useState<PlantClinicQuotaSnapshot>(
+    () => initialQuota ?? buildDefaultQuotaSnapshot()
+  );
 
   const [savedToJournal, setSavedToJournal] = useState<boolean>(false);
   const [scheduledTask, setScheduledTask] = useState<boolean>(false);
@@ -146,10 +187,33 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
   const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
+    fetchPlantClinicQuota(controller.signal, {
+      cloudUsedFloor: cloudClinicUsed ?? undefined
+    })
+      .then((snapshot) => {
+        if (!controller.signal.aborted) {
+          setQuota(snapshot);
+          setQuotaExhaustedError(snapshot.remaining <= 0);
+        }
+      })
+      .catch(() => {
+        // Offline or dev mock environment: reconcile default snapshot with known cloud usage
+        if (!controller.signal.aborted && typeof cloudClinicUsed === 'number' && !initialQuota) {
+          setQuota((prev) => {
+            const nextUsed = Math.min(prev.limit, Math.max(prev.used, cloudClinicUsed));
+            const nextRemaining = Math.max(0, prev.limit - nextUsed);
+            if (nextRemaining <= 0) setQuotaExhaustedError(true);
+            return { ...prev, used: nextUsed, remaining: nextRemaining };
+          });
+        }
+      });
+
     return () => {
+      controller.abort();
       abortControllerRef.current?.abort();
     };
-  }, []);
+  }, [cloudClinicUsed, entitlementsRevision, initialQuota]);
 
   const selectedBed = useMemo(
     () => beds.find((b) => b.id === selectedBedId) || null,
@@ -242,8 +306,10 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
     setPhase('idle');
   };
 
+  const isQuotaExhausted = quota.remaining <= 0 || quotaExhaustedError;
+
   const handleAnalyze = async () => {
-    if (!photo) return;
+    if (!photo || isQuotaExhausted) return;
     abortControllerRef.current?.abort();
 
     const controller = new AbortController();
@@ -251,6 +317,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
 
     setPhase('analyzing');
     setErrorMessage(null);
+    setQuotaExhaustedError(false);
     setResult(null);
     setSavedToJournal(false);
     setScheduledTask(false);
@@ -258,6 +325,8 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
     const monthName = new Intl.DateTimeFormat(isEn ? 'en-US' : 'et-EE', {
       month: 'long'
     }).format(new Date());
+
+    let latestQuotaFromServer: PlantClinicQuotaSnapshot | null = null;
 
     try {
       const diagnosis = await requestPlantPhotoDiagnosis(
@@ -273,14 +342,35 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
           symptomsNote: symptomsNote.trim() || undefined,
           seasonMonth: monthName
         },
-        controller.signal
+        controller.signal,
+        (nextQuota) => {
+          latestQuotaFromServer = nextQuota;
+          setQuota(nextQuota);
+          setQuotaExhaustedError(nextQuota.remaining <= 0);
+        },
+        { cloudUsedFloor: cloudClinicUsed ?? undefined }
       );
+
+      if (latestQuotaFromServer) {
+        void recordClinicUsageToCloud(latestQuotaFromServer);
+      }
 
       setResult(diagnosis);
       setPhase('result');
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         setPhase('idle');
+        return;
+      }
+      if (err instanceof PlantDiagnosisClientError && err.code === 'CLINIC_QUOTA_EXCEEDED') {
+        if (err.quota) {
+          setQuota(err.quota);
+        } else {
+          setQuota((prev) => ({ ...prev, used: prev.limit, remaining: 0 }));
+        }
+        setQuotaExhaustedError(true);
+        setErrorMessage(err.message);
+        setPhase('error');
         return;
       }
       const msg =
@@ -372,6 +462,87 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
         aria-label={isEn ? 'Upload plant photo from device' : 'Laadi taimefoto seadmest'}
         className="hidden"
       />
+
+      {/* Live Monthly Quota Strip — Zero Static Pills, Hairline Progress */}
+      <div
+        data-testid="plant_clinic_quota_bar"
+        className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-4 py-3 flex flex-col gap-2"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--kulv-text,#2A2E24)]">
+            <span className="inline-flex items-center gap-1.5 font-bold">
+              <Sparkles
+                size={14}
+                className={
+                  isQuotaExhausted
+                    ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                    : 'text-[var(--kulv-primary,#4F6B45)]'
+                }
+                aria-hidden="true"
+              />
+              <span>
+                {quota.plan === 'pro'
+                  ? isEn
+                    ? 'KÜLV Pro Clinic'
+                    : 'KÜLV Pro kliinik'
+                  : isEn
+                    ? 'KÜLV Free Clinic'
+                    : 'KÜLV Tasuta kliinik'}
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">
+              ·
+            </span>
+            <span
+              data-testid="plant_clinic_quota_count"
+              className={`font-mono tabular-nums font-semibold ${
+                isQuotaExhausted
+                  ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                  : 'text-[var(--kulv-text,#2A2E24)]'
+              }`}
+            >
+              {isEn
+                ? `${quota.used} / ${quota.limit} monthly scans used (${quota.remaining} left)`
+                : `Kuu limiit: ${quota.used} / ${quota.limit} analüüsi (${quota.remaining} alles)`}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+            <span className="font-mono tabular-nums">
+              {isEn
+                ? `Resets ${formatResetDate(quota.resetAt, true)}`
+                : `Uueneb ${formatResetDate(quota.resetAt, false)}`}
+            </span>
+            {quota.plan === 'free' && onOpenPricing && (
+              <button
+                type="button"
+                data-testid="plant_clinic_quota_upgrade_link"
+                onClick={onOpenPricing}
+                className="min-h-[32px] px-2 rounded-lg bg-transparent border-none text-xs font-bold text-[var(--kulv-primary,#4F6B45)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              >
+                <span>{isEn ? 'KÜLV Pro (30/mo)' : 'KÜLV Pro (30/kuu)'}</span>
+                <ArrowRight size={12} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div
+          aria-hidden="true"
+          className="w-full h-1.5 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
+        >
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              isQuotaExhausted
+                ? 'bg-[var(--kulv-danger-border,#D9534F)]'
+                : 'bg-[var(--kulv-primary,#4F6B45)]'
+            }`}
+            style={{
+              width: `${Math.min(100, Math.round((quota.used / Math.max(1, quota.limit)) * 100))}%`
+            }}
+          />
+        </div>
+      </div>
 
       {/* Split Workspace: Intake & Context (left) + Clinical Triage Report (right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -588,12 +759,20 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
               <button
                 type="button"
                 data-testid="plant_clinic_analyze_btn"
-                disabled={!photo || phase === 'compressing'}
+                disabled={!photo || phase === 'compressing' || isQuotaExhausted}
                 onClick={handleAnalyze}
                 className="w-full min-h-[48px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed transition-opacity"
               >
                 <Sparkles size={16} aria-hidden="true" />
-                <span>{isEn ? 'Analyze Photo' : 'Analüüsi fotot'}</span>
+                <span>
+                  {isQuotaExhausted
+                    ? isEn
+                      ? 'Monthly limit reached'
+                      : 'Kuu analüüside limiit täis'
+                    : isEn
+                      ? 'Analyze Photo'
+                      : 'Analüüsi fotot'}
+                </span>
               </button>
             )}
           </div>
@@ -632,6 +811,73 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                 <div className="h-24 w-full rounded-xl bg-[var(--kulv-bg,#F7F1E8)]" />
               </div>
             </div>
+          ) : isQuotaExhausted && phase !== 'result' ? (
+            <div
+              role="status"
+              data-testid="clinic_quota_upgrade_banner"
+              className="rounded-xl border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-bg,#F7F1E8)] p-5 flex flex-col gap-3.5"
+            >
+              <div className="flex items-start gap-2.5">
+                <ShieldAlert
+                  size={20}
+                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <h3 className="font-serif-display text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0">
+                    {isEn
+                      ? `All ${quota.limit} monthly Plant Clinic diagnoses used`
+                      : `Kõik ${quota.limit} selle kuu taimekliiniku analüüsi on kasutatud`}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[var(--kulv-text-muted,#5F675A)] m-0 leading-relaxed">
+                    {errorMessage ||
+                      (isEn
+                        ? `Your free monthly allowance resets automatically on ${formatResetDate(quota.resetAt, true)}. Your saved journal diagnoses and garden beds remain 100% accessible.`
+                        : `Sinu tasuta kuulimiit uueneb automaatselt ${formatResetDate(quota.resetAt, false)}. Kõik varasemad päevikumärkmed ja peenrad jäävad täielikult alles.`)}
+                  </p>
+                </div>
+              </div>
+
+              {quota.plan === 'free' && (
+                <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3.5 flex flex-col gap-2 text-xs text-[var(--kulv-text,#2A2E24)]">
+                  <div className="font-bold">
+                    {isEn
+                      ? 'Upgrade to KÜLV Pro (€4.90/mo or €29/year)'
+                      : 'Uuenda KÜLV Pro paketile (4,90 € / kuu või 29 € / aasta)'}
+                  </div>
+                  <ul className="m-0 pl-4 space-y-1 text-[var(--kulv-text-muted,#5F675A)]">
+                    <li>
+                      {isEn
+                        ? '30 AI Plant Clinic photo diagnoses every month'
+                        : '30 AI taimekliiniku fotoanalüüsi iga kuu'}
+                    </li>
+                    <li>
+                      {isEn
+                        ? 'Unlimited garden beds & 4-year automatic crop rotation'
+                        : 'Piiramatu arv peenraid ja 4-aastane automaatne viljavaheldus'}
+                    </li>
+                    <li>
+                      {isEn
+                        ? 'Pay safely with Swedbank, SEB, LHV, Coop Pank, or Luminor'
+                        : 'Maksa turvaliselt Swedbank, SEB, LHV, Coop Panga või Luminori pangalingiga'}
+                    </li>
+                  </ul>
+                  {onOpenPricing && (
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        data-testid="clinic_quota_upgrade_cta"
+                        onClick={onOpenPricing}
+                        className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                      >
+                        <span>{isEn ? 'View KÜLV Pro plans' : 'Vaata KÜLV Pro paketti'}</span>
+                        <ArrowRight size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           ) : phase === 'error' && errorMessage ? (
             <div
               role="alert"
@@ -647,7 +893,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                   <p className="text-xs m-0 leading-relaxed">{errorMessage}</p>
                 </div>
               </div>
-              {photo && (
+              {photo && !isQuotaExhausted && (
                 <div className="flex items-center gap-2">
                   <button
                     type="button"

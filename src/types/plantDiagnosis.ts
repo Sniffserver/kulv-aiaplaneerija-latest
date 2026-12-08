@@ -63,6 +63,15 @@ export interface PlantDiagnosisResult {
   analyzedAt: string;
 }
 
+export interface PlantClinicQuotaSnapshot {
+  plan: 'free' | 'pro';
+  used: number;
+  limit: number;
+  remaining: number;
+  monthKey: string;
+  resetAt: string;
+}
+
 export interface PlantDiagnosisApiError {
   error: string;
   code?:
@@ -70,8 +79,10 @@ export interface PlantDiagnosisApiError {
     | 'API_KEY_MISSING'
     | 'API_KEY_INVALID'
     | 'QUOTA_EXCEEDED'
+    | 'CLINIC_QUOTA_EXCEEDED'
     | 'UPSTREAM_ERROR'
     | 'TIMEOUT'
     | 'RATE_LIMITED';
   retryAfterSeconds?: number;
+  quota?: PlantClinicQuotaSnapshot;
 }

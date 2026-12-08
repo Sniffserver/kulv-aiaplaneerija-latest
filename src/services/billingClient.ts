@@ -7,6 +7,7 @@ import type {
   BillingCatalogResponse,
   CheckoutInitRequest,
   CheckoutInitResponse,
+  EntitlementVerificationResponse,
   OrderVerificationResponse,
   PaidBillingPlanId,
   ReferralQuoteResponse
@@ -216,6 +217,29 @@ export async function verifyCheckoutOrder(
   return body as OrderVerificationResponse;
 }
 
+export async function verifyEntitlementTokenWithServer(
+  entitlementToken: string,
+  signal?: AbortSignal
+): Promise<EntitlementVerificationResponse> {
+  const response = await fetch('/api/billing/verify-entitlement', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ entitlementToken }),
+    signal
+  });
+  const body = (await response.json().catch(() => ({}))) as Partial<EntitlementVerificationResponse>;
+  if (!response.ok) {
+    return { valid: false, reason: body.reason || `HTTP_${response.status}` };
+  }
+  return {
+    valid: Boolean(body.valid),
+    planId: body.planId,
+    merchantReference: body.merchantReference,
+    expiresAt: body.expiresAt,
+    reason: body.reason
+  };
+}
+
 const VERIFIED_PLAN_STORAGE_KEY = 'kulv_verified_plan_v1';
 
 export interface StoredVerifiedPlan {
@@ -223,6 +247,8 @@ export interface StoredVerifiedPlan {
   merchantReference: string;
   expiresAt?: string;
   verifiedAt: string;
+  entitlementToken?: string;
+  provider?: 'montonio' | 'makecommerce';
 }
 
 export function loadStoredVerifiedPlan(): StoredVerifiedPlan | null {
@@ -253,5 +279,14 @@ export function saveStoredVerifiedPlan(plan: StoredVerifiedPlan): void {
     window.localStorage.setItem(VERIFIED_PLAN_STORAGE_KEY, JSON.stringify(plan));
   } catch {
     // Ignore storage quota errors
+  }
+}
+
+export function clearStoredVerifiedPlan(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(VERIFIED_PLAN_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
   }
 }

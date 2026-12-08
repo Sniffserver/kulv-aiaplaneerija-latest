@@ -18,7 +18,24 @@ import {
   pushGardenToCloud,
   type CloudExistingIndex
 } from '../services/cloudSyncService';
+import {
+  fetchCloudClinicUsage,
+  fetchCloudSubscription,
+  getCurrentUtcMonthKey,
+  isValidOrderReferenceFormat,
+  recordCloudClinicDiagnosis,
+  saveCloudSubscription
+} from '../services/cloudEntitlementService';
+import {
+  loadStoredVerifiedPlan,
+  saveStoredVerifiedPlan,
+  verifyCheckoutOrder,
+  verifyEntitlementTokenWithServer,
+  type StoredVerifiedPlan
+} from '../services/billingClient';
 import type { GardenBackup } from '../types';
+import type { EntitlementVerificationResponse, PaidBillingPlanId } from '../types/billing';
+import type { PlantClinicQuotaSnapshot } from '../types/plantDiagnosis';
 
 export type CloudSyncStatus =
   | 'guest'
@@ -37,14 +54,28 @@ export interface CloudGardenSummary {
   updatedAtIso: string | null;
 }
 
+export interface RestoreOrderResult {
+  ok: boolean;
+  message: string;
+  planId?: PaidBillingPlanId;
+  cloudSynced?: boolean;
+}
+
 export interface CloudSyncContextValue {
   status: CloudSyncStatus;
   lastSyncedAt: string | null;
   syncError: string | null;
   cloudSummary: CloudGardenSummary | null;
+  cloudPlanSynced: boolean;
+  cloudClinicUsed: number | null;
+  cloudClinicMonthKey: string | null;
+  entitlementsRevision: number;
   syncNow: () => Promise<void>;
   chooseUploadLocal: () => Promise<void>;
   chooseLoadCloud: () => Promise<void>;
+  syncVerifiedPlanToCloud: (plan: StoredVerifiedPlan) => Promise<boolean>;
+  restoreOrderReference: (rawReference: string) => Promise<RestoreOrderResult>;
+  recordClinicUsageToCloud: (snapshot: PlantClinicQuotaSnapshot) => Promise<void>;
 }
 
 const DEFAULT_CLOUD_SYNC: CloudSyncContextValue = {
@@ -52,9 +83,16 @@ const DEFAULT_CLOUD_SYNC: CloudSyncContextValue = {
   lastSyncedAt: null,
   syncError: null,
   cloudSummary: null,
+  cloudPlanSynced: false,
+  cloudClinicUsed: null,
+  cloudClinicMonthKey: null,
+  entitlementsRevision: 0,
   syncNow: async () => {},
   chooseUploadLocal: async () => {},
-  chooseLoadCloud: async () => {}
+  chooseLoadCloud: async () => {},
+  syncVerifiedPlanToCloud: async () => false,
+  restoreOrderReference: async () => ({ ok: false, message: 'Unavailable' }),
+  recordClinicUsageToCloud: async () => {}
 };
 
 const CloudSyncContext = createContext<CloudSyncContextValue>(DEFAULT_CLOUD_SYNC);
@@ -70,6 +108,10 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [cloudSummary, setCloudSummary] = useState<CloudGardenSummary | null>(null);
+  const [cloudPlanSynced, setCloudPlanSynced] = useState<boolean>(false);
+  const [cloudClinicUsed, setCloudClinicUsed] = useState<number | null>(null);
+  const [cloudClinicMonthKey, setCloudClinicMonthKey] = useState<string | null>(null);
+  const [entitlementsRevision, setEntitlementsRevision] = useState<number>(0);
 
   const existingIndexRef = useRef<CloudExistingIndex | undefined>(undefined);
   const pendingCloudBackupRef = useRef<GardenBackup | null>(null);
@@ -172,6 +214,9 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setCloudSummary(null);
       setSyncError(null);
       setLastSyncedAt(null);
+      setCloudPlanSynced(false);
+      setCloudClinicUsed(null);
+      setCloudClinicMonthKey(null);
       setStatus('guest');
       return;
     }
@@ -180,6 +225,85 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     initializedUidRef.current = user.uid;
 
     let cancelled = false;
+    const controller = new AbortController();
+
+    const syncEntitlementsOnSignIn = async () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+      const currentMonthKey = getCurrentUtcMonthKey();
+      const [cloudSub, cloudUsage] = await Promise.all([
+        fetchCloudSubscription(user.uid).catch((err) => {
+          console.warn('[KÜLV] Cloud subscription read failed:', err);
+          return null;
+        }),
+        fetchCloudClinicUsage(user.uid, currentMonthKey).catch((err) => {
+          console.warn('[KÜLV] Cloud Plant Clinic usage read failed:', err);
+          return null;
+        })
+      ]);
+
+      if (cancelled) return;
+
+      if (cloudUsage) {
+        setCloudClinicUsed(cloudUsage.usedCount);
+        setCloudClinicMonthKey(cloudUsage.monthKey);
+      } else {
+        setCloudClinicUsed(0);
+        setCloudClinicMonthKey(currentMonthKey);
+      }
+
+      if (cloudSub) {
+        const verified: EntitlementVerificationResponse = await verifyEntitlementTokenWithServer(
+          cloudSub.entitlementToken,
+          controller.signal
+        ).catch((): EntitlementVerificationResponse => ({ valid: false }));
+
+        if (cancelled) return;
+
+        if (verified.valid && verified.planId && verified.merchantReference) {
+          saveStoredVerifiedPlan({
+            planId: verified.planId,
+            merchantReference: verified.merchantReference,
+            expiresAt: verified.expiresAt ?? cloudSub.expiresAt,
+            verifiedAt: new Date().toISOString(),
+            entitlementToken: cloudSub.entitlementToken,
+            provider: cloudSub.provider
+          });
+          setCloudPlanSynced(true);
+          setEntitlementsRevision((prev) => prev + 1);
+          return;
+        }
+      }
+
+      // If no valid cloud subscription yet, seamlessly back up any server-signed local Pro plan
+      const localPlan = loadStoredVerifiedPlan();
+      if (localPlan?.entitlementToken && user.emailVerified) {
+        const verifiedLocal: EntitlementVerificationResponse = await verifyEntitlementTokenWithServer(
+          localPlan.entitlementToken,
+          controller.signal
+        ).catch((): EntitlementVerificationResponse => ({ valid: false }));
+
+        if (cancelled) return;
+
+        if (verifiedLocal.valid) {
+          const uploaded = await saveCloudSubscription(
+            user.uid,
+            { displayName: user.displayName, email: user.email },
+            {
+              ...localPlan,
+              expiresAt: verifiedLocal.expiresAt ?? localPlan.expiresAt
+            }
+          ).catch((err) => {
+            console.warn('[KÜLV] Cloud subscription upload failed:', err);
+            return false;
+          });
+          if (!cancelled && uploaded) {
+            setCloudPlanSynced(true);
+            setEntitlementsRevision((prev) => prev + 1);
+          }
+        }
+      }
+    };
 
     const runHandshake = async () => {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -189,6 +313,9 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       setStatus('checking');
       setSyncError(null);
+
+      // Kick off subscription & monthly AI Clinic usage sync alongside garden handshake
+      void syncEntitlementsOnSignIn();
 
       try {
         const localBackup = buildCurrentBackup();
@@ -239,6 +366,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [authReady, user, isAvailable, buildCurrentBackup, executePush, language]);
 
@@ -344,6 +472,117 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, [user, isAvailable, language]);
 
+  const syncVerifiedPlanToCloud = useCallback(
+    async (plan: StoredVerifiedPlan): Promise<boolean> => {
+      saveStoredVerifiedPlan(plan);
+      setEntitlementsRevision((prev) => prev + 1);
+
+      if (!user || !isAvailable || !user.emailVerified || !plan.entitlementToken) {
+        return false;
+      }
+
+      try {
+        const saved = await saveCloudSubscription(
+          user.uid,
+          { displayName: user.displayName, email: user.email },
+          plan
+        );
+        if (saved) {
+          setCloudPlanSynced(true);
+        }
+        return saved;
+      } catch (err) {
+        console.warn('[KÜLV] Failed to sync Pro plan to cloud:', err);
+        return false;
+      }
+    },
+    [user, isAvailable]
+  );
+
+  const restoreOrderReference = useCallback(
+    async (rawReference: string): Promise<RestoreOrderResult> => {
+      const normalized = rawReference.trim().toUpperCase();
+      if (!isValidOrderReferenceFormat(normalized)) {
+        return {
+          ok: false,
+          message:
+            language === 'en'
+              ? 'Enter a valid KÜLV order reference (e.g. KULV-2026-ABCD12).'
+              : 'Sisesta kehtiv KÜLV tellimuskood (nt KULV-2026-ABCD12).'
+        };
+      }
+
+      try {
+        const order = await verifyCheckoutOrder(normalized);
+        if (order.status !== 'paid') {
+          return {
+            ok: false,
+            message:
+              language === 'en'
+                ? `Order ${normalized} is not paid yet (status: ${order.status}).`
+                : `Tellimus ${normalized} ei ole veel tasutud (staatus: ${order.status}).`
+          };
+        }
+
+        const planRecord: StoredVerifiedPlan = {
+          planId: order.planId,
+          merchantReference: order.merchantReference,
+          expiresAt: order.expiresAt,
+          verifiedAt: new Date().toISOString(),
+          entitlementToken: order.entitlementToken,
+          provider: order.provider === 'makecommerce' ? 'makecommerce' : 'montonio'
+        };
+
+        const synced = await syncVerifiedPlanToCloud(planRecord);
+        return {
+          ok: true,
+          planId: order.planId,
+          cloudSynced: synced,
+          message: synced
+            ? language === 'en'
+              ? 'KÜLV Pro restored and synced to your Google account.'
+              : 'KÜLV Pro pakett taastatud ja sünkroonitud Sinu Google kontoga.'
+            : language === 'en'
+              ? 'KÜLV Pro restored on this device. Sign in with Google to sync across devices.'
+              : 'KÜLV Pro pakett taastatud selles seadmes. Logi Google kontoga sisse, et sünkroonida ka teiste seadmetega.'
+        };
+      } catch (err: unknown) {
+        const fallback =
+          language === 'en'
+            ? 'Could not find a verified KÜLV Pro payment for this order reference.'
+            : 'Selle tellimuskoodiga kinnitatud KÜLV Pro makset ei leitud.';
+        return {
+          ok: false,
+          message: err instanceof Error && err.message ? err.message : fallback
+        };
+      }
+    },
+    [language, syncVerifiedPlanToCloud]
+  );
+
+  const recordClinicUsageToCloud = useCallback(
+    async (snapshot: PlantClinicQuotaSnapshot): Promise<void> => {
+      setCloudClinicUsed((prev) => Math.max(prev ?? 0, snapshot.used));
+      setCloudClinicMonthKey(snapshot.monthKey);
+
+      if (!user || !isAvailable || !user.emailVerified) return;
+
+      try {
+        const recorded = await recordCloudClinicDiagnosis(
+          user.uid,
+          { displayName: user.displayName, email: user.email },
+          snapshot
+        );
+        if (typeof recorded === 'number') {
+          setCloudClinicUsed((prev) => Math.max(prev ?? 0, recorded));
+        }
+      } catch (err) {
+        console.warn('[KÜLV] Failed to persist Plant Clinic quota to Firestore:', err);
+      }
+    },
+    [user, isAvailable]
+  );
+
   return (
     <CloudSyncContext.Provider
       value={{
@@ -351,9 +590,16 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         lastSyncedAt,
         syncError,
         cloudSummary,
+        cloudPlanSynced,
+        cloudClinicUsed,
+        cloudClinicMonthKey,
+        entitlementsRevision,
         syncNow,
         chooseUploadLocal,
-        chooseLoadCloud
+        chooseLoadCloud,
+        syncVerifiedPlanToCloud,
+        restoreOrderReference,
+        recordClinicUsageToCloud
       }}
     >
       {children}

@@ -139,12 +139,26 @@ describe('Round 8 — AI Plant Clinic Helpers & Interactive Panel', () => {
   });
 
   it('uploads photo, calls /api/diagnose-plant, renders structured remedies, saves to journal & tasks, and passes axe', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify(SAMPLE_DIAGNOSIS), {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url === '/api/diagnose-plant/quota') {
+        return new Response(
+          JSON.stringify({
+            plan: 'free',
+            used: 0,
+            limit: 3,
+            remaining: 3,
+            monthKey: '2026-06',
+            resetAt: '2026-07-01T00:00:00.000Z'
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(JSON.stringify(SAMPLE_DIAGNOSIS), {
         status: 200,
         headers: { 'Content-Type': 'application/json' }
-      })
-    );
+      });
+    });
 
     const onSaveJournalEntry = vi.fn();
     const onScheduleTreatmentTask = vi.fn();
@@ -198,8 +212,8 @@ describe('Round 8 — AI Plant Clinic Helpers & Interactive Panel', () => {
       expect(screen.getByTestId('plant_clinic_result_card')).toBeInTheDocument();
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/diagnose-plant');
+    const diagnoseCalls = fetchMock.mock.calls.filter((call) => call[0] === '/api/diagnose-plant');
+    expect(diagnoseCalls).toHaveLength(1);
     expect(screen.getByTestId('plant_clinic_condition_title')).toHaveTextContent('Tomato Late Blight');
 
     // Save to Journal & Schedule Treatment Task (idempotent 1-click actions)
@@ -217,15 +231,29 @@ describe('Round 8 — AI Plant Clinic Helpers & Interactive Panel', () => {
   });
 
   it('surfaces honest retryable errors when /api/diagnose-plant returns 503 without faking results', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url === '/api/diagnose-plant/quota') {
+        return new Response(
+          JSON.stringify({
+            plan: 'free',
+            used: 0,
+            limit: 3,
+            remaining: 3,
+            monthKey: '2026-06',
+            resetAt: '2026-07-01T00:00:00.000Z'
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(
         JSON.stringify({
           error: 'Taimefoto analüüs pole veel seadistatud (GEMINI_API_KEY puudub).',
           code: 'API_KEY_MISSING'
         }),
         { status: 503, headers: { 'Content-Type': 'application/json' } }
-      )
-    );
+      );
+    });
 
     const { container } = render(
       <PlantClinicPanel

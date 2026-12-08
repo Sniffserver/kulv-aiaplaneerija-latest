@@ -16,6 +16,12 @@ service cloud.firestore {
       return id is string && id.size() >= 16 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidMonthKey(monthKey) {
+      return monthKey is string
+        && monthKey.size() == 7
+        && monthKey.matches('^20[2-9][0-9]-(0[1-9]|1[0-2])$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -212,6 +218,83 @@ service cloud.firestore {
         && data.mimeType in ['image/jpeg', 'image/webp', 'image/png']
         && (!('width' in data) || (data.width is number && data.width >= 1 && data.width <= 2048))
         && (!('height' in data) || (data.height is number && data.height >= 1 && data.height <= 2048))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCloudSubscriptionDoc(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'planId',
+          'merchantReference',
+          'entitlementToken',
+          'provider',
+          'expiresAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'planId',
+          'merchantReference',
+          'entitlementToken',
+          'provider',
+          'expiresAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.planId is string
+        && data.planId in ['pro_monthly', 'pro_annual']
+        && data.merchantReference is string
+        && data.merchantReference.size() >= 11
+        && data.merchantReference.size() <= 54
+        && data.merchantReference.matches('^KULV-[A-Z0-9\\-]{6,48}$')
+        && data.entitlementToken is string
+        && data.entitlementToken.size() >= 20
+        && data.entitlementToken.size() <= 2048
+        && data.entitlementToken.matches('^[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+$')
+        && data.provider is string
+        && data.provider in ['montonio', 'makecommerce']
+        && data.expiresAt is string
+        && data.expiresAt.size() >= 10
+        && data.expiresAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCloudClinicUsageDoc(data, userId, monthKey) {
+      return data.keys().hasAll([
+          'ownerId',
+          'monthKey',
+          'usedCount',
+          'planSnapshot',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'monthKey',
+          'usedCount',
+          'planSnapshot',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.monthKey is string
+        && isValidMonthKey(data.monthKey)
+        && data.monthKey == monthKey
+        && data.usedCount is int
+        && data.usedCount >= 1
+        && data.usedCount <= 30
+        && data.planSnapshot is string
+        && data.planSnapshot in ['free', 'pro']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -454,6 +537,67 @@ service cloud.firestore {
           && hasOwnerParent(userId);
 
         allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(entryId) && hasOwnerParent(userId);
+      }
+
+      // --- Collection 9: Server-Signed KÜLV Pro Entitlement (Singleton) ---
+      match /subscription/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && docId == 'active';
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && docId == 'active'
+          && isValidCloudSubscriptionDoc(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasOwnerParentAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && docId == 'active'
+          && isValidCloudSubscriptionDoc(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'planId',
+            'merchantReference',
+            'entitlementToken',
+            'provider',
+            'expiresAt',
+            'updatedAt'
+          ])
+          && hasOwnerParent(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'active' && hasOwnerParent(userId);
+      }
+
+      // --- Collection 10: Monotonic Monthly AI Plant Clinic Usage Ledger ---
+      match /clinicUsage/{monthKey} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidMonthKey(monthKey);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidMonthKey(monthKey)
+          && isValidCloudClinicUsageDoc(incoming(), userId, monthKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasOwnerParentAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidMonthKey(monthKey)
+          && isValidCloudClinicUsageDoc(incoming(), userId, monthKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().monthKey == existing().monthKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().usedCount >= existing().usedCount + 1
+          && incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'planSnapshot', 'updatedAt'])
+          && hasOwnerParent(userId);
+
+        allow delete: if false;
       }
     }
 

@@ -2,42 +2,56 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock, Loader2, X } from 'lucide-react';
 import {
   formatEurCents,
-  saveStoredVerifiedPlan,
   verifyCheckoutOrder
 } from '../../services/billingClient';
+import { useAuth } from '../../context/AuthContext';
+import { useCloudSync } from '../../context/CloudSyncContext';
 import type { OrderVerificationResponse } from '../../types/billing';
 
 export interface CheckoutReturnBannerProps {
   merchantReference: string;
   language: 'et' | 'en';
   onDismiss: () => void;
+  onPlanVerified?: () => void;
 }
 
 export const CheckoutReturnBanner: React.FC<CheckoutReturnBannerProps> = ({
   merchantReference,
   language,
-  onDismiss
+  onDismiss,
+  onPlanVerified
 }) => {
   const isEn = language === 'en';
+  const { user } = useAuth();
+  const { syncVerifiedPlanToCloud } = useCloudSync();
   const [loading, setLoading] = useState<boolean>(true);
   const [order, setOrder] = useState<OrderVerificationResponse | null>(null);
+  const [cloudSynced, setCloudSynced] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setErrorMessage(null);
+    setCloudSynced(false);
 
     verifyCheckoutOrder(merchantReference, controller.signal)
-      .then((verified) => {
+      .then(async (verified) => {
+        if (controller.signal.aborted) return;
         setOrder(verified);
         if (verified.status === 'paid') {
-          saveStoredVerifiedPlan({
+          const synced = await syncVerifiedPlanToCloud({
             planId: verified.planId,
             merchantReference: verified.merchantReference,
             expiresAt: verified.expiresAt,
-            verifiedAt: new Date().toISOString()
+            verifiedAt: new Date().toISOString(),
+            entitlementToken: verified.entitlementToken,
+            provider: verified.provider === 'makecommerce' ? 'makecommerce' : 'montonio'
           });
+          if (!controller.signal.aborted) {
+            setCloudSynced(synced);
+            onPlanVerified?.();
+          }
         }
       })
       .catch((err) => {
@@ -55,7 +69,7 @@ export const CheckoutReturnBanner: React.FC<CheckoutReturnBannerProps> = ({
       });
 
     return () => controller.abort();
-  }, [merchantReference, isEn]);
+  }, [merchantReference, isEn, syncVerifiedPlanToCloud, onPlanVerified]);
 
   return (
     <div
@@ -100,11 +114,26 @@ export const CheckoutReturnBanner: React.FC<CheckoutReturnBannerProps> = ({
               </p>
             )}
             {!loading && order?.status === 'paid' && (
-              <p className="m-0 font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
-                {isEn
-                  ? `Payment verified (${formatEurCents(order.amountCents, language)}). Welcome to KÜLV Pro!`
-                  : `Makse kinnitatud (${formatEurCents(order.amountCents, language)}). Tere tulemast KÜLV Pro kasutajaks!`}
-              </p>
+              <div className="space-y-1">
+                <p className="m-0 font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
+                  {isEn
+                    ? `Payment verified (${formatEurCents(order.amountCents, language)}). Welcome to KÜLV Pro!`
+                    : `Makse kinnitatud (${formatEurCents(order.amountCents, language)}). Tere tulemast KÜLV Pro kasutajaks!`}
+                </p>
+                <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                  {cloudSynced
+                    ? isEn
+                      ? `Synced to your Google account · Ref ${order.merchantReference}`
+                      : `Sünkroonitud Sinu Google kontoga · Tellimus ${order.merchantReference}`
+                    : !user
+                      ? isEn
+                        ? `Ref ${order.merchantReference} · Sign in with Google in Settings to sync KÜLV Pro across devices.`
+                        : `Tellimus ${order.merchantReference} · Logi Seadetes Google kontoga sisse, et KÜLV Pro sünkrooniks kõigis seadmetes.`
+                      : isEn
+                        ? `Ref ${order.merchantReference}`
+                        : `Tellimus ${order.merchantReference}`}
+                </p>
+              </div>
             )}
             {!loading && order?.status === 'pending' && (
               <p className="m-0 font-semibold">

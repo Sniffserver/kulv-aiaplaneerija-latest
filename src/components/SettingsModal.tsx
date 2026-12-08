@@ -55,6 +55,7 @@ export interface SettingsModalProps {
   onboardingChecklistDismissed?: boolean;
   onRestoreChecklist?: () => void;
   onOpenShareGarden?: () => void;
+  onOpenPricing?: () => void;
   onSaveSettings?: (settings: {
     palette: ColorPalette;
     location: string;
@@ -124,6 +125,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onboardingChecklistDismissed = false,
   onRestoreChecklist,
   onOpenShareGarden,
+  onOpenPricing,
   onSaveSettings
 }) => {
   const {
@@ -982,6 +984,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <CloudSyncPanel
                 language={language}
                 localCounts={{ beds: beds.length, tasks: tasks.length, journal: journal.length }}
+                onOpenPricing={
+                  onOpenPricing
+                    ? () => {
+                        onClose();
+                        onOpenPricing();
+                      }
+                    : undefined
+                }
               />
 
               {/* Shareable Read-Only Garden Plan Snapshot */}

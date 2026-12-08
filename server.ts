@@ -18,9 +18,19 @@ import {
   createBillingService,
   merchantReferenceParamSchema,
   validateReferralSchema,
+  verifyEntitlementBodySchema,
   type BillingService
 } from './src/server/billingService.ts';
-import type { PlantDiagnosisRequest, PlantDiagnosisResult } from './src/types/plantDiagnosis.ts';
+import {
+  createPlantClinicQuotaStore,
+  parseBoundedCloudUsedFloor,
+  type PlantClinicQuotaStore
+} from './src/server/plantClinicQuota.ts';
+import type {
+  PlantClinicQuotaSnapshot,
+  PlantDiagnosisRequest,
+  PlantDiagnosisResult
+} from './src/types/plantDiagnosis.ts';
 
 export const WEATHER_CACHE_TTL_MS = 5 * 60 * 1000;
 export const WEATHER_STALE_TTL_MS = 60 * 60 * 1000;
@@ -213,6 +223,27 @@ function extractForwardedForIp(req: Request, trustProxyHops: number): string | n
 
   const trustedIndex = Math.max(0, entries.length - trustProxyHops);
   return parseForwardedForCandidate(entries[trustedIndex]);
+}
+
+function resolveTrustedClientIp(req: Request, trustProxyHops: number): string {
+  const forwardedIp = extractForwardedForIp(req, trustProxyHops);
+  const rawIp = forwardedIp ?? req.ip ?? req.socket?.remoteAddress ?? '127.0.0.1';
+  if (isIP(rawIp) !== 0) {
+    return rawIp;
+  }
+  if (req.socket?.remoteAddress && isIP(req.socket.remoteAddress) !== 0) {
+    return req.socket.remoteAddress;
+  }
+  return '127.0.0.1';
+}
+
+function setClinicQuotaHeaders(res: Response, quota: PlantClinicQuotaSnapshot): void {
+  res.setHeader('X-Kulv-Clinic-Plan', quota.plan);
+  res.setHeader('X-Kulv-Clinic-Used', String(quota.used));
+  res.setHeader('X-Kulv-Clinic-Limit', String(quota.limit));
+  res.setHeader('X-Kulv-Clinic-Remaining', String(quota.remaining));
+  res.setHeader('X-Kulv-Clinic-Month', quota.monthKey);
+  res.setHeader('X-Kulv-Clinic-Reset', quota.resetAt);
 }
 
 export function createWeatherLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
@@ -422,6 +453,7 @@ export interface AppDependencies {
   billingLimiter?: RequestHandler;
   diagnosePlant?: (input: PlantDiagnosisRequest) => Promise<PlantDiagnosisResult>;
   billingService?: BillingService;
+  plantClinicQuota?: PlantClinicQuotaStore;
   now?: () => number;
 }
 
@@ -436,6 +468,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   const diagnosePlantHandler = deps.diagnosePlant ?? diagnosePlantPhoto;
   const getNow = deps.now ?? (() => Date.now());
   const billingService = deps.billingService ?? createBillingService({ now: getNow });
+  const plantClinicQuota = deps.plantClinicQuota ?? createPlantClinicQuotaStore({ now: getNow });
 
   app.set('trust proxy', trustProxyHops);
   app.disable('x-powered-by');
@@ -497,7 +530,14 @@ export function createApp(deps: AppDependencies = {}): Express {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Request-Id');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Content-Type, X-Request-Id, X-Kulv-Order-Ref, X-Kulv-Entitlement-Token, X-Kulv-Cloud-Used'
+      );
+      res.setHeader(
+        'Access-Control-Expose-Headers',
+        'X-Kulv-Clinic-Plan, X-Kulv-Clinic-Used, X-Kulv-Clinic-Limit, X-Kulv-Clinic-Remaining, X-Kulv-Clinic-Month, X-Kulv-Clinic-Reset'
+      );
     }
 
     if (req.method === 'OPTIONS') {
@@ -793,6 +833,21 @@ export function createApp(deps: AppDependencies = {}): Express {
     });
   });
 
+  app.get('/api/diagnose-plant/quota', billingLimiter, (req: Request, res: Response) => {
+    const clientIp = resolveTrustedClientIp(req, trustProxyHops);
+    const cloudUsedFloor = parseBoundedCloudUsedFloor(req.header('x-kulv-cloud-used'));
+    const subject = plantClinicQuota.resolveSubject(
+      clientIp,
+      req.header('x-kulv-order-ref'),
+      billingService,
+      { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
+    );
+    const snapshot = plantClinicQuota.peek(subject, cloudUsedFloor);
+    setClinicQuotaHeaders(res, snapshot);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json(snapshot);
+  });
+
   app.post('/api/diagnose-plant', diagnosisLimiter, async (req: Request, res: Response) => {
     const requestId =
       typeof res.locals.requestId === 'string'
@@ -807,8 +862,32 @@ export function createApp(deps: AppDependencies = {}): Express {
       });
     }
 
+    const clientIp = resolveTrustedClientIp(req, trustProxyHops);
+    const cloudUsedFloor = parseBoundedCloudUsedFloor(req.header('x-kulv-cloud-used'));
+    const quotaSubject = plantClinicQuota.resolveSubject(
+      clientIp,
+      req.header('x-kulv-order-ref'),
+      billingService,
+      { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
+    );
+    const currentQuota = plantClinicQuota.peek(quotaSubject, cloudUsedFloor);
+    if (currentQuota.remaining <= 0) {
+      setClinicQuotaHeaders(res, currentQuota);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(429).json({
+        error:
+          parsed.data.language === 'en'
+            ? `Monthly Plant Clinic limit reached (${currentQuota.used}/${currentQuota.limit}). Upgrade to KÜLV Pro for 30 monthly photo diagnoses.`
+            : `Kuu taimekliiniku limiit on täis (${currentQuota.used}/${currentQuota.limit}). Uuenda KÜLV Pro paketile, et saada 30 fotoanalüüsi kuus.`,
+        code: 'CLINIC_QUOTA_EXCEEDED',
+        quota: currentQuota
+      });
+    }
+
     try {
       const result = await diagnosePlantHandler(parsed.data);
+      const updatedQuota = plantClinicQuota.recordUsage(quotaSubject, cloudUsedFloor);
+      setClinicQuotaHeaders(res, updatedQuota);
       res.setHeader('Cache-Control', 'no-store');
       return res.json(result);
     } catch (error: unknown) {
@@ -913,6 +992,19 @@ export function createApp(deps: AppDependencies = {}): Express {
       return res.status(404).json({ error: 'Order not found.', code: 'ORDER_NOT_FOUND' });
     }
     return res.json(order);
+  });
+
+  app.post('/api/billing/verify-entitlement', billingLimiter, (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const parsed = verifyEntitlementBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        valid: false,
+        reason: 'INVALID_INPUT'
+      });
+    }
+    const result = billingService.verifyEntitlementToken(parsed.data.entitlementToken);
+    return res.status(200).json(result);
   });
 
   app.post('/api/webhooks/montonio', (req: Request, res: Response) => {

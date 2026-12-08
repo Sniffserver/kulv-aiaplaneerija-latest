@@ -12,6 +12,7 @@ import type {
   BillingPlanSpec,
   CheckoutInitRequest,
   CheckoutInitResponse,
+  EntitlementVerificationResponse,
   EstonianBankOption,
   EstonianPaymentMethodId,
   OrderVerificationResponse,
@@ -178,6 +179,10 @@ export const merchantReferenceParamSchema = z
   .string()
   .trim()
   .regex(/^KULV-[A-Z0-9-]{6,48}$/, 'Invalid order reference format');
+
+export const verifyEntitlementBodySchema = z.object({
+  entitlementToken: z.string().trim().min(20).max(2048)
+});
 
 export class BillingServiceError extends Error {
   status: number;
@@ -750,6 +755,95 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     }
   };
 
+  const ephemeralEntitlementSecret = crypto.randomBytes(32).toString('hex');
+
+  const getEntitlementSigningSecret = (): string => {
+    const env = getEnv();
+    return (
+      env.KULV_ENTITLEMENT_SECRET?.trim() ||
+      env.MONTONIO_SECRET_KEY?.trim() ||
+      env.MAKECOMMERCE_SECRET_KEY?.trim() ||
+      ephemeralEntitlementSecret
+    );
+  };
+
+  const signEntitlementToken = (
+    record: StoredOrderRecord,
+    nowMs: number = getNow()
+  ): string | undefined => {
+    if (record.status !== 'paid' || !record.expiresAt) return undefined;
+    const expiresMs = Date.parse(record.expiresAt);
+    if (!Number.isFinite(expiresMs) || expiresMs <= nowMs) return undefined;
+    const nowSeconds = Math.floor(nowMs / 1000);
+    const expiresInSeconds = Math.max(60, Math.ceil((expiresMs - nowMs) / 1000));
+    return signHs256Jwt(
+      {
+        typ: 'kulv_pro_v1',
+        ref: record.merchantReference,
+        planId: record.planId
+      },
+      getEntitlementSigningSecret(),
+      expiresInSeconds,
+      nowSeconds
+    );
+  };
+
+  const verifyEntitlementToken = (rawToken: string): EntitlementVerificationResponse => {
+    if (typeof rawToken !== 'string' || rawToken.trim().length < 20 || rawToken.length > 2048) {
+      return { valid: false, reason: 'INVALID_FORMAT' };
+    }
+    const nowMs = getNow();
+    const nowSeconds = Math.floor(nowMs / 1000);
+    try {
+      const decoded = verifyHs256Jwt(rawToken.trim(), getEntitlementSigningSecret(), nowSeconds);
+      if (decoded.typ !== 'kulv_pro_v1') {
+        return { valid: false, reason: 'INVALID_TOKEN_TYPE' };
+      }
+      const planId = decoded.planId;
+      if (planId !== 'pro_monthly' && planId !== 'pro_annual') {
+        return { valid: false, reason: 'INVALID_PLAN' };
+      }
+      const refParsed = merchantReferenceParamSchema.safeParse(decoded.ref);
+      if (!refParsed.success) {
+        return { valid: false, reason: 'INVALID_ORDER_REFERENCE' };
+      }
+      if (typeof decoded.exp !== 'number' || !Number.isFinite(decoded.exp) || decoded.exp <= nowSeconds) {
+        return { valid: false, reason: 'TOKEN_EXPIRED' };
+      }
+      const existingOrder = orders.get(refParsed.data);
+      if (existingOrder && existingOrder.status !== 'paid') {
+        return { valid: false, reason: 'ORDER_REVOKED' };
+      }
+      return {
+        valid: true,
+        planId,
+        merchantReference: refParsed.data,
+        expiresAt: new Date(decoded.exp * 1000).toISOString()
+      };
+    } catch (error: unknown) {
+      if (error instanceof BillingServiceError) {
+        return { valid: false, reason: error.code };
+      }
+      return { valid: false, reason: 'INVALID_TOKEN' };
+    }
+  };
+
+  const formatOrderResponse = (
+    record: StoredOrderRecord,
+    nowMs: number = getNow()
+  ): OrderVerificationResponse => ({
+    merchantReference: record.merchantReference,
+    planId: record.planId,
+    status: record.status,
+    amountCents: record.amountCents,
+    currency: record.currency,
+    provider: record.provider,
+    referralCode: record.referralCode,
+    updatedAt: record.updatedAt,
+    expiresAt: record.expiresAt,
+    entitlementToken: signEntitlementToken(record, nowMs)
+  });
+
   const processMontonioWebhook = (orderToken: string): OrderVerificationResponse => {
     const secretKey = getEnv().MONTONIO_SECRET_KEY?.trim();
     if (!secretKey) {
@@ -799,17 +893,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     };
     storeOrder(updated);
 
-    return {
-      merchantReference: updated.merchantReference,
-      planId: updated.planId,
-      status: updated.status,
-      amountCents: updated.amountCents,
-      currency: updated.currency,
-      provider: updated.provider,
-      referralCode: updated.referralCode,
-      updatedAt: updated.updatedAt,
-      expiresAt: updated.expiresAt
-    };
+    return formatOrderResponse(updated, nowMs);
   };
 
   const processMakeCommerceWebhook = (
@@ -869,33 +953,13 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     };
     storeOrder(updated);
 
-    return {
-      merchantReference: updated.merchantReference,
-      planId: updated.planId,
-      status: updated.status,
-      amountCents: updated.amountCents,
-      currency: updated.currency,
-      provider: updated.provider,
-      referralCode: updated.referralCode,
-      updatedAt: updated.updatedAt,
-      expiresAt: updated.expiresAt
-    };
+    return formatOrderResponse(updated, nowMs);
   };
 
   const getOrderStatus = (merchantReference: string): OrderVerificationResponse | null => {
     const existing = orders.get(merchantReference);
     if (!existing) return null;
-    return {
-      merchantReference: existing.merchantReference,
-      planId: existing.planId,
-      status: existing.status,
-      amountCents: existing.amountCents,
-      currency: existing.currency,
-      provider: existing.provider,
-      referralCode: existing.referralCode,
-      updatedAt: existing.updatedAt,
-      expiresAt: existing.expiresAt
-    };
+    return formatOrderResponse(existing, getNow());
   };
 
   return {
@@ -905,7 +969,8 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     initiateCheckout,
     processMontonioWebhook,
     processMakeCommerceWebhook,
-    getOrderStatus
+    getOrderStatus,
+    verifyEntitlementToken
   };
 }
 

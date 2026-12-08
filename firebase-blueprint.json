@@ -322,6 +322,88 @@
         }
       },
       "required": ["ownerId", "shareId", "title", "seasonYear", "bedCount", "plantCount", "snapshot", "createdAt", "updatedAt"]
+    },
+    "CloudSubscriptionDoc": {
+      "title": "CloudSubscriptionDoc",
+      "description": "Server-signed KÜLV Pro entitlement token synced across the owner's devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "planId": {
+          "type": "string",
+          "enum": ["pro_monthly", "pro_annual"]
+        },
+        "merchantReference": {
+          "type": "string",
+          "minLength": 11,
+          "maxLength": 54,
+          "pattern": "^KULV-[A-Z0-9\\-]{6,48}$"
+        },
+        "entitlementToken": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 2048,
+          "pattern": "^[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+$"
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["montonio", "makecommerce"]
+        },
+        "expiresAt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "planId", "merchantReference", "entitlementToken", "provider", "expiresAt", "createdAt", "updatedAt"]
+    },
+    "CloudClinicUsageDoc": {
+      "title": "CloudClinicUsageDoc",
+      "description": "Monotonic monthly AI Plant Clinic diagnosis usage ledger per user (delete denied).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "monthKey": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^20[2-9][0-9]-(0[1-9]|1[0-2])$"
+        },
+        "usedCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "planSnapshot": {
+          "type": "string",
+          "enum": ["free", "pro"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "monthKey", "usedCount", "planSnapshot", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -352,6 +434,14 @@
     "/users/{userId}/journalPhotos/{entryId}": {
       "schema": { "$ref": "#/entities/JournalPhotoDoc" },
       "description": "Owner-isolated compressed journal thumbnail photos synced across devices."
+    },
+    "/users/{userId}/subscription/{docId}": {
+      "schema": { "$ref": "#/entities/CloudSubscriptionDoc" },
+      "description": "Owner-isolated server-signed KÜLV Pro entitlement record (singleton docId 'active')."
+    },
+    "/users/{userId}/clinicUsage/{monthKey}": {
+      "schema": { "$ref": "#/entities/CloudClinicUsageDoc" },
+      "description": "Owner-isolated monotonic monthly AI Plant Clinic diagnosis counter (YYYY-MM)."
     },
     "/sharedGardens/{shareId}": {
       "schema": { "$ref": "#/entities/SharedGardenDoc" },
