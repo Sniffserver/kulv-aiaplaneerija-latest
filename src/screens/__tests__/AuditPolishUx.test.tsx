@@ -223,7 +223,7 @@ describe('UX Polish, Mobile Overlay Ergonomics & ET/EN Parity Audit', () => {
     );
 
     const backdrop = screen.getByTestId('bed_detail_drawer_backdrop');
-    expect(Number(backdrop.style.zIndex)).toBeGreaterThanOrEqual(1120);
+    expect(backdrop.className.includes('z-[1120]') || Number(backdrop.style.zIndex) >= 1120).toBe(true);
     expect(screen.getByTestId('bed_detail_drawer')).toBeInTheDocument();
 
     const results = await axe(container);

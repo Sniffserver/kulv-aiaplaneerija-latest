@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useGarden } from '../context/GardenContext';
 import { Plant } from '../types';
 import { PlantCard } from '../components/PlantCard';
@@ -17,10 +17,22 @@ import {
   RotateCcw,
   BookOpen,
   GitCompareArrows,
-  Layers
+  Layers,
+  MapPin,
+  Sparkles
 } from 'lucide-react';
 import { CompanionMatrixExplorer } from '../components/plants/CompanionMatrixExplorer';
 import { NordicGuildsExplorer } from '../components/plants/NordicGuildsExplorer';
+import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
+import { PlantingCalendar } from '../logic/plantingCalendar';
+import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateTime';
+import {
+  formatShortPlantSowingWindow,
+  getMonthLabel,
+  getMonthlyPlantActivity,
+  isEasyNordicCrop
+} from '../logic/seasonalActivityEngine';
+import { useComfortPreferences } from '../hooks/useComfortPreferences';
 
 interface PlantsCatalogScreenProps {
   onSelectPlant: (plant: Plant) => void;
@@ -28,6 +40,7 @@ interface PlantsCatalogScreenProps {
 }
 
 type PlantsScreenMode = 'catalog' | 'matrix' | 'guilds';
+type IntentFilter = 'all' | 'sow_now' | 'in_garden' | 'easy';
 
 type SunFilter = 'all' | 'full' | 'partial' | 'shade';
 type WaterFilter = 'all' | 'low' | 'medium' | 'high';
@@ -36,10 +49,12 @@ type SowTimingFilter = 'all' | 'early-spring' | 'late-spring' | 'summer' | 'autu
 type SortOption = 'name-asc' | 'name-desc' | 'days-asc' | 'days-desc' | 'sow-asc';
 
 export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSelectPlant, onOpenAddCustomPlant }) => {
-  const { plants, language } = useGarden();
+  const { plants, beds, settings, language } = useGarden();
+  const comfortPrefs = useComfortPreferences();
 
   const [screenMode, setScreenMode] = useState<PlantsScreenMode>('catalog');
   const [searchQuery, setSearchQuery] = useState('');
+  const [intentFilter, setIntentFilter] = useState<IntentFilter>('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
@@ -49,6 +64,74 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
   const [sowMethodFilter, setSowMethodFilter] = useState<SowMethodFilter>('all');
   const [sowTimingFilter, setSowTimingFilter] = useState<SowTimingFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('name-asc');
+
+  useEffect(() => {
+    if (comfortPrefs.calmFocusMode) {
+      setShowAdvancedFilters(false);
+    }
+  }, [comfortPrefs.calmFocusMode]);
+
+  const todayParts = useMemo(
+    () => getTodayPartsInTimeZone(DEFAULT_GARDEN_TIMEZONE),
+    []
+  );
+  const currentMonthShort = useMemo(
+    () => getMonthLabel(todayParts.month, language, 'short'),
+    [todayParts.month, language]
+  );
+
+  const plantedPlantIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const bed of beds || []) {
+      for (const planting of bed.plantings || []) {
+        if (planting.plantId) ids.add(planting.plantId);
+      }
+    }
+    return ids;
+  }, [beds]);
+
+  const plantMetaById = useMemo(() => {
+    const springFrostDate = settings?.springFrostDate || '05-20';
+    const map = new Map<
+      string,
+      {
+        sowingWindowLabel: string;
+        isSowOrPlantNow: boolean;
+        isInGarden: boolean;
+        isEasy: boolean;
+      }
+    >();
+
+    for (const plant of plants) {
+      const timeline = PlantingCalendar.calculateTimeline(plant, springFrostDate, todayParts.year, 'none');
+      const activity = getMonthlyPlantActivity(timeline, todayParts.month);
+      map.set(plant.id, {
+        sowingWindowLabel: formatShortPlantSowingWindow(timeline, language),
+        isSowOrPlantNow: activity.isSowOrPlantNow,
+        isInGarden: plantedPlantIds.has(plant.id),
+        isEasy: isEasyNordicCrop(plant)
+      });
+    }
+    return map;
+  }, [plants, settings?.springFrostDate, todayParts.year, todayParts.month, language, plantedPlantIds]);
+
+  const intentCounts = useMemo(() => {
+    let sowNow = 0;
+    let inGarden = 0;
+    let easy = 0;
+    for (const plant of plants) {
+      const meta = plantMetaById.get(plant.id);
+      if (meta?.isSowOrPlantNow) sowNow += 1;
+      if (meta?.isInGarden) inGarden += 1;
+      if (meta?.isEasy) easy += 1;
+    }
+    return {
+      all: plants.length,
+      sow_now: sowNow,
+      in_garden: inGarden,
+      easy
+    };
+  }, [plants, plantMetaById]);
 
   const categories = [
     { id: 'all', labelEt: 'Kõik', labelEn: 'All' },
@@ -77,15 +160,17 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
+    if (intentFilter !== 'all') count++;
     if (selectedCategory !== 'all') count++;
     if (sunFilter !== 'all') count++;
     if (waterFilter !== 'all') count++;
     if (sowMethodFilter !== 'all') count++;
     if (sowTimingFilter !== 'all') count++;
     return count;
-  }, [selectedCategory, sunFilter, waterFilter, sowMethodFilter, sowTimingFilter]);
+  }, [intentFilter, selectedCategory, sunFilter, waterFilter, sowMethodFilter, sowTimingFilter]);
 
   const handleResetFilters = () => {
+    setIntentFilter('all');
     setSelectedCategory('all');
     setSunFilter('all');
     setWaterFilter('all');
@@ -96,20 +181,26 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
   };
 
   const filteredPlants = useMemo(() => {
+    const q = normalizeEstonianSearch(searchQuery);
     const list = plants.filter((plant) => {
-      // 1. Text Search
-      const q = searchQuery.toLowerCase().trim();
+      // 1. Diacritic-insensitive Text Search
       const matchesQuery =
         !q ||
-        plant.name.toLowerCase().includes(q) ||
-        (plant.nameEn && plant.nameEn.toLowerCase().includes(q)) ||
-        plant.family.toLowerCase().includes(q) ||
-        plant.scientificName.toLowerCase().includes(q) ||
-        (plant.varieties && plant.varieties.some((v) => v.toLowerCase().includes(q)));
+        normalizeEstonianSearch(plant.name).includes(q) ||
+        (plant.nameEn && normalizeEstonianSearch(plant.nameEn).includes(q)) ||
+        normalizeEstonianSearch(plant.family).includes(q) ||
+        normalizeEstonianSearch(plant.scientificName).includes(q) ||
+        (plant.varieties && plant.varieties.some((v) => normalizeEstonianSearch(v).includes(q)));
 
       if (!matchesQuery) return false;
 
-      // 2. Category Filter
+      // 2. Quick Intent Filter
+      const meta = plantMetaById.get(plant.id);
+      if (intentFilter === 'sow_now' && !meta?.isSowOrPlantNow) return false;
+      if (intentFilter === 'in_garden' && !meta?.isInGarden) return false;
+      if (intentFilter === 'easy' && !meta?.isEasy) return false;
+
+      // 3. Category Filter
       let matchesCategory = true;
       if (selectedCategory === 'veg') {
         matchesCategory = !plant.family.includes('Lamiaceae') && !plant.family.includes('Rosaceae');
@@ -126,24 +217,24 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
       }
       if (!matchesCategory) return false;
 
-      // 3. Sun Exposure
+      // 4. Sun Exposure
       if (sunFilter !== 'all' && plant.sunNeed !== sunFilter) {
         return false;
       }
 
-      // 4. Water Need
+      // 5. Water Need
       if (waterFilter !== 'all' && plant.waterNeed !== waterFilter) {
         return false;
       }
 
-      // 5. Sowing Method
+      // 6. Sowing Method
       if (sowMethodFilter === 'indoor') {
         if (!plant.weeksBeforeFrostSowIndoors) return false;
       } else if (sowMethodFilter === 'direct') {
         if (plant.weeksBeforeFrostSowIndoors && plant.weeksBeforeFrostSowIndoors > 0) return false;
       }
 
-      // 6. Sowing Timing (based on optimalSowDateStart MM-DD)
+      // 7. Sowing Timing (based on optimalSowDateStart MM-DD)
       if (sowTimingFilter !== 'all' && plant.optimalSowDateStart) {
         const month = parseInt(plant.optimalSowDateStart.slice(0, 2), 10);
         if (sowTimingFilter === 'early-spring' && !(month >= 2 && month <= 4)) return false;
@@ -178,6 +269,8 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
   }, [
     plants,
     searchQuery,
+    intentFilter,
+    plantMetaById,
     selectedCategory,
     sunFilter,
     waterFilter,
@@ -299,16 +392,17 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                       : 'Otsi taime nime, sordi (nt Malle, Peipsi, Jõgeva) või sugukonna järgi...'
                   }
                   data-testid="plant_search_field"
-                  className="w-full min-h-[44px] pl-9 pr-9 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px]"
+                  className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px]"
                 />
                 {searchQuery.length > 0 && (
                   <button
                     type="button"
+                    data-testid="plant_search_clear_btn"
                     onClick={() => setSearchQuery('')}
                     aria-label={language === 'en' ? 'Clear search' : 'Tühjenda otsing'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer"
                   >
-                    <X size={15} aria-hidden="true" />
+                    <X size={16} aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -361,6 +455,67 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
               </div>
             </div>
 
+            {/* 1-Tap Quick Intent Filter Row (ADHD-friendly seasonal & personal shortcuts) */}
+            <div
+              role="group"
+              aria-label={language === 'en' ? 'Quick plant intent filters' : 'Kiirfiltrid taimevalikuks'}
+              className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+            >
+              {[
+                {
+                  id: 'all' as const,
+                  testId: 'plant_intent_all',
+                  icon: null,
+                  label: language === 'en' ? 'All crops' : 'Kõik taimed',
+                  count: intentCounts.all
+                },
+                {
+                  id: 'sow_now' as const,
+                  testId: 'plant_intent_sow_now',
+                  icon: <Sprout size={14} aria-hidden="true" />,
+                  label:
+                    language === 'en'
+                      ? `Sow now (${currentMonthShort})`
+                      : `Külva nüüd (${currentMonthShort})`,
+                  count: intentCounts.sow_now
+                },
+                {
+                  id: 'in_garden' as const,
+                  testId: 'plant_intent_in_garden',
+                  icon: <MapPin size={14} aria-hidden="true" />,
+                  label: language === 'en' ? 'In my garden' : 'Minu peenardes',
+                  count: intentCounts.in_garden
+                },
+                {
+                  id: 'easy' as const,
+                  testId: 'plant_intent_easy',
+                  icon: <Sparkles size={14} aria-hidden="true" />,
+                  label: language === 'en' ? 'Easy to grow' : 'Lihtne kasvatada',
+                  count: intentCounts.easy
+                }
+              ].map((intent) => {
+                const isSelected = intentFilter === intent.id;
+                return (
+                  <button
+                    key={intent.id}
+                    type="button"
+                    data-testid={intent.testId}
+                    aria-pressed={isSelected}
+                    onClick={() => setIntentFilter(intent.id)}
+                    className={`min-h-[44px] px-3.5 rounded-xl text-xs whitespace-nowrap cursor-pointer border inline-flex items-center gap-1.5 transition-colors ${
+                      isSelected
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)] font-semibold'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
+                    }`}
+                  >
+                    {intent.icon}
+                    <span>{intent.label}</span>
+                    <span className="font-mono text-[11px] tabular-nums opacity-75">{intent.count}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Category Selector Row */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
               {categories.map((cat) => {
@@ -372,7 +527,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`min-h-[40px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer border inline-flex items-center gap-1.5 transition-colors ${
+                    className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer border inline-flex items-center gap-1.5 transition-colors ${
                       isSelected
                         ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -495,7 +650,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                     <button
                       type="button"
                       onClick={handleResetFilters}
-                      className="min-h-[40px] px-3 rounded-lg bg-transparent border-0 text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[44px] px-3 rounded-lg bg-transparent border-0 text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <RotateCcw size={13} aria-hidden="true" />
                       <span>{language === 'en' ? 'Reset all filters' : 'Lähtesta filtrid'}</span>
@@ -515,25 +670,48 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
             </span>
 
             {activeFilterCount > 0 && (
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+                {intentFilter !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => setIntentFilter('all')}
+                    className="min-h-[44px] px-2 rounded-lg inline-flex items-center gap-1 bg-transparent border-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-accent-strong,#8F3E14)] cursor-pointer"
+                    aria-label={language === 'en' ? 'Remove quick filter' : 'Eemalda kiirfilter'}
+                  >
+                    <span>
+                      {intentFilter === 'sow_now'
+                        ? language === 'en'
+                          ? `Sow now (${currentMonthShort})`
+                          : `Külva nüüd (${currentMonthShort})`
+                        : intentFilter === 'in_garden'
+                          ? language === 'en'
+                            ? 'In my garden'
+                            : 'Minu peenardes'
+                          : language === 'en'
+                            ? 'Easy to grow'
+                            : 'Lihtne kasvatada'}
+                    </span>
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                )}
                 {selectedCategory !== 'all' && (
                   <button
                     type="button"
                     onClick={() => setSelectedCategory('all')}
-                    className="inline-flex items-center gap-1 bg-transparent border-0 p-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-accent-strong,#8F3E14)] cursor-pointer"
+                    className="min-h-[44px] px-2 rounded-lg inline-flex items-center gap-1 bg-transparent border-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-accent-strong,#8F3E14)] cursor-pointer"
                     aria-label={language === 'en' ? 'Remove category filter' : 'Eemalda kategooria filter'}
                   >
                     <span>
                       {categories.find((c) => c.id === selectedCategory)?.[language === 'en' ? 'labelEn' : 'labelEt']}
                     </span>
-                    <X size={12} aria-hidden="true" />
+                    <X size={13} aria-hidden="true" />
                   </button>
                 )}
                 {sunFilter !== 'all' && (
                   <button
                     type="button"
                     onClick={() => setSunFilter('all')}
-                    className="inline-flex items-center gap-1 bg-transparent border-0 p-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-accent-strong,#8F3E14)] cursor-pointer"
+                    className="min-h-[44px] px-2 rounded-lg inline-flex items-center gap-1 bg-transparent border-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-accent-strong,#8F3E14)] cursor-pointer"
                     aria-label={language === 'en' ? 'Remove sunlight filter' : 'Eemalda valguse filter'}
                   >
                     <span>
@@ -549,14 +727,14 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                             ? 'Shade'
                             : 'Vari'}
                     </span>
-                    <X size={12} aria-hidden="true" />
+                    <X size={13} aria-hidden="true" />
                   </button>
                 )}
                 {waterFilter !== 'all' && (
                   <button
                     type="button"
                     onClick={() => setWaterFilter('all')}
-                    className="inline-flex items-center gap-1 bg-transparent border-0 p-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-accent-strong,#8F3E14)] cursor-pointer"
+                    className="min-h-[44px] px-2 rounded-lg inline-flex items-center gap-1 bg-transparent border-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-accent-strong,#8F3E14)] cursor-pointer"
                     aria-label={language === 'en' ? 'Remove water filter' : 'Eemalda kastmise filter'}
                   >
                     <span>
@@ -572,14 +750,14 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                             ? 'High water'
                             : 'Kõrge vesi'}
                     </span>
-                    <X size={12} aria-hidden="true" />
+                    <X size={13} aria-hidden="true" />
                   </button>
                 )}
                 {sowMethodFilter !== 'all' && (
                   <button
                     type="button"
                     onClick={() => setSowMethodFilter('all')}
-                    className="inline-flex items-center gap-1 bg-transparent border-0 p-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-accent-strong,#8F3E14)] cursor-pointer"
+                    className="min-h-[44px] px-2 rounded-lg inline-flex items-center gap-1 bg-transparent border-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-accent-strong,#8F3E14)] cursor-pointer"
                     aria-label={language === 'en' ? 'Remove sowing method filter' : 'Eemalda külviviisi filter'}
                   >
                     <span>
@@ -591,14 +769,14 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                           ? 'Direct sow'
                           : 'Otsekülv'}
                     </span>
-                    <X size={12} aria-hidden="true" />
+                    <X size={13} aria-hidden="true" />
                   </button>
                 )}
                 {sowTimingFilter !== 'all' && (
                   <button
                     type="button"
                     onClick={() => setSowTimingFilter('all')}
-                    className="inline-flex items-center gap-1 bg-transparent border-0 p-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-accent-strong,#8F3E14)] cursor-pointer"
+                    className="min-h-[44px] px-2 rounded-lg inline-flex items-center gap-1 bg-transparent border-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-accent-strong,#8F3E14)] cursor-pointer"
                     aria-label={language === 'en' ? 'Remove sowing window filter' : 'Eemalda külviperioodi filter'}
                   >
                     <span>
@@ -618,13 +796,13 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                               ? 'Autumn Sow'
                               : 'Sügiskülv'}
                     </span>
-                    <X size={12} aria-hidden="true" />
+                    <X size={13} aria-hidden="true" />
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="bg-transparent border-0 p-0 text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] hover:underline cursor-pointer"
+                  className="min-h-[44px] px-2 rounded-lg bg-transparent border-0 text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] hover:underline cursor-pointer"
                 >
                   {language === 'en' ? 'Clear all' : 'Puhasta kõik'}
                 </button>
@@ -656,7 +834,12 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredPlants.map((plant) => (
-                <PlantCard key={plant.id} plant={plant} onClick={() => onSelectPlant(plant)} />
+                <PlantCard
+                  key={plant.id}
+                  plant={plant}
+                  sowingWindowLabel={plantMetaById.get(plant.id)?.sowingWindowLabel}
+                  onClick={() => onSelectPlant(plant)}
+                />
               ))}
             </div>
           )}

@@ -1,36 +1,66 @@
 import React from 'react';
 import { Plant } from '../types';
-import { Snowflake } from 'lucide-react';
+import { Calendar, MapPin, Snowflake } from 'lucide-react';
 import { useGarden } from '../context/GardenContext';
+import { PlantingCalendar } from '../logic/plantingCalendar';
+import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateTime';
+import { formatShortPlantSowingWindow } from '../logic/seasonalActivityEngine';
 
 interface PlantCardProps {
   plant: Plant;
   onClick: () => void;
+  sowingWindowLabel?: string;
 }
 
-export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick }) => {
+export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWindowLabel }) => {
   const garden = useGarden();
   const language = garden?.language || 'et';
   const beds = garden?.beds || [];
+  const springFrostDate = garden?.settings?.springFrostDate || '05-20';
 
   const primaryName = language === 'en' && plant.nameEn ? plant.nameEn : plant.name;
   const secondaryName = language === 'en' && plant.nameEn ? plant.name : plant.nameEn;
 
-  // Find if this plant is actively planted in any garden bed
-  const plantedCells = React.useMemo(() => {
-    return (beds || []).flatMap((b) => b.plantings || []).filter((p) => p.plantId === plant.id);
+  // Find if this plant is actively planted in any garden bed (and which beds)
+  const plantedInfo = React.useMemo(() => {
+    const cells: Array<{ dateAdded: string }> = [];
+    const bedNames: string[] = [];
+
+    for (const bed of beds || []) {
+      const matching = (bed.plantings || []).filter((p) => p.plantId === plant.id);
+      if (matching.length > 0) {
+        cells.push(...matching);
+        if (bed.name && !bedNames.includes(bed.name)) {
+          bedNames.push(bed.name);
+        }
+      }
+    }
+
+    return {
+      cells,
+      bedNames,
+      count: cells.length
+    };
   }, [beds, plant.id]);
+
+  // Plain-language sowing window cue for unplanted crops
+  const computedSowingWindow = React.useMemo(() => {
+    if (sowingWindowLabel) return sowingWindowLabel;
+    const today = getTodayPartsInTimeZone(DEFAULT_GARDEN_TIMEZONE);
+    const timeline = PlantingCalendar.calculateTimeline(plant, springFrostDate, today.year, 'none');
+    return formatShortPlantSowingWindow(timeline, language);
+  }, [sowingWindowLabel, plant, springFrostDate, language]);
 
   // Calculate life cycle progress (percentage & stage) relative to daysToMaturity
   const growthInfo = React.useMemo(() => {
     const daysToMaturity = plant.daysToMaturity || 70;
-    const isPlanted = plantedCells.length > 0;
+    const isPlanted = plantedInfo.count > 0;
 
     let pct = 35;
     let stageName = language === 'en' ? 'Vegetative' : 'Lehekasv';
 
     if (isPlanted) {
-      const dates = plantedCells
+      const dates = plantedInfo.cells
         .map((p) => new Date(p.dateAdded).getTime())
         .filter((t) => !isNaN(t));
       const latestDate = dates.length > 0 ? Math.max(...dates) : Date.now();
@@ -66,18 +96,41 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick }) => {
       stageName,
       badgeLabel: `${stageName} (${pct}%)`
     };
-  }, [plant.daysToMaturity, plantedCells, language]);
+  }, [plant.daysToMaturity, plantedInfo, language]);
+
+  const contextSummary = React.useMemo(() => {
+    if (plantedInfo.count > 0) {
+      if (plantedInfo.bedNames.length === 1) {
+        return language === 'en'
+          ? `In bed: ${plantedInfo.bedNames[0]} · ${plantedInfo.count}`
+          : `Peenras: ${plantedInfo.bedNames[0]} · ${plantedInfo.count}`;
+      }
+      if (plantedInfo.bedNames.length > 1) {
+        return language === 'en'
+          ? `In ${plantedInfo.bedNames.length} beds · ${plantedInfo.count} planted`
+          : `${plantedInfo.bedNames.length} peenras · ${plantedInfo.count} istutust`;
+      }
+      return language === 'en'
+        ? `In your garden · ${plantedInfo.count}`
+        : `Sinu aias · ${plantedInfo.count}`;
+    }
+    return computedSowingWindow;
+  }, [plantedInfo, language, computedSowingWindow]);
 
   return (
     <button
       type="button"
       onClick={onClick}
       data-testid={`plant_card_${plant.id}`}
-      className="kulv-plant-card items-start"
+      className={`kulv-plant-card items-start ${
+        growthInfo.isPlanted
+          ? 'border-[var(--kulv-primary,#4F6B45)]/65 bg-[var(--kulv-surface,#FFFDF8)]'
+          : ''
+      }`}
       aria-label={
         language === 'en'
-          ? `${primaryName}. Open plant details.`
-          : `${primaryName}. Ava taime üksikasjad.`
+          ? `${primaryName}. ${contextSummary}. Open plant details.`
+          : `${primaryName}. ${contextSummary}. Ava taime üksikasjad.`
       }
     >
       <span className="kulv-plant-card__icon mt-0.5" aria-hidden="true">
@@ -124,6 +177,23 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick }) => {
               </span>
             </>
           )}
+        </span>
+
+        {/* Calm Plain-Language Bed Presence or Sowing Window Context */}
+        <span
+          data-testid={`plant_card_context_${plant.id}`}
+          className={`mt-1 inline-flex items-center gap-1.5 text-[11px] font-medium tabular-nums truncate max-w-full ${
+            growthInfo.isPlanted
+              ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-semibold'
+              : 'text-[var(--kulv-text-muted,#5F675A)]'
+          }`}
+        >
+          {growthInfo.isPlanted ? (
+            <MapPin size={12} className="shrink-0" aria-hidden="true" />
+          ) : (
+            <Calendar size={12} className="shrink-0" aria-hidden="true" />
+          )}
+          <span className="truncate">{contextSummary}</span>
         </span>
 
         {/* Life cycle visual progress bar */}
