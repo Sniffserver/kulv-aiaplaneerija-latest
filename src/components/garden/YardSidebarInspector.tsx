@@ -8,7 +8,6 @@ import {
   EyeOff,
   Layers,
   ExternalLink,
-  Info,
   Sparkles,
   Package,
   AlertTriangle
@@ -17,6 +16,10 @@ import { GardenBed, GardenEntity, Plant, YardLayer } from '../../types';
 import { CompanionEngine } from '../../logic/companionEngine';
 import type { OverlapWarning } from '../../logic/planner/geometryValidation';
 import { YardTrashDrawer } from './YardPlanModals';
+import { YardPresetArtwork } from './YardPresetArtwork';
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1';
 
 export interface YardSidebarInspectorProps {
   showTrashDrawer: boolean;
@@ -61,43 +64,43 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
   onOpenSoilRecipes,
   onSelectBedDetail
 }) => {
+  const isEn = language === 'en';
+
   return (
-    <div
+    <aside
       data-testid="yard_entity_inspector"
-      className="w-full lg:w-[290px] shrink-0"
-      style={{
-        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-        border: '1px solid var(--kulv-border, #C9BFA9)',
-        borderRadius: '10px',
-        padding: '12px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '12px',
-        overflowY: 'auto',
-        maxHeight: '560px'
-      }}
+      aria-label={isEn ? 'Yard entity inspector' : 'Aiaobjekti inspektor'}
+      className="w-full lg:w-[300px] shrink-0 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-3 overflow-y-auto max-h-[580px]"
     >
       {showTrashDrawer ? (
         <YardTrashDrawer
           deletedEntities={deletedEntities}
+          language={language}
           onEmptyTrash={onEmptyTrash}
           onClose={onCloseTrash}
           onRestoreEntity={onRestoreEntity}
           onPermanentlyDeleteEntity={onPermanentlyDeleteEntity}
         />
       ) : selectedEntity ? (
-        <>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '20px' }} aria-hidden="true">
-                {selectedEntity.icon || '🌱'}
-              </span>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--kulv-text, #2A2E24)' }}>
+        <div className="kulv-organic-enter flex flex-col gap-3">
+          {/* Herbarium Specimen Header */}
+          <div className="kulv-herbarium-surface rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <YardPresetArtwork
+                presetId={selectedEntity.id}
+                category={selectedEntity.category}
+                subType={selectedEntity.subType}
+                bedType={selectedEntity.bedData?.type}
+                fallbackEmoji={selectedEntity.icon || '🌱'}
+                size="md"
+                data-testid="inspector_selected_artwork"
+              />
+              <div className="min-w-0">
+                <div className="font-serif-display font-bold text-sm text-[var(--kulv-text,#2A2E24)] truncate">
                   {selectedEntity.name}
                 </div>
-                <div style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-                  Tüüp: {selectedEntity.subType}
+                <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+                  {isEn ? 'Type:' : 'Tüüp:'} {selectedEntity.subType}
                 </div>
               </div>
             </div>
@@ -105,15 +108,30 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
             <button
               type="button"
               onClick={() => onToggleLayerLock(selectedEntity.layerId || 'structures')}
-              title={selectedEntity.locked ? 'Objekt on lukustatud' : 'Lukusta objekt'}
-              aria-label={selectedEntity.locked ? 'Ava objekti lukustus' : 'Lukusta objekt'}
+              title={
+                selectedEntity.locked
+                  ? isEn
+                    ? 'Object is locked'
+                    : 'Objekt on lukustatud'
+                  : isEn
+                    ? 'Lock object'
+                    : 'Lukusta objekt'
+              }
+              aria-label={
+                selectedEntity.locked
+                  ? isEn
+                    ? 'Unlock object'
+                    : 'Ava objekti lukustus'
+                  : isEn
+                    ? 'Lock object'
+                    : 'Lukusta objekt'
+              }
               aria-pressed={selectedEntity.locked}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: selectedEntity.locked ? 'var(--kulv-accent-strong, #8F3E14)' : 'var(--kulv-text-muted, #5F675A)'
-              }}
+              className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg border border-transparent hover:border-[var(--kulv-border,#C9BFA9)] hover:bg-[var(--kulv-surface,#FFFDF8)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING} ${
+                selectedEntity.locked
+                  ? 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]'
+                  : 'text-[var(--kulv-text-muted,#5F675A)]'
+              }`}
             >
               {selectedEntity.locked ? <Lock size={16} aria-hidden="true" /> : <Unlock size={16} aria-hidden="true" />}
             </button>
@@ -124,22 +142,11 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
             <div
               role="status"
               data-testid="inspector_overlap_warning"
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '6px',
-                backgroundColor: 'rgba(217, 119, 6, 0.12)',
-                border: '1px solid #D97706',
-                borderRadius: '6px',
-                padding: '7px 8px',
-                fontSize: '11px',
-                color: '#92400E',
-                lineHeight: 1.35
-              }}
+              className="kulv-organic-enter flex items-start gap-2 rounded-lg border border-[var(--kulv-warning,#B8761B)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65 px-2.5 py-2 text-[11px] leading-snug text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]"
             >
-              <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: '1px' }} aria-hidden="true" />
+              <AlertTriangle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
               <span>
-                {language === 'en'
+                {isEn
                   ? `Overlaps with: ${selectedOverlapWarning.overlappingNames.join(', ')}`
                   : `Kattub objektiga: ${selectedOverlapWarning.overlappingNames.join(', ')}`}
               </span>
@@ -147,87 +154,60 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
           )}
 
           {/* Coordinates & Dimensions */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '6px',
-              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-              padding: '8px',
-              borderRadius: '6px',
-              fontSize: '11px'
-            }}
-          >
+          <div className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)]/70 bg-[var(--kulv-surface-muted,#EFE6D4)]/65 p-2.5 text-[11px]">
             <div>
-              <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>Asukoht X: </span>
-              <span className="tabular-nums" style={{ fontWeight: 700 }}>
+              <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Position X: ' : 'Asukoht X: '}</span>
+              <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
                 {selectedEntity.x.toFixed(1)} m
               </span>
             </div>
             <div>
-              <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>Asukoht Y: </span>
-              <span className="tabular-nums" style={{ fontWeight: 700 }}>
+              <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Position Y: ' : 'Asukoht Y: '}</span>
+              <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
                 {selectedEntity.y.toFixed(1)} m
               </span>
             </div>
             <div>
-              <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>Mõõtmed: </span>
-              <span className="tabular-nums" style={{ fontWeight: 700 }}>
+              <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Size: ' : 'Mõõtmed: '}</span>
+              <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
                 {selectedEntity.width}m × {selectedEntity.length}m
               </span>
             </div>
             <div>
-              <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>
-                {language === 'en' ? 'Height: ' : 'Kõrgus: '}
-              </span>
-              <span className="tabular-nums" style={{ fontWeight: 700 }}>
+              <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Height: ' : 'Kõrgus: '}</span>
+              <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
                 {selectedEntity.heightM} m
               </span>
             </div>
           </div>
 
           {/* Actions */}
-          <div style={{ display: 'flex', gap: '6px' }}>
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onRotateSelected}
               data-testid="rotate_selected_entity_btn"
-              style={{
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '4px',
-                padding: '8px 10px',
-                borderRadius: '6px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                color: 'var(--kulv-text, #2A2E24)',
-                cursor: 'pointer',
-                fontSize: '11px',
-                fontWeight: 600
-              }}
+              className={`flex-1 min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
             >
-              <RotateCw size={13} />
-              <span>Pööra 45° ({selectedEntity.rotation}°)</span>
+              <RotateCw size={14} aria-hidden="true" />
+              <span className="font-mono tabular-nums">
+                {isEn ? `Rotate 45° (${selectedEntity.rotation}°)` : `Pööra 45° (${selectedEntity.rotation}°)`}
+              </span>
             </button>
 
             <button
               type="button"
               onClick={onDeleteSelected}
               data-testid="delete_selected_entity_btn"
-              title="Kustuta objekt (saad hiljem prügikastist taastada)"
-              aria-label={`Kustuta ${selectedEntity.name}`}
-              style={{
-                padding: '8px 12px',
-                borderRadius: '6px',
-                border: '1px solid var(--kulv-danger, #B85C33)',
-                backgroundColor: 'transparent',
-                color: 'var(--kulv-danger-text, #8C1D18)',
-                cursor: 'pointer'
-              }}
+              title={
+                isEn
+                  ? 'Delete object (can be restored from Trash later)'
+                  : 'Kustuta objekt (saad hiljem prügikastist taastada)'
+              }
+              aria-label={isEn ? `Delete ${selectedEntity.name}` : `Kustuta ${selectedEntity.name}`}
+              className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/60 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
             >
-              <Trash2 size={14} aria-hidden="true" />
+              <Trash2 size={15} aria-hidden="true" />
             </button>
           </div>
 
@@ -247,39 +227,20 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                   : null;
 
               return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '6px' }}>
+                <div className="flex flex-col gap-2.5 mt-1">
                   {/* Soil & Volume Card */}
-                  <div
-                    style={{
-                      backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                      padding: '10px',
-                      borderRadius: '8px',
-                      border: '1px solid var(--kulv-border, #C9BFA9)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '6px'
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        color: 'var(--kulv-text, #2A2E24)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between'
-                      }}
-                    >
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <Package size={13} color="var(--kulv-primary, #4F6B45)" />
-                        <span>{language === 'en' ? 'Soil Volume & Bags:' : 'Pinnase maht ja kotid:'}</span>
+                  <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-3 flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Package size={14} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                        <span>{isEn ? 'Soil Volume & Bags:' : 'Pinnase maht ja kotid:'}</span>
                       </span>
-                      <span className="font-mono" style={{ color: 'var(--kulv-primary, #4F6B45)' }}>
+                      <span className="font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                         {bedVolumeL} L
                       </span>
                     </div>
-                    <div style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-                      {language === 'en'
+                    <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn
                         ? `Requires approx. ~${bags50L} standard 50L soil bags`
                         : `Vajab u ~${bags50L} standardset 50L mullakotti`}
                     </div>
@@ -295,78 +256,43 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                         })
                       }
                       data-testid="open_bed_soil_recipes_btn"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '6px',
-                        padding: '6px 10px',
-                        borderRadius: '6px',
-                        border: '1px solid var(--kulv-primary, #4F6B45)',
-                        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                        color: 'var(--kulv-primary, #4F6B45)',
-                        cursor: 'pointer',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        marginTop: '2px'
-                      }}
+                      className={`min-h-[44px] w-full px-3 py-2 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] inline-flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
                     >
-                      <Sparkles size={13} />
+                      <Sparkles size={14} aria-hidden="true" />
                       <span>
-                        {language === 'en' ? 'Soil Recipe & Bag Calculator' : 'Mullaretsept ja kihiline ehitus'}
+                        {isEn ? 'Soil Recipe & Bag Calculator' : 'Mullaretsept ja kihiline ehitus'}
                       </span>
                     </button>
                   </div>
 
                   {/* Companion Plant Harmony Card */}
                   {harmony ? (
-                    <div
-                      style={{
-                        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                        padding: '10px',
-                        borderRadius: '8px',
-                        border: '1px solid var(--kulv-border, #C9BFA9)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '4px'
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          fontSize: '11px'
-                        }}
-                      >
-                        <span style={{ fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-                          🌿 {language === 'en' ? 'Companion Harmony' : 'Naabrustaimede sünergia'}
+                    <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                          🌿 {isEn ? 'Companion Harmony' : 'Naabrustaimede sünergia'}
                         </span>
                         <span
-                          style={{
-                            fontWeight: 800,
-                            fontSize: '12px',
-                            color:
-                              harmony.harmonyPercentage >= 80
-                                ? 'var(--kulv-primary, #4F6B45)'
-                                : harmony.harmonyPercentage >= 50
-                                  ? 'var(--kulv-warning-text, #7A4B00)'
-                                  : 'var(--kulv-danger-text, #8C1D18)'
-                          }}
+                          className={`font-mono tabular-nums font-extrabold text-xs ${
+                            harmony.harmonyPercentage >= 80
+                              ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                              : harmony.harmonyPercentage >= 50
+                                ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+                                : 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+                          }`}
                         >
                           {harmony.harmonyPercentage}%
                         </span>
                       </div>
-                      <div style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-                        {plantedCount} {language === 'en' ? 'planted cells' : 'külviruutu'} (
-                        <span style={{ color: 'var(--kulv-primary, #4F6B45)', fontWeight: 700 }}>
-                          +{harmony.positivePairs} {language === 'en' ? 'synergies' : 'toetavat'}
+                      <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                        <span className="font-mono tabular-nums">{plantedCount}</span>{' '}
+                        {isEn ? 'planted cells' : 'külviruutu'} (
+                        <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                          +{harmony.positivePairs} {isEn ? 'synergies' : 'toetavat'}
                         </span>
                         {harmony.negativePairs > 0 && (
-                          <span
-                            style={{ color: 'var(--kulv-danger-text, #8C1D18)', fontWeight: 700, marginLeft: '4px' }}
-                          >
-                            -{harmony.negativePairs} {language === 'en' ? 'conflicts' : 'hoiatust'}
+                          <span className="font-mono tabular-nums font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] ml-1">
+                            -{harmony.negativePairs} {isEn ? 'conflicts' : 'hoiatust'}
                           </span>
                         )}
                         )
@@ -374,15 +300,10 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                     </div>
                   ) : (
                     matchingBed && (
-                      <div
-                        style={{
-                          fontSize: '10px',
-                          color: 'var(--kulv-text-muted, #5F675A)',
-                          fontStyle: 'italic',
-                          padding: '0 4px'
-                        }}
-                      >
-                        Peenar on tühi. Ava külviplaan taimede paigutamiseks.
+                      <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] italic px-1">
+                        {isEn
+                          ? 'This bed is empty. Open the planting grid to place crops.'
+                          : 'Peenar on tühi. Ava külviplaan taimede paigutamiseks.'}
                       </div>
                     )
                   )}
@@ -392,65 +313,42 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                       type="button"
                       onClick={() => onSelectBedDetail(selectedEntity.id)}
                       data-testid="open_bed_planting_cells_btn"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '6px',
-                        padding: '10px 12px',
-                        borderRadius: '8px',
-                        border: 'none',
-                        backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                        color: 'var(--kulv-button-text, #FFFFFF)',
-                        cursor: 'pointer',
-                        fontSize: '12px',
-                        fontWeight: 700
-                      }}
+                      className={`min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] inline-flex items-center justify-center gap-2 text-xs font-bold cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
                     >
                       <ExternalLink size={14} aria-hidden="true" />
-                      <span>{language === 'en' ? 'Open Bed Planting Grid' : 'Ava peenra külviplaan'}</span>
+                      <span>{isEn ? 'Open Bed Planting Grid' : 'Ava peenra külviplaan'}</span>
                     </button>
                   )}
                 </div>
               );
             })()}
-        </>
+        </div>
       ) : (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            height: '100%',
-            gap: '8px',
-            textAlign: 'center',
-            color: 'var(--kulv-text-muted, #5F675A)',
-            fontSize: '12px'
-          }}
-        >
-          <Info size={28} color="var(--kulv-primary, #4F6B45)" />
-          <div style={{ fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>Objekt valimata</div>
-          <div>Klõpsa krundiplaanil mõnel ehitisel, puul või peenral selle asukoha ja parameetrite muutmiseks.</div>
+        <div className="kulv-organic-enter flex flex-col items-center justify-center flex-1 py-4 px-2 gap-2.5 text-center">
+          <YardPresetArtwork
+            variant="garden-plot"
+            size="lg"
+            data-testid="inspector_empty_artwork"
+            fallbackEmoji="🌱"
+          />
+          <div className="font-serif-display font-bold text-sm text-[var(--kulv-text,#2A2E24)]">
+            {isEn ? 'No object selected' : 'Objekt valimata'}
+          </div>
+          <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+            {isEn
+              ? 'Click any bed, tree, or structure on the yard plan to inspect its position and dimensions.'
+              : 'Klõpsa krundiplaanil mõnel ehitisel, puul või peenral selle asukoha ja parameetrite muutmiseks.'}
+          </p>
         </div>
       )}
 
       {/* Layers Quick Toggle */}
-      <div style={{ marginTop: 'auto', borderTop: '1px solid var(--kulv-border, #C9BFA9)', paddingTop: '10px' }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px',
-            fontSize: '11px',
-            fontWeight: 700,
-            marginBottom: '6px'
-          }}
-        >
-          <Layers size={13} color="var(--kulv-primary, #4F6B45)" />
-          <span>Krundi kihid:</span>
+      <div className="mt-auto border-t border-[var(--kulv-border,#C9BFA9)] pt-2.5">
+        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)] mb-1.5">
+          <Layers size={13} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+          <span>{isEn ? 'Yard layers' : 'Krundi kihid'}</span>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+        <div className="flex flex-col gap-0.5">
           {layers
             .filter(
               (layer) =>
@@ -460,27 +358,21 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
             .map((layer) => (
               <div
                 key={layer.id}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  fontSize: '11px'
-                }}
+                className="flex items-center justify-between gap-2 text-xs text-[var(--kulv-text,#2A2E24)] pl-1"
               >
-                <span>{layer.name}</span>
+                <span className="truncate">{layer.name}</span>
                 <button
                   type="button"
                   onClick={() => onToggleLayerVisibility(layer.id)}
-                  aria-label={`${layer.visible ? 'Peida kiht' : 'Näita kihti'} ${layer.name}`}
+                  aria-label={
+                    isEn
+                      ? `${layer.visible ? 'Hide layer' : 'Show layer'} ${layer.name}`
+                      : `${layer.visible ? 'Peida kiht' : 'Näita kihti'} ${layer.name}`
+                  }
                   aria-pressed={layer.visible}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: 'var(--kulv-text-muted, #5F675A)'
-                  }}
+                  className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg bg-transparent border-none cursor-pointer text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
                 >
-                  {layer.visible ? <Eye size={13} aria-hidden="true" /> : <EyeOff size={13} aria-hidden="true" />}
+                  {layer.visible ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}
                 </button>
               </div>
             ))}
@@ -488,19 +380,14 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
         {!advancedMode && (
           <p
             data-testid="inspector_simple_mode_hint"
-            style={{
-              margin: '8px 0 0 0',
-              fontSize: '10.5px',
-              lineHeight: 1.4,
-              color: 'var(--kulv-text-muted, #5F675A)'
-            }}
+            className="mt-2 mb-0 text-[11px] leading-relaxed text-[var(--kulv-text-muted,#5F675A)]"
           >
-            {language === 'en'
+            {isEn
               ? 'Simple mode active. Enable Advanced mode in Settings for building layers, polygon drawing, and cadastral tools.'
               : 'Lihtne režiim on sees. Hoonete kihid, polügooni joonistamine ja katastriotsing avanevad Seadetes Täiustatud režiimiga.'}
           </p>
         )}
       </div>
-    </div>
+    </aside>
   );
 };

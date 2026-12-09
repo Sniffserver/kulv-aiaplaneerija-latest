@@ -1,7 +1,6 @@
 import React from 'react';
 import { Sheet } from '../ui/Sheet';
 import { Button, PrimaryButton } from '../ui/Button';
-import { Badge } from '../ui/Badge';
 import { GardenEntity, GardenBed, Plant } from '../../types';
 import {
   RotateCw,
@@ -14,6 +13,7 @@ import {
   Sun
 } from 'lucide-react';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
+import { YardPresetArtwork } from './YardPresetArtwork';
 import {
   SolarEngine,
   SunExposureHeatmap,
@@ -58,6 +58,7 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
 }) => {
   if (!entity) return null;
 
+  const isEn = language === 'en';
   const resolvedSpec = entity.category === 'bed' && bed ? resolveComposableBed(bed) : null;
   const bedVolumes = resolvedSpec ? calculateBedVolumes(resolvedSpec) : null;
 
@@ -72,14 +73,14 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
   const volumeLiters = bedVolumes ? Math.round(bedVolumes.totalVolumeLiters) : Math.round(Number(volumeM3) * 1000);
 
   const categoryLabel = {
-    bed: language === 'en' ? 'Garden Bed' : 'Peenar',
-    structure: language === 'en' ? 'Structure' : 'Ehitis',
-    tree: language === 'en' ? 'Tree' : 'Puu',
-    shrub: language === 'en' ? 'Shrub' : 'Põõsas',
-    hedge: language === 'en' ? 'Hedge' : 'Hekk',
-    path: language === 'en' ? 'Path / Paving' : 'Tee / Sillutis',
-    water: language === 'en' ? 'Water Feature' : 'Veesilm',
-    furniture: language === 'en' ? 'Outdoor Furniture' : 'Aiamööbel'
+    bed: isEn ? 'Garden Bed' : 'Peenar',
+    structure: isEn ? 'Structure' : 'Ehitis',
+    tree: isEn ? 'Tree' : 'Puu',
+    shrub: isEn ? 'Shrub' : 'Põõsas',
+    hedge: isEn ? 'Hedge' : 'Hekk',
+    path: isEn ? 'Path / Paving' : 'Tee / Sillutis',
+    water: isEn ? 'Water Feature' : 'Veesilm',
+    furniture: isEn ? 'Outdoor Furniture' : 'Aiamööbel'
   }[entity.category] || entity.category;
 
   const plantings = bed?.plantings || [];
@@ -115,7 +116,7 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
     <Sheet
       isOpen={isOpen}
       onClose={onClose}
-      title={entity.name || (language === 'en' ? 'Bed Inspector' : 'Peenra inspektor')}
+      title={entity.name || (isEn ? 'Bed Inspector' : 'Peenra inspektor')}
       description={`${categoryLabel} · ${entity.width}m × ${entity.length}m (${areaM2} m²)`}
       footer={
         <div className="flex items-center justify-between gap-2 w-full">
@@ -129,20 +130,40 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
               onClose();
             }}
           >
-            {language === 'en' ? 'Delete' : 'Kustuta'}
+            {isEn ? 'Delete' : 'Kustuta'}
           </Button>
 
           <Button data-testid="inspector_close_btn" variant="secondary" size="sm" onClick={onClose}>
-            {language === 'en' ? 'Close' : 'Sulge'}
+            {isEn ? 'Close' : 'Sulge'}
           </Button>
         </div>
       }
     >
-      {/* Metrics Section */}
-      <div className="bg-[var(--kulv-surface-muted,#EFE6D4)] p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-2">
+      {/* Specimen Preview & Metrics Section */}
+      <div className="kulv-herbarium-surface bg-[var(--kulv-surface-muted,#EFE6D4)]/75 p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-2.5">
+        <div className="flex items-center gap-3 pb-2 border-b border-[var(--kulv-border,#C9BFA9)]/70">
+          <YardPresetArtwork
+            presetId={entity.id}
+            category={entity.category}
+            subType={entity.subType}
+            bedType={bed?.type || entity.bedData?.type}
+            fallbackEmoji={entity.icon || '🌱'}
+            size="md"
+            data-testid="bed_inspector_artwork"
+          />
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Specimen profile' : 'Objekti profiil'}
+            </div>
+            <div className="font-serif-display text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+              {categoryLabel}
+            </div>
+          </div>
+        </div>
+
         <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
-          <span>{language === 'en' ? 'Dimensions (W × L × H)' : 'Mõõtmed (L × P × K)'}</span>
-          <span className="font-mono font-bold text-[var(--kulv-text,#2A2E24)]">
+          <span>{isEn ? 'Dimensions (W × L × H)' : 'Mõõtmed (L × P × K)'}</span>
+          <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
             {entity.width}m × {entity.length}m × {entity.heightM || 0.4}m
           </span>
         </div>
@@ -150,10 +171,10 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
         <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
           <span>
             {cutoutCount > 0
-              ? language === 'en'
+              ? isEn
                 ? 'Net soil area'
                 : 'Kasvupind (neto)'
-              : language === 'en'
+              : isEn
                 ? 'Area footprint'
                 : 'Pindala'}
           </span>
@@ -167,10 +188,10 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
         </div>
 
         <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
-          <span>{language === 'en' ? 'Soil volume capacity' : 'Mullamaht'}</span>
+          <span>{isEn ? 'Soil volume capacity' : 'Mullamaht'}</span>
           <span
             data-testid="inspector_soil_volume_value"
-            className="font-mono tabular-nums font-bold text-[var(--kulv-primary,#4F6B45)]"
+            className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
           >
             {volumeM3} m³ ({volumeLiters.toLocaleString()} L)
           </span>
@@ -178,7 +199,7 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
 
         {entity.category === 'bed' && (
           <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
-            <span>{language === 'en' ? 'Waves (Sp · Su · Au)' : 'Lained (Ke · Su · Sü)'}</span>
+            <span>{isEn ? 'Waves (Sp · Su · Au)' : 'Lained (Ke · Su · Sü)'}</span>
             <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
               {plantings.filter((p) => resolvePlantingWave(p) === 'spring').length} ·{' '}
               {plantings.filter((p) => resolvePlantingWave(p) === 'summer').length} ·{' '}
@@ -188,7 +209,7 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
         )}
 
         <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
-          <span>{language === 'en' ? 'Rotation angle' : 'Pöördenurk'}</span>
+          <span>{isEn ? 'Rotation angle' : 'Pöördenurk'}</span>
           <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">{entity.rotation}°</span>
         </div>
       </div>
@@ -201,10 +222,14 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
-              <Sun size={14} className="text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />
-              <span>{language === 'en' ? 'Bed Light Estimate' : 'Peenra valgushinnang'}</span>
+              <Sun
+                size={14}
+                className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]"
+                aria-hidden="true"
+              />
+              <span>{isEn ? 'Bed Light Estimate' : 'Peenra valgushinnang'}</span>
             </div>
-            <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)]">
+            <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]">
               ~{estimatedSunHours.toFixed(1)} h
             </span>
           </div>
@@ -213,12 +238,12 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
             <span className="font-semibold text-[var(--kulv-text,#2A2E24)]/80">
               {exposureSummary
                 ? getProvenanceLabel(exposureSummary.provenance, language)
-                : language === 'en'
+                : isEn
                   ? `Modelled estimate · Clear-sky (${solarZoneAbbr})`
                   : `Mudeldatud hinnang · Selge taevas (${solarZoneAbbr})`}
             </span>
             {' · '}
-            {language === 'en'
+            {isEn
               ? 'Excludes cloud cover; enable Sun Heatmap to recompute with surrounding obstacles.'
               : 'Pilvisuseta geomeetriline hinnang; täpseks varjuarvutuseks lülita sisse päikesekaart.'}
           </div>
@@ -230,20 +255,20 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">{ev.plantName}</span>
                     <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                      {language === 'en' ? `Need ${ev.requiredHours}h+` : `Vajadus ${ev.requiredHours}h+`} ·{' '}
+                      {isEn ? `Need ${ev.requiredHours}h+` : `Vajadus ${ev.requiredHours}h+`} ·{' '}
                       {ev.status === 'optimal'
-                        ? language === 'en'
+                        ? isEn
                           ? 'Match'
                           : 'Sobiv'
                         : ev.status === 'borderline'
-                          ? language === 'en'
+                          ? isEn
                             ? 'Borderline'
                             : 'Piiripealne'
                           : ev.status === 'too_exposed'
-                            ? language === 'en'
+                            ? isEn
                               ? 'High sun'
                               : 'Väga päikseline'
-                            : language === 'en'
+                            : isEn
                               ? 'Too shaded'
                               : 'Liiga varjuline'}
                     </span>
@@ -258,21 +283,32 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
 
       {/* Bed Planting Inventory */}
       <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] m-0 flex items-center gap-1.5">
-            <Sprout size={16} className="text-[var(--kulv-primary,#4F6B45)]" />
-            <span>{language === 'en' ? 'Planted Crops' : 'Istutatud taimed'}</span>
+            <Sprout size={16} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+            <span>{isEn ? 'Planted Crops' : 'Istutatud taimed'}</span>
           </h3>
-          <Badge variant="primary">
-            {plantings.length} {language === 'en' ? 'plants' : 'taime'}
-          </Badge>
+          <span
+            data-testid="bed_inspector_planting_count"
+            className="font-mono tabular-nums text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
+          >
+            {plantings.length} {isEn ? 'plants' : 'taime'}
+          </span>
         </div>
 
         {plantings.length === 0 ? (
-          <div className="p-4 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] text-center text-xs text-[var(--kulv-text-muted,#5F675A)] bg-[var(--kulv-surface,#FFFDF8)]">
-            {language === 'en'
-              ? 'This bed has no plantings yet. Open detail grid to place seeds.'
-              : 'Selles peenras pole veel taimi. Ava ruudustik seemnete paigutamiseks.'}
+          <div className="p-4 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] text-center text-xs text-[var(--kulv-text-muted,#5F675A)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col items-center gap-2">
+            <YardPresetArtwork
+              variant="herb-cluster"
+              size="md"
+              data-testid="bed_inspector_empty_artwork"
+              fallbackEmoji="🌿"
+            />
+            <span>
+              {isEn
+                ? 'This bed has no plantings yet. Open detail grid to place seeds.'
+                : 'Selles peenras pole veel taimi. Ava ruudustik seemnete paigutamiseks.'}
+            </span>
           </div>
         ) : (
           <div className="flex flex-col gap-1.5">
@@ -281,12 +317,12 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
                 key={p.id}
                 className="flex items-center justify-between p-2 rounded-lg bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] text-xs"
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <BotanicalPlantIcon plantId={p.plantId} plantName={p.plantName} size={20} ariaHidden />
-                  <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">{p.plantName}</span>
+                  <span className="font-semibold text-[var(--kulv-text,#2A2E24)] truncate">{p.plantName}</span>
                 </div>
-                <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono">
-                  Ruut ({p.gridX + 1}, {p.gridY + 1})
+                <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums shrink-0">
+                  {isEn ? 'Cell' : 'Ruut'} ({p.gridX + 1}, {p.gridY + 1})
                 </span>
               </div>
             ))}
@@ -297,7 +333,7 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
       {/* Quick Actions */}
       <div className="flex flex-col gap-2 pt-2">
         <h3 className="text-xs uppercase font-bold tracking-wider text-[var(--kulv-text-muted,#5F675A)] m-0">
-          {language === 'en' ? 'Actions' : 'Toimingud'}
+          {isEn ? 'Actions' : 'Toimingud'}
         </h3>
 
         {onOpenBedDetail && (

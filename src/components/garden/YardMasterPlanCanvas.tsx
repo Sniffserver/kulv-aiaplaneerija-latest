@@ -947,7 +947,11 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
       </div>
 
       {/* Modals & Drawers */}
-      <YardShortcutsModal isOpen={showShortcutsModal} onClose={() => setShowShortcutsModal(false)} />
+      <YardShortcutsModal
+        isOpen={showShortcutsModal}
+        language={language === 'en' ? 'en' : 'et'}
+        onClose={() => setShowShortcutsModal(false)}
+      />
 
       <YardPresetsModal
         isOpen={showPresetsModal}

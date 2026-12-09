@@ -1,7 +1,11 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { GardenBed, Plant, SeasonWave } from '../../types';
 import { InteractiveGardenCanvas } from '../InteractiveGardenCanvas';
-import { X, Plus, Trash2, Sun, Grid, Copy } from 'lucide-react';
+import { YardPresetArtwork } from './YardPresetArtwork';
+import { X, Plus, Trash2, Sun, Copy } from 'lucide-react';
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1';
 
 interface BedDetailDrawerProps {
   isOpen: boolean;
@@ -34,6 +38,8 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
   initialDesignerTab,
   language
 }) => {
+  const bedChipRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -60,6 +66,25 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
       : `${currentBed.length} × ${currentBed.width} m · ${plantedCount}/${totalSlots} pesa · ${currentBed.calculatedSunHours}h päikest`;
   }, [currentBed, language]);
 
+  const handleBedChipKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentId: string) => {
+    if (beds.length <= 1) return;
+    const idx = beds.findIndex((b) => b.id === currentId);
+    if (idx === -1) return;
+
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % beds.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + beds.length) % beds.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = beds.length - 1;
+
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const nextBed = beds[nextIdx];
+      onSelectBed(nextBed.id);
+      bedChipRefs.current[nextBed.id]?.focus();
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -76,15 +101,16 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="w-[min(920px,100vw)] h-full bg-[var(--kulv-bg,#FAF6ED)] border-l border-[var(--kulv-border,#C9BFA9)] shadow-2xl flex flex-col overflow-hidden kulv-drawer-enter"
       >
-        {/* Calm Drawer Header */}
+        {/* Calm Herbarium Drawer Header */}
         <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] px-4 py-3 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="w-10 h-10 rounded-xl bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] flex items-center justify-center shrink-0"
-              aria-hidden="true"
-            >
-              <Grid size={18} />
-            </div>
+            <YardPresetArtwork
+              bedType={currentBed?.type}
+              variant={currentBed ? undefined : 'raised-bed'}
+              size="sm"
+              data-testid="bed_drawer_header_artwork"
+              fallbackEmoji="🪴"
+            />
             <div className="min-w-0">
               <h2
                 id="bed-detail-drawer-title"
@@ -110,25 +136,33 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
             onClick={onClose}
             data-testid="close_bed_drawer_btn"
             aria-label={language === 'en' ? 'Close bed drawer' : 'Sulge peenra sahtel'}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press"
+            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
           >
             <X size={18} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Bed Switcher Strip */}
+        {/* Bed Switcher Strip (supports ArrowLeft/ArrowRight/Home/End navigation) */}
         <div className="bg-[var(--kulv-surface,#FFFDF8)] border-b border-[var(--kulv-border,#C9BFA9)] px-4 py-2 flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 flex-1 overflow-x-auto py-0.5">
+          <div
+            role="group"
+            aria-label={language === 'en' ? 'Switch garden bed' : 'Vali peenar'}
+            className="flex items-center gap-1.5 flex-1 overflow-x-auto py-0.5"
+          >
             {beds.map((bed) => {
               const isSelected = bed.id === currentBed?.id;
               return (
                 <button
                   key={bed.id}
+                  ref={(el) => {
+                    bedChipRefs.current[bed.id] = el;
+                  }}
                   type="button"
                   data-testid={`bed_chip_${bed.id}`}
                   aria-pressed={isSelected}
                   onClick={() => onSelectBed(bed.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors kulv-spring-press ${
+                  onKeyDown={(e) => handleBedChipKeyDown(e, bed.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors kulv-spring-press ${FOCUS_RING} ${
                     isSelected
                       ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                       : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]/60'
@@ -153,7 +187,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
             onClick={onOpenAddBed}
             data-testid="fab_add_bed"
             title={language === 'en' ? 'Add new bed' : 'Lisa uus peenar'}
-            className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5436)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap transition-colors kulv-spring-press"
+            className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5436)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
           >
             <Plus size={15} aria-hidden="true" />
             <span>{language === 'en' ? 'Add Bed' : 'Lisa peenar'}</span>
@@ -166,7 +200,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
               data-testid="duplicate_current_bed_btn"
               title={language === 'en' ? 'Duplicate active bed' : 'Tee aktiivsest peenrast koopia'}
               aria-label={`${language === 'en' ? 'Duplicate bed' : 'Kopeeri peenar'} ${currentBed.name}`}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press"
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
             >
               <Copy size={16} aria-hidden="true" />
             </button>
@@ -179,7 +213,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
               data-testid="delete_current_bed_btn"
               title={language === 'en' ? 'Delete active bed' : 'Kustuta aktiivne peenar'}
               aria-label={`${language === 'en' ? 'Delete bed' : 'Kustuta peenar'} ${currentBed.name}`}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/60 flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press"
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/60 flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
             >
               <Trash2 size={16} aria-hidden="true" />
             </button>
@@ -198,7 +232,13 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
               initialDesignerTab={initialDesignerTab}
             />
           ) : (
-            <div className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-5 py-8 text-center flex flex-col items-center justify-center gap-2.5">
+            <div className="kulv-organic-enter rounded-2xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-5 py-8 text-center flex flex-col items-center justify-center gap-2.5">
+              <YardPresetArtwork
+                variant="garden-plot"
+                size="lg"
+                data-testid="bed_drawer_empty_artwork"
+                fallbackEmoji="🌱"
+              />
               <h3 className="font-serif-display text-lg font-bold m-0 text-[var(--kulv-text,#2A2E24)]">
                 {language === 'en' ? 'No beds in your garden yet' : 'Aias pole veel ühtegi peenart'}
               </h3>
@@ -210,7 +250,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
               <button
                 type="button"
                 onClick={onOpenAddBed}
-                className="mt-1 inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5436)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer transition-colors kulv-spring-press"
+                className={`mt-1 inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5436)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
               >
                 <Plus size={16} aria-hidden="true" />
                 <span>{language === 'en' ? 'Add Bed' : 'Lisa peenar'}</span>

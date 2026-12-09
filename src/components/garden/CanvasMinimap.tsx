@@ -112,82 +112,60 @@ export const CanvasMinimap: React.FC<CanvasMinimapProps> = ({
     setIsDragging(false);
   };
 
+  const isEn = language === 'en';
+
   return (
     <div
       data-testid="canvas_minimap"
-      style={{
-        position: 'absolute',
-        bottom: '16px',
-        right: '16px',
-        zIndex: 20,
-        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-        border: '1px solid var(--kulv-border, #C9BFA9)',
-        borderRadius: '10px',
-        boxShadow: 'var(--kulv-shadow-elevated, 0 4px 12px rgba(0,0,0,0.12))',
-        overflow: 'hidden',
-        userSelect: 'none',
-        display: 'flex',
-        flexDirection: 'column',
-        transition: 'width 0.2s ease, height 0.2s ease'
-      }}
+      className="absolute bottom-4 right-4 z-20 flex flex-col overflow-hidden select-none rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-md transition-all duration-200 motion-reduce:transition-none"
     >
       {/* Minimap header */}
       <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '4px 8px',
-          backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-          borderBottom: isCollapsed ? 'none' : '1px solid var(--kulv-border, #C9BFA9)',
-          fontSize: '11px',
-          fontWeight: 700,
-          color: 'var(--kulv-text, #2A2E24)'
-        }}
+        className={`kulv-herbarium-surface flex items-center justify-between gap-2 pl-2.5 pr-1 text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] ${
+          isCollapsed ? '' : 'border-b border-[var(--kulv-border,#C9BFA9)]'
+        }`}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <Map size={13} color="var(--kulv-primary, #4F6B45)" />
-          <span>{language === 'en' ? 'Plot Minimap' : 'Krundi minikaart'}</span>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Map size={13} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+          <span className="truncate">{isEn ? 'Plot Minimap' : 'Krundi minikaart'}</span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <div className="flex items-center gap-1 shrink-0">
           {plan.northAngleDeg !== undefined && (
             <span
-              title={`Põhjasuund: ${plan.northAngleDeg}°`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                transform: `rotate(${plan.northAngleDeg}deg)`,
-                color: 'var(--kulv-accent, #D97A3D)'
-              }}
+              title={isEn ? `North orientation: ${plan.northAngleDeg}°` : `Põhjasuund: ${plan.northAngleDeg}°`}
+              style={{ transform: `rotate(${plan.northAngleDeg}deg)` }}
+              className="inline-flex items-center text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]"
             >
-              <Compass size={12} />
+              <Compass size={12} aria-hidden="true" />
             </span>
           )}
           <button
+            type="button"
             onClick={() => setIsCollapsed((c) => !c)}
-            title={isCollapsed ? 'Ava minikaart' : 'Peida minikaart'}
-            aria-label="Minikaardi lüliti"
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              padding: '2px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minWidth: '24px',
-              minHeight: '24px'
-            }}
+            aria-expanded={!isCollapsed}
+            title={
+              isCollapsed
+                ? isEn
+                  ? 'Open minimap'
+                  : 'Ava minikaart'
+                : isEn
+                  ? 'Collapse minimap'
+                  : 'Peida minikaart'
+            }
+            aria-label={isEn ? 'Toggle plot minimap' : 'Minikaardi lüliti'}
+            className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg bg-transparent border-none cursor-pointer text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
           >
-            {isCollapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            {isCollapsed ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
           </button>
         </div>
       </div>
 
       {/* SVG Minimap Canvas */}
       {!isCollapsed && (
-        <div style={{ position: 'relative', width: `${miniWidth}px`, height: `${miniHeight}px`, cursor: 'crosshair' }}>
+        <div
+          style={{ width: `${miniWidth}px`, height: `${miniHeight}px` }}
+          className="relative cursor-crosshair bg-[var(--kulv-bg,#F4ECE1)]"
+        >
           <svg
             ref={svgRef}
             width={miniWidth}
@@ -199,7 +177,7 @@ export const CanvasMinimap: React.FC<CanvasMinimapProps> = ({
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
-            style={{ display: 'block', backgroundColor: '#F4ECE1' }}
+            className="block bg-[var(--kulv-bg,#F4ECE1)]"
           >
             {/* Yard boundary outline */}
             {plan.boundaryPolygon && plan.boundaryPolygon.length >= 3 ? (
@@ -207,7 +185,7 @@ export const CanvasMinimap: React.FC<CanvasMinimapProps> = ({
                 points={plan.boundaryPolygon
                   .map((p) => `${offsetX + p.x * scale},${offsetY + p.y * scale}`)
                   .join(' ')}
-                fill="rgba(79, 107, 69, 0.08)"
+                fill="rgba(79, 107, 69, 0.1)"
                 stroke="var(--kulv-primary, #4F6B45)"
                 strokeWidth={1.5}
                 strokeDasharray="3 2"
@@ -218,7 +196,7 @@ export const CanvasMinimap: React.FC<CanvasMinimapProps> = ({
                 y={offsetY}
                 width={yardWidthM * scale}
                 height={yardLengthM * scale}
-                fill="rgba(79, 107, 69, 0.08)"
+                fill="rgba(79, 107, 69, 0.1)"
                 stroke="var(--kulv-primary, #4F6B45)"
                 strokeWidth={1}
                 strokeDasharray="2 2"
@@ -264,22 +242,12 @@ export const CanvasMinimap: React.FC<CanvasMinimapProps> = ({
               stroke="var(--kulv-accent, #D97A3D)"
               strokeWidth={1.5}
               rx={2}
-              style={{ pointerEvents: 'none' }}
+              className="pointer-events-none"
             />
           </svg>
 
           {/* Scale indication tag */}
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '2px',
-              left: '4px',
-              fontSize: '9px',
-              fontFamily: 'monospace',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              pointerEvents: 'none'
-            }}
-          >
+          <div className="pointer-events-none absolute bottom-0.5 left-1 text-[9px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
             {yardWidthM}×{yardLengthM}m
           </div>
         </div>

@@ -1,10 +1,15 @@
-import React from 'react';
-import { ArchiveRestore, Check, Trash2 } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { ArchiveRestore, Check, Trash2, X } from 'lucide-react';
 import { GardenEntity, YardPlan } from '../../types';
 import { YARD_PLAN_PRESETS, YardPlanPreset } from '../../data/gardenEntityPresets';
+import { YardPresetArtwork, YardArtworkVariant } from './YardPresetArtwork';
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1';
 
 interface YardTrashDrawerProps {
   deletedEntities: GardenEntity[];
+  language?: 'et' | 'en';
   onEmptyTrash: () => void;
   onClose: () => void;
   onRestoreEntity: (id: string) => void;
@@ -13,202 +18,176 @@ interface YardTrashDrawerProps {
 
 export const YardTrashDrawer: React.FC<YardTrashDrawerProps> = ({
   deletedEntities,
+  language = 'et',
   onEmptyTrash,
   onClose,
   onRestoreEntity,
   onPermanentlyDeleteEntity
-}) => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, fontSize: '13px' }}>
-        <ArchiveRestore size={16} color="var(--kulv-accent, #D97A3D)" />
-        <span>Kustutatud objektid ({deletedEntities.length})</span>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        {deletedEntities.length > 0 && (
-          <button
-            type="button"
-            onClick={onEmptyTrash}
-            data-testid="empty_trash_btn"
-            style={{
-              background: 'transparent',
-              border: '1px solid var(--kulv-danger, #B85C33)',
-              borderRadius: '4px',
-              padding: '2px 8px',
-              fontSize: '11px',
-              color: 'var(--kulv-danger-text, #8C1D18)',
-              cursor: 'pointer',
-              fontWeight: 600
-            }}
-            title="Kustuta kõik prügikasti objektid lõplikult"
-          >
-            Tühjenda
-          </button>
-        )}
+}) => {
+  const isEn = language === 'en';
+
+  return (
+    <div className="kulv-organic-enter flex flex-col gap-3">
+      <div className="kulv-herbarium-surface rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/65 px-2.5 py-1.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <ArchiveRestore
+            size={15}
+            className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] shrink-0"
+            aria-hidden="true"
+          />
+          <span className="font-serif-display font-bold text-xs text-[var(--kulv-text,#2A2E24)] truncate">
+            {isEn ? 'Deleted objects' : 'Kustutatud objektid'}{' '}
+            <span className="font-mono tabular-nums">({deletedEntities.length})</span>
+          </span>
+        </div>
+
         <button
           type="button"
           onClick={onClose}
-          style={{
-            background: 'none',
-            border: 'none',
-            fontSize: '11px',
-            color: 'var(--kulv-text-muted, #5F675A)',
-            cursor: 'pointer'
-          }}
+          aria-label={isEn ? 'Close trash drawer' : 'Sulge prügikast'}
+          className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg bg-transparent border-none text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
         >
-          Sulge
+          <X size={16} aria-hidden="true" />
         </button>
       </div>
-    </div>
 
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '420px', overflowY: 'auto' }}>
-      {deletedEntities.map((item) => (
-        <div
-          key={item.id}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '8px',
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-            borderRadius: '6px',
-            fontSize: '11px'
-          }}
+      {deletedEntities.length > 0 && (
+        <button
+          type="button"
+          onClick={onEmptyTrash}
+          data-testid="empty_trash_btn"
+          title={isEn ? 'Permanently delete all items in Trash' : 'Kustuta kõik prügikasti objektid lõplikult'}
+          className={`min-h-[44px] w-full px-3 py-2 rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-transparent hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-xs font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span aria-hidden="true">{item.icon || '🌱'}</span>
-            <span style={{ fontWeight: 600 }}>{item.name}</span>
+          <Trash2 size={14} aria-hidden="true" />
+          <span>{isEn ? 'Empty trash' : 'Tühjenda'}</span>
+        </button>
+      )}
+
+      <div className="flex flex-col gap-2 max-h-[400px] overflow-y-auto">
+        {deletedEntities.map((item) => (
+          <div
+            key={item.id}
+            className="flex items-center justify-between gap-2 p-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-xs"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <YardPresetArtwork
+                presetId={item.id}
+                category={item.category}
+                subType={item.subType}
+                bedType={item.bedData?.type}
+                fallbackEmoji={item.icon || '🌱'}
+                size="xs"
+              />
+              <span className="font-semibold text-[var(--kulv-text,#2A2E24)] truncate">{item.name}</span>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => onRestoreEntity(item.id)}
+                title={isEn ? 'Restore to yard plan' : 'Taasta aia krundiplaanile'}
+                className={`min-h-[44px] px-3 py-2 rounded-lg bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-semibold cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+              >
+                {isEn ? 'Restore' : 'Taasta'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onPermanentlyDeleteEntity(item.id)}
+                title={isEn ? 'Delete permanently' : 'Kustuta lõplikult'}
+                aria-label={isEn ? `Permanently delete ${item.name}` : `Kustuta lõplikult ${item.name}`}
+                className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg bg-transparent text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] border border-[var(--kulv-danger,#B85C33)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/60 inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+              </button>
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: '4px' }}>
-            <button
-              type="button"
-              onClick={() => onRestoreEntity(item.id)}
-              title="Taasta aia krundiplaanile"
-              style={{
-                padding: '4px 8px',
-                borderRadius: '4px',
-                backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: 'var(--kulv-button-text, #FFFFFF)',
-                border: 'none',
-                cursor: 'pointer',
-                fontWeight: 600
-              }}
-            >
-              Taasta
-            </button>
-            <button
-              type="button"
-              onClick={() => onPermanentlyDeleteEntity(item.id)}
-              title="Kustuta lõplikult"
-              aria-label={`Kustuta lõplikult ${item.name}`}
-              style={{
-                padding: '4px 6px',
-                borderRadius: '4px',
-                backgroundColor: 'transparent',
-                color: 'var(--kulv-danger-text, #8C1D18)',
-                border: '1px solid var(--kulv-danger, #B85C33)',
-                cursor: 'pointer'
-              }}
-            >
-              <Trash2 size={12} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 interface YardShortcutsModalProps {
   isOpen: boolean;
+  language?: 'et' | 'en';
   onClose: () => void;
 }
 
-const SHORTCUT_ITEMS: Array<{ keyLabel: string; description: string }> = [
-  { keyLabel: 'V', description: 'Vali tööriist' },
-  { keyLabel: 'P', description: 'Polügoon-peenar' },
-  { keyLabel: 'R', description: 'Pööra 45°' },
-  { keyLabel: 'Del / Backspace', description: 'Kustuta' },
-  { keyLabel: 'Ctrl+Shift+D', description: 'Duplikeeri' },
-  { keyLabel: 'Cmd+D', description: 'Duplikeeri (Mac)' },
-  { keyLabel: 'Ctrl+Z', description: 'Tagasi (Undo)' },
-  { keyLabel: 'Ctrl+Y', description: 'Uuesti (Redo)' },
-  { keyLabel: 'L', description: 'Tee / joone tööriist' },
-  { keyLabel: '+ / -', description: 'Suumi sisse / välja' },
-  { keyLabel: '0', description: 'Sobita vaade krundile' },
-  { keyLabel: 'Noolenupud', description: 'Nihuta 0.1m' },
-  { keyLabel: 'Shift+Nool', description: 'Nihuta 1.0m' },
-  { keyLabel: 'Esc', description: 'Tühista valik' },
-  { keyLabel: '?', description: 'Otseteede spikker' }
+const SHORTCUT_ITEMS: Array<{ keyLabel: string; descriptionEt: string; descriptionEn: string }> = [
+  { keyLabel: 'V', descriptionEt: 'Vali tööriist', descriptionEn: 'Select tool' },
+  { keyLabel: 'P', descriptionEt: 'Polügoon-peenar', descriptionEn: 'Polygon bed' },
+  { keyLabel: 'R', descriptionEt: 'Pööra 45°', descriptionEn: 'Rotate 45°' },
+  { keyLabel: 'Del / Backspace', descriptionEt: 'Kustuta', descriptionEn: 'Delete' },
+  { keyLabel: 'Ctrl+Shift+D', descriptionEt: 'Duplikeeri', descriptionEn: 'Duplicate' },
+  { keyLabel: 'Cmd+D', descriptionEt: 'Duplikeeri (Mac)', descriptionEn: 'Duplicate (Mac)' },
+  { keyLabel: 'Ctrl+Z', descriptionEt: 'Tagasi (Undo)', descriptionEn: 'Undo' },
+  { keyLabel: 'Ctrl+Y', descriptionEt: 'Uuesti (Redo)', descriptionEn: 'Redo' },
+  { keyLabel: 'L', descriptionEt: 'Tee / joone tööriist', descriptionEn: 'Path / line tool' },
+  { keyLabel: '+ / -', descriptionEt: 'Suumi sisse / välja', descriptionEn: 'Zoom in / out' },
+  { keyLabel: '0', descriptionEt: 'Sobita vaade krundile', descriptionEn: 'Fit view to yard' },
+  { keyLabel: 'Noolenupud', descriptionEt: 'Nihuta 0.1m', descriptionEn: 'Nudge 0.1m' },
+  { keyLabel: 'Shift+Nool', descriptionEt: 'Nihuta 1.0m', descriptionEn: 'Nudge 1.0m' },
+  { keyLabel: 'Esc', descriptionEt: 'Tühista valik', descriptionEn: 'Clear selection' },
+  { keyLabel: '?', descriptionEt: 'Otseteede spikker', descriptionEn: 'Shortcuts guide' }
 ];
 
-export const YardShortcutsModal: React.FC<YardShortcutsModalProps> = ({ isOpen, onClose }) => {
+export const YardShortcutsModal: React.FC<YardShortcutsModalProps> = ({
+  isOpen,
+  language = 'et',
+  onClose
+}) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
+
+  const isEn = language === 'en';
 
   return (
     <div
       data-testid="shortcuts_modal_overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Klaviatuuri kiirklahvid"
+      aria-label={isEn ? 'Keyboard shortcuts' : 'Klaviatuuri kiirklahvid'}
       onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.45)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 100
-      }}
+      className="kulv-backdrop-enter fixed inset-0 z-[1050] flex items-center justify-center bg-[#1C2218]/45 backdrop-blur-[2px] p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          borderRadius: '12px',
-          padding: '20px 24px',
-          maxWidth: '460px',
-          width: '90%',
-          boxShadow: 'var(--kulv-shadow-card, 0 8px 32px rgba(0,0,0,0.18))'
-        }}
+        className="kulv-dialog-enter w-full max-w-[480px] rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-2xl overflow-hidden"
       >
-        <div
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}
-        >
-          <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-            Klaviatuuri kiirklahvid
-          </div>
+        <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] px-5 py-3.5 flex items-center justify-between gap-3">
+          <h3 className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)]">
+            {isEn ? 'Keyboard shortcuts' : 'Klaviatuuri kiirklahvid'}
+          </h3>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Sulge kiirklahvide spikker"
-            style={{
-              background: 'none',
-              border: 'none',
-              fontSize: '18px',
-              cursor: 'pointer',
-              color: 'var(--kulv-text-muted, #5F675A)'
-            }}
+            aria-label={isEn ? 'Close keyboard shortcuts' : 'Sulge kiirklahvide spikker'}
+            className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
           >
-            ✕
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '12px' }}>
+
+        <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[var(--kulv-text,#2A2E24)]">
           {SHORTCUT_ITEMS.map((item) => (
-            <div key={item.keyLabel}>
-              <kbd
-                style={{
-                  backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                  padding: '2px 6px',
-                  borderRadius: '4px',
-                  fontWeight: 700
-                }}
-              >
+            <div key={item.keyLabel} className="flex items-center gap-2">
+              <kbd className="font-mono text-[11px] font-bold px-2 py-1 rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] shrink-0">
                 {item.keyLabel}
-              </kbd>{' '}
-              {item.description}
+              </kbd>
+              <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? item.descriptionEn : item.descriptionEt}
+              </span>
             </div>
           ))}
         </div>
@@ -228,6 +207,19 @@ interface YardPresetsModalProps {
   onClose: () => void;
 }
 
+function resolveStarterPresetVariant(preset: YardPlanPreset): YardArtworkVariant {
+  const id = preset.id.toLowerCase();
+  if (id.includes('orchard') || id.includes('fruit') || id.includes('vilja')) return 'apple-tree';
+  if (id.includes('greenhouse') || id.includes('kasvuhoone')) return 'greenhouse';
+  if (id.includes('berry') || id.includes('marja')) return 'berry-bush';
+  if (id.includes('herb') || id.includes('kitchen') || id.includes('tarbeaed')) return 'raised-bed';
+  const hasGreenhouse = preset.entities.some(
+    (e) => e.subType?.toLowerCase().includes('greenhouse') || e.bedData?.type === 'greenhouse'
+  );
+  if (hasGreenhouse) return 'greenhouse';
+  return 'raised-bed';
+}
+
 export const YardPresetsModal: React.FC<YardPresetsModalProps> = ({
   isOpen,
   plan,
@@ -238,7 +230,21 @@ export const YardPresetsModal: React.FC<YardPresetsModalProps> = ({
   onApplyPreset,
   onClose
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
+
+  const isEn = language === 'en';
 
   const buildPlanFromPreset = (preset: YardPlanPreset, title: string): YardPlan => ({
     ...plan,
@@ -253,71 +259,42 @@ export const YardPresetsModal: React.FC<YardPresetsModalProps> = ({
 
   return (
     <div
+      data-testid="yard_presets_modal_overlay"
       role="dialog"
       aria-modal="true"
       aria-label={t('template_modal_title')}
       onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.55)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: '16px'
-      }}
+      className="kulv-backdrop-enter fixed inset-0 z-[1050] flex items-center justify-center bg-[#1C2218]/50 backdrop-blur-[2px] p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          borderRadius: '16px',
-          padding: '24px',
-          maxWidth: '760px',
-          width: '100%',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          boxShadow: 'var(--kulv-shadow-card, 0 10px 36px rgba(0,0,0,0.22))',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '16px'
-        }}
+        className="kulv-dialog-enter w-full max-w-[780px] max-h-[90vh] rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-2xl flex flex-col overflow-hidden"
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <h3
-              className="font-serif-display"
-              style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
-            >
+        {/* Herbarium Modal Header */}
+        <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] px-6 py-4 flex items-center justify-between gap-3 shrink-0">
+          <div className="min-w-0">
+            <h3 className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]">
               {t('template_modal_title')}
             </h3>
-            <div style={{ fontSize: '12px', color: 'var(--kulv-text-muted, #5F675A)', marginTop: '2px' }}>
+            <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
               {t('template_modal_desc')}
-            </div>
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={t('btn_close')}
-            style={{
-              background: 'none',
-              border: 'none',
-              fontSize: '20px',
-              cursor: 'pointer',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              padding: '4px 8px'
-            }}
+            className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
           >
-            ✕
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+        {/* Starter Templates Grid */}
+        <div className="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {YARD_PLAN_PRESETS.map((preset) => {
-            const title = language === 'en' ? preset.nameEn : preset.name;
-            const desc = language === 'en' ? preset.descriptionEn : preset.description;
+            const title = isEn ? preset.nameEn : preset.name;
+            const desc = isEn ? preset.descriptionEn : preset.description;
             const bedCount = preset.entities.filter((e) => e.category === 'bed').length;
             const treeCount = preset.entities.filter((e) => e.category === 'tree' || e.category === 'shrub').length;
             const structCount = preset.entities.filter((e) => e.category === 'structure').length;
@@ -325,138 +302,59 @@ export const YardPresetsModal: React.FC<YardPresetsModalProps> = ({
             return (
               <div
                 key={preset.id}
-                style={{
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  borderRadius: '12px',
-                  padding: '16px',
-                  backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '12px'
-                }}
+                data-testid={`yard_preset_card_${preset.id}`}
+                className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-4 flex flex-col justify-between gap-3 kulv-spring-card"
               >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '24px' }}>{preset.icon}</span>
-                    <div>
-                      <h4
-                        style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
-                      >
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-3">
+                    <YardPresetArtwork
+                      variant={resolveStarterPresetVariant(preset)}
+                      fallbackEmoji={preset.icon}
+                      size="md"
+                      data-testid={`yard_preset_artwork_${preset.id}`}
+                    />
+                    <div className="min-w-0">
+                      <h4 className="font-serif-display m-0 text-sm font-bold text-[var(--kulv-text,#2A2E24)] leading-snug">
                         {title}
                       </h4>
-                      <span
-                        className="font-mono"
-                        style={{ fontSize: '11px', color: 'var(--kulv-primary, #4F6B45)', fontWeight: 600 }}
-                      >
+                      <span className="font-mono tabular-nums text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                         {preset.widthM}m × {preset.lengthM}m ({preset.widthM * preset.lengthM} m²)
                       </span>
                     </div>
                   </div>
 
-                  <p
-                    style={{
-                      margin: '6px 0',
-                      fontSize: '12px',
-                      color: 'var(--kulv-text-muted, #5F675A)',
-                      lineHeight: 1.4
-                    }}
-                  >
+                  <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                     {desc}
                   </p>
 
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: '8px',
-                      flexWrap: 'wrap',
-                      fontSize: '11px',
-                      marginTop: '8px',
-                      color: 'var(--kulv-text, #2A2E24)'
-                    }}
-                  >
-                    <span
-                      style={{
-                        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                        padding: '2px 6px',
-                        borderRadius: '4px',
-                        border: '1px solid var(--kulv-border, #C9BFA9)'
-                      }}
-                    >
-                      🪵 {bedCount} {language === 'en' ? 'beds' : 'peenart'}
-                    </span>
-                    <span
-                      style={{
-                        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                        padding: '2px 6px',
-                        borderRadius: '4px',
-                        border: '1px solid var(--kulv-border, #C9BFA9)'
-                      }}
-                    >
-                      🌳 {treeCount} {language === 'en' ? 'trees' : 'puud/põõsast'}
-                    </span>
-                    <span
-                      style={{
-                        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                        padding: '2px 6px',
-                        borderRadius: '4px',
-                        border: '1px solid var(--kulv-border, #C9BFA9)'
-                      }}
-                    >
-                      🏠 {structCount} {language === 'en' ? 'structures' : 'hoonet'}
-                    </span>
+                  {/* Zero-pill tabular metadata summary */}
+                  <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/65">
+                    {bedCount} {isEn ? 'beds' : 'peenart'} · {treeCount} {isEn ? 'trees' : 'puud/põõsast'} ·{' '}
+                    {structCount} {isEn ? 'structures' : 'hoonet'}
                   </div>
                 </div>
 
                 {presetToConfirm?.id === preset.id ? (
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '6px',
-                      backgroundColor: 'rgba(184, 92, 51, 0.1)',
-                      padding: '8px 10px',
-                      borderRadius: '8px',
-                      border: '1px solid var(--kulv-danger, #B85C33)'
-                    }}
-                  >
-                    <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--kulv-danger, #B85C33)' }}>
-                      {language === 'en'
+                  <div className="kulv-organic-enter flex flex-col gap-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65 p-2.5">
+                    <div className="text-[11px] font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]">
+                      {isEn
                         ? 'Replace current plan and entities?'
                         : 'Asenda praegune plaan ja objektid?'}
                     </div>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => onApplyPreset(buildPlanFromPreset(preset, title), title)}
-                        style={{
-                          flex: 1,
-                          padding: '6px 10px',
-                          borderRadius: '6px',
-                          border: '1px solid var(--kulv-danger, #B85C33)',
-                          backgroundColor: 'var(--kulv-accent-soft, #F3D8C2)',
-                          color: 'var(--kulv-danger-text, #8C1D18)',
-                          fontWeight: 700,
-                          fontSize: '11px',
-                          cursor: 'pointer'
-                        }}
+                        className={`flex-1 min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] font-bold text-xs cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
                       >
-                        {language === 'en' ? 'Yes, Replace' : 'Jah, asenda'}
+                        {isEn ? 'Yes, Replace' : 'Jah, asenda'}
                       </button>
                       <button
                         type="button"
                         onClick={() => onSetPresetToConfirm(null)}
-                        style={{
-                          padding: '6px 10px',
-                          borderRadius: '6px',
-                          border: '1px solid var(--kulv-border, #C9BFA9)',
-                          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                          color: 'var(--kulv-text, #2A2E24)',
-                          fontSize: '11px',
-                          cursor: 'pointer'
-                        }}
+                        className={`min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold text-xs cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
                       >
-                        {language === 'en' ? 'Cancel' : 'Loobu'}
+                        {isEn ? 'Cancel' : 'Loobu'}
                       </button>
                     </div>
                   </div>
@@ -470,18 +368,7 @@ export const YardPresetsModal: React.FC<YardPresetsModalProps> = ({
                         onSetPresetToConfirm(preset);
                       }
                     }}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: '8px',
-                      border: 'none',
-                      backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                      color: 'var(--kulv-button-text, #FFFFFF)',
-                      fontWeight: 700,
-                      fontSize: '12px',
-                      cursor: 'pointer',
-                      textAlign: 'center',
-                      transition: 'background-color 0.15s ease'
-                    }}
+                    className={`min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] font-bold text-xs cursor-pointer text-center transition-colors kulv-spring-press ${FOCUS_RING}`}
                   >
                     {t('template_apply_btn')}
                   </button>
@@ -502,23 +389,7 @@ export const YardPresetToast: React.FC<{ message: string | null }> = ({ message 
     <div
       role="status"
       aria-live="polite"
-      style={{
-        position: 'absolute',
-        bottom: '24px',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        backgroundColor: 'var(--kulv-primary, #4F6B45)',
-        color: 'var(--kulv-button-text, #FFFFFF)',
-        padding: '10px 18px',
-        borderRadius: '10px',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
-        fontSize: '13px',
-        fontWeight: 700,
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-        zIndex: 1200
-      }}
+      className="kulv-organic-enter absolute bottom-6 left-1/2 -translate-x-1/2 z-[1200] inline-flex items-center gap-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] px-4 py-2.5 text-xs font-bold shadow-lg"
     >
       <Check size={16} aria-hidden="true" />
       <span>{message}</span>
