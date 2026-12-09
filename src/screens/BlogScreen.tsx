@@ -17,6 +17,8 @@ import {
   Zap,
   X
 } from 'lucide-react';
+import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
+import { useComfortPreferences } from '../hooks/useComfortPreferences';
 
 type ReadingMode = 'full' | 'skim';
 type FilterCategory = 'all' | BlogCategory;
@@ -37,34 +39,46 @@ const IllustrationFrame: React.FC<IllustrationFrameProps> = ({
   eager = false
 }) => {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     setFailed(false);
+    setLoaded(false);
   }, [src]);
 
   return (
     <figure className="m-0 flex flex-col gap-2">
       <div
-        className={`${aspectClass} w-full overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center`}
+        className={`relative ${aspectClass} w-full overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] dark:bg-[#19221A] flex items-center justify-center`}
       >
         {!failed ? (
-          <img
-            src={src}
-            alt={alt}
-            loading={eager ? 'eager' : 'lazy'}
-            referrerPolicy="no-referrer"
-            onError={() => setFailed(true)}
-            className="w-full h-full object-cover block"
-          />
+          <>
+            <img
+              src={src}
+              alt={alt}
+              loading={eager ? 'eager' : 'lazy'}
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onLoad={() => setLoaded(true)}
+              onError={() => setFailed(true)}
+              className={`w-full h-full object-cover block kulv-plate-settle dark:brightness-[0.86] dark:contrast-[1.04] dark:saturate-[0.92] ${
+                loaded ? 'kulv-plate-settle--loaded' : 'kulv-plate-settle--pending'
+              }`}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 hidden dark:block bg-gradient-to-t from-[#131914]/35 via-transparent to-[#131914]/15"
+            />
+          </>
         ) : (
           <div className="flex flex-col items-center justify-center gap-2 p-4 text-[var(--kulv-text-muted,#5F675A)]">
             <BookOpen size={28} aria-hidden="true" />
-            <span className="text-xs font-medium text-center">{alt}</span>
+            <span className="font-serif-display italic text-xs font-medium text-center">{alt}</span>
           </div>
         )}
       </div>
       {caption && (
-        <figcaption className="text-xs italic text-[var(--kulv-text-muted,#5F675A)] leading-snug">
+        <figcaption className="font-serif-display text-xs italic text-[var(--kulv-text-muted,#5F675A)] leading-snug">
           {caption}
         </figcaption>
       )}
@@ -74,6 +88,7 @@ const IllustrationFrame: React.FC<IllustrationFrameProps> = ({
 
 export const BlogScreen: React.FC = () => {
   const { language } = useGarden();
+  const comfortPrefs = useComfortPreferences();
   const [selectedCategory, setSelectedCategory] = useState<FilterCategory>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeArticle, setActiveArticle] = useState<BlogArticle | null>(null);
@@ -176,14 +191,14 @@ export const BlogScreen: React.FC = () => {
           />
         </div>
 
-        <article className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-5 sm:p-8 shadow-sm flex flex-col gap-6">
+        <article className="kulv-organic-enter rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-5 sm:p-8 shadow-sm flex flex-col gap-6">
           {/* Top Action & ADHD Reading Mode Toggle */}
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <button
               type="button"
               data-testid="blog_back_btn"
               onClick={() => setActiveArticle(null)}
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface,#FFFDF8)] transition-colors cursor-pointer text-xs font-semibold"
+              className="kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface,#FFFDF8)] cursor-pointer text-xs font-semibold"
             >
               <ChevronLeft size={16} aria-hidden="true" />
               <span>{language === 'en' ? 'Back to all articles' : 'Tagasi artiklite juurde'}</span>
@@ -199,7 +214,7 @@ export const BlogScreen: React.FC = () => {
                 data-testid="blog_mode_full"
                 aria-pressed={readingMode === 'full'}
                 onClick={() => setReadingMode('full')}
-                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none transition-colors ${
+                className={`kulv-spring-press min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none ${
                   readingMode === 'full'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -213,7 +228,7 @@ export const BlogScreen: React.FC = () => {
                 data-testid="blog_mode_skim"
                 aria-pressed={readingMode === 'skim'}
                 onClick={() => setReadingMode('skim')}
-                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none transition-colors ${
+                className={`kulv-spring-press min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none ${
                   readingMode === 'skim'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -339,7 +354,13 @@ export const BlogScreen: React.FC = () => {
                     </span>
                     <span>{section.heading}</span>
                   </h2>
-                  <p className="m-0 text-[15px] leading-relaxed text-[var(--kulv-text,#2A2E24)]">
+                  <p
+                    className={`m-0 text-[15px] leading-relaxed text-[var(--kulv-text,#2A2E24)] ${
+                      idx === 0
+                        ? 'first-letter:font-serif-display first-letter:text-4xl first-letter:font-bold first-letter:float-left first-letter:mr-2.5 first-letter:mt-0.5 first-letter:leading-none first-letter:text-[var(--kulv-primary-strong,#243D2B)] dark:first-letter:text-[var(--kulv-primary,#A7C080)]'
+                        : ''
+                    }`}
+                  >
                     {section.body}
                   </p>
                 </section>
@@ -422,39 +443,63 @@ export const BlogScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
-      {/* Editorial Header & Mission */}
-      <header className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-5 sm:p-7 shadow-sm flex flex-col gap-3">
-        <div className="flex items-center gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)] flex-wrap">
-          <span className="font-semibold text-[var(--kulv-text-muted,#5F675A)]">
-            {language === 'en' ? 'Zones 4–6 · Estonia & Nordics' : 'Tsoonid 4–6 · Eesti ja Põhjamaad'}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
-            {scienceCount} {language === 'en' ? 'Agro-Science' : 'Teaduspõhist'}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums font-bold text-[var(--kulv-warning-text,#7A4B00)]">
-            {folkCount} {language === 'en' ? 'Folk Wisdom' : 'Rahvatarkust'}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <BookOpen size={24} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-          <h1
-            data-testid="blog_screen_title"
-            className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)] text-balance"
+      {/* Modern Botanical Herbarium Editorial Masthead */}
+      <header className="p-5 sm:p-6 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-4 kulv-organic-enter">
+        <div
+          className={`grid grid-cols-1 gap-5 ${
+            comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
+          }`}
+        >
+          <div
+            className={`min-w-0 flex flex-col gap-3 ${
+              comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'
+            }`}
           >
-            {language === 'en'
-              ? 'Nordic Agro-Science Blog & Folk Wisdom'
-              : 'Põhjamaine Aiandusblogi & Teadus'}
-          </h1>
-        </div>
+            <div className="flex items-center gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)] flex-wrap">
+              <span className="font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                {language === 'en' ? 'Zones 4–6 · Estonia & Nordics' : 'Tsoonid 4–6 · Eesti ja Põhjamaad'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                {scienceCount} {language === 'en' ? 'Agro-Science' : 'Teaduspõhist'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums font-bold text-[var(--kulv-warning-text,#7A4B00)] dark:text-[var(--kulv-accent,#E4965C)]">
+                {folkCount} {language === 'en' ? 'Folk Wisdom' : 'Rahvatarkust'}
+              </span>
+            </div>
 
-        <p className="m-0 text-sm text-[var(--kulv-text-muted,#5F675A)] max-w-prose leading-relaxed">
-          {language === 'en'
-            ? 'Illustrated Nordic gardening guides, soil biology, companion planting, and practical bed tricks for Zones 4–6 — alongside clearly labeled Estonian Folk Wisdom.'
-            : 'Teaduspõhised aiandusartiklid, mullabioloogia uuringud, kaaslastaimed ja praktilised nipid Põhjamaade ning Eesti kliimasse (tsoonid 4–6) — koos selgelt märgistatud Eesti rahvatarkusega.'}
-        </p>
+            <div className="flex items-center gap-2.5">
+              <BookOpen size={24} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              <h1
+                data-testid="blog_screen_title"
+                className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)] text-balance"
+              >
+                {language === 'en'
+                  ? 'Nordic Agro-Science Blog & Folk Wisdom'
+                  : 'Põhjamaine Aiandusblogi & Teadus'}
+              </h1>
+            </div>
+
+            <p className="m-0 text-sm text-[var(--kulv-text-muted,#5F675A)] max-w-prose leading-relaxed">
+              {language === 'en'
+                ? 'Illustrated Nordic gardening guides, soil biology, companion planting, and practical bed tricks for Zones 4–6 — alongside clearly labeled Estonian Folk Wisdom.'
+                : 'Teaduspõhised aiandusartiklid, mullabioloogia uuringud, kaaslastaimed ja praktilised nipid Põhjamaade ning Eesti kliimasse (tsoonid 4–6) — koos selgelt märgistatud Eesti rahvatarkusega.'}
+            </p>
+          </div>
+
+          {!comfortPrefs.calmFocusMode && (
+            <div className="lg:col-span-4 w-full">
+              <HerbariumPlateFrame
+                plateId="blogAlmanac"
+                language={language}
+                priority="high"
+                testId="blog_herbarium_banner_plate"
+                className="w-full"
+              />
+            </div>
+          )}
+        </div>
       </header>
 
       {/* Category Filter Bar & Search */}
@@ -474,7 +519,7 @@ export const BlogScreen: React.FC = () => {
                 data-testid={cat.testId}
                 aria-pressed={isSelected}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl text-xs cursor-pointer border whitespace-nowrap shrink-0 transition-colors ${
+                className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl text-xs cursor-pointer border whitespace-nowrap shrink-0 ${
                   isSelected
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -542,7 +587,7 @@ export const BlogScreen: React.FC = () => {
                 type="button"
                 data-testid={`blog_card_${article.id}`}
                 onClick={() => handleOpenArticle(article)}
-                className="group rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden flex flex-col justify-between text-left w-full cursor-pointer shadow-sm hover:border-[var(--kulv-primary,#4F6B45)] transition-colors p-0"
+                className="kulv-spring-card group rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden flex flex-col justify-between text-left w-full cursor-pointer shadow-sm hover:border-[var(--kulv-primary,#4F6B45)] p-0"
               >
                 <div className="w-full flex flex-col">
                   {/* Framed 4:3 Botanical Cover */}

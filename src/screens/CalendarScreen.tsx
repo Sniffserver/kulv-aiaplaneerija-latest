@@ -53,6 +53,7 @@ import {
   summarizeMonthlyCalendarActivity
 } from '../logic/seasonalActivityEngine';
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
+import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
 
 const MONTH_NAMES_ET = ['Jaan', 'Veebr', 'Märts', 'Apr', 'Mai', 'Juuni', 'Juuli', 'Aug', 'Sept', 'Okt', 'Nov', 'Dets'];
 const MONTH_NAMES_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -447,114 +448,138 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
 
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
-      {/* Calm Header & Mode Switcher */}
-      <header className="flex flex-col gap-4">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
-          <div className="min-w-0">
-            <h1
-              data-testid="calendar_screen_title"
-              className="font-serif-display text-balance text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] m-0"
+      {/* Modern Botanical Herbarium Sowing Almanac Masthead */}
+      <header className="p-4 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-4 kulv-organic-enter">
+        <div
+          className={`grid grid-cols-1 gap-5 ${
+            comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
+          }`}
+        >
+          <div
+            className={`min-w-0 flex flex-col gap-3.5 ${
+              comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'
+            }`}
+          >
+            <div className="min-w-0">
+              <h1
+                data-testid="calendar_screen_title"
+                className="font-serif-display text-balance text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] m-0"
+              >
+                {language === 'en'
+                  ? 'Nordic Sowing Calendar & 7-Day Forecast'
+                  : 'Põhjamaine külvikalender & 7p ilmaprognoos'}
+              </h1>
+              <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0 max-w-2xl leading-relaxed">
+                {language === 'en'
+                  ? `Frost-adjusted sowing schedule (last spring frost ${settings.springFrostDate}) with live 7-day frost radar.`
+                  : `Külvikalender koos kevadise öökülmapiiri (${settings.springFrostDate}) ja reaalajas 7-päevase öökülmaradariga.`}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowPrintDialog(true)}
+                data-testid="open_sowing_print_dialog_btn"
+                className="kulv-spring-press min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
+              >
+                <Printer size={15} aria-hidden="true" />
+                <span>{language === 'en' ? 'Print Schedule & CSV' : 'Külvikava print & CSV'}</span>
+              </button>
+            </div>
+
+            {/* Calm Segmented View Mode Switcher */}
+            <div
+              role="tablist"
+              aria-label={language === 'en' ? 'Sowing calendar view' : 'Külvikalendri vaade'}
+              className="kulv-segmented-control self-start max-w-full overflow-x-auto"
             >
-              {language === 'en'
-                ? 'Nordic Sowing Calendar & 7-Day Forecast'
-                : 'Põhjamaine külvikalender & 7p ilmaprognoos'}
-            </h1>
-            <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0">
-              {language === 'en'
-                ? `Frost-adjusted sowing schedule (last spring frost ${settings.springFrostDate}) with live 7-day frost radar.`
-                : `Külvikalender koos kevadise öökülmapiiri (${settings.springFrostDate}) ja reaalajas 7-päevase öökülmaradariga.`}
-            </p>
+              <button
+                type="button"
+                role="tab"
+                data-testid="calendar_tab_gantt"
+                aria-selected={viewMode === 'gantt'}
+                onClick={() => setViewMode('gantt')}
+                className={`kulv-segmented-control__item whitespace-nowrap ${
+                  viewMode === 'gantt' ? 'kulv-segmented-control__item--active' : ''
+                }`}
+              >
+                <CalendarRange size={15} aria-hidden="true" />
+                <span>{language === 'en' ? 'Gantt Timeline' : 'Gantt ajatelg'}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-testid="calendar_tab_weekly"
+                aria-selected={viewMode === 'weekly'}
+                onClick={() => setViewMode('weekly')}
+                className={`kulv-segmented-control__item whitespace-nowrap ${
+                  viewMode === 'weekly' ? 'kulv-segmented-control__item--active' : ''
+                }`}
+              >
+                <ListChecks size={15} aria-hidden="true" />
+                <span>{language === 'en' ? 'Weekly Tasks' : 'Nädala tööd'}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-testid="calendar_tab_care"
+                aria-selected={viewMode === 'care'}
+                onClick={() => setViewMode('care')}
+                className={`kulv-segmented-control__item whitespace-nowrap ${
+                  viewMode === 'care' ? 'kulv-segmented-control__item--active' : ''
+                }`}
+              >
+                <Droplets size={15} aria-hidden="true" />
+                <span>{language === 'en' ? 'Water & Feed' : 'Kastmine & väetamine'}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-testid="calendar_tab_cards"
+                aria-selected={viewMode === 'cards'}
+                onClick={() => setViewMode('cards')}
+                className={`kulv-segmented-control__item whitespace-nowrap ${
+                  viewMode === 'cards' ? 'kulv-segmented-control__item--active' : ''
+                }`}
+              >
+                <LayoutGrid size={15} aria-hidden="true" />
+                <span>{language === 'en' ? 'Cards' : 'Kaardid'}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-testid="calendar_tab_seeds"
+                aria-selected={viewMode === 'seeds'}
+                onClick={() => setViewMode('seeds')}
+                className={`kulv-segmented-control__item whitespace-nowrap ${
+                  viewMode === 'seeds' ? 'kulv-segmented-control__item--active' : ''
+                }`}
+              >
+                <Sprout size={15} aria-hidden="true" />
+                <span>{language === 'en' ? 'Seed Vault & Shopping' : 'Seemnevaru & ost'}</span>
+              </button>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowPrintDialog(true)}
-            data-testid="open_sowing_print_dialog_btn"
-            className="kulv-spring-press min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 self-start cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
-          >
-            <Printer size={15} aria-hidden="true" />
-            <span>{language === 'en' ? 'Print Schedule & CSV' : 'Külvikava print & CSV'}</span>
-          </button>
-        </div>
-
-        {/* Calm Segmented View Mode Switcher */}
-        <div
-          role="tablist"
-          aria-label={language === 'en' ? 'Sowing calendar view' : 'Külvikalendri vaade'}
-          className="kulv-segmented-control self-start max-w-full overflow-x-auto"
-        >
-          <button
-            type="button"
-            role="tab"
-            data-testid="calendar_tab_gantt"
-            aria-selected={viewMode === 'gantt'}
-            onClick={() => setViewMode('gantt')}
-            className={`kulv-segmented-control__item whitespace-nowrap ${
-              viewMode === 'gantt' ? 'kulv-segmented-control__item--active' : ''
-            }`}
-          >
-            <CalendarRange size={15} aria-hidden="true" />
-            <span>{language === 'en' ? 'Gantt Timeline' : 'Gantt ajatelg'}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            data-testid="calendar_tab_weekly"
-            aria-selected={viewMode === 'weekly'}
-            onClick={() => setViewMode('weekly')}
-            className={`kulv-segmented-control__item whitespace-nowrap ${
-              viewMode === 'weekly' ? 'kulv-segmented-control__item--active' : ''
-            }`}
-          >
-            <ListChecks size={15} aria-hidden="true" />
-            <span>{language === 'en' ? 'Weekly Tasks' : 'Nädala tööd'}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            data-testid="calendar_tab_care"
-            aria-selected={viewMode === 'care'}
-            onClick={() => setViewMode('care')}
-            className={`kulv-segmented-control__item whitespace-nowrap ${
-              viewMode === 'care' ? 'kulv-segmented-control__item--active' : ''
-            }`}
-          >
-            <Droplets size={15} aria-hidden="true" />
-            <span>{language === 'en' ? 'Water & Feed' : 'Kastmine & väetamine'}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            data-testid="calendar_tab_cards"
-            aria-selected={viewMode === 'cards'}
-            onClick={() => setViewMode('cards')}
-            className={`kulv-segmented-control__item whitespace-nowrap ${
-              viewMode === 'cards' ? 'kulv-segmented-control__item--active' : ''
-            }`}
-          >
-            <LayoutGrid size={15} aria-hidden="true" />
-            <span>{language === 'en' ? 'Cards' : 'Kaardid'}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            data-testid="calendar_tab_seeds"
-            aria-selected={viewMode === 'seeds'}
-            onClick={() => setViewMode('seeds')}
-            className={`kulv-segmented-control__item whitespace-nowrap ${
-              viewMode === 'seeds' ? 'kulv-segmented-control__item--active' : ''
-            }`}
-          >
-            <Sprout size={15} aria-hidden="true" />
-            <span>{language === 'en' ? 'Seed Vault & Shopping' : 'Seemnevaru & ost'}</span>
-          </button>
+          {!comfortPrefs.calmFocusMode && (
+            <div className="lg:col-span-4 w-full">
+              <HerbariumPlateFrame
+                plateId="sowingAlmanac"
+                language={language}
+                priority="high"
+                testId="calendar_herbarium_banner_plate"
+                className="w-full"
+              />
+            </div>
+          )}
         </div>
       </header>
 
       {/* CALM WEATHER & FROST RADAR SUMMARY + EXPANDABLE 7-DAY DRAWER */}
       <section
         data-testid="weather_calendar_section"
-        className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-4 flex flex-col gap-3.5"
+        className="kulv-organic-enter rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-4 flex flex-col gap-3.5"
       >
         {/* Always-Visible Compact Summary Bar */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -662,7 +687,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               disabled={isWeatherLoading}
               title={isEn ? 'Refresh 7-day forecast' : 'Värskenda 7-päevast prognoosi'}
               aria-label={isEn ? 'Refresh 7-day forecast' : 'Värskenda 7-päevast prognoosi'}
-              className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-60 transition-colors"
+              className="kulv-spring-press min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-60"
             >
               <RefreshCw
                 size={13}
@@ -686,7 +711,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                     : 'Näita 7-päevast prognoosi ja soojussummat'
               }
               onClick={() => setShowForecastDetails((prev) => !prev)}
-              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
+              className="kulv-spring-press min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
             >
               <span>
                 {showForecastDetails
