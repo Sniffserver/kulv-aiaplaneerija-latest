@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   BellOff,
@@ -62,6 +62,12 @@ export interface EstonianSowingDigestCardProps {
 }
 
 const FROST_THRESHOLDS: FrostAlertThresholdC[] = [2, 0, -2];
+const DIGEST_FILTERS: ReadonlyArray<{ id: DigestFilter; et: string; en: string }> = [
+  { id: 'all', et: 'Kõik', en: 'All' },
+  { id: 'frost', et: 'Öökülm', en: 'Frost' },
+  { id: 'indoor', et: 'Külv toas', en: 'Indoors' },
+  { id: 'outdoor', et: 'Õue', en: 'Outdoors' }
+];
 
 export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> = ({
   regionId,
@@ -99,6 +105,9 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
     title: string;
     body: string;
   } | null>(null);
+
+  const filterButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const thresholdButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const digest = useMemo(
     () =>
@@ -313,6 +322,34 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
     return isEn ? `In ${daysUntil}d` : `${daysUntil} p pärast`;
   };
 
+  const handleFilterKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    let nextIndex: number | null = null;
+    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % DIGEST_FILTERS.length;
+    else if (e.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + DIGEST_FILTERS.length) % DIGEST_FILTERS.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = DIGEST_FILTERS.length - 1;
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      setFilter(DIGEST_FILTERS[nextIndex].id);
+      filterButtonRefs.current[nextIndex]?.focus();
+    }
+  };
+
+  const handleThresholdKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    let nextIndex: number | null = null;
+    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % FROST_THRESHOLDS.length;
+    else if (e.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + FROST_THRESHOLDS.length) % FROST_THRESHOLDS.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = FROST_THRESHOLDS.length - 1;
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      updatePrefs({ frostThresholdC: FROST_THRESHOLDS[nextIndex] });
+      thresholdButtonRefs.current[nextIndex]?.focus();
+    }
+  };
+
   return (
     <section
       data-testid="estonian_sowing_digest_card"
@@ -323,12 +360,12 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
       }
       className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
     >
-      {/* Top Header: Title + Unboxed Regional/Window Metadata + Reminder & Copy Actions */}
-      <div className="px-4 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/75 flex flex-wrap items-center justify-between gap-3">
+      {/* Top Header: Herbarium Archival Surface + Title + Unboxed Regional/Window Metadata + Actions */}
+      <div className="kulv-herbarium-surface px-4 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/75 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="m-0 text-sm sm:text-base font-bold text-[var(--kulv-text,#2A2E24)] flex items-center gap-2">
+          <h2 className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)] flex items-center gap-2 text-balance">
             <CalendarClock
-              size={16}
+              size={17}
               className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
               aria-hidden="true"
             />
@@ -354,7 +391,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
             {digest.missingSeedsCount > 0 && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-[var(--kulv-warning-text,#7A4B00)] font-semibold">
+                <span className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24] font-semibold">
                   {digest.missingSeedsCount} {isEn ? 'seeds to buy' : 'seemet vaja osta'}
                 </span>
               </>
@@ -368,10 +405,10 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
             data-testid="digest_reminders_panel_toggle"
             aria-expanded={showReminderSettings}
             onClick={() => setShowReminderSettings((prev) => !prev)}
-            className={`min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+            className={`kulv-spring-press min-h-[44px] px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1 ${
               prefs.enabled
                 ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
+                : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
             }`}
           >
             {prefs.enabled ? (
@@ -394,7 +431,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
             type="button"
             data-testid="digest_copy_summary_btn"
             onClick={() => void handleCopyDigest()}
-            className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            className="kulv-spring-press min-h-[44px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
           >
             {copiedDigest ? (
               <Check size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
@@ -418,7 +455,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
       {showReminderSettings && (
         <div
           data-testid="digest_reminder_settings_panel"
-          className="px-4 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/75 bg-[var(--kulv-bg,#F7F1E8)]/65 flex flex-col gap-3"
+          className="kulv-organic-enter px-4 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/75 bg-[var(--kulv-bg,#F7F1E8)]/65 flex flex-col gap-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -441,7 +478,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
                 data-testid="digest_enable_reminders_btn"
                 aria-pressed={prefs.enabled}
                 onClick={() => void handleToggleMasterReminders()}
-                className={`min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-lg border text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                className={`kulv-spring-press min-h-[44px] px-3.5 py-1.5 rounded-lg border text-xs font-bold cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1 ${
                   prefs.enabled
                     ? 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
                     : 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
@@ -460,7 +497,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
                 type="button"
                 data-testid="digest_send_test_alert_btn"
                 onClick={() => void handleSendTestAlert()}
-                className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="kulv-spring-press min-h-[44px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
               >
                 <Send size={13} aria-hidden="true" />
                 <span>{isEn ? 'Send test alert' : 'Saada testteade'}</span>
@@ -469,7 +506,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
           </div>
 
           <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/50 text-xs">
-            <label className="inline-flex items-center gap-2 cursor-pointer text-[var(--kulv-text,#2A2E24)] font-medium">
+            <label className="min-h-[44px] inline-flex items-center gap-2 cursor-pointer text-[var(--kulv-text,#2A2E24)] font-medium">
               <input
                 type="checkbox"
                 checked={prefs.frostAlertsEnabled}
@@ -479,7 +516,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
               <span>{isEn ? 'Night frost alerts' : 'Öökülmahoiatused'}</span>
             </label>
 
-            <label className="inline-flex items-center gap-2 cursor-pointer text-[var(--kulv-text,#2A2E24)] font-medium">
+            <label className="min-h-[44px] inline-flex items-center gap-2 cursor-pointer text-[var(--kulv-text,#2A2E24)] font-medium">
               <input
                 type="checkbox"
                 checked={prefs.sowingDigestEnabled}
@@ -496,19 +533,23 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
               <div
                 role="group"
                 aria-label={isEn ? 'Frost alert threshold' : 'Öökülmalävi'}
-                className="inline-flex items-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
+                className="inline-flex items-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
               >
-                {FROST_THRESHOLDS.map((temp) => (
+                {FROST_THRESHOLDS.map((temp, idx) => (
                   <button
                     key={temp}
+                    ref={(el) => {
+                      thresholdButtonRefs.current[idx] = el;
+                    }}
                     type="button"
                     data-testid={`digest_frost_threshold_${temp}`}
                     aria-pressed={prefs.frostThresholdC === temp}
                     onClick={() => updatePrefs({ frostThresholdC: temp })}
-                    className={`min-h-[36px] px-2.5 py-1 text-xs font-mono tabular-nums font-bold border-none cursor-pointer transition-colors ${
+                    onKeyDown={(e) => handleThresholdKeyDown(e, idx)}
+                    className={`kulv-spring-press min-h-[44px] px-3 py-1 text-xs font-mono tabular-nums font-bold border-none cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                       prefs.frostThresholdC === temp
                         ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                        : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                        : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/60'
                     }`}
                   >
                     {temp > 0 ? `+${temp}°C` : `${temp}°C`}
@@ -526,7 +567,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
           role="status"
           aria-live="polite"
           data-testid="digest_in_app_alert_banner"
-          className="px-4 py-2.5 border-b border-[var(--kulv-primary,#4F6B45)]/35 bg-[var(--kulv-primary-soft,#E2ECE3)]/55 flex items-start justify-between gap-3 text-xs"
+          className="kulv-organic-enter px-4 py-2.5 border-b border-[var(--kulv-primary,#4F6B45)]/35 bg-[var(--kulv-primary-soft,#E2ECE3)]/55 flex items-start justify-between gap-3 text-xs"
         >
           <div className="min-w-0">
             <div className="font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#E5EAD8)]">
@@ -539,7 +580,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
           <button
             type="button"
             onClick={() => setInAppAlertBanner(null)}
-            className="min-h-[36px] px-2 rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer shrink-0"
+            className="kulv-spring-press min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
           >
             {isEn ? 'Dismiss' : 'Sulge'}
           </button>
@@ -551,26 +592,23 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
         <div
           role="group"
           aria-label={isEn ? 'Filter seasonal digest' : 'Filtreeri kokkuvõtet'}
-          className="inline-flex items-center gap-1 p-0.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60"
+          className="inline-flex items-center gap-1 p-0.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60"
         >
-          {(
-            [
-              { id: 'all', et: 'Kõik', en: 'All' },
-              { id: 'frost', et: 'Öökülm', en: 'Frost' },
-              { id: 'indoor', et: 'Külv toas', en: 'Indoors' },
-              { id: 'outdoor', et: 'Õue', en: 'Outdoors' }
-            ] as const
-          ).map((seg) => (
+          {DIGEST_FILTERS.map((seg, idx) => (
             <button
               key={seg.id}
+              ref={(el) => {
+                filterButtonRefs.current[idx] = el;
+              }}
               type="button"
               data-testid={`digest_filter_${seg.id}`}
               aria-pressed={filter === seg.id}
               onClick={() => setFilter(seg.id)}
-              className={`min-h-[36px] px-2.5 py-1 rounded-md text-xs font-semibold border-none cursor-pointer whitespace-nowrap transition-colors ${
+              onKeyDown={(e) => handleFilterKeyDown(e, idx)}
+              className={`kulv-spring-press min-h-[44px] px-3 py-1 rounded-lg text-xs font-semibold border-none cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1 ${
                 filter === seg.id
                   ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                  : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                  : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)]/60'
               }`}
             >
               {isEn ? seg.en : seg.et}
@@ -581,7 +619,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
         <button
           type="button"
           onClick={onOpenCalendar}
-          className="min-h-[36px] px-2 text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] hover:underline bg-transparent border-0 cursor-pointer whitespace-nowrap"
+          className="kulv-spring-press min-h-[44px] px-2.5 rounded-lg text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline bg-transparent border-0 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
         >
           {isEn ? 'Full Estonian Sowing Calendar →' : 'Täielik külvikalender →'}
         </button>
@@ -590,19 +628,35 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
       {/* Digest Rows */}
       {visibleItems.length === 0 ? (
         <div
+          key={`empty-${filter}`}
           data-testid="digest_empty_state"
-          className="px-4 py-6 text-center text-xs text-[var(--kulv-text-muted,#5F675A)]"
+          className="kulv-organic-enter px-4 py-6 text-center text-xs text-[var(--kulv-text-muted,#5F675A)] flex flex-col items-center gap-3"
         >
-          {filter === 'frost'
-            ? isEn
-              ? `No night frost below ${digest.frostThresholdC > 0 ? '+' : ''}${digest.frostThresholdC}°C is currently forecast for ${digest.regionLabelEn}.`
-              : `Piirkonnas ${digest.regionLabelEt} ei prognoosita hetkel öökülma alla ${digest.frostThresholdC > 0 ? '+' : ''}${digest.frostThresholdC}°C.`
-            : isEn
-              ? 'No sowing actions match this filter in the next 14 days.'
-              : 'Lähima 14 päeva sees selles kategoorias külvitöid ei ole.'}
+          <p className="m-0 max-w-md leading-relaxed">
+            {filter === 'frost'
+              ? isEn
+                ? `No night frost below ${digest.frostThresholdC > 0 ? '+' : ''}${digest.frostThresholdC}°C is currently forecast for ${digest.regionLabelEn}.`
+                : `Piirkonnas ${digest.regionLabelEt} ei prognoosita hetkel öökülma alla ${digest.frostThresholdC > 0 ? '+' : ''}${digest.frostThresholdC}°C.`
+              : isEn
+                ? 'No sowing actions match this filter in the next 14 days.'
+                : 'Lähima 14 päeva sees selles kategoorias külvitöid ei ole.'}
+          </p>
+          {filter !== 'all' && (
+            <button
+              type="button"
+              data-testid="digest_empty_clear_filter"
+              onClick={() => setFilter('all')}
+              className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
+            >
+              {isEn ? 'Show all' : 'Näita kõiki'}
+            </button>
+          )}
         </div>
       ) : (
-        <ul className="m-0 p-0 list-none divide-y divide-[var(--kulv-border,#C9BFA9)]/55">
+        <ul
+          key={`list-${filter}`}
+          className="kulv-organic-enter m-0 p-0 list-none divide-y divide-[var(--kulv-border,#C9BFA9)]/55"
+        >
           {visibleItems.map((item) => {
             const isFrost = item.category === 'frost_alert';
             return (
@@ -616,7 +670,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
                     {isFrost ? (
                       <Snowflake
                         size={16}
-                        className="text-[var(--kulv-danger-text,#8C1D18)]"
+                        className="text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]"
                         aria-hidden="true"
                       />
                     ) : (
@@ -628,7 +682,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
                     <div
                       className={`text-xs sm:text-sm font-bold leading-snug ${
                         isFrost
-                          ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
                           : 'text-[var(--kulv-text,#2A2E24)]'
                       }`}
                     >
@@ -644,7 +698,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
                       {item.seedVaultStatus === 'in_vault' && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="font-sans font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#8AB580)]">
+                          <span className="font-sans font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                             {isEn
                               ? `In Seed Vault (${item.vaultPacketsCount ?? 1} pkt)`
                               : `Seeme varus (${item.vaultPacketsCount ?? 1} pakk)`}
@@ -654,7 +708,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
                       {item.seedVaultStatus === 'need_to_buy' && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="font-sans font-semibold text-[var(--kulv-warning-text,#7A4B00)]">
+                          <span className="font-sans font-semibold text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]">
                             {isEn ? 'Seeds needed' : 'Vaja seemet osta'}
                           </span>
                         </>
@@ -677,7 +731,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
                       type="button"
                       data-testid={`digest_buy_seeds_${item.id}`}
                       onClick={onOpenShoppingList}
-                      className="min-h-[40px] sm:min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      className="kulv-spring-press min-h-[44px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
                     >
                       <ShoppingCart size={13} aria-hidden="true" />
                       <span>{isEn ? 'Shop' : 'Osta'}</span>
@@ -689,10 +743,10 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
                     data-testid={`digest_add_task_${item.id}`}
                     disabled={item.alreadyScheduled}
                     onClick={() => handleAddItemTask(item)}
-                    className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                    className={`kulv-spring-press min-h-[44px] px-3.5 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1 ${
                       item.alreadyScheduled
                         ? 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] cursor-default'
-                        : 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                        : 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] hover:bg-[var(--kulv-primary-hover,#3D5636)] cursor-pointer'
                     }`}
                   >
                     {item.alreadyScheduled ? (

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Snowflake,
   ShieldCheck,
@@ -12,7 +12,8 @@ import {
   ChevronDown,
   ChevronUp,
   MapPin,
-  ArrowDown
+  ArrowDown,
+  X
 } from 'lucide-react';
 import { AppSettings, GardenBed, Plant, Task, WeatherInfo } from '../../types';
 import { CropProtectionType, EstonianRegionId } from '../../types/rotation';
@@ -81,6 +82,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
   const today = useMemo(() => getTodayPartsInTimeZone(timeZone, now), [timeZone, now]);
 
   const [simulatedProtection, setSimulatedProtection] = useState<CropProtectionType>('none');
+  const [selectedNightDate, setSelectedNightDate] = useState<string | null>(null);
   const [showCalibrator, setShowCalibrator] = useState<boolean>(false);
   const [sampleEnv, setSampleEnv] = useState<'open_bed' | 'greenhouse' | 'cold_frame'>('open_bed');
   const [forecastMinInput, setForecastMinInput] = useState<string>(() =>
@@ -94,6 +96,9 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
     message: string;
     undoTaskId?: string;
   } | null>(null);
+
+  const coverButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const nightButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const advisory = useMemo(
     () =>
@@ -137,31 +142,31 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
       case 'severe':
         return {
           label: isEn ? 'Severe Frost Risk' : 'Tugev öökülmarisk',
-          textClass: 'text-[var(--kulv-danger-text,#8C1D18)]',
+          textClass: 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]',
           icon: <ShieldAlert size={15} className="shrink-0" aria-hidden="true" />
         };
       case 'moderate':
         return {
           label: isEn ? 'Moderate Frost Risk' : 'Mõõdukas öökülmaoht',
-          textClass: 'text-[var(--kulv-danger-text,#8C1D18)]',
+          textClass: 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]',
           icon: <Snowflake size={15} className="shrink-0" aria-hidden="true" />
         };
       case 'light':
         return {
           label: isEn ? 'Light Ground Frost' : 'Kerge maapinnakülm',
-          textClass: 'text-[var(--kulv-warning-text,#7A4B00)]',
+          textClass: 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]',
           icon: <Snowflake size={15} className="shrink-0" aria-hidden="true" />
         };
       case 'watch':
         return {
           label: isEn ? 'Chilly Night Watch' : 'Jahe öö · jälgi õrnu',
-          textClass: 'text-[var(--kulv-warning-text,#7A4B00)]',
+          textClass: 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]',
           icon: <Thermometer size={15} className="shrink-0" aria-hidden="true" />
         };
       default:
         return {
           label: isEn ? 'Low Frost Risk' : 'Öökülmaoht madal',
-          textClass: 'text-[var(--kulv-primary-strong,#243D2B)]',
+          textClass: 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]',
           icon: <ShieldCheck size={15} className="shrink-0" aria-hidden="true" />
         };
     }
@@ -251,16 +256,49 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
 
   const activeSeverity = severityMeta(advisory.simulatedRiskLevel);
   const samples = microclimateProfile?.samples || [];
+  const selectedNight = useMemo(
+    () => (selectedNightDate ? advisory.nights.find((n) => n.date === selectedNightDate) ?? null : null),
+    [advisory.nights, selectedNightDate]
+  );
+
+  const handleCoverKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    let nextIndex: number | null = null;
+    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % PROTECTION_ORDER.length;
+    else if (e.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + PROTECTION_ORDER.length) % PROTECTION_ORDER.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = PROTECTION_ORDER.length - 1;
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      setSimulatedProtection(PROTECTION_ORDER[nextIndex]);
+      coverButtonRefs.current[nextIndex]?.focus();
+    }
+  };
+
+  const handleNightKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    if (advisory.nights.length === 0) return;
+    let nextIndex: number | null = null;
+    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % advisory.nights.length;
+    else if (e.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + advisory.nights.length) % advisory.nights.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = advisory.nights.length - 1;
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      setSelectedNightDate(advisory.nights[nextIndex].date);
+      nightButtonRefs.current[nextIndex]?.focus();
+    }
+  };
 
   return (
     <section
       id="estonian-frost-microclimate-widget"
       data-testid="estonian_frost_microclimate_widget"
       aria-labelledby="frost-widget-heading"
-      className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-4 sm:p-5 flex flex-col gap-4"
+      className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden flex flex-col"
     >
-      {/* Top Row: Title, Region Metadata, & Live Risk Verdict */}
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 pb-3 border-b border-[var(--kulv-border,#C9BFA9)]/70">
+      {/* Top Row: Herbarium Archival Header with Region Metadata & Live Risk Verdict */}
+      <div className="kulv-herbarium-surface px-4 sm:px-5 pt-4 sm:pt-5 pb-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex flex-col md:flex-row md:items-start justify-between gap-3">
         <div className="min-w-0 flex flex-col gap-1">
           <div className="flex items-center gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)] flex-wrap">
             <span className={`inline-flex items-center gap-1 font-bold ${activeSeverity.textClass}`} data-testid="frost_risk_status_label">
@@ -299,7 +337,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
               aria-label={isEn ? 'Estonian frost region' : 'Eesti öökülmapiirkond'}
               value={regionId}
               onChange={(e) => onChangeRegion(e.target.value as EstonianRegionId)}
-              className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+              className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
             >
               {REGION_ORDER.map((id) => (
                 <option key={id} value={id}>
@@ -316,22 +354,27 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
               onClick={onRefreshWeather}
               disabled={isWeatherLoading}
               aria-label={isEn ? 'Refresh frost forecast' : 'Värskenda öökülmaprognoosi'}
-              className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="kulv-spring-press min-h-[44px] min-w-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
             >
-              <RefreshCw size={14} className={isWeatherLoading ? 'animate-spin' : ''} aria-hidden="true" />
+              <RefreshCw
+                size={14}
+                className={isWeatherLoading ? 'animate-spin motion-reduce:animate-none' : ''}
+                aria-hidden="true"
+              />
               <span className="hidden sm:inline">{isEn ? 'Refresh' : 'Värskenda'}</span>
             </button>
           )}
         </div>
       </div>
 
+      <div className="p-4 sm:p-5 flex flex-col gap-4">
       {/* Inline Status / Undo Notice */}
       {statusNotice && (
         <div
           role="status"
           aria-live="polite"
           data-testid="frost_widget_notice"
-          className="rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/55 px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs"
+          className="kulv-organic-enter rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/55 px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs"
         >
           <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--kulv-text,#2A2E24)]">
             <CheckCircle2 size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
@@ -343,7 +386,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
                 type="button"
                 data-testid="frost_task_undo_btn"
                 onClick={handleUndoTask}
-                className="min-h-[40px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="kulv-spring-press min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
               >
                 <Undo2 size={13} aria-hidden="true" />
                 <span>{isEn ? 'Undo' : 'Võta tagasi'}</span>
@@ -352,7 +395,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
             <button
               type="button"
               onClick={() => setStatusNotice(null)}
-              className="min-h-[40px] px-2.5 rounded-lg text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none cursor-pointer"
+              className="kulv-spring-press min-h-[44px] px-3 rounded-lg text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
             >
               {isEn ? 'Dismiss' : 'Sulge'}
             </button>
@@ -426,8 +469,8 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
             data-testid="frost_at_risk_beds_count"
             className={`font-mono tabular-nums text-base font-bold mt-0.5 ${
               advisory.atRiskBeds.length > 0
-                ? 'text-[var(--kulv-danger-text,#8C1D18)]'
-                : 'text-[var(--kulv-primary-strong,#243D2B)]'
+                ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+                : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
             }`}
           >
             {advisory.atRiskBeds.length}/{advisory.totalPlantedBeds}
@@ -460,16 +503,20 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
           aria-label={isEn ? 'Passive cover protection simulator' : 'Katte kaitse simulaator'}
           className="flex items-center gap-1.5 flex-wrap"
         >
-          {PROTECTION_ORDER.map((type) => {
+          {PROTECTION_ORDER.map((type, idx) => {
             const active = simulatedProtection === type;
             return (
               <button
                 key={type}
+                ref={(el) => {
+                  coverButtonRefs.current[idx] = el;
+                }}
                 type="button"
                 data-testid={`frost_cover_sim_${type}`}
                 aria-pressed={active}
                 onClick={() => setSimulatedProtection(type)}
-                className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer border whitespace-nowrap ${
+                onKeyDown={(e) => handleCoverKeyDown(e, idx)}
+                className={`kulv-spring-press min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer border whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1 ${
                   active
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -482,55 +529,148 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
         </div>
       </div>
 
-      {/* 7-Night Calibrated Frost Timeline Strip */}
+      {/* 7-Night Calibrated Frost Timeline Strip (Interactive Night Inspector) */}
       {advisory.nights.length > 0 ? (
-        <div
-          data-testid="frost_7night_strip"
-          aria-label={isEn ? '7-night calibrated minimum temperature outlook' : '7 öö kalibreeritud miinimumtemperatuurid'}
-          className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"
-        >
-          {advisory.nights.map((night) => {
-            const meta = severityMeta(night.riskLevel);
-            const isFreezing = night.simulatedMinC <= 0.5;
-            // Normalized bar width from -8°C (10%) to +14°C (100%)
-            const barPct = Math.min(100, Math.max(12, Math.round(((night.simulatedMinC + 8) / 22) * 100)));
+        <div className="flex flex-col gap-2.5">
+          <div
+            data-testid="frost_7night_strip"
+            role="group"
+            aria-label={isEn ? '7-night calibrated minimum temperature outlook' : '7 öö kalibreeritud miinimumtemperatuurid'}
+            className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"
+          >
+            {advisory.nights.map((night, idx) => {
+              const meta = severityMeta(night.riskLevel);
+              const isFreezing = night.simulatedMinC <= 0.5;
+              const isSelected = selectedNight?.date === night.date;
+              // Normalized bar width from -8°C (12%) to +14°C (100%)
+              const barPct = Math.min(100, Math.max(12, Math.round(((night.simulatedMinC + 8) / 22) * 100)));
+              return (
+                <button
+                  key={night.date}
+                  ref={(el) => {
+                    nightButtonRefs.current[idx] = el;
+                  }}
+                  type="button"
+                  data-testid={`frost_night_cell_${night.date}`}
+                  aria-pressed={isSelected}
+                  onClick={() =>
+                    setSelectedNightDate((prev) => (prev === night.date ? null : night.date))
+                  }
+                  onKeyDown={(e) => handleNightKeyDown(e, idx)}
+                  className={`kulv-spring-press min-h-[44px] text-left rounded-xl border p-2.5 flex flex-col gap-1 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1 ${
+                    isSelected
+                      ? 'border-[var(--kulv-primary,#4F6B45)] ring-1 ring-[var(--kulv-primary,#4F6B45)]/40 bg-[var(--kulv-surface,#FFFDF8)]'
+                      : isFreezing
+                        ? 'border-[var(--kulv-danger,#B85C33)]/60 bg-[var(--kulv-accent-soft,#F3D8C2)]/35 hover:border-[var(--kulv-danger,#B85C33)]'
+                        : 'border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/25 hover:border-[var(--kulv-primary,#4F6B45)]/70'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 text-[11px] text-[var(--kulv-text-muted,#5F675A)] w-full">
+                    <span className="font-semibold text-[var(--kulv-text,#2A2E24)] truncate">
+                      {night.isTonight ? (isEn ? 'Tonight' : 'Täna') : night.dayName}
+                    </span>
+                    <span className="font-mono tabular-nums">{night.date.slice(5)}</span>
+                  </div>
+                  <div className={`font-mono tabular-nums text-sm font-bold ${meta.textClass}`}>
+                    {formatTemp(night.simulatedMinC)}
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="h-1.5 w-full rounded-full bg-[var(--kulv-border,#C9BFA9)]/40 overflow-hidden"
+                  >
+                    <div
+                      className={`h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none ${
+                        isFreezing
+                          ? 'bg-[var(--kulv-danger,#B85C33)]'
+                          : night.simulatedMinC <= 3.0
+                            ? 'bg-[var(--kulv-warning,#B8761B)]'
+                            : 'bg-[var(--kulv-primary,#4F6B45)]'
+                      }`}
+                      style={{ width: `${barPct}%` }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedNight && (() => {
+            const nightMeta = severityMeta(selectedNight.riskLevel);
+            const coverBonusC = Number((selectedNight.simulatedMinC - selectedNight.calibratedMinC).toFixed(1));
             return (
               <div
-                key={night.date}
-                data-testid={`frost_night_cell_${night.date}`}
-                className={`rounded-xl border p-2.5 flex flex-col gap-1 ${
-                  isFreezing
-                    ? 'border-[var(--kulv-danger,#B85C33)]/60 bg-[var(--kulv-accent-soft,#F3D8C2)]/35'
-                    : 'border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/25'
-                }`}
+                key={selectedNight.date}
+                data-testid="frost_selected_night_detail"
+                className="kulv-organic-enter rounded-xl border border-[var(--kulv-primary,#4F6B45)]/55 bg-[var(--kulv-surface-muted,#EFE6D4)]/40 px-3.5 py-3 flex flex-col gap-2 text-xs"
               >
-                <div className="flex items-center justify-between gap-1 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                  <span className="font-semibold text-[var(--kulv-text,#2A2E24)] truncate">
-                    {night.isTonight ? (isEn ? 'Tonight' : 'Täna') : night.dayName}
-                  </span>
-                  <span className="font-mono tabular-nums">{night.date.slice(5)}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 flex-wrap min-w-0">
+                    <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                      {selectedNight.isTonight ? (isEn ? 'Tonight' : 'Täna öösel') : selectedNight.dayName} ·{' '}
+                      <span className="font-mono tabular-nums">{selectedNight.date}</span>
+                    </span>
+                    <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">·</span>
+                    <span className={`inline-flex items-center gap-1 font-semibold ${nightMeta.textClass}`}>
+                      {nightMeta.icon}
+                      <span>{nightMeta.label}</span>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedNightDate(null)}
+                    aria-label={isEn ? 'Close night breakdown' : 'Sulge öö detailid'}
+                    className="kulv-spring-press min-h-[44px] min-w-[44px] -my-2 -mr-1.5 inline-flex items-center justify-center rounded-lg bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
+                  >
+                    <X size={15} aria-hidden="true" />
+                  </button>
                 </div>
-                <div className={`font-mono tabular-nums text-sm font-bold ${meta.textClass}`}>
-                  {formatTemp(night.simulatedMinC)}
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="h-1.5 w-full rounded-full bg-[var(--kulv-border,#C9BFA9)]/40 overflow-hidden"
-                >
-                  <div
-                    className={`h-full rounded-full ${
-                      isFreezing
-                        ? 'bg-[var(--kulv-danger,#B85C33)]'
-                        : night.simulatedMinC <= 3.0
-                          ? 'bg-[var(--kulv-warning,#B8761B)]'
-                          : 'bg-[var(--kulv-primary,#4F6B45)]'
-                    }`}
-                    style={{ width: `${barPct}%` }}
-                  />
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
+                  <div className="rounded-lg border border-[var(--kulv-border,#C9BFA9)]/70 bg-[var(--kulv-surface,#FFFDF8)] px-2.5 py-1.5">
+                    <div className="text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? 'Forecast min' : 'Prognoosi min'}
+                    </div>
+                    <div className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)] mt-0.5">
+                      {formatTemp(selectedNight.rawMinC)}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-[var(--kulv-border,#C9BFA9)]/70 bg-[var(--kulv-surface,#FFFDF8)] px-2.5 py-1.5">
+                    <div className="text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? 'Yard offset' : 'Aia nihe'}
+                    </div>
+                    <div className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)] mt-0.5">
+                      {advisory.microclimate.offsetC >= 0 ? '+' : ''}
+                      {advisory.microclimate.offsetC.toFixed(1)}°C
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-[var(--kulv-border,#C9BFA9)]/70 bg-[var(--kulv-surface,#FFFDF8)] px-2.5 py-1.5">
+                    <div className="text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? 'Cover buffer' : 'Katte mõju'}
+                    </div>
+                    <div className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] mt-0.5">
+                      +{coverBonusC.toFixed(1)}°C
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-[var(--kulv-border,#C9BFA9)]/70 bg-[var(--kulv-surface,#FFFDF8)] px-2.5 py-1.5">
+                    <div className="text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? 'Under cover' : 'Katte all'}
+                    </div>
+                    <div className={`font-mono tabular-nums font-bold mt-0.5 ${nightMeta.textClass}`}>
+                      {formatTemp(selectedNight.simulatedMinC)}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-[var(--kulv-border,#C9BFA9)]/70 bg-[var(--kulv-surface,#FFFDF8)] px-2.5 py-1.5 col-span-2 sm:col-span-1">
+                    <div className="text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? 'Ground chill' : 'Maapinnakülm'}
+                    </div>
+                    <div className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)] mt-0.5">
+                      {formatTemp(selectedNight.groundChillMinC)}
+                    </div>
+                  </div>
                 </div>
               </div>
             );
-          })}
+          })()}
         </div>
       ) : (
         <div
@@ -554,7 +694,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-bold text-[var(--kulv-text,#2A2E24)]">{bed.bedName}</span>
                   <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">·</span>
-                  <span className="font-mono tabular-nums font-bold text-[var(--kulv-danger-text,#8C1D18)]">
+                  <span className="font-mono tabular-nums font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]">
                     {formatTemp(bed.projectedMinC)}
                   </span>
                   <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">·</span>
@@ -591,7 +731,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
             type="button"
             data-testid="frost_schedule_task_btn"
             onClick={handleScheduleFrostTask}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] whitespace-nowrap"
+            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
           >
             <Plus size={14} aria-hidden="true" />
             <span>
@@ -610,7 +750,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
             data-testid="frost_toggle_calibrator_btn"
             aria-expanded={showCalibrator}
             onClick={() => setShowCalibrator((prev) => !prev)}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
           >
             <Thermometer size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
             <span>{isEn ? 'Calibrate Thermometer' : 'Kalibreeri termomeeter'}</span>
@@ -622,7 +762,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
           <button
             type="button"
             onClick={onScrollToClimateDetails}
-            className="min-h-[44px] px-3 py-2 rounded-xl border border-transparent bg-transparent text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border border-transparent bg-transparent text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
           >
             <span>{isEn ? 'Solar, Greenhouse & GDD' : 'Päike, kasvuhoone & GDD'}</span>
             <ArrowDown size={13} aria-hidden="true" />
@@ -634,7 +774,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
       {showCalibrator && (
         <div
           data-testid="frost_inline_calibrator"
-          className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/35 p-3.5 flex flex-col gap-3"
+          className="kulv-organic-enter rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/35 p-3.5 flex flex-col gap-3"
         >
           <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
             {isEn
@@ -649,7 +789,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
                 data-testid="frost_cal_env_select"
                 value={sampleEnv}
                 onChange={(e) => setSampleEnv(e.target.value as 'open_bed' | 'greenhouse' | 'cold_frame')}
-                className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs text-[var(--kulv-text,#2A2E24)]"
+                className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
               >
                 <option value="open_bed">{isEn ? 'Open yard / Bed' : 'Avamaa peenar'}</option>
                 <option value="greenhouse">{isEn ? 'Greenhouse' : 'Kasvuhoone'}</option>
@@ -665,7 +805,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
                 step="any"
                 value={forecastMinInput}
                 onChange={(e) => setForecastMinInput(e.target.value)}
-                className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] font-mono tabular-nums text-xs text-[var(--kulv-text,#2A2E24)]"
+                className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] font-mono tabular-nums text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
               />
             </label>
 
@@ -677,21 +817,21 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
                 step="any"
                 value={measuredMinInput}
                 onChange={(e) => setMeasuredMinInput(e.target.value)}
-                className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] font-mono tabular-nums text-xs text-[var(--kulv-text,#2A2E24)]"
+                className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] font-mono tabular-nums text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
               />
             </label>
 
             <button
               type="submit"
               data-testid="frost_cal_save_btn"
-              className="min-h-[44px] px-3.5 rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold border-none cursor-pointer"
+              className="kulv-spring-press min-h-[44px] px-3.5 rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold border-none cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
             >
               {isEn ? 'Save Reading' : 'Salvesta lugem'}
             </button>
           </form>
 
           {calibrationError && (
-            <div role="alert" className="text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]">
+            <div role="alert" className="text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]">
               {calibrationError}
             </div>
           )}
@@ -717,7 +857,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
                       type="button"
                       onClick={() => onRemoveMicroclimateSample(s.id)}
                       aria-label={isEn ? 'Remove thermometer log' : 'Eemalda termomeetri lugem'}
-                      className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] cursor-pointer shrink-0"
+                      className="kulv-spring-press min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] dark:hover:text-[#F87171] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
                     >
                       <Trash2 size={13} aria-hidden="true" />
                     </button>
@@ -728,6 +868,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
           )}
         </div>
       )}
+      </div>
     </section>
   );
 };

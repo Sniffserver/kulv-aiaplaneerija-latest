@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Clock, Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
 import type { Task } from '../../types';
 import type { SprintDurationMinutes } from '../../logic/comfortPreferences';
@@ -42,6 +42,7 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [endTimestampMs, setEndTimestampMs] = useState<number | null>(null);
   const [sprintFinished, setSprintFinished] = useState<boolean>(false);
+  const sprintBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // Sync when default duration changes externally while timer is idle
   useEffect(() => {
@@ -87,6 +88,24 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
     onSprintMinutesChange?.(mins);
   };
 
+  const handleSprintKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') {
+      nextIdx = (idx + 1) % SPRINT_OPTIONS.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIdx = (idx - 1 + SPRINT_OPTIONS.length) % SPRINT_OPTIONS.length;
+    } else if (e.key === 'Home') {
+      nextIdx = 0;
+    } else if (e.key === 'End') {
+      nextIdx = SPRINT_OPTIONS.length - 1;
+    }
+    if (nextIdx !== null) {
+      e.preventDefault();
+      handleSelectDuration(SPRINT_OPTIONS[nextIdx]);
+      sprintBtnRefs.current[nextIdx]?.focus();
+    }
+  };
+
   const handleToggleRun = () => {
     if (isRunning) {
       setIsRunning(false);
@@ -121,7 +140,7 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
     <article
       data-testid="one_step_focus_card"
       aria-labelledby="one-step-focus-title"
-      className="p-5 sm:p-6 rounded-2xl border border-[var(--kulv-primary,#4F6B45)]/55 bg-[var(--kulv-surface-muted,#EFE6D4)]/40 flex flex-col gap-5"
+      className="kulv-herbarium-surface p-5 sm:p-6 rounded-2xl border border-[var(--kulv-primary,#4F6B45)]/55 shadow-xs flex flex-col gap-5"
     >
       {/* Quiet Unboxed Metadata Line */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)]">
@@ -153,8 +172,9 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
 
       {/* Dominant Task Headline */}
       <h3
+        key={task.id}
         id="one-step-focus-title"
-        className="font-serif-display text-xl sm:text-2xl font-bold text-[var(--kulv-text,#2A2E24)] m-0 leading-snug text-balance"
+        className="kulv-organic-enter font-serif-display text-xl sm:text-2xl font-bold text-[var(--kulv-text,#2A2E24)] m-0 leading-snug text-balance"
       >
         {task.title}
       </h3>
@@ -168,7 +188,7 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
           <div className="flex items-center gap-2.5">
             <Clock
               size={15}
-              className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+              className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
               aria-hidden="true"
             />
             <span
@@ -187,16 +207,20 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
             aria-label={isEn ? 'Sprint duration' : 'Sprindi pikkus'}
             className="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)]"
           >
-            {SPRINT_OPTIONS.map((mins) => {
+            {SPRINT_OPTIONS.map((mins, idx) => {
               const active = durationMinutes === mins;
               return (
                 <button
                   key={mins}
+                  ref={(el) => {
+                    sprintBtnRefs.current[idx] = el;
+                  }}
                   type="button"
                   data-testid={`sprint_duration_${mins}`}
                   aria-pressed={active}
                   onClick={() => handleSelectDuration(mins)}
-                  className={`min-h-[34px] px-2.5 rounded-lg text-xs font-mono tabular-nums font-semibold cursor-pointer border-0 transition-colors whitespace-nowrap ${
+                  onKeyDown={(e) => handleSprintKeyDown(e, idx)}
+                  className={`kulv-spring-press min-h-[44px] px-3 rounded-lg text-xs font-mono tabular-nums font-semibold cursor-pointer border-0 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                     active
                       ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                       : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
@@ -218,7 +242,7 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
           className="w-full h-1.5 rounded-full bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
         >
           <div
-            className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200 ease-out"
+            className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200 ease-out motion-reduce:transition-none"
             style={{ width: `${elapsedPct}%` }}
           />
         </div>
@@ -228,7 +252,7 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
             type="button"
             data-testid="one_step_timer_toggle_btn"
             onClick={handleToggleRun}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             {isRunning ? (
               <>
@@ -252,7 +276,7 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
               type="button"
               data-testid="one_step_timer_reset_btn"
               onClick={handleResetTimer}
-              className="min-h-[44px] px-3 py-2 rounded-xl border-0 bg-transparent text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border-0 bg-transparent text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <RotateCcw size={13} aria-hidden="true" />
               <span>{isEn ? 'Reset' : 'Lähtesta'}</span>
@@ -264,7 +288,7 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
               role="status"
               aria-live="polite"
               data-testid="one_step_sprint_complete_notice"
-              className="text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
+              className="kulv-organic-enter text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
             >
               {isEn
                 ? 'Time is up — great focus! Mark done or take a breather.'
@@ -280,7 +304,7 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
           type="button"
           data-testid="one_step_done_btn"
           onClick={() => onComplete(task.id)}
-          className="min-h-[44px] px-5 py-2.5 rounded-xl border-0 bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+          className="kulv-spring-press min-h-[44px] px-5 py-2.5 rounded-xl border-0 bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
         >
           <Check size={16} aria-hidden="true" />
           <span>{isEn ? 'Mark Done' : 'Märgi tehtuks'}</span>
@@ -290,7 +314,7 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
           type="button"
           data-testid="one_step_defer_btn"
           onClick={() => onDeferTomorrow(task.id)}
-          className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs sm:text-sm font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+          className="kulv-spring-press min-h-[44px] px-4 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs sm:text-sm font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
         >
           <span>{isEn ? 'Tomorrow (+1d)' : 'Homme (+1p)'}</span>
         </button>
@@ -300,7 +324,7 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
             type="button"
             data-testid="one_step_skip_btn"
             onClick={() => onSkipNext(task.id)}
-            className="min-h-[44px] px-3.5 py-2.5 rounded-xl border-0 bg-transparent text-xs sm:text-sm font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="kulv-spring-press min-h-[44px] px-3.5 py-2.5 rounded-xl border-0 bg-transparent text-xs sm:text-sm font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             <SkipForward size={15} aria-hidden="true" />
             <span>{isEn ? 'Try another step' : 'Vaata järgmist'}</span>

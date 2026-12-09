@@ -108,11 +108,12 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
     <div className="flex flex-col gap-5">
       {/* Unified Garden & Climate Glance Card */}
       <section
+        data-testid="home_garden_glance_card"
         aria-labelledby="home-garden-glance-title"
-        className="p-5 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-4"
+        className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] shadow-xs overflow-hidden flex flex-col"
       >
-        <div className="flex items-center justify-between gap-2">
-          <div>
+        <div className="kulv-herbarium-surface px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex items-center justify-between gap-2">
+          <div className="min-w-0">
             <h2
               id="home-garden-glance-title"
               className="font-serif-display text-base font-bold text-[var(--kulv-text,#2A2E24)] m-0"
@@ -127,133 +128,136 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
           <button
             type="button"
             onClick={onOpenGarden}
-            className="min-h-[40px] px-2.5 rounded-lg text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer border-0 bg-transparent transition-colors"
+            className="kulv-spring-press min-h-[44px] px-3 rounded-xl text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer border-0 bg-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             <span>{isEn ? 'Yard Plan' : 'Aiaplaan'}</span>
             <ArrowRight size={13} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Clean Unboxed Stat Trio */}
-        <dl className="grid grid-cols-3 gap-3 m-0 py-3 border-y border-[var(--kulv-border,#C9BFA9)]/65">
-          <div>
-            <dt className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
-              {isEn ? 'Beds' : 'Peenrad'}
-            </dt>
-            <dd className="text-lg font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] m-0 mt-0.5">
-              {beds.length}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
-              {isEn ? 'Plants' : 'Taimed'}
-            </dt>
-            <dd className="text-lg font-bold font-mono tabular-nums text-[var(--kulv-primary,#4F6B45)] m-0 mt-0.5">
-              {plantCount}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
-              {isEn ? 'Outside' : 'Õues'}
-            </dt>
-            <dd className="text-lg font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] m-0 mt-0.5">
-              {temperature !== undefined ? `${temperature}°C` : '—'}
-            </dd>
-          </div>
-        </dl>
-
-        {/* Live 2D SVG Yard Minimap */}
-        <button
-          type="button"
-          onClick={onOpenGarden}
-          title={isEn ? 'Open 2D yard plan' : 'Ava 2D krundiplaan'}
-          aria-label={
-            isEn ? 'Open miniature 2D yard overview map' : 'Ava miniatuurne 2D aia ülevaatekaart'
-          }
-          className="w-full h-20 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-dashed border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] flex items-center justify-center overflow-hidden cursor-pointer transition-colors duration-150 p-1"
-        >
-          {liveMiniMapBeds ? (
-            <svg
-              viewBox="0 0 200 68"
-              className="w-full h-full"
-              aria-hidden="true"
-              data-testid="home_live_yard_minimap"
-            >
-              {liveMiniMapBeds.map((item) => (
-                <g
-                  key={item.id}
-                  transform={`translate(${item.tx.toFixed(1)}, ${item.ty.toFixed(1)}) rotate(${item.rotation}, ${item.cx.toFixed(1)}, ${item.cy.toFixed(1)})`}
-                >
-                  <path
-                    d={item.pathD}
-                    fillRule="evenodd"
-                    fill={
-                      item.isGreenhouse
-                        ? 'var(--kulv-primary,#4F6B45)'
-                        : item.hasPlantings
-                          ? 'var(--kulv-primary,#4F6B45)'
-                          : 'var(--kulv-accent-strong,#8F3E14)'
-                    }
-                    fillOpacity={item.isGreenhouse ? 0.2 : item.hasPlantings ? 0.72 : 0.45}
-                    stroke={
-                      item.isGreenhouse || item.hasPlantings
-                        ? 'var(--kulv-primary,#4F6B45)'
-                        : 'var(--kulv-accent-strong,#8F3E14)'
-                    }
-                    strokeWidth={item.isGreenhouse ? 1 : 0.9}
-                    strokeDasharray={item.isGreenhouse ? '2 1.5' : undefined}
-                  />
-                </g>
-              ))}
-            </svg>
-          ) : (
-            <div className="flex items-center gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)]">
-              <Map size={15} aria-hidden="true" />
-              <span>{isEn ? 'Design your first garden bed' : 'Kujunda oma esimene peenar'}</span>
+        <div className="p-5 flex flex-col gap-4">
+          {/* Clean Unboxed Stat Trio */}
+          <dl className="grid grid-cols-3 gap-3 m-0 pb-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/65">
+            <div>
+              <dt className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Beds' : 'Peenrad'}
+              </dt>
+              <dd className="text-lg font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] m-0 mt-0.5">
+                {beds.length}
+              </dd>
             </div>
-          )}
-        </button>
+            <div>
+              <dt className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Plants' : 'Taimed'}
+              </dt>
+              <dd className="text-lg font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] m-0 mt-0.5">
+                {plantCount}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Outside' : 'Õues'}
+              </dt>
+              <dd className="text-lg font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] m-0 mt-0.5">
+                {temperature !== undefined ? `${temperature}°C` : '—'}
+              </dd>
+            </div>
+          </dl>
 
-        {/* Quiet 1-line Weather & Frost Detail */}
-        <div className="flex items-center justify-between gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)]">
-          <div className="min-w-0 truncate">
-            {weatherSummary && (
-              <>
-                <span className="text-[var(--kulv-text,#2A2E24)] font-medium">
-                  {weatherSummary}
-                </span>
-                <span aria-hidden="true"> · </span>
-              </>
-            )}
-            <span className="tabular-nums">
-              {isEn ? `Rain ${rainRiskPct}%` : `Sajuoht ${rainRiskPct}%`}
-            </span>
-            {frostRiskDays !== null && (
-              <>
-                <span aria-hidden="true"> · </span>
-                <span className="tabular-nums text-[var(--kulv-accent-strong,#8F3E14)] font-medium">
-                  {isEn ? `Frost ${frostRiskDays}d` : `Öökülm ${frostRiskDays}p`}
-                </span>
-              </>
-            )}
-          </div>
-
+          {/* Live 2D SVG Yard Minimap */}
           <button
             type="button"
-            onClick={onOpenFrostDrawer}
-            className="text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] hover:underline whitespace-nowrap shrink-0 cursor-pointer bg-transparent border-0 p-0"
+            onClick={onOpenGarden}
+            title={isEn ? 'Open 2D yard plan' : 'Ava 2D krundiplaan'}
+            aria-label={
+              isEn ? 'Open miniature 2D yard overview map' : 'Ava miniatuurne 2D aia ülevaatekaart'
+            }
+            className="kulv-spring-press w-full h-20 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-dashed border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] flex items-center justify-center overflow-hidden cursor-pointer transition-colors duration-150 p-1"
           >
-            {isEn ? 'Climate' : 'Kliima'}
+            {liveMiniMapBeds ? (
+              <svg
+                viewBox="0 0 200 68"
+                className="w-full h-full"
+                aria-hidden="true"
+                data-testid="home_live_yard_minimap"
+              >
+                {liveMiniMapBeds.map((item) => (
+                  <g
+                    key={item.id}
+                    transform={`translate(${item.tx.toFixed(1)}, ${item.ty.toFixed(1)}) rotate(${item.rotation}, ${item.cx.toFixed(1)}, ${item.cy.toFixed(1)})`}
+                  >
+                    <path
+                      d={item.pathD}
+                      fillRule="evenodd"
+                      fill={
+                        item.isGreenhouse
+                          ? 'var(--kulv-primary,#4F6B45)'
+                          : item.hasPlantings
+                            ? 'var(--kulv-primary,#4F6B45)'
+                            : 'var(--kulv-accent-strong,#8F3E14)'
+                      }
+                      fillOpacity={item.isGreenhouse ? 0.2 : item.hasPlantings ? 0.72 : 0.45}
+                      stroke={
+                        item.isGreenhouse || item.hasPlantings
+                          ? 'var(--kulv-primary,#4F6B45)'
+                          : 'var(--kulv-accent-strong,#8F3E14)'
+                      }
+                      strokeWidth={item.isGreenhouse ? 1 : 0.9}
+                      strokeDasharray={item.isGreenhouse ? '2 1.5' : undefined}
+                    />
+                  </g>
+                ))}
+              </svg>
+            ) : (
+              <div className="flex items-center gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                <Map size={15} aria-hidden="true" />
+                <span>{isEn ? 'Design your first garden bed' : 'Kujunda oma esimene peenar'}</span>
+              </div>
+            )}
           </button>
+
+          {/* Quiet 1-line Weather & Frost Detail */}
+          <div className="flex items-center justify-between gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+            <div className="min-w-0 truncate">
+              {weatherSummary && (
+                <>
+                  <span className="text-[var(--kulv-text,#2A2E24)] font-medium">
+                    {weatherSummary}
+                  </span>
+                  <span aria-hidden="true"> · </span>
+                </>
+              )}
+              <span className="font-mono tabular-nums">
+                {isEn ? `Rain ${rainRiskPct}%` : `Sajuoht ${rainRiskPct}%`}
+              </span>
+              {frostRiskDays !== null && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <span className="font-mono tabular-nums text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-semibold">
+                    {isEn ? `Frost ${frostRiskDays}d` : `Öökülm ${frostRiskDays}p`}
+                  </span>
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenFrostDrawer}
+              className="kulv-spring-press min-h-[44px] px-2 -my-2 -mr-2 rounded-lg text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline whitespace-nowrap shrink-0 cursor-pointer bg-transparent border-0 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            >
+              {isEn ? 'Climate' : 'Kliima'}
+            </button>
+          </div>
         </div>
       </section>
 
       {/* Calm 4-Action Field Care Strip */}
       <section
+        data-testid="home_quick_care_card"
         aria-labelledby="quick-actions-title"
-        className="p-5 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3.5"
+        className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] shadow-xs overflow-hidden flex flex-col"
       >
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="kulv-herbarium-surface px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex items-baseline justify-between gap-2">
           <h2
             id="quick-actions-title"
             className="font-serif-display text-base font-bold text-[var(--kulv-text,#2A2E24)] m-0"
@@ -265,71 +269,89 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
           </span>
         </div>
 
-        <div
-          data-testid="quick_actions_section"
-          className="grid grid-cols-2 gap-2.5"
-        >
-          <button
-            type="button"
-            onClick={onQuickWater}
-            data-testid="quick_action_water_plants"
-            aria-label={isEn ? 'Water plants' : 'Kasta taimi'}
-            className="min-h-[44px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+        <div className="p-5 flex flex-col gap-3.5">
+          <div
+            data-testid="quick_actions_section"
+            className="grid grid-cols-2 gap-2.5"
           >
-            <Droplets size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-            <span className="truncate">{isEn ? 'Water Plants' : 'Kasta taimi'}</span>
-          </button>
+            <button
+              type="button"
+              onClick={onQuickWater}
+              data-testid="quick_action_water_plants"
+              aria-label={isEn ? 'Water plants' : 'Kasta taimi'}
+              className="kulv-spring-press min-h-[44px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            >
+              <Droplets
+                size={15}
+                className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">{isEn ? 'Water Plants' : 'Kasta taimi'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onNavigateToCalendar}
+              data-testid="quick_action_check_calendar"
+              aria-label={isEn ? 'View sowing calendar' : 'Vaata külvikalendrit'}
+              className="kulv-spring-press min-h-[44px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            >
+              <CalendarIcon
+                size={15}
+                className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">{isEn ? 'Calendar' : 'Külvikalender'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenFrostDrawer}
+              data-testid="quick_action_frost_alerts"
+              aria-label={isEn ? 'Frost alerts and microclimate' : 'Öökülma hoiatused ja mikrokliima'}
+              className="kulv-spring-press min-h-[44px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            >
+              <Snowflake
+                size={15}
+                className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">{isEn ? 'Frost & Climate' : 'Öökülm & kliima'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenAddJournal}
+              data-testid="quick_action_add_journal"
+              aria-label={isEn ? 'Add journal entry' : 'Lisa päeviku märge'}
+              className="kulv-spring-press min-h-[44px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            >
+              <BookOpen
+                size={15}
+                className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">{isEn ? 'Field Note' : 'Lisa märge'}</span>
+            </button>
+          </div>
 
           <button
             type="button"
-            onClick={onNavigateToCalendar}
-            data-testid="quick_action_check_calendar"
-            aria-label={isEn ? 'View sowing calendar' : 'Vaata külvikalendrit'}
-            className="min-h-[44px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+            onClick={onOpenToolsDrawer}
+            data-testid="home_more_tools_shortcut_btn"
+            className="kulv-spring-press min-h-[44px] px-2 pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/60 flex items-center justify-between gap-2 text-xs font-medium text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary-strong,#243D2B)] dark:hover:text-[var(--kulv-primary,#A7C080)] bg-transparent border-x-0 border-b-0 rounded-b-lg cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
-            <CalendarIcon size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-            <span className="truncate">{isEn ? 'Calendar' : 'Külvikalender'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenFrostDrawer}
-            data-testid="quick_action_frost_alerts"
-            aria-label={isEn ? 'Frost alerts and microclimate' : 'Öökülma hoiatused ja mikrokliima'}
-            className="min-h-[44px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap"
-          >
-            <Snowflake size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-            <span className="truncate">{isEn ? 'Frost & Climate' : 'Öökülm & kliima'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenAddJournal}
-            data-testid="quick_action_add_journal"
-            aria-label={isEn ? 'Add journal entry' : 'Lisa päeviku märge'}
-            className="min-h-[44px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap"
-          >
-            <BookOpen size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-            <span className="truncate">{isEn ? 'Field Note' : 'Lisa märge'}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Wrench size={13} aria-hidden="true" />
+              <span>
+                {isEn
+                  ? 'Soil recipes, print sheets & rotation'
+                  : 'Mullaretseptid, trükilehed ja külvikord'}
+              </span>
+            </span>
+            <ArrowRight size={13} aria-hidden="true" />
           </button>
         </div>
-
-        <button
-          type="button"
-          onClick={onOpenToolsDrawer}
-          data-testid="home_more_tools_shortcut_btn"
-          className="min-h-[40px] px-2 pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/60 flex items-center justify-between gap-2 text-xs font-medium text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary,#4F6B45)] bg-transparent border-x-0 border-b-0 cursor-pointer transition-colors"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Wrench size={13} aria-hidden="true" />
-            <span>
-              {isEn
-                ? 'Soil recipes, print sheets & rotation'
-                : 'Mullaretseptid, trükilehed ja külvikord'}
-            </span>
-          </span>
-          <ArrowRight size={13} aria-hidden="true" />
-        </button>
       </section>
     </div>
   );

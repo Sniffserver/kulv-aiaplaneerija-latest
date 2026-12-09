@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Sun, Snowflake, Thermometer, Flame, Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import { AppSettings, WeatherInfo } from '../../types';
 import { EstonianRegionId } from '../../types/rotation';
@@ -54,6 +54,9 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
   );
   const [sampleEnv, setSampleEnv] = useState<'open_bed' | 'greenhouse' | 'cold_frame'>('open_bed');
   const [formError, setFormError] = useState<string | null>(null);
+
+  const glazingButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const GLAZING_OPTIONS: ReadonlyArray<'polycarbonate' | 'glass'> = ['polycarbonate', 'glass'];
 
   const today = useMemo(() => getTodayPartsInTimeZone(timeZone, now), [timeZone, now]);
 
@@ -146,16 +149,39 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
     return isEn ? 'Open bed' : 'Avamaa';
   };
 
+  const liveDeltaPreview = useMemo(() => {
+    if (!forecastMinInput.trim() || !measuredMinInput.trim()) return null;
+    const forecastNum = Number(forecastMinInput.replace(',', '.'));
+    const measuredNum = Number(measuredMinInput.replace(',', '.'));
+    if (!Number.isFinite(forecastNum) || !Number.isFinite(measuredNum)) return null;
+    if (forecastNum < -45 || forecastNum > 45 || measuredNum < -45 || measuredNum > 55) return null;
+    return Number((measuredNum - forecastNum).toFixed(1));
+  }, [forecastMinInput, measuredMinInput]);
+
+  const handleGlazingKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    let nextIndex: number | null = null;
+    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % GLAZING_OPTIONS.length;
+    else if (e.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + GLAZING_OPTIONS.length) % GLAZING_OPTIONS.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = GLAZING_OPTIONS.length - 1;
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      setGlazingType(GLAZING_OPTIONS[nextIndex]);
+      glazingButtonRefs.current[nextIndex]?.focus();
+    }
+  };
+
   return (
     <section
       data-testid="nordic_climate_panel"
       aria-label={isEn ? 'Nordic climate and greenhouse intelligence' : 'Põhjamaine kliima- ja kasvuhooneanalüütika'}
-      className="bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] rounded-2xl p-4 sm:p-5 flex flex-col gap-4"
+      className="bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] rounded-2xl overflow-hidden flex flex-col"
     >
-      {/* Header */}
-      <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[var(--kulv-border,#C9BFA9)]">
+      {/* Herbarium Archival Header */}
+      <div className="kulv-herbarium-surface flex flex-wrap items-baseline justify-between gap-2 px-4 sm:px-5 pt-4 sm:pt-5 pb-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/80">
         <div>
-          <h2 className="text-base font-bold text-[var(--kulv-text,#2A2E24)] m-0 tracking-tight">
+          <h2 className="font-serif-display text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0 tracking-tight text-balance">
             {isEn ? 'Nordic Climate & Greenhouse Intelligence' : 'Põhjamaine kliima- ja kasvuhooneanalüütika'}
           </h2>
           <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-0.5">
@@ -169,6 +195,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
         </span>
       </div>
 
+      <div className="p-4 sm:p-5 flex flex-col gap-4">
       {/* 4-Column Analytical Grid (flat 1px bordered cells, no nested card sandwiches) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {/* 1. Solar & High-Latitude Daylight */}
@@ -178,10 +205,10 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--kulv-text,#2A2E24)]">
-              <Sun size={15} className="text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />
+              <Sun size={15} className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]" aria-hidden="true" />
               <span>{isEn ? 'Solar Arc & Daylight' : 'Päikesekaare pikkus'}</span>
             </div>
-            <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)]">
+            <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]">
               {daylightProfile.daylightHours.toFixed(1)} h
             </span>
           </div>
@@ -306,34 +333,35 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--kulv-text,#2A2E24)]">
-              <Thermometer size={15} className="text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />
+              <Thermometer size={15} className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]" aria-hidden="true" />
               <span>{isEn ? 'Greenhouse Thermal Model' : 'Kasvuhoone soojusmudel'}</span>
             </div>
-            <div className="flex items-center gap-1" role="group" aria-label={isEn ? 'Glazing type' : 'Kattematerjal'}>
-              <button
-                type="button"
-                onClick={() => setGlazingType('polycarbonate')}
-                aria-pressed={glazingType === 'polycarbonate'}
-                className={`min-h-[32px] px-2.5 rounded-md text-[11px] font-semibold border cursor-pointer ${
-                  glazingType === 'polycarbonate'
-                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-[var(--kulv-primary,#4F6B45)]'
-                    : 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)]'
-                }`}
-              >
-                {isEn ? 'Polycarbonate' : 'Polükarbonaat'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setGlazingType('glass')}
-                aria-pressed={glazingType === 'glass'}
-                className={`min-h-[32px] px-2.5 rounded-md text-[11px] font-semibold border cursor-pointer ${
-                  glazingType === 'glass'
-                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-[var(--kulv-primary,#4F6B45)]'
-                    : 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)]'
-                }`}
-              >
-                {isEn ? 'Glass' : 'Klaas'}
-              </button>
+            <div className="flex items-center gap-1.5" role="group" aria-label={isEn ? 'Glazing type' : 'Kattematerjal'}>
+              {GLAZING_OPTIONS.map((option, idx) => {
+                const active = glazingType === option;
+                return (
+                  <button
+                    key={option}
+                    ref={(el) => {
+                      glazingButtonRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    data-testid={`nordic_glazing_${option}`}
+                    onClick={() => setGlazingType(option)}
+                    onKeyDown={(e) => handleGlazingKeyDown(e, idx)}
+                    aria-pressed={active}
+                    className={`kulv-spring-press min-h-[44px] px-3 rounded-lg text-xs font-semibold border cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1 ${
+                      active
+                        ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-[var(--kulv-primary,#4F6B45)]'
+                        : 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                    }`}
+                  >
+                    {option === 'polycarbonate'
+                      ? isEn ? 'Polycarbonate' : 'Polükarbonaat'
+                      : isEn ? 'Glass' : 'Klaas'}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -395,7 +423,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
               <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Cool crops (Base 5°C)' : 'Külmakindlad (baas 5°C)'}
               </div>
-              <div data-testid="nordic_gdd5_value" className="font-mono tabular-nums text-sm font-bold text-[var(--kulv-primary,#4F6B45)]">
+              <div data-testid="nordic_gdd5_value" className="font-mono tabular-nums text-sm font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                 +{gddEval.modifiedGdd5} °d
               </div>
             </div>
@@ -403,7 +431,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
               <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Warm crops (Base 10°C)' : 'Soojalembesed (baas 10°C)'}
               </div>
-              <div data-testid="nordic_gdd10_value" className="font-mono tabular-nums text-sm font-bold text-[var(--kulv-accent-strong,#8F3E14)]">
+              <div data-testid="nordic_gdd10_value" className="font-mono tabular-nums text-sm font-bold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]">
                 +{gddEval.modifiedGdd10} °d
               </div>
             </div>
@@ -446,7 +474,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
             data-testid="toggle_microclimate_calibration_btn"
             onClick={() => setShowCalibrationForm((prev) => !prev)}
             aria-expanded={showCalibrationForm}
-            className="min-h-[40px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer"
+            className="kulv-spring-press min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
           >
             <Plus size={14} aria-hidden="true" />
             <span>{isEn ? 'Log Thermometer Reading' : 'Lisa termomeetri lugem'}</span>
@@ -457,7 +485,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
         {showCalibrationForm && (
           <div
             data-testid="microclimate_calibration_panel"
-            className="border border-[var(--kulv-border,#C9BFA9)] rounded-xl p-3 bg-[var(--kulv-surface-muted,#EFE6D4)]/30 flex flex-col gap-3"
+            className="kulv-organic-enter border border-[var(--kulv-border,#C9BFA9)] rounded-xl p-3.5 bg-[var(--kulv-surface-muted,#EFE6D4)]/30 flex flex-col gap-3"
           >
             <form onSubmit={handleLogCalibrationSample} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
               <label className="flex flex-col gap-1 text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
@@ -466,7 +494,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
                   data-testid="calibration_env_select"
                   value={sampleEnv}
                   onChange={(e) => setSampleEnv(e.target.value as 'open_bed' | 'greenhouse' | 'cold_frame')}
-                  className="min-h-[40px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs text-[var(--kulv-text,#2A2E24)]"
+                  className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
                 >
                   <option value="open_bed">{isEn ? 'Open bed / Yard' : 'Avamaa peenar'}</option>
                   <option value="greenhouse">{isEn ? 'Greenhouse' : 'Kasvuhoone'}</option>
@@ -482,7 +510,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
                   step="any"
                   value={forecastMinInput}
                   onChange={(e) => setForecastMinInput(e.target.value)}
-                  className="min-h-[40px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] font-mono tabular-nums text-xs text-[var(--kulv-text,#2A2E24)]"
+                  className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] font-mono tabular-nums text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
                 />
               </label>
 
@@ -494,21 +522,56 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
                   step="any"
                   value={measuredMinInput}
                   onChange={(e) => setMeasuredMinInput(e.target.value)}
-                  className="min-h-[40px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] font-mono tabular-nums text-xs text-[var(--kulv-text,#2A2E24)]"
+                  className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] font-mono tabular-nums text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
                 />
               </label>
 
               <button
                 type="submit"
                 data-testid="calibration_save_btn"
-                className="min-h-[40px] px-3 rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold border-0 cursor-pointer"
+                className="kulv-spring-press min-h-[44px] px-3.5 rounded-lg bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold border-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
               >
                 {isEn ? 'Save Reading' : 'Salvesta mõõtmine'}
               </button>
             </form>
 
+            {liveDeltaPreview !== null && (
+              <div
+                data-testid="nordic_calibration_delta_preview"
+                className="text-xs text-[var(--kulv-text-muted,#5F675A)] flex items-center gap-1.5 flex-wrap"
+              >
+                <span>{isEn ? 'Live offset preview:' : 'Eelvaade nihkest:'}</span>
+                <span
+                  className={`font-mono tabular-nums font-bold ${
+                    liveDeltaPreview < -0.2
+                      ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+                      : liveDeltaPreview > 0.2
+                        ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                        : 'text-[var(--kulv-text,#2A2E24)]'
+                  }`}
+                >
+                  {liveDeltaPreview >= 0 ? '+' : ''}
+                  {liveDeltaPreview.toFixed(1)}°C
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {liveDeltaPreview < -0.2
+                    ? isEn
+                      ? 'Colder frost pocket'
+                      : 'Külmem külmalohk'
+                    : liveDeltaPreview > 0.2
+                      ? isEn
+                        ? 'Warmer microclimate / slope'
+                        : 'Soojem mikrokliima / nõlv'
+                      : isEn
+                        ? 'Matches regional station'
+                        : 'Ühtib ilmajaamaga'}
+                </span>
+              </div>
+            )}
+
             {formError && (
-              <div role="alert" className="text-xs font-semibold text-[var(--kulv-danger,#B85C33)]">
+              <div role="alert" className="text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]">
                 {formError}
               </div>
             )}
@@ -534,7 +597,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
                         type="button"
                         onClick={() => onRemoveMicroclimateSample?.(s.id)}
                         aria-label={isEn ? 'Remove calibration reading' : 'Eemalda kalibreerimise lugem'}
-                        className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger,#B85C33)] cursor-pointer"
+                        className="kulv-spring-press min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] dark:hover:text-[#F87171] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
                       >
                         <Trash2 size={13} aria-hidden="true" />
                       </button>
@@ -545,6 +608,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
             )}
           </div>
         )}
+      </div>
       </div>
     </section>
   );
