@@ -123,10 +123,10 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
   const activeOverlayCount = (showSunHeatmap ? 1 : 0) + (showCompanionOverlay ? 1 : 0);
 
   const btnNeutral =
-    'min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150';
+    'min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press';
 
   const btnSubtle =
-    'min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150';
+    'min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press';
 
   return (
     <div
@@ -145,7 +145,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               data-testid="yard_undo_btn"
               title={`${t('action_undo')} (Ctrl+Z)`}
               aria-label={t('action_undo')}
-              className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 ${
+              className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 kulv-spring-press ${
                 canUndo
                   ? 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] cursor-pointer'
                   : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] opacity-45 cursor-not-allowed'
@@ -162,7 +162,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               data-testid="yard_redo_btn"
               title={`${t('action_redo')} (Ctrl+Y)`}
               aria-label={t('action_redo')}
-              className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 ${
+              className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 kulv-spring-press ${
                 canRedo
                   ? 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] cursor-pointer'
                   : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] opacity-45 cursor-not-allowed'
@@ -183,9 +183,9 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               data-testid="tool_select_btn"
               aria-pressed={toolMode === 'select'}
               title={t('action_select_tool')}
-              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
                 toolMode === 'select'
-                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
               }`}
             >
@@ -204,7 +204,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
                     ? 'Draw custom bed shape point-by-point'
                     : 'Joonista vabakujuline peenar punkt-punkti haaval'
                 }
-                className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
                   toolMode === 'polygon'
                     ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)] font-bold'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
@@ -223,7 +223,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
                   data-testid="tool_polygon_btn"
                   aria-pressed={toolMode === 'polygon'}
                   title={isEn ? 'Draw custom polygon bed (P)' : 'Vabakujuline polügoon-peenar (P)'}
-                  className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                  className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
                     toolMode === 'polygon'
                       ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)] font-bold'
                       : 'border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
@@ -239,7 +239,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
                   data-testid="tool_polyline_btn"
                   aria-pressed={toolMode === 'polyline'}
                   title={isEn ? 'Draw path or linear hedge' : 'Aiarada / jooneline hekk'}
-                  className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                  className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
                     toolMode === 'polyline'
                       ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)] font-bold'
                       : 'border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
@@ -262,10 +262,10 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
                     ? 'Drag corners or click edge midpoints to reshape selected bed'
                     : 'Lohista nurki või lisa külgedele tipupunkte valitud peenra kuju muutmiseks'
                 }
-                className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
                   isEditingShape
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                    : 'border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                    : 'border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                 }`}
               >
                 <Pentagon size={15} aria-hidden="true" />
@@ -283,7 +283,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               onClick={onZoomOut}
               title={t('action_zoom_out')}
               aria-label={t('action_zoom_out')}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] inline-flex items-center justify-center cursor-pointer transition-colors duration-150"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] inline-flex items-center justify-center cursor-pointer transition-colors duration-150 kulv-spring-press"
             >
               <ZoomOut size={16} aria-hidden="true" />
             </button>
@@ -302,7 +302,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               onClick={onZoomIn}
               title={t('action_zoom_in')}
               aria-label={t('action_zoom_in')}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] inline-flex items-center justify-center cursor-pointer transition-colors duration-150"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] inline-flex items-center justify-center cursor-pointer transition-colors duration-150 kulv-spring-press"
             >
               <ZoomIn size={16} aria-hidden="true" />
             </button>
@@ -314,9 +314,9 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
             data-testid="yard_tools_drawer_toggle"
             aria-expanded={showToolsTray}
             aria-controls="yard-tools-secondary-tray"
-            className={`min-h-[44px] px-3.5 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+            className={`min-h-[44px] px-3.5 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
               showToolsTray || activeOverlayCount > 0
-                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                 : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)]'
             }`}
           >
@@ -340,7 +340,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
         data-testid="yard_tools_secondary_tray"
         aria-hidden={!showToolsTray}
         className={`${
-          showToolsTray ? 'flex' : 'hidden'
+          showToolsTray ? 'flex kulv-organic-enter' : 'hidden'
         } flex-col gap-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55 p-3`}
       >
         {/* Row A: Environment Overlays & Live Sun Simulation */}
@@ -360,7 +360,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
                   ? 'Show cumulative seasonal sun-exposure heatmap across the yard'
                   : 'Kuva krundi hooajaline päikesevalguse soojuskaart'
               }
-              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
                 showSunHeatmap
                   ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-accent-strong,#8F3E14)]/60'
@@ -384,7 +384,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
                     ? 'Show Companion Intelligence'
                     : 'Kaaslastaimede sünergia ja seosed'
               }
-              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
                 showCompanionOverlay
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -459,9 +459,9 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
             onClick={onToggleSnap}
             aria-pressed={snapToGrid}
             title={t('action_snap')}
-            className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+            className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
               snapToGrid
-                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
+                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold'
                 : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] font-semibold'
             }`}
           >
@@ -475,10 +475,10 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
             data-testid="starter_presets_btn"
             title={t('action_templates')}
             aria-label={t('action_templates')}
-            className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+            className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
               showPresetsModal
                 ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                : 'border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)]'
+                : 'border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)]'
             }`}
           >
             <LayoutTemplate size={15} aria-hidden="true" />
@@ -496,9 +496,9 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
                   : 'Leia oma krunt (katastritunnus ja ametlikud krundipiirid)'
               }
               aria-label={t('action_find_parcel')}
-              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
                 cadastralCode
-                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
               }`}
             >
@@ -529,9 +529,9 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
             data-testid="keyboard_shortcuts_btn"
             title={isEn ? 'Keyboard shortcuts (?)' : 'Klaviatuuri kiirklahvid (?)'}
             aria-label={t('action_shortcuts')}
-            className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+            className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
               showShortcutsModal
-                ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                 : 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
             }`}
           >
@@ -546,7 +546,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               data-testid="trash_drawer_toggle_btn"
               aria-pressed={showTrashDrawer}
               title={isEn ? 'View and restore deleted objects' : 'Vaata ja taasta kustutatud objektid'}
-              className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-accent-strong,#8F3E14)] inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+              className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-accent-strong,#8F3E14)] inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
                 showTrashDrawer
                   ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)]'
                   : 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-accent-strong,#8F3E14)]'

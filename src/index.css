@@ -1461,6 +1461,65 @@
 .kulv-check-bloom {
   animation: kulv-check-bloom 240ms var(--kulv-ease-spring-gentle) 1;
 }
+
+/* Subtle archival backdrop fade-in for contextual drawers */
+@keyframes kulv-backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.kulv-backdrop-enter {
+  animation: kulv-backdrop-fade 180ms var(--kulv-ease-organic-reveal) both;
+}
+
+@starting-style {
+  .kulv-backdrop-enter {
+    opacity: 0;
+  }
+}
+
+/* Native 2026 linear() spring slide-in for Bed Studio drawer */
+@keyframes kulv-drawer-slide {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.kulv-drawer-enter {
+  animation: kulv-drawer-slide var(--kulv-duration-spring) var(--kulv-ease-spring-gentle) both;
+}
+
+@starting-style {
+  .kulv-drawer-enter {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+/* Tactile 50 cm soil slot micro-interaction (compositor-only transform) */
+.kulv-soil-cell {
+  transition:
+    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    border-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
+}
+
+.kulv-soil-cell:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.kulv-soil-cell:active:not(:disabled) {
+  transform: scale(0.96);
+}
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1472,6 +1531,17 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  .kulv-soil-cell:hover,
+  .kulv-soil-cell:active,
+  .kulv-spring-card:hover,
+  .kulv-spring-card:active,
+  .kulv-spring-press:active,
+  .kulv-drawer-enter,
+  .kulv-backdrop-enter {
+    animation: none !important;
+    transform: none !important;
+  }
 }
 
 /* Explicit Still Mode (ADHD & low-sensory motion toggle) */
@@ -1482,6 +1552,17 @@ html[data-reduced-motion='true'] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
+}
+
+html[data-reduced-motion='true'] .kulv-soil-cell:hover,
+html[data-reduced-motion='true'] .kulv-soil-cell:active,
+html[data-reduced-motion='true'] .kulv-spring-card:hover,
+html[data-reduced-motion='true'] .kulv-spring-card:active,
+html[data-reduced-motion='true'] .kulv-spring-press:active,
+html[data-reduced-motion='true'] .kulv-drawer-enter,
+html[data-reduced-motion='true'] .kulv-backdrop-enter {
+  animation: none !important;
+  transform: none !important;
 }
 
 /* Easy Read Mode: gentle 8% typography scale & airy line-height without breaking layouts */

@@ -33,8 +33,11 @@ const mockTomatoBed: GardenBed = {
 };
 
 describe('YardObjectDock', () => {
-  it('hides Ehitised and Taristu & Vesi in standard mode and shows unified Taimestik & Peenrad with Kasvuhoone', () => {
+  it('hides Ehitised and Taristu & Vesi in standard mode and shows unified Taimestik & Peenrad with Kasvuhoone', async () => {
+    const user = userEvent.setup();
     render(<YardObjectDock onAddPreset={vi.fn()} advancedMode={false} />);
+
+    await user.click(screen.getByTestId('dock_expand_catalog_btn'));
 
     expect(screen.queryByTestId('dock_tab_structures')).toBeNull();
     expect(screen.queryByTestId('dock_tab_infrastructure')).toBeNull();
@@ -50,6 +53,8 @@ describe('YardObjectDock', () => {
   it('unlocks Ehitised and Taristu & Vesi when advancedMode is enabled and resets on disable', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<YardObjectDock onAddPreset={vi.fn()} advancedMode={true} />);
+
+    await user.click(screen.getByTestId('dock_expand_catalog_btn'));
 
     const structuresTab = screen.getByTestId('dock_tab_structures');
     const infraTab = screen.getByTestId('dock_tab_infrastructure');
@@ -73,6 +78,8 @@ describe('YardObjectDock', () => {
   it('filters unified presets by search query and segmented sub-filters with empty-state reset', async () => {
     const user = userEvent.setup();
     render(<YardObjectDock onAddPreset={vi.fn()} advancedMode={false} />);
+
+    await user.click(screen.getByTestId('dock_expand_catalog_btn'));
 
     const searchInput = screen.getByTestId('dock_search_input');
     await user.type(searchInput, 'Kasvuhoone');
@@ -103,6 +110,8 @@ describe('YardObjectDock', () => {
         plants={[]}
       />
     );
+
+    await user.click(screen.getByTestId('dock_expand_catalog_btn'));
 
     const herbHint = screen.getByTestId('preset_companion_hint_preset_herb_patch');
     expect(herbHint).toHaveTextContent(/Soodne kaaslane/i);

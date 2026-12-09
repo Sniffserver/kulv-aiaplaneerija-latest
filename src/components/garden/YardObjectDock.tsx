@@ -286,7 +286,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
         draggable
         onDragStart={(e) => onDragStartPreset && onDragStartPreset(e, preset)}
         data-testid={`preset_card_${preset.id}`}
-        className="flex flex-col rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] transition-colors duration-150 hover:border-[var(--kulv-border-hover,#8FA47E)]"
+        className="flex flex-col rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] transition-colors duration-150 hover:border-[var(--kulv-border-hover,#8FA47E)] kulv-spring-card"
       >
         <div className="flex items-center justify-between gap-2 p-2.5">
           <div className="flex items-center gap-2.5 min-w-0 flex-1 cursor-grab active:cursor-grabbing">
@@ -316,7 +316,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                 aria-label={
                   language === 'en' ? `Companion and size details for ${title}` : `Üksikasjad ja kaaslased: ${title}`
                 }
-                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 kulv-spring-press"
               >
                 <Info size={16} aria-hidden="true" />
               </button>
@@ -328,7 +328,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
               data-testid={`preset_add_${preset.id}`}
               title={language === 'en' ? `Add to garden: ${title}` : `Lisa aeda: ${title}`}
               aria-label={language === 'en' ? `Add ${title}` : `Lisa ${title}`}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-button-text,#FFFFFF)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-button-text,#FFFFFF)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 kulv-spring-press"
             >
               <Plus size={18} aria-hidden="true" />
             </button>
@@ -342,7 +342,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
             className={`mx-2.5 mb-2 px-2 py-1 rounded-md flex items-center gap-1.5 text-[11px] font-semibold leading-snug ${
               liveFeedback.status === 'incompatible'
                 ? 'bg-[var(--kulv-accent-soft,#F3D8C2)]/65 text-[var(--kulv-danger-text,#8C1D18)]'
-                : 'bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)]'
+                : 'bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
             }`}
           >
             {liveFeedback.status === 'incompatible' ? (
@@ -358,7 +358,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
         {isExpanded && (
           <div
             data-testid={`preset_details_${preset.id}`}
-            className="mx-2.5 mb-2.5 pt-2 border-t border-[var(--kulv-border,#C9BFA9)] text-[11px] leading-relaxed text-[var(--kulv-text-muted,#5F675A)] flex flex-col gap-1.5"
+            className="mx-2.5 mb-2.5 pt-2 border-t border-[var(--kulv-border,#C9BFA9)] text-[11px] leading-relaxed text-[var(--kulv-text-muted,#5F675A)] flex flex-col gap-1.5 kulv-organic-enter"
           >
             <p className="m-0 text-[var(--kulv-text,#2A2E24)]">{description}</p>
             {preset.sunNeed && (
@@ -416,7 +416,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
               onClick={() => setIsCatalogExpanded((prev) => !prev)}
               data-testid="dock_expand_catalog_btn"
               aria-expanded={isCatalogExpanded}
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-lg text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-lg text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap shrink-0 transition-colors kulv-spring-press"
             >
               <Search size={13} aria-hidden="true" />
               <span>
@@ -437,7 +437,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
             data-testid="dock_collapse_toggle"
             aria-expanded={!isCollapsed}
             aria-label={isCollapsed ? 'Laienda objektide dokk' : 'Ahenda objektide dokk'}
-            className="inline-flex items-center gap-1 min-h-[44px] px-2.5 text-xs font-bold text-[var(--kulv-primary,#4F6B45)] bg-transparent border-0 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 min-h-[44px] px-2.5 text-xs font-bold text-[var(--kulv-primary,#4F6B45)] bg-transparent border-0 cursor-pointer whitespace-nowrap shrink-0 kulv-spring-press"
           >
             <span>{isCollapsed ? (language === 'en' ? 'Open' : 'Ava') : language === 'en' ? 'Hide' : 'Peida'}</span>
             {isCollapsed ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronUp size={16} aria-hidden="true" />}
@@ -476,7 +476,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                   data-testid={`preset_add_${preset.id}`}
                   title={language === 'en' ? `Add to garden: ${title}` : `Lisa aeda: ${title}`}
                   aria-label={language === 'en' ? `Add ${title}` : `Lisa ${title}`}
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-button-text,#FFFFFF)] flex items-center justify-center cursor-pointer transition-colors"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-button-text,#FFFFFF)] flex items-center justify-center cursor-pointer transition-colors kulv-spring-press"
                 >
                   <Plus size={16} aria-hidden="true" />
                 </button>
@@ -506,7 +506,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                     aria-selected={isActive}
                     onClick={() => setActiveTab(tab.key)}
                     data-testid={`dock_tab_${tab.key}`}
-                    className={`inline-flex items-center gap-1.5 px-3.5 min-h-[44px] text-xs whitespace-nowrap shrink-0 border-0 border-b-2 cursor-pointer transition-colors duration-150 ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 min-h-[44px] text-xs whitespace-nowrap shrink-0 border-0 border-b-2 cursor-pointer transition-colors duration-150 kulv-spring-press ${
                       isActive
                         ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-primary,#4F6B45)] font-bold'
                         : 'border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
@@ -565,7 +565,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                     aria-pressed={onlyGoodCompanions}
                     onClick={() => setOnlyGoodCompanions((prev) => !prev)}
                     data-testid="dock_companion_filter_btn"
-                    className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                    className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
                       onlyGoodCompanions
                         ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-[var(--kulv-primary,#4F6B45)]'
                         : 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-border-hover,#8FA47E)]'
@@ -596,9 +596,9 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                       aria-pressed={selected}
                       onClick={() => setGrowingFilter(opt.key)}
                       data-testid={`dock_subfilter_${opt.key}`}
-                      className={`inline-flex items-center min-h-[44px] px-3 rounded-lg border text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+                      className={`inline-flex items-center min-h-[44px] px-3 rounded-lg border text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${
                         selected
-                          ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
+                          ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold'
                           : 'bg-transparent border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
                       }`}
                     >
@@ -629,7 +629,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                     setGrowingFilter('all');
                     setOnlyGoodCompanions(false);
                   }}
-                  className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap shrink-0"
+                  className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap shrink-0 kulv-spring-press"
                 >
                   {language === 'en' ? 'Reset filters' : 'Lähtesta filtrid'}
                 </button>

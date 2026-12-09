@@ -177,7 +177,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
           </span>
         </div>
         {selectedPlant && (
-          <div className="text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)]">
+          <div className="text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
             {selectedPlant.name} · {selectedPlant.spacingCm} cm × {selectedPlant.rowSpacingCm} cm
           </div>
         )}
@@ -228,7 +228,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                 aria-pressed={active}
                 data-testid={`plant_filter_${btn.key}`}
                 onClick={() => setFilterMode(btn.key)}
-                className={`inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg border text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg border text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors kulv-spring-press ${
                   active
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]/60'
@@ -267,7 +267,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
               setSearchQuery('');
               setFilterMode('all');
             }}
-            className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+            className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer kulv-spring-press"
           >
             {isEn ? 'Show all plants' : 'Kuva kõik taimed'}
           </button>
@@ -286,7 +286,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                 draggable
                 onDragStart={(e) => onDragStartPlant(e, plant)}
                 onClick={() => onSelectPlant(plant)}
-                className={`rounded-xl p-2 min-h-[76px] flex flex-col items-center justify-center gap-0.5 cursor-pointer select-none transition-colors ${
+                className={`rounded-xl p-2 min-h-[76px] flex flex-col items-center justify-center gap-0.5 cursor-pointer select-none transition-colors kulv-spring-press ${
                   isSelected
                     ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] border-2 border-[var(--kulv-accent-strong,#8F3E14)]'
                     : 'bg-[var(--kulv-surface-muted,#EFE6D4)]/70 border border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -302,7 +302,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                 {compat?.status === 'good' && (
                   <span
                     data-testid={`plant_compat_good_${plant.id}`}
-                    className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--kulv-primary-strong,#243D2B)]"
+                    className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
                   >
                     <CheckCircle size={10} aria-hidden="true" />
                     <span>{isEn ? 'Match' : 'Sobib'}</span>
@@ -328,7 +328,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
         <div className="pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/55 flex flex-col gap-1.5 text-[11px]">
           {suggestedCompanions.good.length > 0 && (
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="inline-flex items-center gap-1 font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+              <span className="inline-flex items-center gap-1 font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                 <CheckCircle size={12} aria-hidden="true" />
                 <span>{isEn ? 'Pairs well with:' : 'Sobivad naabrid:'}</span>
               </span>
@@ -337,7 +337,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                   key={gp.id}
                   type="button"
                   onClick={() => onSelectPlant(gp)}
-                  className="inline-flex items-center gap-1 px-2.5 min-h-[36px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-primary-soft,#E2ECE3)]/75 text-[var(--kulv-primary-strong,#243D2B)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--kulv-primary-soft,#E2ECE3)] transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 min-h-[36px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-primary-soft,#E2ECE3)]/75 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--kulv-primary-soft,#E2ECE3)] transition-colors kulv-spring-press"
                 >
                   <BotanicalPlantIcon plantId={gp.id} plantName={gp.name} size={13} ariaHidden />
                   <span>{gp.name}</span>

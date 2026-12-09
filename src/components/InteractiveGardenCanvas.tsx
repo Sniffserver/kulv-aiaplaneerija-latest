@@ -582,7 +582,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           aria-selected={designerMode === 'layout'}
           data-testid="bed_designer_mode_layout"
           onClick={() => handleSelectDesignerMode('layout')}
-          className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors ${
+          className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors kulv-spring-press ${
             designerMode === 'layout'
               ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] shadow-xs'
               : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -598,7 +598,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           aria-selected={designerMode === 'construction'}
           data-testid="bed_designer_mode_construction"
           onClick={() => handleSelectDesignerMode('construction')}
-          className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors ${
+          className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors kulv-spring-press ${
             designerMode === 'construction'
               ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] shadow-xs'
               : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -614,7 +614,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           aria-selected={designerMode === 'growing'}
           data-testid="bed_designer_mode_growing"
           onClick={() => handleSelectDesignerMode('growing')}
-          className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors ${
+          className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors kulv-spring-press ${
             designerMode === 'growing'
               ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] shadow-xs'
               : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -627,7 +627,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
       </div>
 
       {/* Guided 2-Step Planting Banner + Single "View Options" Disclosure Toggle */}
-      <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-2.5">
+      <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] kulv-herbarium-surface p-3 flex flex-col gap-2.5">
         <div
           data-testid="guided_planting_banner"
           className="flex items-center justify-between gap-2.5 flex-wrap"
@@ -643,7 +643,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 />
               </div>
             ) : (
-              <div className="w-10 h-10 rounded-xl bg-[var(--kulv-primary-soft,#E2ECE3)] flex items-center justify-center text-[var(--kulv-primary-strong,#243D2B)] shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--kulv-primary-soft,#E2ECE3)] flex items-center justify-center text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
                 <Sprout size={18} aria-hidden="true" />
               </div>
             )}
@@ -693,7 +693,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 type="button"
                 data-testid="guided_planting_undo_btn"
                 onClick={handleUndoPlantings}
-                className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-accent-strong,#8F3E14)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-accent-strong,#8F3E14)] text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-accent-strong,#8F3E14)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-accent-strong,#8F3E14)] text-xs font-bold whitespace-nowrap cursor-pointer transition-colors kulv-spring-press"
               >
                 <Undo2 size={14} aria-hidden="true" />
                 <span>{language === 'en' ? 'Undo' : 'Võta tagasi'}</span>
@@ -708,9 +708,9 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               aria-expanded={showViewOptions}
               aria-controls="bed-view-options-tray"
               onClick={() => setShowViewOptions((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors kulv-spring-press ${
                 showViewOptions || activeViewOverlayCount > 0
-                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
               }`}
             >
@@ -730,7 +730,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           data-testid="bed_view_options_tray"
           aria-hidden={!showViewOptions}
           className={`${
-            showViewOptions ? 'flex' : 'hidden'
+            showViewOptions ? 'flex kulv-organic-enter' : 'hidden'
           } flex-col gap-2.5 pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/65`}
         >
           <div className="flex items-center gap-2 flex-wrap">
@@ -745,7 +745,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 aria-pressed={activeMode === 'grid'}
                 data-testid="bed_mode_grid_btn"
                 onClick={() => handleModeSwitch('grid')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors kulv-spring-press ${
                   activeMode === 'grid'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -759,7 +759,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 aria-pressed={activeMode === 'free'}
                 data-testid="bed_mode_free_btn"
                 onClick={() => handleModeSwitch('free')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors kulv-spring-press ${
                   activeMode === 'free'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -776,7 +776,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               aria-pressed={showSpacingRings}
               data-testid="toggle_spacing_rings_btn"
               onClick={() => setShowSpacingRings((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors kulv-spring-press ${
                 showSpacingRings
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -793,7 +793,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 aria-pressed={showStructureGuides}
                 data-testid="toggle_structure_guides_btn"
                 onClick={() => setShowStructureGuides((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors kulv-spring-press ${
                   showStructureGuides
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -810,7 +810,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               aria-expanded={showHarmonyDrawer}
               onClick={() => setShowHarmonyDrawer((prev) => !prev)}
               data-testid="toggle_companion_harmony_drawer_btn"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] kulv-spring-press"
             >
               <Sprout size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
               <span className="font-mono tabular-nums">
@@ -828,7 +828,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 setHoveredGridEdge(null);
               }}
               data-testid="toggle_companion_links_btn"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors kulv-spring-press ${
                 showCompanionLinks
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -844,7 +844,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               aria-pressed={heatmapActive}
               onClick={() => setHeatmapActive((prev) => !prev)}
               data-testid="toggle_companion_heatmap_btn"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors kulv-spring-press ${
                 heatmapActive
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -1322,6 +1322,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                             aria-label={`Rida ${r + 1}, veerg ${c + 1}: ${planted ? planted.plantName : 'Tühi muld, valmis istutamiseks'}`}
                             onClick={() => handleCellClick(c, r)}
                             onKeyDown={(e) => handleKeyDown(e, c, r)}
+                            className="kulv-soil-cell"
                             style={{
                               width: '100%',
                               height: '100%',
@@ -1338,7 +1339,6 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                               position: 'relative',
                               cursor: 'pointer',
                               userSelect: 'none',
-                              transition: 'all 0.15s ease',
                               padding: 0,
                               overflow: 'hidden'
                             }}
@@ -1364,12 +1364,17 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                                   />
                                 )}
 
-                                <BotanicalPlantIcon
-                                  plantId={planted.plantId}
-                                  plantName={planted.plantName}
-                                  size={26}
-                                  ariaHidden
-                                />
+                                <span
+                                  key={planted.plantId}
+                                  className="kulv-check-bloom inline-flex items-center justify-center relative z-[1]"
+                                >
+                                  <BotanicalPlantIcon
+                                    plantId={planted.plantId}
+                                    plantName={planted.plantName}
+                                    size={26}
+                                    ariaHidden
+                                  />
+                                </span>
                                 <span
                                   style={{
                                     fontSize: '10px',
