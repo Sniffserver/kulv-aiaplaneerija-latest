@@ -1,5 +1,6 @@
 import React from 'react';
 import { Calendar as CalendarIcon, Plus, Scale, CloudSun, CheckCircle2, Focus } from 'lucide-react';
+import { HerbariumPlateFrame } from '../common/HerbariumPlateFrame';
 
 export interface CalmTodayHeaderProps {
   formattedDate: string;
@@ -74,108 +75,131 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
   return (
     <header
       data-testid="home_calm_header"
-      className="p-4 sm:p-6 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-5"
+      className="p-4 sm:p-6 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-5 kulv-organic-enter"
     >
-      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          {/* Quiet unboxed date, location & live weather glance */}
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--kulv-text-muted,#5F675A)] mb-2">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
-              <CalendarIcon size={13} aria-hidden="true" />
-              <span>{formattedDate}</span>
-            </span>
-            <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
-              ·
-            </span>
-            <span>{locationName}</span>
-            {temperature !== undefined && (
-              <>
-                <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
-                  ·
-                </span>
-                <button
-                  type="button"
-                  onClick={onOpenClimateDrawer}
-                  data-testid="home_header_weather_glance"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary,#4F6B45)] hover:underline cursor-pointer bg-transparent border-0 p-0 transition-colors"
-                >
-                  <CloudSun size={13} aria-hidden="true" />
-                  <span className="tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)]">
-                    {temperature}°C
+      <div
+        className={`grid grid-cols-1 gap-5 ${
+          calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
+        }`}
+      >
+        <div
+          className={`min-w-0 flex flex-col gap-4 ${
+            calmFocusMode ? 'w-full' : 'lg:col-span-8'
+          }`}
+        >
+          <div className="min-w-0">
+            {/* Quiet unboxed date, location & live weather glance */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--kulv-text-muted,#5F675A)] mb-2">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                <CalendarIcon size={13} aria-hidden="true" />
+                <span>{formattedDate}</span>
+              </span>
+              <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
+                ·
+              </span>
+              <span>{locationName}</span>
+              {temperature !== undefined && (
+                <>
+                  <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
+                    ·
                   </span>
-                  {weatherDescription && <span>{weatherDescription}</span>}
-                </button>
-              </>
-            )}
-            {frostAlertCount > 0 && (
-              <>
-                <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
-                  ·
-                </span>
-                <button
-                  type="button"
-                  onClick={onOpenClimateDrawer}
-                  className="text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] hover:underline cursor-pointer bg-transparent border-0 p-0"
-                >
-                  {isEn ? 'Frost caution' : 'Öökülma tähelepanek'}
-                </button>
-              </>
-            )}
+                  <button
+                    type="button"
+                    onClick={onOpenClimateDrawer}
+                    data-testid="home_header_weather_glance"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary,#4F6B45)] hover:underline cursor-pointer bg-transparent border-0 p-0 transition-colors"
+                  >
+                    <CloudSun size={13} aria-hidden="true" />
+                    <span className="tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)]">
+                      {temperature}°C
+                    </span>
+                    {weatherDescription && <span>{weatherDescription}</span>}
+                  </button>
+                </>
+              )}
+              {frostAlertCount > 0 && (
+                <>
+                  <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
+                    ·
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onOpenClimateDrawer}
+                    className="text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] hover:underline cursor-pointer bg-transparent border-0 p-0"
+                  >
+                    {isEn ? 'Frost caution' : 'Öökülma tähelepanek'}
+                  </button>
+                </>
+              )}
+            </div>
+
+            <h1 className="font-serif-display text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)] m-0 tracking-tight text-balance">
+              {isEn ? 'Welcome to the Garden' : 'Tere tulemast aeda!'}
+            </h1>
+            <p className="text-sm text-[var(--kulv-text-muted,#5F675A)] mt-1.5 mb-0 max-w-2xl leading-relaxed">
+              {orientationSubtitle}
+            </p>
           </div>
 
-          <h1 className="font-serif-display text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)] m-0 tracking-tight text-balance">
-            {isEn ? 'Welcome to the Garden' : 'Tere tulemast aeda!'}
-          </h1>
-          <p className="text-sm text-[var(--kulv-text-muted,#5F675A)] mt-1.5 mb-0 max-w-2xl leading-relaxed">
-            {orientationSubtitle}
-          </p>
-        </div>
-
-        {/* Single Dominant Primary CTA + Calm Secondary Actions */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenAddTask}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[var(--kulv-primary-hover,#3D5636)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Plus size={16} aria-hidden="true" />
-            <span>{isEn ? 'Add Task' : 'Lisa ülesanne'}</span>
-          </button>
-
-          {onOpenQuickHarvest && (
+          {/* Single Dominant Primary CTA + Calm Secondary Actions */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              data-testid="home_quick_harvest_btn"
-              onClick={onOpenQuickHarvest}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+              onClick={onOpenAddTask}
+              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[var(--kulv-primary-hover,#3D5636)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Scale size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
-              <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
+              <Plus size={16} aria-hidden="true" />
+              <span>{isEn ? 'Add Task' : 'Lisa ülesanne'}</span>
             </button>
-          )}
 
-          {onToggleCalmFocus && (
-            <button
-              type="button"
-              data-testid="home_calm_focus_toggle"
-              aria-pressed={calmFocusMode}
-              onClick={onToggleCalmFocus}
-              title={
-                isEn
-                  ? 'Toggle Calm Focus mode to hide secondary garden panels'
-                  : 'Lülita sisse rahulik fookus, et peita lisapaneelid'
-              }
-              className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
-                calmFocusMode
-                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
-                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
-              }`}
-            >
-              <Focus size={15} aria-hidden="true" />
-              <span>{isEn ? 'Calm Focus' : 'Rahulik fookus'}</span>
-            </button>
-          )}
+            {onOpenQuickHarvest && (
+              <button
+                type="button"
+                data-testid="home_quick_harvest_btn"
+                onClick={onOpenQuickHarvest}
+                className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Scale size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
+              </button>
+            )}
+
+            {onToggleCalmFocus && (
+              <button
+                type="button"
+                data-testid="home_calm_focus_toggle"
+                aria-pressed={calmFocusMode}
+                onClick={onToggleCalmFocus}
+                title={
+                  isEn
+                    ? 'Toggle Calm Focus mode to hide secondary garden panels'
+                    : 'Lülita sisse rahulik fookus, et peita lisapaneelid'
+                }
+                className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                  calmFocusMode
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                }`}
+              >
+                <Focus size={15} aria-hidden="true" />
+                <span>{isEn ? 'Calm Focus' : 'Rahulik fookus'}</span>
+              </button>
+            )}
+          </div>
         </div>
+
+        {/* Plate I: Modern Botanical Herbarium Seasonal Folio (auto-tucks in Calm Focus) */}
+        {!calmFocusMode && (
+          <div className="lg:col-span-4 w-full">
+            <HerbariumPlateFrame
+              plateId="homeHero"
+              language={language}
+              priority="high"
+              testId="home_herbarium_hero_plate"
+              className="w-full"
+            />
+          </div>
+        )}
       </div>
 
       {/* Gentle Daily Progress Bar (ADHD-friendly momentum feedback) */}
@@ -188,7 +212,7 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
             {allDone && (
               <CheckCircle2
                 size={14}
-                className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                className="text-[var(--kulv-primary,#4F6B45)] shrink-0 kulv-check-bloom"
                 aria-hidden="true"
               />
             )}
@@ -214,7 +238,7 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
           className="w-full h-2 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
         >
           <div
-            className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200 ease-out motion-reduce:transition-none"
+            className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-300 ease-out motion-reduce:transition-none"
             style={{ width: `${totalTasks === 0 ? 0 : completionPct}%` }}
           />
         </div>

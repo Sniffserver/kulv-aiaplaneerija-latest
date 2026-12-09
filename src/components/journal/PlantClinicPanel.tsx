@@ -545,7 +545,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
       </div>
 
       {/* Split Workspace: Intake & Context (left) + Clinical Triage Report (right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="kulv-organic-enter grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Column: Photo Intake & Garden Context */}
         <div className="lg:col-span-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-4 sm:p-5 flex flex-col gap-4">
           <div className="flex items-start justify-between gap-2">
@@ -611,7 +611,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                   data-testid="plant_clinic_camera_btn"
                   disabled={phase === 'compressing'}
                   onClick={() => cameraInputRef.current?.click()}
-                  className="flex-1 min-w-[140px] min-h-[44px] px-3.5 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer hover:opacity-95 disabled:opacity-50 transition-opacity"
+                  className="kulv-spring-press flex-1 min-w-[140px] min-h-[44px] px-3.5 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer hover:opacity-95 disabled:opacity-50"
                 >
                   <Camera size={15} aria-hidden="true" />
                   <span>{isEn ? 'Take Photo' : 'Tee foto'}</span>
@@ -621,7 +621,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                   data-testid="plant_clinic_upload_btn"
                   disabled={phase === 'compressing'}
                   onClick={() => uploadInputRef.current?.click()}
-                  className="flex-1 min-w-[140px] min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-50 transition-colors"
+                  className="kulv-spring-press flex-1 min-w-[140px] min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-50"
                 >
                   <Upload size={15} aria-hidden="true" />
                   <span>{isEn ? 'Upload Image' : 'Laadi pilt'}</span>

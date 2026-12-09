@@ -33,6 +33,7 @@ import {
   isEasyNordicCrop
 } from '../logic/seasonalActivityEngine';
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
+import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
 
 interface PlantsCatalogScreenProps {
   onSelectPlant: (plant: Plant) => void;
@@ -282,86 +283,110 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
 
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
-      {/* Calm Header & Single Primary CTA */}
-      <header className="flex flex-col gap-3.5">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <h1
-                data-testid="plants_catalog_title"
-                className="font-serif-display text-balance m-0 text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)]"
-              >
-                {language === 'en' ? 'Plant Encyclopedia & Cultivars' : 'Taimede entsüklopeedia & sordid'}
-              </h1>
-              <span className="font-mono text-xs font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                · {plants.length} {language === 'en' ? 'species' : 'liiki'}
-              </span>
+      {/* Modern Botanical Herbarium Encyclopedia Masthead */}
+      <header className="p-4 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-4 kulv-organic-enter">
+        <div
+          className={`grid grid-cols-1 gap-5 ${
+            comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
+          }`}
+        >
+          <div
+            className={`min-w-0 flex flex-col gap-3.5 ${
+              comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'
+            }`}
+          >
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <h1
+                  data-testid="plants_catalog_title"
+                  className="font-serif-display text-balance m-0 text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)]"
+                >
+                  {language === 'en' ? 'Plant Encyclopedia & Cultivars' : 'Taimede entsüklopeedia & sordid'}
+                </h1>
+                <span className="font-mono text-xs font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                  · {plants.length} {language === 'en' ? 'species' : 'liiki'}
+                </span>
+              </div>
+              <p className="mt-1 mb-0 text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] max-w-2xl leading-relaxed">
+                {language === 'en'
+                  ? 'Nordic climate cultivars, Estonian heirloom varieties, frost requirements, and companion synergies.'
+                  : 'Eesti ja Põhjamaade kliimasse aretatud pärandsordid, idanemis- ja saagiajad ning sobivad naabrid.'}
+              </p>
             </div>
-            <p className="mt-1 mb-0 text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)]">
-              {language === 'en'
-                ? 'Nordic climate cultivars, Estonian heirloom varieties, frost requirements, and companion synergies.'
-                : 'Eesti ja Põhjamaade kliimasse aretatud pärandsordid, idanemis- ja saagiajad ning sobivad naabrid.'}
-            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={onOpenAddCustomPlant}
+                data-testid="fab_add_plant"
+                className="kulv-spring-press min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)]"
+              >
+                <Plus size={16} aria-hidden="true" />
+                <span>{language === 'en' ? 'Add Plant' : 'Lisa taim'}</span>
+              </button>
+
+              {/* Mode Switcher: Encyclopedia | Companion Matrix | Nordic Guilds */}
+              <div
+                role="tablist"
+                aria-label={language === 'en' ? 'Plant encyclopedia views' : 'Taimede vaated'}
+                className="kulv-segmented-control max-w-full overflow-x-auto"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={screenMode === 'catalog'}
+                  data-testid="plants_tab_catalog"
+                  onClick={() => setScreenMode('catalog')}
+                  className={`kulv-segmented-control__item whitespace-nowrap ${
+                    screenMode === 'catalog' ? 'kulv-segmented-control__item--active' : ''
+                  }`}
+                >
+                  <BookOpen size={15} aria-hidden="true" />
+                  <span>{language === 'en' ? 'Encyclopedia' : 'Entsüklopeedia'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={screenMode === 'matrix'}
+                  data-testid="plants_tab_companion_matrix"
+                  onClick={() => setScreenMode('matrix')}
+                  className={`kulv-segmented-control__item whitespace-nowrap ${
+                    screenMode === 'matrix' ? 'kulv-segmented-control__item--active' : ''
+                  }`}
+                >
+                  <GitCompareArrows size={15} aria-hidden="true" />
+                  <span>{language === 'en' ? 'Companion Matrix' : 'Kaaslastaimede maatriks'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={screenMode === 'guilds'}
+                  data-testid="plants_tab_nordic_guilds"
+                  onClick={() => setScreenMode('guilds')}
+                  className={`kulv-segmented-control__item whitespace-nowrap ${
+                    screenMode === 'guilds' ? 'kulv-segmented-control__item--active' : ''
+                  }`}
+                >
+                  <Layers size={15} aria-hidden="true" />
+                  <span>{language === 'en' ? 'Nordic Guilds' : 'Põhjamaised kooslused'}</span>
+                </button>
+              </div>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenAddCustomPlant}
-            data-testid="fab_add_plant"
-            className="min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 self-start cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors"
-          >
-            <Plus size={16} aria-hidden="true" />
-            <span>{language === 'en' ? 'Add Plant' : 'Lisa taim'}</span>
-          </button>
-        </div>
-
-        {/* Mode Switcher: Encyclopedia | Companion Matrix | Nordic Guilds */}
-        <div
-          role="tablist"
-          aria-label={language === 'en' ? 'Plant encyclopedia views' : 'Taimede vaated'}
-          className="kulv-segmented-control self-start max-w-full overflow-x-auto"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={screenMode === 'catalog'}
-            data-testid="plants_tab_catalog"
-            onClick={() => setScreenMode('catalog')}
-            className={`kulv-segmented-control__item whitespace-nowrap ${
-              screenMode === 'catalog' ? 'kulv-segmented-control__item--active' : ''
-            }`}
-          >
-            <BookOpen size={15} aria-hidden="true" />
-            <span>{language === 'en' ? 'Encyclopedia' : 'Entsüklopeedia'}</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={screenMode === 'matrix'}
-            data-testid="plants_tab_companion_matrix"
-            onClick={() => setScreenMode('matrix')}
-            className={`kulv-segmented-control__item whitespace-nowrap ${
-              screenMode === 'matrix' ? 'kulv-segmented-control__item--active' : ''
-            }`}
-          >
-            <GitCompareArrows size={15} aria-hidden="true" />
-            <span>{language === 'en' ? 'Companion Matrix' : 'Kaaslastaimede maatriks'}</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={screenMode === 'guilds'}
-            data-testid="plants_tab_nordic_guilds"
-            onClick={() => setScreenMode('guilds')}
-            className={`kulv-segmented-control__item whitespace-nowrap ${
-              screenMode === 'guilds' ? 'kulv-segmented-control__item--active' : ''
-            }`}
-          >
-            <Layers size={15} aria-hidden="true" />
-            <span>{language === 'en' ? 'Nordic Guilds' : 'Põhjamaised kooslused'}</span>
-          </button>
+          {!comfortPrefs.calmFocusMode && (
+            <div className="lg:col-span-4 w-full">
+              <HerbariumPlateFrame
+                plateId="plantLibrary"
+                language={language}
+                priority="high"
+                testId="plants_herbarium_banner_plate"
+                className="w-full"
+              />
+            </div>
+          )}
         </div>
       </header>
 

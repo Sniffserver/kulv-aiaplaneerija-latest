@@ -470,7 +470,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
             type="button"
             onClick={() => setShowPrintDialog(true)}
             data-testid="open_sowing_print_dialog_btn"
-            className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 self-start cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
+            className="kulv-spring-press min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 self-start cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
           >
             <Printer size={15} aria-hidden="true" />
             <span>{language === 'en' ? 'Print Schedule & CSV' : 'Külvikava print & CSV'}</span>
@@ -1316,7 +1316,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
           {viewMode === 'gantt' && (
             <div
               data-testid="gantt_calendar_view"
-              className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] overflow-hidden"
+              className="kulv-organic-enter rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] overflow-hidden"
             >
               {/* Scrollable Container */}
               <div className="overflow-x-auto w-full">
@@ -1529,7 +1529,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                               data-testid={`gantt_schedule_btn_${rowKey}`}
                               disabled={!nextMilestone || isRowScheduled}
                               onClick={() => handleScheduleGanttRow(entry)}
-                              className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors ${
+                              className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 ${
                                 isRowScheduled
                                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)] cursor-default'
                                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer disabled:opacity-50 disabled:cursor-default'
@@ -1559,7 +1559,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
 
           {/* VIEW 2: ZERO-PILL, SCHEDULE-READY CARDS LIST */}
           {viewMode === 'cards' && (
-            <div data-testid="calendar_cards_view" className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div data-testid="calendar_cards_view" className="kulv-organic-enter grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {filteredTimelines.map((entry) => {
                 const { rowKey, timeline, bedName, coverType } = entry;
                 const { plant } = timeline;
@@ -1573,7 +1573,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                   <article
                     key={rowKey}
                     data-testid={`calendar_card_${rowKey}`}
-                    className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-4 flex flex-col gap-3"
+                    className="kulv-spring-card rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-4 flex flex-col gap-3"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <button
@@ -1660,7 +1660,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                         data-testid={`card_schedule_btn_${rowKey}`}
                         disabled={!nextMilestone || isRowScheduled}
                         onClick={() => handleScheduleGanttRow(entry)}
-                        className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                        className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                           isRowScheduled
                             ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)] cursor-default'
                             : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer disabled:opacity-50 disabled:cursor-default'

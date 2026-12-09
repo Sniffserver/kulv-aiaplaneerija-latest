@@ -122,7 +122,7 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWind
       type="button"
       onClick={onClick}
       data-testid={`plant_card_${plant.id}`}
-      className={`kulv-plant-card items-start ${
+      className={`kulv-plant-card kulv-spring-card items-start ${
         growthInfo.isPlanted
           ? 'border-[var(--kulv-primary,#4F6B45)]/65 bg-[var(--kulv-surface,#FFFDF8)]'
           : ''

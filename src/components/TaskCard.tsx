@@ -66,13 +66,13 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
                     ? `Select task ${task.title}`
                     : `Vali ülesanne: ${task.title}`
               }
-              className={`min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
+              className={`kulv-spring-press min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
                 isSelected
                   ? 'bg-[var(--kulv-primary,#4F6B45)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'bg-[var(--kulv-surface-muted,#EFE6D4)] border-[var(--kulv-border,#C9BFA9)] text-transparent hover:border-[var(--kulv-primary,#4F6B45)]'
               }`}
             >
-              <Check className="w-4 h-4" aria-hidden="true" />
+              <Check className={`w-4 h-4 ${isSelected ? 'kulv-check-bloom' : ''}`} aria-hidden="true" />
             </button>
           ) : (
             <div
@@ -98,13 +98,13 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
                   ? `Mark task complete: ${task.title}`
                   : `Märgi ülesanne tehtuks: ${task.title}`
             }
-            className={`min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
+            className={`kulv-spring-press min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
               task.completed
                 ? 'bg-[var(--kulv-primary,#4F6B45)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                 : 'bg-[var(--kulv-surface-muted,#EFE6D4)] border-[var(--kulv-border,#C9BFA9)] text-transparent hover:border-[var(--kulv-primary,#4F6B45)]'
             }`}
           >
-            <Check className="w-4 h-4" aria-hidden="true" />
+            <Check className={`w-4 h-4 ${task.completed ? 'kulv-check-bloom' : ''}`} aria-hidden="true" />
           </button>
         )}
 
@@ -150,7 +150,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
                     ? `Move task to tomorrow: ${task.title}`
                     : `Lükka ülesanne homseks: ${task.title}`
                 }
-                className="min-h-[44px] px-2.5 shrink-0 rounded-xl border-0 bg-transparent text-xs font-mono tabular-nums font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                className="kulv-spring-press min-h-[44px] px-2.5 shrink-0 rounded-xl border-0 bg-transparent text-xs font-mono tabular-nums font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 {isEn ? '+1d' : '+1p'}
               </button>

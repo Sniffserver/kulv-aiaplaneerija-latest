@@ -58,6 +58,26 @@
   --kulv-radius-md: 0.75rem;
   --kulv-radius-lg: 1rem;
   --kulv-shadow-card: 0 1px 2px rgb(90 70 45 / 0.07), 0 2px 8px rgb(90 70 45 / 0.05);
+  /* 2026 Native CSS Organic Spring Motion Tokens (compositor-only friendly) */
+  --kulv-ease-spring-gentle: linear(
+    0,
+    0.012 1.2%,
+    0.05 2.6%,
+    0.193 5.8%,
+    0.585 12.1%,
+    0.858 17.5%,
+    0.985 22.1%,
+    1.028 26.2%,
+    1.032 30.8%,
+    1.015 38.2%,
+    1.002 48.5%,
+    1
+  );
+  --kulv-ease-spring-tactile: cubic-bezier(0.22, 1, 0.36, 1);
+  --kulv-ease-organic-reveal: cubic-bezier(0.16, 1, 0.3, 1);
+  --kulv-duration-press: 160ms;
+  --kulv-duration-spring: 280ms;
+  --kulv-duration-reveal: 320ms;
 }
 
 .dark {
@@ -1218,7 +1238,14 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
+}
+
+.kulv-segmented-control__item:active {
+  transform: scale(0.98);
 }
 
 .kulv-segmented-control__item:hover:not(.kulv-segmented-control__item--active) {
@@ -1259,7 +1286,11 @@
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    transform var(--kulv-duration-spring) var(--kulv-ease-spring-gentle),
+    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    border-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    color var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
   white-space: nowrap;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
@@ -1268,7 +1299,11 @@
   border-color: var(--kulv-primary);
   background: var(--kulv-primary-soft);
   color: var(--kulv-primary-strong);
-  transform: translateY(-1px);
+  transform: translateY(-1.5px);
+}
+
+.kulv-toolstrip__button:active {
+  transform: translateY(0) scale(0.98);
 }
 
 .kulv-toolstrip__button:focus-visible {
@@ -1291,12 +1326,20 @@
   font-size: 0.9rem;
   cursor: pointer;
   text-align: left;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    border-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
 }
 
 .kulv-nav-item:hover {
   background: var(--kulv-surface-muted);
   color: var(--kulv-text);
+}
+
+.kulv-nav-item:active {
+  transform: scale(0.99);
 }
 
 .kulv-nav-item:focus-visible {
@@ -1309,6 +1352,114 @@
   border-color: var(--kulv-border);
   color: var(--kulv-primary);
   font-weight: 700;
+}
+
+/* ============================================================================
+   2026 Modern Botanical Herbarium Surfaces & ADHD-Safe Organic Spring Motion
+   Strictly compositor-only (transform + opacity) for <=200ms INP
+   ============================================================================ */
+
+/* Subtle archival vellum fiber sheen for herbarium mastheads & focal headers */
+.kulv-herbarium-surface {
+  background-color: var(--kulv-surface);
+  background-image:
+    radial-gradient(rgba(79, 107, 69, 0.045) 0.75px, transparent 0.75px),
+    linear-gradient(180deg, rgba(255, 253, 248, 0.65) 0%, rgba(239, 230, 212, 0.22) 100%);
+  background-size: 16px 16px, 100% 100%;
+}
+
+.dark .kulv-herbarium-surface {
+  background-color: var(--kulv-surface);
+  background-image:
+    radial-gradient(rgba(167, 192, 128, 0.045) 0.75px, transparent 0.75px),
+    linear-gradient(180deg, rgba(35, 47, 37, 0.35) 0%, rgba(19, 25, 20, 0.25) 100%);
+  background-size: 16px 16px, 100% 100%;
+}
+
+/* Organic botanical entry unfurl (@starting-style + keyframes fallback) */
+@keyframes kulv-organic-unfurl {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kulv-organic-enter {
+  animation: kulv-organic-unfurl var(--kulv-duration-reveal) var(--kulv-ease-organic-reveal) both;
+}
+
+@starting-style {
+  .kulv-organic-enter {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Tactile spring card lift + press feedback (compositor-only transform) */
+.kulv-spring-card {
+  transition:
+    transform var(--kulv-duration-spring) var(--kulv-ease-spring-gentle),
+    border-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
+}
+
+.kulv-spring-card:hover {
+  transform: translateY(-2px);
+}
+
+.kulv-spring-card:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Crisp tactile button press micro-interaction */
+.kulv-spring-press {
+  transition:
+    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    border-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    color var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
+}
+
+.kulv-spring-press:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+/* Smooth herbarium plate image settle (opacity + gentle scale settle) */
+.kulv-plate-settle {
+  transition:
+    opacity var(--kulv-duration-reveal) var(--kulv-ease-organic-reveal),
+    transform var(--kulv-duration-reveal) var(--kulv-ease-spring-gentle);
+}
+
+.kulv-plate-settle--pending {
+  opacity: 0;
+  transform: scale(1.02);
+}
+
+.kulv-plate-settle--loaded {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Gentle single-shot tactile sprout check bloom on task completion */
+@keyframes kulv-check-bloom {
+  0% {
+    transform: scale(0.86);
+  }
+  55% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.kulv-check-bloom {
+  animation: kulv-check-bloom 240ms var(--kulv-ease-spring-gentle) 1;
 }
 }
 

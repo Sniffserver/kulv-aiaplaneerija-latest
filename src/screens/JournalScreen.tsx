@@ -26,6 +26,8 @@ import { generateHarvestCSV } from '../logic/csvExport';
 import { ConfirmDeleteDialog } from '../components/dialogs/ConfirmDeleteDialog';
 import { EmptyState } from '../components/common/EmptyState';
 import { JournalEmptyIllustration } from '../components/common/EmptyStateIllustrations';
+import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
+import { useComfortPreferences } from '../hooks/useComfortPreferences';
 
 interface JournalScreenProps {
   onOpenAddEntry: () => void;
@@ -51,6 +53,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
     exportBackup,
     language
   } = useGarden();
+  const comfortPrefs = useComfortPreferences();
 
   const [journalView, setJournalView] = useState<'feed' | 'clinic' | 'yield' | 'archive'>(
     clinicFocusRequest ? 'clinic' : 'feed'
@@ -141,114 +144,122 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
 
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
-      {/* Calm Header & Single Dominant Primary CTA */}
-      <header className="flex flex-col gap-3.5">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <h1
-                data-testid="journal_screen_title"
-                className="font-serif-display text-balance text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] m-0"
-              >
-                {isEn ? 'Garden Journal & Harvest Timeline' : 'Aiapäevik ja saagikuse ajatelg'}
-              </h1>
-              <span className="font-mono text-xs font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                · {journal.length} {isEn ? (journal.length === 1 ? 'note' : 'notes') : 'sissekannet'}
-              </span>
+      {/* Modern Botanical Herbarium Fieldbook Masthead */}
+      <header className="p-4 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-4 kulv-organic-enter">
+        <div
+          className={`grid grid-cols-1 gap-5 ${
+            comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
+          }`}
+        >
+          <div
+            className={`min-w-0 flex flex-col gap-3.5 ${
+              comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'
+            }`}
+          >
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <h1
+                  data-testid="journal_screen_title"
+                  className="font-serif-display text-balance text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] m-0"
+                >
+                  {isEn ? 'Garden Journal & Harvest Timeline' : 'Aiapäevik ja saagikuse ajatelg'}
+                </h1>
+                <span className="font-mono text-xs font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                  · {journal.length} {isEn ? (journal.length === 1 ? 'note' : 'notes') : 'sissekannet'}
+                </span>
+              </div>
+              <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0 max-w-2xl leading-relaxed">
+                {isEn
+                  ? 'Track crop growth progress, logged harvest yields, and seasonal garden observations.'
+                  : 'Visualiseeri taimede kasvuprogressi, korjatud saaki kilogrammides ja fenoloogilisi vaatlusi.'}
+              </p>
             </div>
-            <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0">
-              {isEn
-                ? 'Track crop growth progress, logged harvest yields, and seasonal garden observations.'
-                : 'Visualiseeri taimede kasvuprogressi, korjatud saaki kilogrammides ja fenoloogilisi vaatlusi.'}
-            </p>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenAddEntry}
-              data-testid="fab_add_journal"
-              className="min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors"
-            >
-              <Plus size={16} aria-hidden="true" />
-              <span>{isEn ? 'New Entry' : 'Uus sissekanne'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleOpenQuickHarvest()}
-              data-testid="journal_quick_harvest_btn"
-              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
-            >
-              <Scale size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
-              <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
-            </button>
-
-            {/* Quiet Export Menu (folds Backup JSON & Harvests CSV cleanly) */}
-            <div className="relative">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
-                data-testid="journal_export_menu_toggle"
-                aria-expanded={showExportMenu}
-                aria-haspopup="true"
-                onClick={() => setShowExportMenu((prev) => !prev)}
-                className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors"
+                onClick={onOpenAddEntry}
+                data-testid="fab_add_journal"
+                className="kulv-spring-press min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)]"
               >
-                <Download size={15} aria-hidden="true" />
-                <span>{isEn ? 'Export' : 'Ekspordi'}</span>
-                {showExportMenu ? (
-                  <ChevronUp size={14} aria-hidden="true" />
-                ) : (
-                  <ChevronDown size={14} aria-hidden="true" />
-                )}
+                <Plus size={16} aria-hidden="true" />
+                <span>{isEn ? 'New Entry' : 'Uus sissekanne'}</span>
               </button>
 
-              {showExportMenu && (
-                <div
-                  role="menu"
-                  className="absolute right-0 mt-1.5 w-52 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-lg p-1.5 z-30 flex flex-col gap-1"
-                >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      exportBackup();
-                      setShowExportMenu(false);
-                    }}
-                    className="min-h-[40px] w-full px-3 rounded-lg bg-transparent border-0 text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-2 cursor-pointer transition-colors"
-                  >
-                    <Download size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
-                    <span>{isEn ? 'Backup (JSON)' : 'Varukoopia (JSON)'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    data-testid="export_csv_btn"
-                    onClick={() => {
-                      exportHarvestCSV();
-                      setShowExportMenu(false);
-                    }}
-                    className="min-h-[40px] w-full px-3 rounded-lg bg-transparent border-0 text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-2 cursor-pointer transition-colors"
-                  >
-                    <FileSpreadsheet
-                      size={14}
-                      className="text-[var(--kulv-accent-strong,#8F3E14)]"
-                      aria-hidden="true"
-                    />
-                    <span>{isEn ? 'Harvests (CSV)' : 'Saagikus (CSV)'}</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+              <button
+                type="button"
+                onClick={() => handleOpenQuickHarvest()}
+                data-testid="journal_quick_harvest_btn"
+                className="kulv-spring-press min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)]"
+              >
+                <Scale size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
+              </button>
 
-        {/* Primary Segmented Mode Switch: Journal Feed vs Bed Yield & Progress */}
-        <div
-          role="tablist"
-          aria-label={isEn ? 'Journal view mode' : 'Päeviku vaade'}
-          className="kulv-segmented-control self-start"
-        >
+              {/* Quiet Export Menu (folds Backup JSON & Harvests CSV cleanly) */}
+              <div className="relative">
+                <button
+                  type="button"
+                  data-testid="journal_export_menu_toggle"
+                  aria-expanded={showExportMenu}
+                  aria-haspopup="true"
+                  onClick={() => setShowExportMenu((prev) => !prev)}
+                  className="kulv-spring-press min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
+                >
+                  <Download size={15} aria-hidden="true" />
+                  <span>{isEn ? 'Export' : 'Ekspordi'}</span>
+                  {showExportMenu ? (
+                    <ChevronUp size={14} aria-hidden="true" />
+                  ) : (
+                    <ChevronDown size={14} aria-hidden="true" />
+                  )}
+                </button>
+
+                {showExportMenu && (
+                  <div
+                    role="menu"
+                    className="kulv-organic-enter absolute right-0 mt-1.5 w-52 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-lg p-1.5 z-30 flex flex-col gap-1"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        exportBackup();
+                        setShowExportMenu(false);
+                      }}
+                      className="min-h-[40px] w-full px-3 rounded-lg bg-transparent border-0 text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <Download size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                      <span>{isEn ? 'Backup (JSON)' : 'Varukoopia (JSON)'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="export_csv_btn"
+                      onClick={() => {
+                        exportHarvestCSV();
+                        setShowExportMenu(false);
+                      }}
+                      className="min-h-[40px] w-full px-3 rounded-lg bg-transparent border-0 text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <FileSpreadsheet
+                        size={14}
+                        className="text-[var(--kulv-accent-strong,#8F3E14)]"
+                        aria-hidden="true"
+                      />
+                      <span>{isEn ? 'Harvests (CSV)' : 'Saagikus (CSV)'}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Primary Segmented Mode Switch: Journal Feed vs Plant Clinic vs Yield vs Archive */}
+            <div
+              role="tablist"
+              aria-label={isEn ? 'Journal view mode' : 'Päeviku vaade'}
+              className="kulv-segmented-control self-start max-w-full overflow-x-auto"
+            >
           <button
             type="button"
             role="tab"
@@ -301,6 +312,24 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             <History size={15} aria-hidden="true" />
             <span>{isEn ? 'Season Archive' : 'Saagiarhiiv'}</span>
           </button>
+        </div>
+          </div>
+
+          {!comfortPrefs.calmFocusMode && (
+            <div className="lg:col-span-4 w-full">
+              <HerbariumPlateFrame
+                plateId={journalView === 'clinic' ? 'plantClinic' : 'journalFieldbook'}
+                language={isEn ? 'en' : 'et'}
+                priority="high"
+                testId={
+                  journalView === 'clinic'
+                    ? 'journal_clinic_banner_plate'
+                    : 'journal_herbarium_banner_plate'
+                }
+                className="w-full"
+              />
+            </div>
+          )}
         </div>
       </header>
 
