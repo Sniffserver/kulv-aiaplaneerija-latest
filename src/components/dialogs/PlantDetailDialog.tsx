@@ -138,7 +138,8 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
       role="dialog"
       aria-modal="true"
       aria-labelledby="plant-detail-dialog-title"
-      className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-[3px] p-0 sm:p-4"
+      data-testid="plant_detail_backdrop"
+      className="kulv-backdrop-enter fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-[3px] p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget && !showSeedSheet) {
           onDismiss();
@@ -146,168 +147,114 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
       }}
     >
       <div
+        data-testid="plant_detail_dialog"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[780px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl flex flex-col overflow-hidden"
+        className="kulv-modal-enter w-full sm:max-w-[780px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl flex flex-col overflow-hidden"
       >
-        <div className="sm:hidden flex justify-center pt-2.5 pb-1" aria-hidden="true">
-          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
-        </div>
-        {/* Header Section */}
-        <div
-          style={{
-            padding: '20px 24px 14px 24px',
-            borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start'
-          }}
-        >
-          <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
-            <span style={{ fontSize: '42px', lineHeight: 1 }}>{plant.icon}</span>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
-                <h2
-                  id="plant-detail-dialog-title"
-                  className="font-serif-display"
-                  style={{ margin: 0, fontSize: '24px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
-                >
-                  {displayName}
-                </h2>
-                {secondaryName && (
-                  <span style={{ fontSize: '14px', color: 'var(--kulv-text-muted, #5F675A)', fontStyle: 'italic' }}>
-                    ({secondaryName})
-                  </span>
-                )}
-              </div>
-              {/* Quiet Botanical Metadata Line */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  flexWrap: 'wrap',
-                  fontSize: '12px',
-                  color: 'var(--kulv-text-muted, #5F675A)',
-                  marginTop: '4px'
-                }}
-              >
-                <span style={{ fontWeight: 600, color: 'var(--kulv-primary, #4F6B45)' }}>
-                  {familyInfo.nameEt} ({familyInfo.scientificName})
-                </span>
-                <span aria-hidden="true">·</span>
-                <span style={{ fontStyle: 'italic' }}>{plant.scientificName || entry.scientificName}</span>
-                <span aria-hidden="true">·</span>
-                <span style={{ color: 'var(--kulv-primary-strong, #243D2B)', fontWeight: 600 }}>
-                  {entry.reliability.evidenceTier === 'peer_reviewed'
-                    ? language === 'en'
-                      ? 'Peer-Reviewed Research'
-                      : 'Teaduspõhine (Peer-reviewed)'
-                    : language === 'en'
-                      ? 'Institutional Review'
-                      : 'Institutsionaalne kontroll'}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span
-                  data-testid="plant_detail_vault_status"
-                  className="font-mono tabular-nums"
-                  style={{
-                    fontWeight: 600,
-                    color:
-                      vaultSummary && vaultSummary.usablePackets > 0
-                        ? 'var(--kulv-primary, #4F6B45)'
-                        : vaultSummary && vaultSummary.expiredPackets > 0
-                          ? 'var(--kulv-danger-text, #8C1D18)'
-                          : 'var(--kulv-text-muted, #5F675A)'
-                  }}
-                >
-                  {vaultSummary && vaultSummary.usablePackets > 0
-                    ? isEn
-                      ? `${vaultSummary.usablePackets} packet${vaultSummary.usablePackets === 1 ? '' : 's'} in vault`
-                      : `${vaultSummary.usablePackets} pakki varus`
-                    : vaultSummary && vaultSummary.expiredPackets > 0
-                      ? isEn
-                        ? `${vaultSummary.expiredPackets} expired in vault`
-                        : `${vaultSummary.expiredPackets} aegunud pakki`
-                      : isEn
-                        ? 'Not in seed vault'
-                        : 'Pole seemnevarus'}
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
-                <button
-                  type="button"
-                  data-testid="plant_detail_add_seed_vault_btn"
-                  onClick={() => setShowSeedSheet(true)}
-                  className="touch-target"
-                  style={{
-                    minHeight: '44px',
-                    padding: '6px 12px',
-                    borderRadius: '10px',
-                    border: '1px solid var(--kulv-primary, #4F6B45)',
-                    backgroundColor: 'var(--kulv-primary-soft, #E2ECE3)',
-                    color: 'var(--kulv-primary-strong, #243D2B)',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <Package size={14} aria-hidden="true" />
-                  <Plus size={13} aria-hidden="true" />
-                  <span>{isEn ? 'Add to Seed Vault' : 'Lisa seemnevarusse'}</span>
-                </button>
-              </div>
-              <EstonianSeedStoreLinks
-                cropQuery={plant.name}
-                language={language}
-                medium="plant_detail"
-                compact
-              />
-            </div>
+        {/* Archival Herbarium Specimen Header */}
+        <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] shrink-0">
+          <div className="sm:hidden flex justify-center pt-2.5 pb-0.5" aria-hidden="true">
+            <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
           </div>
 
-          <button
-            type="button"
-            onClick={onDismiss}
-            aria-label={language === 'en' ? 'Close window' : 'Sulge aken'}
-            className="touch-target"
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              padding: '6px',
-              borderRadius: '8px',
-              minWidth: '44px',
-              minHeight: '44px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <X size={22} aria-hidden="true" />
-          </button>
+          <div className="flex items-start justify-between gap-3 px-5 sm:px-6 pt-4 pb-3.5">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="text-[40px] leading-none shrink-0" aria-hidden="true">
+                {plant.icon}
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-baseline gap-2.5 flex-wrap">
+                  <h2
+                    id="plant-detail-dialog-title"
+                    className="font-serif-display m-0 text-2xl font-bold text-[var(--kulv-text,#2A2E24)]"
+                  >
+                    {displayName}
+                  </h2>
+                  {secondaryName && (
+                    <span className="text-sm italic text-[var(--kulv-text-muted,#5F675A)]">
+                      ({secondaryName})
+                    </span>
+                  )}
+                </div>
+                {/* Quiet Botanical Metadata Line */}
+                <div className="mt-1 flex items-center gap-2 flex-wrap text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                  <span className="font-semibold text-[var(--kulv-primary,#4F6B45)]">
+                    {familyInfo.nameEt} ({familyInfo.scientificName})
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="italic">{plant.scientificName || entry.scientificName}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                    {entry.reliability.evidenceTier === 'peer_reviewed'
+                      ? language === 'en'
+                        ? 'Peer-Reviewed Research'
+                        : 'Teaduspõhine (Peer-reviewed)'
+                      : language === 'en'
+                        ? 'Institutional Review'
+                        : 'Institutsionaalne kontroll'}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span
+                    data-testid="plant_detail_vault_status"
+                    className={`font-mono tabular-nums font-semibold ${
+                      vaultSummary && vaultSummary.usablePackets > 0
+                        ? 'text-[var(--kulv-primary,#4F6B45)]'
+                        : vaultSummary && vaultSummary.expiredPackets > 0
+                          ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                          : 'text-[var(--kulv-text-muted,#5F675A)]'
+                    }`}
+                  >
+                    {vaultSummary && vaultSummary.usablePackets > 0
+                      ? isEn
+                        ? `${vaultSummary.usablePackets} packet${vaultSummary.usablePackets === 1 ? '' : 's'} in vault`
+                        : `${vaultSummary.usablePackets} pakki varus`
+                      : vaultSummary && vaultSummary.expiredPackets > 0
+                        ? isEn
+                          ? `${vaultSummary.expiredPackets} expired in vault`
+                          : `${vaultSummary.expiredPackets} aegunud pakki`
+                        : isEn
+                          ? 'Not in seed vault'
+                          : 'Pole seemnevarus'}
+                  </span>
+                </div>
+
+                <div className="mt-2.5 flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    data-testid="plant_detail_add_seed_vault_btn"
+                    onClick={() => setShowSeedSheet(true)}
+                    className="kulv-spring-press touch-target min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Package size={14} aria-hidden="true" />
+                    <Plus size={13} aria-hidden="true" />
+                    <span>{isEn ? 'Add to Seed Vault' : 'Lisa seemnevarusse'}</span>
+                  </button>
+                </div>
+                <EstonianSeedStoreLinks
+                  cropQuery={plant.name}
+                  language={language}
+                  medium="plant_detail"
+                  compact
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onDismiss}
+              aria-label={language === 'en' ? 'Close window' : 'Sulge aken'}
+              className="kulv-spring-press touch-target min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <X size={22} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {actionFeedback && (
           <div
             role="status"
             data-testid="plant_detail_feedback_toast"
-            style={{
-              padding: '8px 20px',
-              backgroundColor: 'var(--kulv-primary-soft, #E2ECE3)',
-              borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
-              color: 'var(--kulv-primary-strong, #243D2B)',
-              fontSize: '12px',
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}
+            className="kulv-organic-enter px-5 py-2 bg-[var(--kulv-primary-soft,#E2ECE3)] border-b border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold flex items-center gap-2"
           >
             <Check size={14} aria-hidden="true" />
             <span>{actionFeedback}</span>
@@ -318,45 +265,24 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
         <div
           role="tablist"
           aria-label="10 valdkonda"
-          style={{
-            display: 'flex',
-            overflowX: 'auto',
-            borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: 'var(--kulv-surface-muted, #F4EEDF)',
-            padding: '4px 12px 0 12px',
-            gap: '4px',
-            scrollbarWidth: 'none'
-          }}
+          className="flex overflow-x-auto border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] px-3 pt-1 gap-1 [scrollbar-width:none]"
         >
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                type="button"
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '8px 12px',
-                  minHeight: '40px',
-                  fontSize: '12px',
-                  fontWeight: active ? 700 : 500,
-                  color: active ? 'var(--kulv-primary, #3E5A35)' : 'var(--kulv-text-muted, #5F675A)',
-                  backgroundColor: active ? 'var(--kulv-surface, #FFFDF8)' : 'transparent',
-                  borderTop: active ? '2px solid var(--kulv-primary, #4F6B45)' : '2px solid transparent',
-                  borderLeft: active ? '1px solid var(--kulv-border, #C9BFA9)' : 'none',
-                  borderRight: active ? '1px solid var(--kulv-border, #C9BFA9)' : 'none',
-                  borderBottom: 'none',
-                  borderRadius: '6px 6px 0 0',
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  transition: 'all 0.15s ease'
-                }}
+                className={`kulv-spring-press inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs whitespace-nowrap rounded-t-md cursor-pointer border-b-0 ${
+                  active
+                    ? 'font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] bg-[var(--kulv-surface,#FFFDF8)] border-t-2 border-t-[var(--kulv-primary,#4F6B45)] border-x border-x-[var(--kulv-border,#C9BFA9)]'
+                    : 'font-medium text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-t-2 border-t-transparent border-x-0'
+                }`}
               >
-                <span>{tab.icon}</span>
+                <span aria-hidden="true">{tab.icon}</span>
                 <span>{language === 'en' ? tab.labelEn : tab.labelEt}</span>
               </button>
             );
@@ -676,28 +602,28 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
               </div>
 
               <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50">
-                <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] mb-1">
+                <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] mb-1">
                   1. Idanemisfaas
                 </div>
                 <div className="text-[13px]">{entry.growthCycle.germinationPhase}</div>
               </div>
 
               <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50">
-                <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] mb-1">
+                <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] mb-1">
                   2. Vegetatiivne lehe- ja juurekasv
                 </div>
                 <div className="text-[13px]">{entry.growthCycle.vegetativeGrowth}</div>
               </div>
 
               <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50">
-                <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] mb-1">
+                <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] mb-1">
                   3. Õitsemisfaas
                 </div>
                 <div className="text-[13px]">{entry.growthCycle.floweringPhase}</div>
               </div>
 
               <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50">
-                <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] mb-1">
+                <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] mb-1">
                   4. Saagi valmimine ja noppimine
                 </div>
                 <div className="text-[13px]">
@@ -1290,7 +1216,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                         <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--kulv-primary, #3E5A35)' }}>
                           🏛️ {s.source}
                         </span>
-                        <span className="text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
+                        <span className="text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                           {s.tier}
                         </span>
                       </div>
@@ -1353,7 +1279,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                 onClick={() => handleQuickTask('water')}
                 data-testid="quick_action_water"
                 aria-label={isEn ? `Water ${displayName}` : `Kasta ${displayName}`}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Droplets size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
                 <span>{isEn ? 'Water' : 'Kasta'}</span>
@@ -1364,7 +1290,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                 onClick={() => handleQuickTask('prune')}
                 data-testid="quick_action_prune"
                 aria-label={isEn ? `Prune ${displayName}` : `Kärbi ${displayName}`}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Scissors size={14} className="text-[var(--kulv-accent,#E08A3C)]" aria-hidden="true" />
                 <span>{isEn ? 'Prune' : 'Kärbi'}</span>
@@ -1375,7 +1301,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                 onClick={() => handleQuickTask('soil')}
                 data-testid="quick_action_soil"
                 aria-label={isEn ? `Check soil for ${displayName}` : `Kontrolli mulda: ${displayName}`}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Sprout size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
                 <span>{isEn ? 'Check Soil' : 'Kontrolli mulda'}</span>
@@ -1394,7 +1320,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
           <button
             type="button"
             onClick={onDismiss}
-            className="min-h-[44px] px-6 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+            className="kulv-spring-press min-h-[44px] px-6 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
           >
             {isEn ? 'Close' : 'Sulge'}
           </button>

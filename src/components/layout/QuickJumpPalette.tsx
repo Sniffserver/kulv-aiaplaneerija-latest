@@ -458,7 +458,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
   return (
     <div
       data-testid="quick_jump_backdrop"
-      className="fixed inset-0 z-[1200] bg-black/45 backdrop-blur-[2px] flex items-start justify-center p-4 sm:pt-[10vh]"
+      className="kulv-backdrop-enter fixed inset-0 z-[1200] bg-black/45 backdrop-blur-[2px] flex items-start justify-center p-4 sm:pt-[10vh]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -469,14 +469,14 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
         aria-modal="true"
         aria-labelledby="quick-jump-title"
         data-testid="quick_jump_palette"
-        className="w-full max-w-xl rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl overflow-hidden flex flex-col max-h-[78vh]"
+        className="kulv-modal-enter w-full max-w-xl rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl overflow-hidden flex flex-col max-h-[78vh]"
       >
         <h2 id="quick-jump-title" className="sr-only">
           {isEn ? 'Quick Jump & Search' : 'Kiirhüpe ja otsing'}
         </h2>
 
-        {/* Search Input Header */}
-        <div className="px-4 py-3 border-b border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2.5">
+        {/* Archival Vellum Search Input Header */}
+        <div className="kulv-herbarium-surface px-4 py-3 border-b border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2.5">
           <Search
             size={18}
             className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
@@ -505,7 +505,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
             onClick={onClose}
             data-testid="quick_jump_close_btn"
             aria-label={isEn ? 'Close Quick Jump' : 'Sulge kiirhüpe'}
-            className="min-w-[40px] min-h-[40px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+            className="kulv-spring-press min-w-[40px] min-h-[40px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -545,9 +545,9 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
                     data-testid={`quick_jump_item_${item.id.replace(/[:\s]/g, '_')}`}
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => executeItem(item)}
-                    className={`w-full min-h-[46px] px-3 py-2 rounded-xl border-0 text-left flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                    className={`kulv-spring-press w-full min-h-[46px] px-3 py-2 rounded-xl border-0 text-left flex items-center justify-between gap-3 cursor-pointer ${
                       isSelected
-                        ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#F5F2EB)]'
+                        ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                         : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/70'
                     }`}
                   >

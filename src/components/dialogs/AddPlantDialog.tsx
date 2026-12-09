@@ -60,32 +60,36 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-plant-dialog-title"
-      className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
+      data-testid="add_plant_dialog_backdrop"
+      className="kulv-backdrop-enter fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
       onClick={onDismiss}
     >
       <div
+        data-testid="add_plant_dialog"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[460px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl flex flex-col overflow-hidden"
+        className="kulv-modal-enter w-full sm:max-w-[460px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl flex flex-col overflow-hidden"
       >
-        <div className="sm:hidden flex justify-center pt-2.5 pb-1" aria-hidden="true">
-          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
-        </div>
+        <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] shrink-0">
+          <div className="sm:hidden flex justify-center pt-2.5 pb-0.5" aria-hidden="true">
+            <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
+          </div>
 
-        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]">
-          <h2
-            id="add-plant-dialog-title"
-            className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]"
-          >
-            {isEn ? 'Add custom plant' : 'Lisa oma kohandatud taim'}
-          </h2>
-          <button
-            type="button"
-            onClick={onDismiss}
-            aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer transition-colors"
-          >
-            <X size={20} aria-hidden="true" />
-          </button>
+          <div className="flex items-center justify-between gap-3 px-5 py-3.5">
+            <h2
+              id="add-plant-dialog-title"
+              className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]"
+            >
+              {isEn ? 'Add custom plant' : 'Lisa oma kohandatud taim'}
+            </h2>
+            <button
+              type="button"
+              onClick={onDismiss}
+              aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
+              className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <form id="add-plant-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-4">
@@ -140,7 +144,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
                   type="button"
                   aria-pressed={icon === em}
                   onClick={() => setIcon(em)}
-                  className={`min-w-[40px] min-h-[40px] rounded-xl border text-lg inline-flex items-center justify-center cursor-pointer transition-colors ${
+                  className={`kulv-spring-press min-w-[40px] min-h-[40px] rounded-xl border text-lg inline-flex items-center justify-center cursor-pointer ${
                     icon === em
                       ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]'
                       : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -199,7 +203,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
           <button
             type="button"
             onClick={onDismiss}
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
+            className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap"
           >
             {isEn ? 'Cancel' : 'Loobu'}
           </button>
@@ -207,7 +211,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
             type="submit"
             form="add-plant-form"
             data-testid="confirm_add_custom_plant_btn"
-            className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
+            className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
           >
             {isEn ? 'Save plant' : 'Salvesta taim'}
           </button>

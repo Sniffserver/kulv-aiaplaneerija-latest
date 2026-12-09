@@ -156,49 +156,53 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-journal-dialog-title"
-      className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
+      data-testid="add_journal_dialog_backdrop"
+      className="kulv-backdrop-enter fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
       onClick={onDismiss}
     >
       <div
+        data-testid="add_journal_dialog"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[500px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl flex flex-col overflow-hidden"
+        className="kulv-modal-enter w-full sm:max-w-[500px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl flex flex-col overflow-hidden"
       >
-        <div className="sm:hidden flex justify-center pt-2.5 pb-1" aria-hidden="true">
-          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
-        </div>
-
-        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]">
-          <div className="flex items-center gap-3 min-w-0">
-            <img
-              src="/assets/aistudio/empty-state-p_evik_600dc83a.webp"
-              alt=""
-              width={40}
-              height={40}
-              loading="lazy"
-              decoding="async"
-              aria-hidden="true"
-              className="w-10 h-10 object-contain bg-transparent shrink-0 dark:brightness-105"
-            />
-            <div className="min-w-0">
-              <h2
-                id="add-journal-dialog-title"
-                className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate"
-              >
-                {isEn ? 'New journal entry' : 'Uus sissekanne päevikusse'}
-              </h2>
-              <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
-                {isEn ? 'Botanical observations and harvest notes' : 'Botaaniline aiavaatlus ja märkmed'}
-              </p>
-            </div>
+        <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] shrink-0">
+          <div className="sm:hidden flex justify-center pt-2.5 pb-0.5" aria-hidden="true">
+            <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
           </div>
-          <button
-            type="button"
-            onClick={onDismiss}
-            aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
-          >
-            <X size={20} aria-hidden="true" />
-          </button>
+
+          <div className="flex items-center justify-between gap-3 px-5 py-3.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                src="/assets/aistudio/empty-state-p_evik_600dc83a.webp"
+                alt=""
+                width={40}
+                height={40}
+                loading="lazy"
+                decoding="async"
+                aria-hidden="true"
+                className="w-10 h-10 object-contain bg-transparent shrink-0 dark:brightness-105"
+              />
+              <div className="min-w-0">
+                <h2
+                  id="add-journal-dialog-title"
+                  className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate"
+                >
+                  {isEn ? 'New journal entry' : 'Uus sissekanne päevikusse'}
+                </h2>
+                <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
+                  {isEn ? 'Botanical observations and harvest notes' : 'Botaaniline aiavaatlus ja märkmed'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onDismiss}
+              aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
+              className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <form id="add-journal-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-4">
@@ -273,7 +277,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setCategory(cat.id)}
-                    className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs cursor-pointer whitespace-nowrap transition-colors ${
+                    className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border text-xs cursor-pointer whitespace-nowrap ${
                       active
                         ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -287,8 +291,8 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
           </div>
 
           {category === 'harvest' && (
-            <div className="p-3.5 rounded-xl border border-[var(--kulv-accent,#E08A3C)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/40 flex flex-col gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)]">
+            <div className="kulv-organic-enter p-3.5 rounded-xl border border-[var(--kulv-accent,#E08A3C)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/40 flex flex-col gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]">
                 <Scale size={15} aria-hidden="true" />
                 <span>{isEn ? 'Harvest yield amount' : 'Saagikuse kogus ajatelje graafikule'}</span>
               </div>
@@ -322,7 +326,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
                   <Sprout size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
                   <span>{isEn ? 'Growth stage' : 'Arengustaadium'}</span>
                 </div>
-                <span className="text-xs font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+                <span className="text-xs font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                   {growthProgressPct}%
                 </span>
               </div>
@@ -339,7 +343,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
                         setGrowthStage(stg.value);
                         setGrowthProgressPct(targetPct);
                       }}
-                      className={`min-h-[38px] px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer whitespace-nowrap transition-colors ${
+                      className={`kulv-spring-press min-h-[38px] px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer whitespace-nowrap ${
                         isSel
                           ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                           : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -409,7 +413,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isCompressing}
-                className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="kulv-spring-press w-full min-h-[44px] px-4 py-2 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Camera size={16} aria-hidden="true" />
                 <span>
@@ -435,7 +439,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
           <button
             type="button"
             onClick={onDismiss}
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
+            className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap"
           >
             {isEn ? 'Cancel' : 'Loobu'}
           </button>
@@ -443,7 +447,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
             type="submit"
             form="add-journal-form"
             data-testid="confirm_add_journal_btn"
-            className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
+            className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
           >
             {isEn ? 'Save entry' : 'Salvesta'}
           </button>

@@ -107,46 +107,50 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-bed-dialog-title"
-      className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
+      data-testid="add_bed_dialog_backdrop"
+      className="kulv-backdrop-enter fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
       onClick={onDismiss}
     >
       <div
+        data-testid="add_bed_dialog"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[540px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl flex flex-col overflow-hidden"
+        className="kulv-modal-enter w-full sm:max-w-[540px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl flex flex-col overflow-hidden"
       >
-        <div className="sm:hidden flex justify-center pt-2.5 pb-1" aria-hidden="true">
-          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
-        </div>
-
-        <div className="flex items-start justify-between gap-3 px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]">
-          <div className="min-w-0">
-            <h2
-              id="add-bed-dialog-title"
-              className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]"
-            >
-              {isEn ? 'Add new garden bed' : 'Lisa uus peenar'}
-            </h2>
-            <p
-              data-testid="add_bed_capacity_subtitle"
-              className="m-0 mt-0.5 text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]"
-            >
-              {bedAllowance.maxBeds !== null
-                ? isEn
-                  ? `Beds: ${effectiveBedCount} / ${bedAllowance.maxBeds} · KÜLV Free`
-                  : `Peenraid: ${effectiveBedCount} / ${bedAllowance.maxBeds} · KÜLV Tasuta`
-                : isEn
-                  ? `Beds: ${effectiveBedCount} · Unlimited (KÜLV Pro)`
-                  : `Peenraid: ${effectiveBedCount} · Piiramatu (KÜLV Pro)`}
-            </p>
+        <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] shrink-0">
+          <div className="sm:hidden flex justify-center pt-2.5 pb-0.5" aria-hidden="true">
+            <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
           </div>
-          <button
-            type="button"
-            onClick={onDismiss}
-            aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0"
-          >
-            <X size={20} aria-hidden="true" />
-          </button>
+
+          <div className="flex items-start justify-between gap-3 px-5 py-3.5">
+            <div className="min-w-0">
+              <h2
+                id="add-bed-dialog-title"
+                className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]"
+              >
+                {isEn ? 'Add new garden bed' : 'Lisa uus peenar'}
+              </h2>
+              <p
+                data-testid="add_bed_capacity_subtitle"
+                className="m-0 mt-0.5 text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]"
+              >
+                {bedAllowance.maxBeds !== null
+                  ? isEn
+                    ? `Beds: ${effectiveBedCount} / ${bedAllowance.maxBeds} · KÜLV Free`
+                    : `Peenraid: ${effectiveBedCount} / ${bedAllowance.maxBeds} · KÜLV Tasuta`
+                  : isEn
+                    ? `Beds: ${effectiveBedCount} · Unlimited (KÜLV Pro)`
+                    : `Peenraid: ${effectiveBedCount} · Piiramatu (KÜLV Pro)`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onDismiss}
+              aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
+              className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {!bedAllowance.allowed ? (
@@ -229,7 +233,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
               <button
                 type="button"
                 onClick={onDismiss}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
+                className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 {isEn ? 'Stay on Free' : 'Jää tasuta paketile'}
               </button>
@@ -240,7 +244,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   onDismiss();
                   onOpenPricing?.();
                 }}
-                className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <span>
                   {isEn ? 'Unlock unlimited beds — KÜLV Pro' : 'Ava piiramatu arv peenraid — KÜLV Pro'}
@@ -285,7 +289,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                         aria-pressed={isSelected}
                         data-testid={`add_bed_preset_${preset.id}`}
                         onClick={() => handleSelectPreset(preset.id)}
-                        className={`min-h-[52px] px-3 py-2 rounded-xl border text-left flex flex-col gap-0.5 cursor-pointer transition-colors ${
+                        className={`kulv-spring-press min-h-[52px] px-3 py-2 rounded-xl border text-left flex flex-col gap-0.5 cursor-pointer ${
                           isSelected
                             ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                             : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -324,7 +328,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                         aria-pressed={active}
                         data-testid={`add_bed_shape_${opt.id}`}
                         onClick={() => setShapePreset(opt.id)}
-                        className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs cursor-pointer whitespace-nowrap transition-colors ${
+                        className={`kulv-spring-press min-h-[40px] px-3 py-1.5 rounded-xl border text-xs cursor-pointer whitespace-nowrap ${
                           active
                             ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                             : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -390,7 +394,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
               <button
                 type="button"
                 onClick={onDismiss}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
+                className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 {isEn ? 'Cancel' : 'Loobu'}
               </button>
@@ -398,7 +402,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                 type="submit"
                 form="add-bed-form"
                 data-testid="confirm_add_bed_btn"
-                className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
+                className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
               >
                 {isEn ? 'Add bed' : 'Lisa peenar'}
               </button>

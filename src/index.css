@@ -615,7 +615,11 @@
   cursor: pointer;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  transition:
+    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    border-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
 }
 
 .kulv-topbar-icon-btn:hover {
@@ -624,7 +628,7 @@
 }
 
 .kulv-topbar-icon-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.965);
 }
 
 /* Bottom navigation bar: strictly shown on mobile (< 768px), hidden on tablet/desktop */
@@ -652,11 +656,13 @@
 
 .kulv-mobile-tab-btn {
   position: relative;
-  transition: color 0.15s ease, transform 0.15s ease;
+  transition:
+    color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
 }
 
 .kulv-mobile-tab-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.955);
 }
 
 .kulv-mobile-tab-btn[aria-current='page']::before {
@@ -746,7 +752,9 @@
   gap: 6px;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.15s ease;
+  transition:
+    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
+    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
 }
 
 .kulv-contextual-cta:hover {
@@ -754,7 +762,7 @@
 }
 
 .kulv-contextual-cta:active {
-  transform: scale(0.98);
+  transform: scale(0.975);
 }
 
 /* Phase 6 Onboarding Checklist Grid */
@@ -1520,6 +1528,52 @@
 .kulv-soil-cell:active:not(:disabled) {
   transform: scale(0.96);
 }
+
+/* Native 2026 linear() spring settle for centered modals & command palette */
+@keyframes kulv-modal-settle {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.kulv-modal-enter {
+  animation: kulv-modal-settle var(--kulv-duration-spring) var(--kulv-ease-spring-gentle) both;
+}
+
+@starting-style {
+  .kulv-modal-enter {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+
+/* Native 2026 linear() spring rise for mobile bottom sheets */
+@keyframes kulv-sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kulv-sheet-enter {
+  animation: kulv-sheet-rise var(--kulv-duration-spring) var(--kulv-ease-spring-gentle) both;
+}
+
+@starting-style {
+  .kulv-sheet-enter {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1538,6 +1592,9 @@
   .kulv-spring-card:active,
   .kulv-spring-press:active,
   .kulv-drawer-enter,
+  .kulv-modal-enter,
+  .kulv-sheet-enter,
+  .kulv-organic-enter,
   .kulv-backdrop-enter {
     animation: none !important;
     transform: none !important;
@@ -1560,6 +1617,9 @@ html[data-reduced-motion='true'] .kulv-spring-card:hover,
 html[data-reduced-motion='true'] .kulv-spring-card:active,
 html[data-reduced-motion='true'] .kulv-spring-press:active,
 html[data-reduced-motion='true'] .kulv-drawer-enter,
+html[data-reduced-motion='true'] .kulv-modal-enter,
+html[data-reduced-motion='true'] .kulv-sheet-enter,
+html[data-reduced-motion='true'] .kulv-organic-enter,
 html[data-reduced-motion='true'] .kulv-backdrop-enter {
   animation: none !important;
   transform: none !important;

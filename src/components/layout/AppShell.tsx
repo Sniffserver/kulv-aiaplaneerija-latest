@@ -667,37 +667,24 @@ export const AppShell: React.FC = () => {
           borderRight: '1px solid var(--kulv-border, #C9BFA9)'
         }}
       >
-        <div style={{ padding: '20px 16px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div
+          data-testid="desktop_sidebar_masthead"
+          className="kulv-herbarium-surface px-4 py-4 mb-2 border-b border-[var(--kulv-border,#C9BFA9)]/75 flex items-center gap-2.5"
+        >
           <img
             src={appIconUrl}
             alt="KÜLV"
             width={34}
             height={34}
             decoding="async"
-            style={{
-              width: '34px',
-              height: '34px',
-              borderRadius: '8px',
-              objectFit: 'cover',
-              border: '1px solid var(--kulv-border, #C9BFA9)'
-            }}
+            className="w-[34px] h-[34px] rounded-lg object-cover border border-[var(--kulv-border,#C9BFA9)] shrink-0"
             referrerPolicy="no-referrer"
           />
-          <div>
-            <span
-              className="font-serif-display"
-              style={{
-                display: 'block',
-                fontSize: '18px',
-                fontWeight: 700,
-                color: 'var(--kulv-primary, #4F6B45)',
-                margin: 0,
-                letterSpacing: '-0.02em'
-              }}
-            >
+          <div className="min-w-0">
+            <span className="font-serif-display block text-[18px] font-bold text-[var(--kulv-primary,#4F6B45)] leading-tight tracking-[-0.02em]">
               KÜLV
             </span>
-            <p style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)', margin: 0 }}>
+            <p className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] m-0 truncate">
               {isEn ? 'Nordic Garden Planner' : 'Aiaplaneerija'}
             </p>
           </div>
@@ -746,7 +733,7 @@ export const AppShell: React.FC = () => {
               type="button"
               data-testid="sidebar_cloud_sync_btn"
               onClick={() => openSettingsTab('data')}
-              className={`w-full min-h-[38px] px-2.5 py-1.5 rounded-xl border text-left text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+              className={`kulv-spring-press w-full min-h-[38px] px-2.5 py-1.5 rounded-xl border text-left text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer ${
                 cloudStatus === 'needs_choice'
                   ? 'border-[var(--kulv-warning,#B7791F)] bg-[var(--kulv-warning-bg,#FEF3C7)] text-[var(--kulv-warning-text,#7A4B00)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -774,7 +761,7 @@ export const AppShell: React.FC = () => {
               type="button"
               data-testid="sidebar_open_pricing_btn"
               onClick={() => openPublicView('pricing')}
-              className="w-full min-h-[34px] px-2.5 py-1 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] font-bold flex items-center justify-between gap-1.5 cursor-pointer whitespace-nowrap"
+              className="kulv-spring-press w-full min-h-[34px] px-2.5 py-1 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold flex items-center justify-between gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <span className="inline-flex items-center gap-1">
                 {entitlements.tier === 'pro' ? (
@@ -891,7 +878,7 @@ export const AppShell: React.FC = () => {
                       ? 'Switch to dark mode'
                       : 'Lülitu tumedasse režiimi'
                 }
-                className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer transition-colors"
+                className="kulv-spring-press min-w-[34px] min-h-[34px] inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer"
               >
                 {isDarkMode ? (
                   <Sun size={14} aria-hidden="true" />
@@ -905,7 +892,7 @@ export const AppShell: React.FC = () => {
                 type="button"
                 onClick={() => setLanguage(language === 'et' ? 'en' : 'et')}
                 aria-label="Keel / Language"
-                className="min-h-[34px] px-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer transition-colors"
+                className="kulv-spring-press min-h-[34px] px-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer"
               >
                 {language === 'et' ? 'ET' : 'EN'}
               </button>
@@ -1017,7 +1004,7 @@ export const AppShell: React.FC = () => {
               data-testid="action_quick_jump"
               title={isEn ? 'Quick Jump & Search (Ctrl+K)' : 'Kiirhüpe ja otsing (Ctrl+K)'}
               aria-label={isEn ? 'Quick Jump and Search' : 'Kiirhüpe ja otsing'}
-              className="min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="kulv-spring-press min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <Search size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">{isEn ? 'Quick Jump' : 'Kiirhüpe'}</span>
