@@ -27,9 +27,10 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
     <section
       data-testid="home_onboarding_checklist"
       aria-labelledby="home-onboarding-title"
-      className="p-4 sm:p-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-xs flex flex-col gap-3.5"
+      className="overflow-hidden rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-xs flex flex-col"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* Archival Vellum Header Strip */}
+      <div className="kulv-herbarium-surface px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[var(--kulv-border,#C9BFA9)] flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <div aria-hidden="true" className="kulv-icon-tile shrink-0">
             <Sprout size={20} />
@@ -58,7 +59,7 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
             type="button"
             onClick={onStartTour}
             data-testid="onboarding_start_tour_btn"
-            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
           >
             <Compass size={15} aria-hidden="true" />
             <span>
@@ -77,81 +78,83 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
             onClick={onDismiss}
             data-testid="onboarding_dismiss_btn"
             aria-label={isEn ? 'Dismiss getting started checklist' : 'Sulge alustamise meelespea'}
-            className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors"
+            className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors"
           >
             <X size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* Calm flat progress track */}
-      <div
-        role="progressbar"
-        aria-label={isEn ? 'Garden setup progress' : 'Aia seadistamise edenemine'}
-        aria-valuemin={0}
-        aria-valuemax={progress.totalCount}
-        aria-valuenow={progress.completedCount}
-        className="w-full h-1.5 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
-      >
+      <div className="p-4 sm:p-5 flex flex-col gap-3.5">
+        {/* Calm flat progress track */}
         <div
-          style={{ width: `${pct}%` }}
-          className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200 motion-reduce:transition-none"
-        />
-      </div>
+          role="progressbar"
+          aria-label={isEn ? 'Garden setup progress' : 'Aia seadistamise edenemine'}
+          aria-valuemin={0}
+          aria-valuemax={progress.totalCount}
+          aria-valuenow={progress.completedCount}
+          className="w-full h-1.5 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
+        >
+          <div
+            style={{ width: `${pct}%` }}
+            className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200 motion-reduce:transition-none"
+          />
+        </div>
 
-      {/* 3 Calm Actionable Milestones */}
-      <ol className="kulv-onboarding-grid">
-        {progress.milestones.map((milestone, index) => {
-          const title = isEn ? milestone.titleEn : milestone.titleEt;
-          const description = isEn ? milestone.descriptionEn : milestone.descriptionEt;
-          const actionLabel = isEn ? milestone.actionEn : milestone.actionEt;
+        {/* 3 Calm Actionable Milestones */}
+        <ol className="kulv-onboarding-grid">
+          {progress.milestones.map((milestone, index) => {
+            const title = isEn ? milestone.titleEn : milestone.titleEt;
+            const description = isEn ? milestone.descriptionEn : milestone.descriptionEt;
+            const actionLabel = isEn ? milestone.actionEn : milestone.actionEt;
 
-          return (
-            <li
-              key={milestone.id}
-              data-testid={`onboarding_step_${milestone.id}`}
-              className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex flex-col justify-between gap-3"
-            >
-              <div className="flex items-start gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className={`w-6 h-6 rounded-full inline-flex items-center justify-center shrink-0 text-xs font-bold tabular-nums mt-0.5 border ${
-                    milestone.completed
-                      ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)]'
-                  }`}
-                >
-                  {milestone.completed ? <Check size={13} /> : index + 1}
-                </span>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] leading-snug">
-                    {title}
-                  </div>
-                  <p className="m-0 mt-1 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
-                    {description}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onAction(milestone.id)}
-                data-testid={`onboarding_action_${milestone.id}`}
-                className="min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold flex items-center justify-between gap-2 cursor-pointer transition-colors"
+            return (
+              <li
+                key={milestone.id}
+                data-testid={`onboarding_step_${milestone.id}`}
+                className="kulv-spring-card p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex flex-col justify-between gap-3"
               >
-                <span className="truncate">
-                  {milestone.completed
-                    ? isEn
-                      ? `Review · ${actionLabel}`
-                      : `Vaata üle · ${actionLabel}`
-                    : actionLabel}
-                </span>
-                <ArrowRight size={13} className="shrink-0" aria-hidden="true" />
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+                <div className="flex items-start gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className={`w-6 h-6 rounded-full inline-flex items-center justify-center shrink-0 text-xs font-bold tabular-nums mt-0.5 border ${
+                      milestone.completed
+                        ? 'kulv-check-bloom border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)]'
+                    }`}
+                  >
+                    {milestone.completed ? <Check size={13} /> : index + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] leading-snug">
+                      {title}
+                    </div>
+                    <p className="m-0 mt-1 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+                      {description}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onAction(milestone.id)}
+                  data-testid={`onboarding_action_${milestone.id}`}
+                  className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                >
+                  <span className="truncate">
+                    {milestone.completed
+                      ? isEn
+                        ? `Review · ${actionLabel}`
+                        : `Vaata üle · ${actionLabel}`
+                      : actionLabel}
+                  </span>
+                  <ArrowRight size={13} className="shrink-0" aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </section>
   );
 };

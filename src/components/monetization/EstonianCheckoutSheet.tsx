@@ -217,353 +217,413 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
     }
   };
 
+  const handleClearReferral = () => {
+    setReferralInput('');
+    setAppliedQuote(null);
+    setReferralError(null);
+  };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="estonian-checkout-title"
       data-testid="estonian_checkout_modal"
-      className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-[3px] p-0 sm:p-4"
+      className="kulv-backdrop-enter fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-[3px] p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
+        data-testid="estonian_checkout_panel"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[560px] max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl p-5 sm:p-6 flex flex-col gap-5"
+        className="kulv-modal-enter w-full sm:max-w-[560px] max-h-[92vh] rounded-t-3xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl flex flex-col overflow-hidden"
       >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--kulv-border,#C9BFA9)] pb-4">
-          <div>
-            <h2
-              id="estonian-checkout-title"
-              className="font-serif-display m-0 text-xl sm:text-2xl font-bold text-[var(--kulv-text,#2A2E24)]"
-            >
-              {isEn ? 'Activate KÜLV Pro' : 'Aktiveeri KÜLV Pro'}
-            </h2>
-            <p className="m-0 mt-1 text-xs text-[var(--kulv-text-muted,#5F675A)]">
-              {isEn
-                ? 'Estonian bank links & cards · 24% VAT included · Cancel anytime'
-                : 'Eesti pangalingid ja kaardimaksed · Sisaldab 24% KM · Tühista igal ajal'}
-            </p>
+        {/* Archival Vellum Header */}
+        <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] px-5 sm:px-6 pt-3 sm:pt-5 pb-4 flex flex-col gap-2.5 shrink-0">
+          <div className="sm:hidden flex justify-center w-full" aria-hidden="true">
+            <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            data-testid="checkout_close_btn"
-            aria-label={isEn ? 'Close checkout' : 'Sulge makseaken'}
-            className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0"
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Plan Switcher */}
-        <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={isEn ? 'Billing cycle' : 'Arveldusperiood'}>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={planId === 'pro_monthly'}
-            data-testid="checkout_select_monthly"
-            onClick={() => handlePlanSwitch('pro_monthly')}
-            className={`min-h-[64px] p-3 rounded-xl border text-left cursor-pointer transition-colors ${
-              planId === 'pro_monthly'
-                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
-                : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
-            }`}
-          >
-            <div className="text-xs font-semibold">{isEn ? 'Monthly' : 'Kuumakse'}</div>
-            <div className="mt-0.5 text-base font-bold font-mono tabular-nums">
-              {formatEurCents(490, language)}
-              <span className="text-xs font-normal">/{isEn ? 'mo' : 'kuu'}</span>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h2
+                id="estonian-checkout-title"
+                className="font-serif-display m-0 text-xl sm:text-2xl font-bold text-[var(--kulv-text,#2A2E24)]"
+              >
+                {isEn ? 'Activate KÜLV Pro' : 'Aktiveeri KÜLV Pro'}
+              </h2>
+              <p className="m-0 mt-1 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn
+                  ? 'Estonian bank links & cards · 24% VAT included · Cancel anytime'
+                  : 'Eesti pangalingid ja kaardimaksed · Sisaldab 24% KM · Tühista igal ajal'}
+              </p>
             </div>
-          </button>
-
-          <button
-            type="button"
-            role="radio"
-            aria-checked={planId === 'pro_annual'}
-            data-testid="checkout_select_annual"
-            onClick={() => handlePlanSwitch('pro_annual')}
-            className={`min-h-[64px] p-3 rounded-xl border text-left cursor-pointer transition-colors ${
-              planId === 'pro_annual'
-                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
-                : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-1 text-xs font-semibold">
-              <span>{isEn ? 'Annual Pass' : 'Aastapass'}</span>
-              <span className="text-[var(--kulv-accent-strong,#8F3E14)] font-bold">-50%</span>
-            </div>
-            <div className="mt-0.5 text-base font-bold font-mono tabular-nums">
-              {formatEurCents(2900, language)}
-              <span className="text-xs font-normal">/{isEn ? 'yr' : 'aasta'}</span>
-            </div>
-          </button>
-        </div>
-
-        {/* Partner / Referral Code Form */}
-        <form onSubmit={handleApplyReferral} className="flex flex-col gap-1.5">
-          <label
-            htmlFor="checkout-referral-input"
-            className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1.5"
-          >
-            <Tag size={13} aria-hidden="true" />
-            <span>{isEn ? 'Partner or garden club code (optional)' : 'Partneri või aiaklubi sooduskood (valikuline)'}</span>
-          </label>
-          <div className="flex gap-2">
-            <input
-              id="checkout-referral-input"
-              data-testid="checkout_referral_input"
-              type="text"
-              value={referralInput}
-              onChange={(e) => setReferralInput(e.target.value)}
-              placeholder={isEn ? 'e.g. MAAKODU20 or KEVAD2026' : 'nt MAAKODU20 või KEVAD2026'}
-              className="flex-1 min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] uppercase"
-            />
             <button
-              type="submit"
-              disabled={validatingCode}
-              data-testid="checkout_apply_referral_btn"
-              className="min-h-[44px] px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap"
+              type="button"
+              onClick={onClose}
+              data-testid="checkout_close_btn"
+              aria-label={isEn ? 'Close checkout' : 'Sulge makseaken'}
+              className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/80 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
             >
-              {validatingCode
-                ? isEn
-                  ? 'Checking...'
-                  : 'Kontrollin...'
-                : isEn
-                  ? 'Apply'
-                  : 'Rakenda'}
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
-          {appliedQuote?.valid && (
-            <p
-              data-testid="checkout_referral_success"
-              className="m-0 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] inline-flex items-center gap-1.5"
-            >
-              <CheckCircle2 size={14} aria-hidden="true" />
-              <span>{isEn ? appliedQuote.messageEn : appliedQuote.messageEt}</span>
-            </p>
-          )}
-          {referralError && (
-            <p
-              role="alert"
-              data-testid="checkout_referral_error"
-              className="m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] inline-flex items-center gap-1.5"
-            >
-              <AlertCircle size={14} aria-hidden="true" />
-              <span>{referralError}</span>
-            </p>
-          )}
-        </form>
+        </div>
 
-        {/* Main Checkout Form */}
-        <form onSubmit={handleSubmitCheckout} className="flex flex-col gap-4">
-          {/* Email */}
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="checkout-email-input"
-              className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]"
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 flex flex-col gap-4">
+          {/* Plan Switcher */}
+          <div
+            className="grid grid-cols-2 gap-2.5"
+            role="radiogroup"
+            aria-label={isEn ? 'Billing cycle' : 'Arveldusperiood'}
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={planId === 'pro_monthly'}
+              data-testid="checkout_select_monthly"
+              onClick={() => handlePlanSwitch('pro_monthly')}
+              className={`kulv-spring-press min-h-[64px] p-3 rounded-xl border text-left cursor-pointer transition-colors ${
+                planId === 'pro_monthly'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+              }`}
             >
-              {isEn ? 'Email address (for VAT receipt & Pro activation)' : 'E-posti aadress (arve ja Pro ligipääsu jaoks)'}
-            </label>
-            <input
-              id="checkout-email-input"
-              data-testid="checkout_email_input"
-              type="email"
-              required
-              autoComplete="email"
-              value={customerEmail}
-              onChange={(e) => setCustomerEmail(e.target.value)}
-              placeholder="nimi@naide.ee"
-              className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
-            />
+              <div className="text-xs font-semibold">{isEn ? 'Monthly' : 'Kuumakse'}</div>
+              <div className="mt-0.5 text-base font-bold font-mono tabular-nums">
+                {formatEurCents(490, language)}
+                <span className="text-xs font-normal">/{isEn ? 'mo' : 'kuu'}</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              role="radio"
+              aria-checked={planId === 'pro_annual'}
+              data-testid="checkout_select_annual"
+              onClick={() => handlePlanSwitch('pro_annual')}
+              className={`kulv-spring-press min-h-[64px] p-3 rounded-xl border text-left cursor-pointer transition-colors ${
+                planId === 'pro_annual'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1 text-xs font-semibold">
+                <span>{isEn ? 'Annual Pass' : 'Aastapass'}</span>
+                <span className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold font-mono tabular-nums">
+                  -50%
+                </span>
+              </div>
+              <div className="mt-0.5 text-base font-bold font-mono tabular-nums">
+                {formatEurCents(2900, language)}
+                <span className="text-xs font-normal">/{isEn ? 'yr' : 'aasta'}</span>
+              </div>
+            </button>
           </div>
 
-          {/* Estonian Bank Link & Card Picker */}
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1.5">
-              <Landmark size={13} aria-hidden="true" />
+          {/* Partner / Referral Code Form */}
+          <form onSubmit={handleApplyReferral} className="flex flex-col gap-1.5">
+            <label
+              htmlFor="checkout-referral-input"
+              className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1.5"
+            >
+              <Tag size={13} aria-hidden="true" />
               <span>
                 {isEn
-                  ? 'Choose Estonian bank link or card'
-                  : 'Vali Eesti pangalink või kaardimakse'}
+                  ? 'Partner or garden club code (optional)'
+                  : 'Partneri või aiaklubi sooduskood (valikuline)'}
               </span>
-            </span>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {activeCatalog.paymentMethods.map((method) => {
-                const selected = paymentMethod === method.id;
-                return (
-                  <button
-                    key={method.id}
-                    type="button"
-                    data-testid={`checkout_bank_${method.id}`}
-                    aria-pressed={selected}
-                    onClick={() => setPaymentMethod(method.id)}
-                    className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                      method.kind === 'card' ? 'col-span-2 sm:col-span-3' : ''
-                    } ${
-                      selected
-                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
-                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
-                    }`}
-                  >
-                    {method.kind === 'card' && <CreditCard size={14} aria-hidden="true" />}
-                    <span className="truncate">{isEn ? method.labelEn : method.label}</span>
-                  </button>
-                );
-              })}
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="checkout-referral-input"
+                data-testid="checkout_referral_input"
+                type="text"
+                value={referralInput}
+                onChange={(e) => setReferralInput(e.target.value)}
+                placeholder={isEn ? 'e.g. MAAKODU20 or KEVAD2026' : 'nt MAAKODU20 või KEVAD2026'}
+                className="flex-1 min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono text-[var(--kulv-text,#2A2E24)] uppercase"
+              />
+              <button
+                type="submit"
+                disabled={validatingCode}
+                data-testid="checkout_apply_referral_btn"
+                className="kulv-spring-press min-h-[44px] px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors"
+              >
+                {validatingCode
+                  ? isEn
+                    ? 'Checking...'
+                    : 'Kontrollin...'
+                  : isEn
+                    ? 'Apply'
+                    : 'Rakenda'}
+              </button>
             </div>
-            <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
-              {paymentMethod === 'card'
-                ? isEn
-                  ? 'Processed securely via Montonio / MakeCommerce card payments.'
-                  : 'Turvaline kaardi-, Apple Pay või Google Pay makse Montonio / MakeCommerce kaudu.'
-                : isEn
-                  ? 'Estonian bank links authorize a single period payment (no hidden automatic bank debits; we send a calm renewal reminder before expiry).'
-                  : 'Eesti pangalingiga tasud valitud perioodi eest ühekordselt ilma peidetud automaatsete debiteerimisteta.'}
-            </p>
-          </div>
-
-          {/* Authoritative Price Summary */}
-          <div
-            data-testid="checkout_price_summary"
-            className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-3.5 text-xs flex flex-col gap-1.5"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--kulv-text-muted,#5F675A)]">
-                {isEn ? selectedPlan.nameEn : selectedPlan.nameEt}
-              </span>
-              <span className="font-mono tabular-nums font-semibold">
-                {formatEurCents(selectedPlan.priceCents, language)}
-              </span>
-            </div>
-            {effectiveDiscountCents > 0 && (
-              <div className="flex items-center justify-between text-[var(--kulv-primary-strong,#243D2B)] font-semibold">
-                <span>
-                  {isEn ? `Referral (${appliedQuote?.code})` : `Sooduskood (${appliedQuote?.code})`}
+            {appliedQuote?.valid && (
+              <div
+                data-testid="checkout_referral_success"
+                className="kulv-organic-enter flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
+                  <span>{isEn ? appliedQuote.messageEn : appliedQuote.messageEt}</span>
                 </span>
-                <span className="font-mono tabular-nums">
-                  −{formatEurCents(effectiveDiscountCents, language)}
-                </span>
+                <button
+                  type="button"
+                  data-testid="checkout_clear_referral_btn"
+                  onClick={handleClearReferral}
+                  className="kulv-spring-press min-h-[32px] px-2 py-1 rounded-lg bg-transparent border border-[var(--kulv-border,#C9BFA9)] text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors"
+                >
+                  {isEn ? 'Remove code' : 'Eemalda kood'}
+                </button>
               </div>
             )}
-            <div className="flex items-center justify-between text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-              <span>
-                {isEn
-                  ? `Includes ${activeCatalog.vatRatePercent}% Estonian VAT (net ${formatEurCents(effectiveNetCents, language)})`
-                  : `Sisaldab ${activeCatalog.vatRatePercent}% käibemaksu (neto ${formatEurCents(effectiveNetCents, language)})`}
-              </span>
-              <span className="font-mono tabular-nums">
-                {formatEurCents(effectiveVatCents, language)}
-              </span>
-            </div>
-            <div className="pt-2 mt-1 border-t border-[var(--kulv-border,#C9BFA9)] flex items-center justify-between text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
-              <span>{isEn ? 'Total due today' : 'Kokku tasuda'}</span>
-              <span data-testid="checkout_total_eur" className="font-mono tabular-nums">
-                {formatEurCents(effectiveFinalCents, language)}
-              </span>
-            </div>
-          </div>
-
-          {/* Mandatory Estonian & EU Consumer Checkboxes */}
-          <div className="flex flex-col gap-2.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
-            <label className="flex items-start gap-2.5 cursor-pointer">
-              <input
-                type="checkbox"
-                data-testid="checkout_accept_terms"
-                checked={acceptedTerms}
-                onChange={(e) => setAcceptedTerms(e.target.checked)}
-                className="mt-0.5 w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] shrink-0"
-              />
-              <span>
-                {isEn ? 'I agree to the ' : 'Nõustun KÜLV '}
-                <button
-                  type="button"
-                  onClick={() => onOpenLegal('terms')}
-                  className="underline font-semibold text-[var(--kulv-primary-strong,#243D2B)] bg-transparent border-none p-0 cursor-pointer"
-                >
-                  {isEn ? 'Terms of Service' : 'kasutustingimustega'}
-                </button>
-                {isEn ? ' and ' : ' ning '}
-                <button
-                  type="button"
-                  onClick={() => onOpenLegal('privacy')}
-                  className="underline font-semibold text-[var(--kulv-primary-strong,#243D2B)] bg-transparent border-none p-0 cursor-pointer"
-                >
-                  {isEn ? 'GDPR Privacy Policy' : 'privaatsuspoliitikaga'}
-                </button>
-                .
-              </span>
-            </label>
-
-            <label className="flex items-start gap-2.5 cursor-pointer">
-              <input
-                type="checkbox"
-                data-testid="checkout_accept_withdrawal"
-                checked={acceptedWithdrawalWaiver}
-                onChange={(e) => setAcceptedWithdrawalWaiver(e.target.checked)}
-                className="mt-0.5 w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] shrink-0"
-              />
-              <span>
-                {isEn
-                  ? 'I request immediate digital access to KÜLV Pro and acknowledge EU/Estonian VÕS 14-day digital content terms.'
-                  : 'Soovin KÜLV Pro digitaalteenuse kohest aktiveerimist ning olen teadlik VÕS 14-päevase taganemisõiguse tingimustest.'}
-              </span>
-            </label>
-          </div>
-
-          {checkoutError && (
-            <div className="flex flex-col gap-2">
-              <div
+            {referralError && (
+              <p
                 role="alert"
-                data-testid="checkout_error_banner"
-                className="rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 p-3.5 text-xs text-[var(--kulv-danger-text,#8C1D18)] flex items-start gap-2.5"
+                data-testid="checkout_referral_error"
+                className="kulv-organic-enter m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)] inline-flex items-center gap-1.5"
               >
-                <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
-                <span className="leading-relaxed font-medium">{checkoutError.message}</span>
-              </div>
-              {checkoutError.code === 'GATEWAY_NOT_CONFIGURED' && (
-                <LivePaymentSetupKit language={language} defaultOpen />
-              )}
-            </div>
-          )}
+                <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
+                <span>{referralError}</span>
+              </p>
+            )}
+          </form>
 
-          {redirectInfo && (
-            <div
-              role="status"
-              data-testid="checkout_ready_banner"
-              className="rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] p-3.5 text-xs text-[var(--kulv-primary-strong,#243D2B)] flex flex-col gap-2"
-            >
-              <div className="flex items-center gap-2 font-bold">
-                <CheckCircle2 size={16} aria-hidden="true" />
+          {/* Main Checkout Form */}
+          <form
+            id="estonian-checkout-form"
+            onSubmit={handleSubmitCheckout}
+            className="flex flex-col gap-4"
+          >
+            {/* Email */}
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="checkout-email-input"
+                className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]"
+              >
+                {isEn
+                  ? 'Email address (for VAT receipt & Pro activation)'
+                  : 'E-posti aadress (arve ja Pro ligipääsu jaoks)'}
+              </label>
+              <input
+                id="checkout-email-input"
+                data-testid="checkout_email_input"
+                type="email"
+                required
+                autoComplete="email"
+                value={customerEmail}
+                onChange={(e) => setCustomerEmail(e.target.value)}
+                placeholder="nimi@naide.ee"
+                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+              />
+            </div>
+
+            {/* Estonian Bank Link & Card Picker */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1.5">
+                <Landmark size={13} aria-hidden="true" />
                 <span>
                   {isEn
-                    ? `Payment session ready (${redirectInfo.merchantReference})`
-                    : `Makselink on valmis (${redirectInfo.merchantReference})`}
+                    ? 'Choose Estonian bank link or card'
+                    : 'Vali Eesti pangalink või kaardimakse'}
+                </span>
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {activeCatalog.paymentMethods.map((method) => {
+                  const selected = paymentMethod === method.id;
+                  return (
+                    <button
+                      key={method.id}
+                      type="button"
+                      data-testid={`checkout_bank_${method.id}`}
+                      aria-pressed={selected}
+                      onClick={() => setPaymentMethod(method.id)}
+                      className={`kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                        method.kind === 'card' ? 'col-span-2 sm:col-span-3' : ''
+                      } ${
+                        selected
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                          : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                      }`}
+                    >
+                      {method.kind === 'card' && <CreditCard size={14} aria-hidden="true" />}
+                      <span className="truncate">{isEn ? method.labelEn : method.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+                {paymentMethod === 'card'
+                  ? isEn
+                    ? 'Processed securely via Montonio / MakeCommerce card payments.'
+                    : 'Turvaline kaardi-, Apple Pay või Google Pay makse Montonio / MakeCommerce kaudu.'
+                  : isEn
+                    ? 'Estonian bank links authorize a single period payment (no hidden automatic bank debits; we send a calm renewal reminder before expiry).'
+                    : 'Eesti pangalingiga tasud valitud perioodi eest ühekordselt ilma peidetud automaatsete debiteerimisteta.'}
+              </p>
+            </div>
+
+            {/* Authoritative Price Summary */}
+            <div
+              data-testid="checkout_price_summary"
+              className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-3.5 text-xs flex flex-col gap-1.5"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn ? selectedPlan.nameEn : selectedPlan.nameEt}
+                </span>
+                <span className="font-mono tabular-nums font-semibold">
+                  {formatEurCents(selectedPlan.priceCents, language)}
                 </span>
               </div>
-              <a
-                href={redirectInfo.paymentUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="checkout_external_payment_link"
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold inline-flex items-center justify-center gap-2 no-underline"
-              >
-                <span>{isEn ? 'Continue to Bank Payment' : 'Suundu panka maksma'}</span>
-                <ExternalLink size={14} aria-hidden="true" />
-              </a>
+              {effectiveDiscountCents > 0 && (
+                <div className="flex items-center justify-between text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-semibold">
+                  <span>
+                    {isEn ? `Referral (${appliedQuote?.code})` : `Sooduskood (${appliedQuote?.code})`}
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    −{formatEurCents(effectiveDiscountCents, language)}
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center justify-between text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                <span>
+                  {isEn
+                    ? `Includes ${activeCatalog.vatRatePercent}% Estonian VAT (net ${formatEurCents(effectiveNetCents, language)})`
+                    : `Sisaldab ${activeCatalog.vatRatePercent}% käibemaksu (neto ${formatEurCents(effectiveNetCents, language)})`}
+                </span>
+                <span className="font-mono tabular-nums">
+                  {formatEurCents(effectiveVatCents, language)}
+                </span>
+              </div>
+              <div className="pt-2 mt-1 border-t border-[var(--kulv-border,#C9BFA9)] flex items-center justify-between text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                <span>{isEn ? 'Total due today' : 'Kokku tasuda'}</span>
+                <span data-testid="checkout_total_eur" className="font-mono tabular-nums">
+                  {formatEurCents(effectiveFinalCents, language)}
+                </span>
+              </div>
             </div>
-          )}
+
+            {/* Mandatory Estonian & EU Consumer Checkboxes */}
+            <div className="flex flex-col gap-2.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+              <label className="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  data-testid="checkout_accept_terms"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] shrink-0"
+                />
+                <span>
+                  {isEn ? 'I agree to the ' : 'Nõustun KÜLV '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenLegal('terms')}
+                    className="underline font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] bg-transparent border-none p-0 cursor-pointer"
+                  >
+                    {isEn ? 'Terms of Service' : 'kasutustingimustega'}
+                  </button>
+                  {isEn ? ' and ' : ' ning '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenLegal('privacy')}
+                    className="underline font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] bg-transparent border-none p-0 cursor-pointer"
+                  >
+                    {isEn ? 'GDPR Privacy Policy' : 'privaatsuspoliitikaga'}
+                  </button>
+                  .
+                </span>
+              </label>
+
+              <label className="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  data-testid="checkout_accept_withdrawal"
+                  checked={acceptedWithdrawalWaiver}
+                  onChange={(e) => setAcceptedWithdrawalWaiver(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] shrink-0"
+                />
+                <span>
+                  {isEn
+                    ? 'I request immediate digital access to KÜLV Pro and acknowledge EU/Estonian VÕS 14-day digital content terms.'
+                    : 'Soovin KÜLV Pro digitaalteenuse kohest aktiveerimist ning olen teadlik VÕS 14-päevase taganemisõiguse tingimustest.'}
+                </span>
+              </label>
+            </div>
+
+            {checkoutError && (
+              <div className="kulv-organic-enter flex flex-col gap-2">
+                <div
+                  role="alert"
+                  data-testid="checkout_error_banner"
+                  className="rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 p-3.5 text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)] flex items-start gap-2.5"
+                >
+                  <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+                  <span className="leading-relaxed font-medium">{checkoutError.message}</span>
+                </div>
+                {checkoutError.code === 'GATEWAY_NOT_CONFIGURED' && (
+                  <LivePaymentSetupKit language={language} defaultOpen />
+                )}
+              </div>
+            )}
+
+            {redirectInfo && (
+              <div
+                role="status"
+                data-testid="checkout_ready_banner"
+                className="kulv-organic-enter rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] p-3.5 text-xs text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] flex flex-col gap-2"
+              >
+                <div className="flex items-center gap-2 font-bold">
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                  <span>
+                    {isEn
+                      ? `Payment session ready (${redirectInfo.merchantReference})`
+                      : `Makselink on valmis (${redirectInfo.merchantReference})`}
+                  </span>
+                </div>
+                <a
+                  href={redirectInfo.paymentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="checkout_external_payment_link"
+                  className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] font-bold inline-flex items-center justify-center gap-2 no-underline transition-colors"
+                >
+                  <span>{isEn ? 'Continue to Bank Payment' : 'Suundu panka maksma'}</span>
+                  <ExternalLink size={14} aria-hidden="true" />
+                </a>
+              </div>
+            )}
+          </form>
+        </div>
+
+        {/* Sticky Thumb-Zone Checkout Footer */}
+        <div
+          data-testid="checkout_sticky_footer"
+          className="px-5 sm:px-6 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-between gap-3 shrink-0"
+        >
+          <div className="min-w-0 flex flex-col">
+            <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+              {isEn ? 'Total · incl. 24% VAT' : 'Kokku · sh 24% KM'}
+            </span>
+            <span
+              data-testid="checkout_footer_total_eur"
+              className="text-base font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+            >
+              {formatEurCents(effectiveFinalCents, language)}
+            </span>
+          </div>
 
           <button
             type="submit"
+            form="estonian-checkout-form"
             disabled={submitting}
             data-testid="checkout_submit_btn"
-            className="min-h-[48px] px-5 py-3 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60"
+            className="kulv-spring-press flex-1 sm:flex-none min-h-[48px] px-5 py-3 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60 whitespace-nowrap"
           >
             {submitting ? (
-              <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+              <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
               <ShieldCheck size={16} aria-hidden="true" />
             )}
@@ -577,7 +637,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   : `Maksa ${formatEurCents(effectiveFinalCents, language)}`}
             </span>
           </button>
-        </form>
+        </div>
       </div>
     </div>
   );

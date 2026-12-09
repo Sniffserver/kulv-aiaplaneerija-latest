@@ -103,18 +103,26 @@ export const EstonianVatReceiptModal: React.FC<EstonianVatReceiptModalProps> = (
       aria-modal="true"
       aria-labelledby="kulv-vat-receipt-title"
       data-testid="estonian_vat_receipt_modal"
-      className="fixed inset-0 z-[1400] bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto kulv-print-overlay"
+      className="kulv-backdrop-enter fixed inset-0 z-[1400] bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto kulv-print-overlay"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[680px] rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl overflow-hidden kulv-print-document">
-        {/* Top Modal Action Bar (Hidden when printing) */}
-        <div className="px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex items-center justify-between gap-3 kulv-no-print">
+      <div
+        data-testid="estonian_vat_receipt_panel"
+        onClick={(e) => e.stopPropagation()}
+        className="kulv-modal-enter w-full max-w-[680px] rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl overflow-hidden kulv-print-document"
+      >
+        {/* Top Archival Vellum Action Bar (Hidden when printing) */}
+        <div className="kulv-herbarium-surface px-5 py-3 border-b border-[var(--kulv-border,#C9BFA9)] flex items-center justify-between gap-3 kulv-no-print">
           <div className="flex items-center gap-2 min-w-0">
-            <FileText size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)] truncate">
-              {isEn ? 'Estonian VAT Receipt (24%)' : 'Eesti käibemaksuga kviitung (KM 24%)'}
+            <FileText
+              size={16}
+              className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+              aria-hidden="true"
+            />
+            <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] truncate">
+              {isEn ? 'Estonian VAT Receipt · 24% VAT' : 'Eesti käibemaksuga kviitung · KM 24%'}
             </span>
           </div>
           <button
@@ -122,7 +130,7 @@ export const EstonianVatReceiptModal: React.FC<EstonianVatReceiptModalProps> = (
             data-testid="vat_receipt_close_btn"
             onClick={onClose}
             aria-label={isEn ? 'Close receipt' : 'Sulge kviitung'}
-            className="min-w-[40px] min-h-[40px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer"
+            className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/85 hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -133,7 +141,7 @@ export const EstonianVatReceiptModal: React.FC<EstonianVatReceiptModalProps> = (
           {/* Document Header */}
           <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[var(--kulv-border,#C9BFA9)]">
             <div>
-              <div className="text-xs font-bold tracking-widest uppercase text-[var(--kulv-primary,#4F6B45)]">
+              <div className="text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                 KÜLV · {isEn ? 'Nordic Garden Planner' : 'Aiandusplaneerija'}
               </div>
               <h2
@@ -145,7 +153,7 @@ export const EstonianVatReceiptModal: React.FC<EstonianVatReceiptModalProps> = (
             </div>
 
             <div className="text-left sm:text-right text-xs flex flex-col gap-1">
-              <div className="inline-flex sm:justify-end items-center gap-1.5 font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+              <div className="inline-flex sm:justify-end items-center gap-1.5 font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                 <CheckCircle2 size={14} aria-hidden="true" />
                 <span>{isEn ? 'Paid in full' : 'Tasutud täies mahus'}</span>
               </div>
@@ -161,7 +169,7 @@ export const EstonianVatReceiptModal: React.FC<EstonianVatReceiptModalProps> = (
           {/* Seller & Subscription Metadata */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-bg,#F7F1E8)]/55 flex flex-col gap-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
+              <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Seller' : 'Müüja'}
               </span>
               <span className="font-bold text-[var(--kulv-text,#2A2E24)]">{receipt.seller.name}</span>
@@ -176,7 +184,7 @@ export const EstonianVatReceiptModal: React.FC<EstonianVatReceiptModalProps> = (
             </div>
 
             <div className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-bg,#F7F1E8)]/55 flex flex-col gap-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
+              <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Payment & Subscription' : 'Makse ja kehtivus'}
               </span>
               <span className="font-bold text-[var(--kulv-text,#2A2E24)]">{planTitle}</span>
@@ -191,7 +199,7 @@ export const EstonianVatReceiptModal: React.FC<EstonianVatReceiptModalProps> = (
                 {formatReceiptDate(receipt.expiresAt, language)}
               </span>
               {receipt.referralCode && (
-                <span className="text-[var(--kulv-primary-strong,#243D2B)] font-mono">
+                <span className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-mono">
                   {isEn ? 'Partner code:' : 'Partnerkood:'} {receipt.referralCode}
                 </span>
               )}
@@ -228,14 +236,14 @@ export const EstonianVatReceiptModal: React.FC<EstonianVatReceiptModalProps> = (
                 </tr>
                 {receipt.discountCents > 0 && (
                   <tr>
-                    <td className="py-2.5 px-3.5 text-[var(--kulv-primary-strong,#243D2B)] font-medium">
+                    <td className="py-2.5 px-3.5 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-medium">
                       {isEn ? 'Partner referral discount' : 'Partneri sooduskood'}
                       {receipt.referralCode ? ` (${receipt.referralCode})` : ''}
                     </td>
                     <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
                       1
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
+                    <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                       -{formatEurCents(receipt.discountCents, language)}
                     </td>
                   </tr>
@@ -271,7 +279,7 @@ export const EstonianVatReceiptModal: React.FC<EstonianVatReceiptModalProps> = (
                 <span>{isEn ? 'Total Paid (EUR)' : 'Kokku tasutud (EUR)'}</span>
                 <span
                   data-testid="vat_receipt_gross_amount"
-                  className="font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)]"
+                  className="font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
                 >
                   {formatEurCents(receipt.grossCents, language)}
                 </span>
@@ -292,7 +300,7 @@ export const EstonianVatReceiptModal: React.FC<EstonianVatReceiptModalProps> = (
                 type="button"
                 data-testid="vat_receipt_print_btn"
                 onClick={handlePrint}
-                className="min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
               >
                 <Printer size={14} aria-hidden="true" />
                 <span>{isEn ? 'Print / Save PDF' : 'Prindi / Salvesta PDF'}</span>
@@ -302,7 +310,7 @@ export const EstonianVatReceiptModal: React.FC<EstonianVatReceiptModalProps> = (
                 type="button"
                 data-testid="vat_receipt_download_btn"
                 onClick={() => downloadEstonianVatReceiptTxt(receipt, language)}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
               >
                 <Download size={14} aria-hidden="true" />
                 <span>{isEn ? 'Download .txt' : 'Laadi alla (.txt)'}</span>
@@ -313,10 +321,14 @@ export const EstonianVatReceiptModal: React.FC<EstonianVatReceiptModalProps> = (
               type="button"
               data-testid="vat_receipt_copy_ref_btn"
               onClick={handleCopyReference}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
               {copiedRef ? (
-                <Check size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                <Check
+                  size={14}
+                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+                  aria-hidden="true"
+                />
               ) : (
                 <Copy size={14} aria-hidden="true" />
               )}

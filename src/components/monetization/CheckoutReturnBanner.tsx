@@ -104,30 +104,30 @@ export const CheckoutReturnBanner: React.FC<CheckoutReturnBannerProps> = ({
         data-testid="checkout_return_verification_banner"
         className="max-w-[1160px] mx-auto px-4 pt-3 kulv-no-print"
       >
-        <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-4 flex items-start justify-between gap-3 shadow-xs">
+        <div className="kulv-organic-enter kulv-herbarium-surface rounded-xl border border-[var(--kulv-border,#C9BFA9)] p-4 flex items-start justify-between gap-3 shadow-xs">
           <div className="flex items-start gap-2.5 text-xs sm:text-sm">
             {loading ? (
               <Loader2
                 size={18}
-                className="animate-spin text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                className="animate-spin motion-reduce:animate-none text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0 mt-0.5"
                 aria-hidden="true"
               />
             ) : order?.status === 'paid' ? (
               <CheckCircle2
                 size={18}
-                className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0 mt-0.5"
                 aria-hidden="true"
               />
             ) : order?.status === 'pending' ? (
               <Clock
                 size={18}
-                className="text-[var(--kulv-warning-text,#7A4B00)] shrink-0 mt-0.5"
+                className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-[var(--kulv-accent,#E59B6E)] shrink-0 mt-0.5"
                 aria-hidden="true"
               />
             ) : (
               <AlertCircle
                 size={18}
-                className="text-[var(--kulv-danger-text,#8C1D18)] shrink-0 mt-0.5"
+                className="text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)] shrink-0 mt-0.5"
                 aria-hidden="true"
               />
             )}
@@ -143,12 +143,12 @@ export const CheckoutReturnBanner: React.FC<CheckoutReturnBannerProps> = ({
               {!loading && order?.status === 'paid' && (
                 <div className="space-y-2">
                   <div className="space-y-1">
-                    <p className="m-0 font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
+                    <p className="m-0 font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                       {isEn
                         ? `Payment verified (${formatEurCents(order.amountCents, language)}). Welcome to KÜLV Pro!`
                         : `Makse kinnitatud (${formatEurCents(order.amountCents, language)}). Tere tulemast KÜLV Pro kasutajaks!`}
                     </p>
-                    <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                    <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
                       {cloudSynced
                         ? isEn
                           ? `Synced to your Google account · Ref ${order.merchantReference}`
@@ -168,7 +168,7 @@ export const CheckoutReturnBanner: React.FC<CheckoutReturnBannerProps> = ({
                       type="button"
                       data-testid="checkout_return_open_receipt_btn"
                       onClick={() => setReceiptOpen(true)}
-                      className="min-h-[40px] px-3 py-1.5 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
                     >
                       <FileText size={14} aria-hidden="true" />
                       <span>
@@ -186,7 +186,7 @@ export const CheckoutReturnBanner: React.FC<CheckoutReturnBannerProps> = ({
                 </p>
               )}
               {!loading && (order?.status === 'failed' || order?.status === 'voided' || errorMessage) && (
-                <p className="m-0 font-semibold text-[var(--kulv-danger-text,#8C1D18)]">
+                <p className="m-0 font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)]">
                   {errorMessage ||
                     (isEn
                       ? `Payment ${merchantReference} was not completed (${order?.status}).`
@@ -200,9 +200,9 @@ export const CheckoutReturnBanner: React.FC<CheckoutReturnBannerProps> = ({
             type="button"
             onClick={onDismiss}
             aria-label={isEn ? 'Dismiss notice' : 'Sulge teade'}
-            className="min-w-[36px] min-h-[36px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center justify-center cursor-pointer shrink-0"
+            className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/80 hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           >
-            <X size={15} aria-hidden="true" />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
       </div>

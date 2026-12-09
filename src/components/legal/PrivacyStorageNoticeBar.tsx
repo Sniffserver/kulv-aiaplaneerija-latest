@@ -39,7 +39,7 @@ export const PrivacyStorageNoticeBar: React.FC<PrivacyStorageNoticeBarProps> = (
       role="region"
       aria-label={isEn ? 'Privacy and local storage notice' : 'Privaatsuse ja kohaliku salvestuse teavitus'}
       data-testid="gdpr_storage_notice_bar"
-      className="border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] px-4 py-2.5"
+      className="kulv-organic-enter kulv-herbarium-surface border-t border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] px-4 py-2.5"
     >
       <div className="max-w-[1200px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2 min-w-0">
@@ -54,11 +54,11 @@ export const PrivacyStorageNoticeBar: React.FC<PrivacyStorageNoticeBarProps> = (
               : 'KÜLV hoiab sinu aiaandmeid kohalikult selles seadmes ega kasuta reklaamiküpsiseid.'}
           </span>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => onOpenLegal('cookies')}
-            className="bg-transparent border-none p-0 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] underline cursor-pointer whitespace-nowrap"
+            className="kulv-spring-press min-h-[44px] px-2 inline-flex items-center bg-transparent border-none text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] underline cursor-pointer whitespace-nowrap"
           >
             {isEn ? 'Privacy & Cookies' : 'Privaatsus ja küpsised'}
           </button>
@@ -66,7 +66,7 @@ export const PrivacyStorageNoticeBar: React.FC<PrivacyStorageNoticeBarProps> = (
             type="button"
             data-testid="gdpr_notice_accept_btn"
             onClick={handleAcknowledge}
-            className="min-h-[36px] px-3 py-1 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
+            className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
           >
             {isEn ? 'Got it' : 'Selge'}
           </button>

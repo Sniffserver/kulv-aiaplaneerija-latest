@@ -13,7 +13,8 @@ import {
   Sparkles,
   ArrowRight,
   Loader2,
-  FileText
+  FileText,
+  X
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCloudSync } from '../../context/CloudSyncContext';
@@ -139,10 +140,11 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
 
   const handleRestoreSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (restoring || orderInput.trim().length === 0) return;
+    const normalizedRef = orderInput.trim().toUpperCase();
+    if (restoring || normalizedRef.length === 0) return;
     setRestoring(true);
     setRestoreFeedback(null);
-    const res = await restoreOrderReference(orderInput);
+    const res = await restoreOrderReference(normalizedRef);
     setRestoring(false);
     setRestoreFeedback({ ok: res.ok, message: res.message });
     if (res.ok) {
@@ -197,7 +199,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
           data-testid="cloud_plan_sync_indicator"
           className={`text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 ${
             isPro && cloudPlanSynced
-              ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+              ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
               : 'text-[var(--kulv-text-muted,#5F675A)]'
           }`}
         >
@@ -228,7 +230,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
             type="button"
             data-testid="cloud_upgrade_pro_btn"
             onClick={onOpenPricing}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
           >
             <span>{isEn ? 'Upgrade to KÜLV Pro' : 'Uuenda KÜLV Pro paketile'}</span>
             <ArrowRight size={13} aria-hidden="true" />
@@ -241,10 +243,10 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
             data-testid="cloud_open_vat_receipt_btn"
             disabled={loadingReceipt}
             onClick={() => void handleOpenVatReceipt()}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
           >
             {loadingReceipt ? (
-              <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+              <Loader2 size={13} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
               <FileText size={13} aria-hidden="true" />
             )}
@@ -260,7 +262,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
             setRestoreOpen((prev) => !prev);
             setRestoreFeedback(null);
           }}
-          className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+          className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
         >
           <KeyRound size={13} aria-hidden="true" />
           <span>
@@ -273,7 +275,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
         <form
           onSubmit={handleRestoreSubmit}
           data-testid="cloud_restore_order_form"
-          className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2"
+          className="kulv-organic-enter p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2"
         >
           <label className="flex flex-col gap-1">
             <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
@@ -282,23 +284,41 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
                 : 'Pangalingi tellimuskood (kinnituskirjast, nt KULV-...)'}
             </span>
             <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
-                data-testid="cloud_restore_order_input"
-                value={orderInput}
-                onChange={(e) => setOrderInput(e.target.value)}
-                placeholder="KULV-2026-XXXXXX"
-                autoComplete="off"
-                spellCheck={false}
-                className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-xs font-mono text-[var(--kulv-text,#2A2E24)]"
-              />
+              <div className="relative flex-1 flex items-center">
+                <input
+                  type="text"
+                  data-testid="cloud_restore_order_input"
+                  value={orderInput}
+                  onChange={(e) => setOrderInput(e.target.value.replace(/\s+/g, '').toUpperCase())}
+                  placeholder="KULV-2026-XXXXXX"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="w-full min-h-[44px] pl-3 pr-11 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-xs font-mono text-[var(--kulv-text,#2A2E24)] uppercase"
+                />
+                {orderInput.length > 0 && (
+                  <button
+                    type="button"
+                    data-testid="cloud_restore_order_clear_btn"
+                    onClick={() => {
+                      setOrderInput('');
+                      setRestoreFeedback(null);
+                    }}
+                    aria-label={isEn ? 'Clear order reference' : 'Tühjenda tellimuskood'}
+                    className="kulv-spring-press absolute right-0.5 min-w-[40px] min-h-[40px] rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer"
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
               <button
                 type="submit"
                 data-testid="cloud_restore_order_submit"
                 disabled={restoring || orderInput.trim().length === 0}
-                className="min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] disabled:opacity-50 text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] disabled:opacity-50 text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
               >
-                {restoring && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
+                {restoring && (
+                  <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                )}
                 <span>{isEn ? 'Verify & Sync' : 'Kinnita ja sünkrooni'}</span>
               </button>
             </div>
@@ -308,10 +328,10 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
             <div
               role={restoreFeedback.ok ? 'status' : 'alert'}
               data-testid="cloud_restore_order_feedback"
-              className={`p-2.5 rounded-lg text-xs font-medium flex items-center gap-2 ${
+              className={`kulv-organic-enter p-2.5 rounded-lg text-xs font-medium flex items-center gap-2 ${
                 restoreFeedback.ok
-                  ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
-                  : 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)]'
+                  ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                  : 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)]'
               }`}
             >
               {restoreFeedback.ok ? (
@@ -341,7 +361,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
     return (
       <section
         data-testid="cloud_sync_panel"
-        className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2"
+        className="kulv-herbarium-surface p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-2"
       >
         <div className="flex items-center gap-2 text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
           <CloudOff size={16} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
@@ -362,11 +382,15 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
     return (
       <section
         data-testid="cloud_sync_panel"
-        className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-col gap-3"
+        className="kulv-herbarium-surface p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Cloud size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+            <Cloud
+              size={16}
+              className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+              aria-hidden="true"
+            />
             <span className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
               {isEn ? 'Cloud sync & multi-device backup' : 'Pilvesünkroonimine ja konto'}
             </span>
@@ -390,7 +414,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
             clearAuthError();
             void signInWithGoogle(language);
           }}
-          className="self-start min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] disabled:opacity-60 text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors"
+          className="kulv-spring-press self-start min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] disabled:opacity-60 text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors"
         >
           <LogIn size={15} aria-hidden="true" />
           <span>
@@ -407,7 +431,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
         {authError && (
           <div
             role="alert"
-            className="p-2.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] text-xs font-medium flex items-center gap-2"
+            className="kulv-organic-enter p-2.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)] text-xs font-medium flex items-center gap-2"
           >
             <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
             <span>{authError}</span>
@@ -447,12 +471,16 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
   return (
     <section
       data-testid="cloud_sync_panel"
-      className="p-4 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/45 bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-col gap-3"
+      className="kulv-herbarium-surface p-4 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/45 flex flex-col gap-3"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <Cloud size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+            <Cloud
+              size={16}
+              className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+              aria-hidden="true"
+            />
             <span className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
               {user.displayName || (isEn ? 'Google Account' : 'Google konto')}
             </span>
@@ -468,10 +496,10 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
           data-testid="cloud_sync_status_text"
           className={`text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 ${
             status === 'error'
-              ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+              ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)]'
               : status === 'offline' || status === 'needs_choice'
-                ? 'text-[var(--kulv-warning-text,#7A4B00)]'
-                : 'text-[var(--kulv-primary-strong,#243D2B)]'
+                ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[var(--kulv-accent,#E59B6E)]'
+                : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
           }`}
         >
           {status === 'synced' && <CheckCircle2 size={14} aria-hidden="true" />}
@@ -484,7 +512,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
       {status === 'needs_choice' && cloudSummary && (
         <div
           data-testid="cloud_sync_choice_box"
-          className="p-3 rounded-xl border border-[var(--kulv-warning,#B7791F)]/50 bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2.5"
+          className="kulv-organic-enter p-3 rounded-xl border border-[var(--kulv-warning,#B7791F)]/50 bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2.5"
         >
           <p className="m-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] leading-relaxed">
             {isEn
@@ -514,7 +542,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
               onClick={() => {
                 void chooseLoadCloud();
               }}
-              className="min-h-[44px] px-3 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <DownloadCloud size={15} aria-hidden="true" />
               <span>{isEn ? 'Load cloud garden' : 'Laadi pilveaed'}</span>
@@ -525,7 +553,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
               onClick={() => {
                 void chooseUploadLocal();
               }}
-              className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <UploadCloud size={15} aria-hidden="true" />
               <span>{isEn ? 'Upload this device' : 'Laadi üles see seade'}</span>
@@ -537,7 +565,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
       {syncError && (
         <div
           role="alert"
-          className="p-2.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] text-xs font-medium flex items-center gap-2"
+          className="kulv-organic-enter p-2.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)] text-xs font-medium flex items-center gap-2"
         >
           <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
           <span>{syncError}</span>
@@ -553,7 +581,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
             onClick={() => {
               void syncNow();
             }}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] disabled:opacity-60 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] disabled:opacity-60 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
           >
             <RefreshCw
               size={14}
@@ -570,7 +598,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
           onClick={() => {
             void signOutUser();
           }}
-          className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+          className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
         >
           <LogOut size={14} aria-hidden="true" />
           <span>{isEn ? 'Sign out' : 'Logi välja'}</span>

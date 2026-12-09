@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Calendar, Grid, MapPin, Sprout } from 'lucide-react';
 import { fetchSharedGarden, type SharedGardenRecord } from '../../services/sharedGardenService';
 
@@ -19,6 +19,28 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
   const [record, setRecord] = useState<SharedGardenRecord | null>(initialRecord ?? null);
   const [loading, setLoading] = useState<boolean>(initialRecord === undefined);
   const [notFound, setNotFound] = useState<boolean>(initialRecord === null);
+  const [selectedBedId, setSelectedBedId] = useState<string | null>(null);
+  const bedCardRefs = useRef<Record<string, HTMLElement | null>>({});
+
+  const handleSelectBedFromMap = (bedId: string) => {
+    setSelectedBedId((prev) => {
+      const next = prev === bedId ? null : bedId;
+      if (next) {
+        const card = bedCardRefs.current[next];
+        if (card && typeof card.scrollIntoView === 'function') {
+          const prefersReduced =
+            typeof window !== 'undefined' &&
+            (document.documentElement.getAttribute('data-reduced-motion') === 'true' ||
+              window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+          card.scrollIntoView({
+            behavior: prefersReduced ? 'auto' : 'smooth',
+            block: 'nearest'
+          });
+        }
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (initialRecord !== undefined) {
@@ -94,11 +116,14 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
       data-testid="shared_garden_viewer"
       className="min-h-screen bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] flex flex-col"
     >
-      {/* Calm Read-Only Top Bar */}
-      <header className="sticky top-0 z-20 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/95 backdrop-blur-xs px-4 sm:px-6 py-3">
+      {/* Calm Read-Only Archival Top Bar */}
+      <header
+        data-testid="shared_garden_header"
+        className="kulv-herbarium-surface sticky top-0 z-20 border-b border-[var(--kulv-border,#C9BFA9)] backdrop-blur-xs px-4 sm:px-6 py-3"
+      >
         <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="font-serif-display text-lg font-bold text-[var(--kulv-primary,#4F6B45)] tracking-tight">
+            <span className="font-serif-display text-lg font-bold text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] tracking-tight">
               KÜLV
             </span>
             <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
@@ -113,7 +138,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
             type="button"
             data-testid="shared_garden_back_btn"
             onClick={onExitShare}
-            className="min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
           >
             <ArrowLeft size={15} aria-hidden="true" />
             <span>{isEn ? 'Open my garden' : 'Ava minu aed'}</span>
@@ -129,7 +154,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
             className="py-16 flex flex-col items-center justify-center text-center gap-3"
           >
             <div
-              className="w-10 h-10 rounded-full border-2 border-[var(--kulv-border,#C9BFA9)] border-t-[var(--kulv-primary,#4F6B45)] animate-spin"
+              className="w-10 h-10 rounded-full border-2 border-[var(--kulv-border,#C9BFA9)] border-t-[var(--kulv-primary,#4F6B45)] animate-spin motion-reduce:animate-none"
               aria-hidden="true"
             />
             <p className="m-0 text-sm text-[var(--kulv-text-muted,#5F675A)]">
@@ -137,7 +162,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
             </p>
           </div>
         ) : notFound || !record ? (
-          <section className="p-8 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-center flex flex-col items-center gap-3 max-w-lg mx-auto my-8">
+          <section className="kulv-organic-enter kulv-herbarium-surface p-8 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] text-center flex flex-col items-center gap-3 max-w-lg mx-auto my-8">
             <h1 className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]">
               {isEn ? 'Garden plan unavailable' : 'Aiaplaan pole saadaval'}
             </h1>
@@ -149,7 +174,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
             <button
               type="button"
               onClick={onExitShare}
-              className="mt-2 min-h-[44px] px-5 py-2.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer transition-colors"
+              className="kulv-spring-press mt-2 min-h-[44px] px-5 py-2.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
             >
               {isEn ? 'Return to my garden' : 'Tagasi minu aeda'}
             </button>
@@ -157,7 +182,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
         ) : (
           <>
             {/* Plan Header */}
-            <section className="flex flex-col gap-2">
+            <section className="kulv-organic-enter flex flex-col gap-2">
               <h1
                 data-testid="shared_garden_title"
                 className="font-serif-display text-balance m-0 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--kulv-text,#2A2E24)]"
@@ -168,22 +193,38 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-[var(--kulv-text-muted,#5F675A)]">
                 {record.regionLabel && (
                   <span className="inline-flex items-center gap-1.5">
-                    <MapPin size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                    <MapPin
+                      size={14}
+                      className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+                      aria-hidden="true"
+                    />
                     <span>{record.regionLabel}</span>
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-                  <Calendar size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                  <Calendar
+                    size={14}
+                    className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+                    aria-hidden="true"
+                  />
                   <span>{record.seasonYear}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-                  <Grid size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                  <Grid
+                    size={14}
+                    className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+                    aria-hidden="true"
+                  />
                   <span>
                     {record.bedCount} {isEn ? 'beds' : 'peenart'}
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-                  <Sprout size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                  <Sprout
+                    size={14}
+                    className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+                    aria-hidden="true"
+                  />
                   <span>
                     {record.plantCount} {isEn ? 'plants' : 'taime'}
                   </span>
@@ -191,13 +232,22 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
               </div>
             </section>
 
-            {/* Scaled Read-Only SVG Yard Map */}
-            <section className="p-4 sm:p-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]">
-                  {isEn ? 'Garden layout map' : 'Aia paigutuskaart'}
-                </h2>
-                <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+            {/* Scaled Interactive Read-Only SVG Yard Map */}
+            <section className="kulv-organic-enter p-4 sm:p-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]">
+                    {isEn ? 'Garden layout map' : 'Aia paigutuskaart'}
+                  </h2>
+                  {record.snapshot.beds.length > 0 && (
+                    <p className="m-0 mt-0.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn
+                        ? 'Select any bed on the map or below to highlight its planting list.'
+                        : 'Klõpsa peenral kaardil või allpool, et selle külvikava esile tõsta.'}
+                    </p>
+                  )}
+                </div>
+                <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] shrink-0">
                   {record.snapshot.yardWidthM} m × {record.snapshot.yardLengthM} m
                 </span>
               </div>
@@ -209,16 +259,30 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
               ) : (
                 <div className="w-full overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-2">
                   <svg
-                    role="img"
+                    role="group"
                     aria-label={isEn ? 'Read-only garden bed layout' : 'Kirjutuskaitstud peenarde paigutus'}
                     viewBox={`${mapLayout.minX} ${mapLayout.minY} ${mapLayout.viewW} ${mapLayout.viewH}`}
                     className="w-full h-auto max-h-[380px] block"
                   >
                     {record.snapshot.beds.map((bed) => {
                       const isGreenhouse = bed.coverType === 'greenhouse';
+                      const isSelected = selectedBedId === bed.id;
                       return (
                         <g
                           key={bed.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-pressed={isSelected}
+                          aria-label={`${bed.name} (${bed.width}×${bed.length} m)`}
+                          data-testid={`shared_map_bed_${bed.id}`}
+                          onClick={() => handleSelectBedFromMap(bed.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleSelectBedFromMap(bed.id);
+                            }
+                          }}
+                          className="cursor-pointer focus:outline-none"
                           transform={`rotate(${bed.rotation || 0} ${bed.x + bed.length / 2} ${bed.y + bed.width / 2})`}
                         >
                           <rect
@@ -228,12 +292,18 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                             height={Math.max(0.5, bed.width)}
                             rx={0.18}
                             fill={
-                              isGreenhouse
-                                ? 'var(--kulv-info-bg, #E4F2F6)'
-                                : 'var(--kulv-primary-soft, #E2ECE3)'
+                              isSelected
+                                ? 'var(--kulv-accent-soft, #F3D8C2)'
+                                : isGreenhouse
+                                  ? 'var(--kulv-info-bg, #E4F2F6)'
+                                  : 'var(--kulv-primary-soft, #E2ECE3)'
                             }
-                            stroke="var(--kulv-primary, #4F6B45)"
-                            strokeWidth={0.08}
+                            stroke={
+                              isSelected
+                                ? 'var(--kulv-accent, #C26D3D)'
+                                : 'var(--kulv-primary, #4F6B45)'
+                            }
+                            strokeWidth={isSelected ? 0.14 : 0.08}
                           />
                           <text
                             x={bed.x + bed.length / 2}
@@ -242,7 +312,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                             dominantBaseline="central"
                             fill="var(--kulv-text, #2A2E24)"
                             fontSize={Math.min(0.42, Math.max(0.24, bed.width * 0.28))}
-                            fontWeight="600"
+                            fontWeight={isSelected ? '700' : '600'}
                           >
                             {bed.name}
                           </text>
@@ -255,52 +325,77 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
             </section>
 
             {/* Bed & Crop Breakdown */}
-            <section className="flex flex-col gap-3">
-              <h2 className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)]">
-                {isEn ? 'Beds & planted crops' : 'Peenrad ja külvikava'}
-              </h2>
+            <section className="kulv-organic-enter flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)]">
+                  {isEn ? 'Beds & planted crops' : 'Peenrad ja külvikava'}
+                </h2>
+                {selectedBedId && (
+                  <button
+                    type="button"
+                    data-testid="shared_clear_bed_selection_btn"
+                    onClick={() => setSelectedBedId(null)}
+                    className="kulv-spring-press min-h-[36px] px-2.5 py-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors"
+                  >
+                    {isEn ? 'Clear highlight' : 'Tühjenda valik'}
+                  </button>
+                )}
+              </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {record.snapshot.beds.map((bed) => (
-                  <article
-                    key={bed.id}
-                    className="p-4 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2.5"
-                  >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="m-0 text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
-                        {bed.name}
-                      </h3>
-                      <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] shrink-0">
-                        {bed.width}×{bed.length} m · {coverLabel(bed.coverType)}
-                      </span>
-                    </div>
+                {record.snapshot.beds.map((bed) => {
+                  const isSelected = selectedBedId === bed.id;
+                  return (
+                    <article
+                      key={bed.id}
+                      ref={(el) => {
+                        bedCardRefs.current[bed.id] = el;
+                      }}
+                      data-testid={`shared_bed_card_${bed.id}`}
+                      data-selected={isSelected ? 'true' : 'false'}
+                      onClick={() => setSelectedBedId((prev) => (prev === bed.id ? null : bed.id))}
+                      className={`kulv-spring-card p-4 rounded-2xl border bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2.5 cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'border-[var(--kulv-accent,#C26D3D)] ring-2 ring-[var(--kulv-accent,#C26D3D)]/25'
+                          : 'border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="m-0 text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+                          {bed.name}
+                        </h3>
+                        <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] shrink-0">
+                          {bed.width}×{bed.length} m · {coverLabel(bed.coverType)}
+                        </span>
+                      </div>
 
-                    {bed.crops.length === 0 ? (
-                      <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
-                        {isEn ? 'Ready for planting' : 'Valmis külviks'}
-                      </p>
-                    ) : (
-                      <ul className="m-0 p-0 list-none flex flex-col divide-y divide-[var(--kulv-border,#C9BFA9)]/50">
-                        {bed.crops.map((crop) => (
-                          <li
-                            key={`${bed.id}-${crop.plantId}`}
-                            className="py-1.5 flex items-center justify-between gap-2 text-xs"
-                          >
-                            <span className="text-[var(--kulv-text,#2A2E24)] font-medium truncate">
-                              <span aria-hidden="true" className="mr-1.5">
-                                {crop.plantIcon}
+                      {bed.crops.length === 0 ? (
+                        <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                          {isEn ? 'Ready for planting' : 'Valmis külviks'}
+                        </p>
+                      ) : (
+                        <ul className="m-0 p-0 list-none flex flex-col divide-y divide-[var(--kulv-border,#C9BFA9)]/50">
+                          {bed.crops.map((crop) => (
+                            <li
+                              key={`${bed.id}-${crop.plantId}`}
+                              className="py-1.5 flex items-center justify-between gap-2 text-xs"
+                            >
+                              <span className="text-[var(--kulv-text,#2A2E24)] font-medium truncate">
+                                <span aria-hidden="true" className="mr-1.5">
+                                  {crop.plantIcon}
+                                </span>
+                                {crop.plantName}
                               </span>
-                              {crop.plantName}
-                            </span>
-                            <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] shrink-0">
-                              ×{crop.count}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </article>
-                ))}
+                              <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
+                                ×{crop.count}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </article>
+                  );
+                })}
               </div>
             </section>
           </>

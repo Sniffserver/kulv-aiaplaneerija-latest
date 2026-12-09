@@ -121,10 +121,14 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
         data-testid="live_payment_setup_toggle"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-left flex items-center justify-between gap-2 cursor-pointer transition-colors"
+        className="kulv-spring-press w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-left flex items-center justify-between gap-2 cursor-pointer transition-colors"
       >
         <span className="inline-flex items-center gap-2 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
-          <Wrench size={14} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+          <Wrench
+            size={14}
+            className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+            aria-hidden="true"
+          />
           <span>
             {isEn
               ? 'Estonia Live Payment Setup Kit (Montonio / MakeCommerce)'
@@ -141,11 +145,15 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
       {open && (
         <div
           data-testid="live_payment_setup_body"
-          className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3.5 text-xs"
+          className="kulv-organic-enter p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3.5 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 font-bold text-[var(--kulv-text,#2A2E24)]">
-              <ShieldCheck size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              <ShieldCheck
+                size={15}
+                className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+                aria-hidden="true"
+              />
               <span>
                 {readiness?.liveReady
                   ? isEn
@@ -162,12 +170,12 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
               data-testid="live_payment_refresh_btn"
               disabled={loading}
               onClick={() => void loadReadiness()}
-              className="min-h-[36px] px-2.5 py-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1 cursor-pointer"
+              className="kulv-spring-press min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
               {loading ? (
-                <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                <Loader2 size={13} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
               ) : (
-                <RefreshCw size={12} aria-hidden="true" />
+                <RefreshCw size={13} aria-hidden="true" />
               )}
               <span>{isEn ? 'Re-check' : 'Kontrolli uuesti'}</span>
             </button>
@@ -176,7 +184,7 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
           {error && (
             <div
               role="alert"
-              className="p-2.5 rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] flex items-center gap-2"
+              className="kulv-organic-enter p-2.5 rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)] flex items-center gap-2"
             >
               <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
               <span>{error}</span>
@@ -185,7 +193,7 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
 
           {loading && !readiness && (
             <div className="py-3 flex items-center gap-2 text-[var(--kulv-text-muted,#5F675A)]">
-              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+              <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
               <span>{isEn ? 'Inspecting non-secret server flags...' : 'Kontrollin serveri seadistust...'}</span>
             </div>
           )}
@@ -256,10 +264,10 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
                     <span
                       className={`text-[11px] font-bold inline-flex items-center gap-1 shrink-0 ${
                         row.ok
-                          ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+                          ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                           : row.warn
-                            ? 'text-[var(--kulv-warning-text,#7A4B00)]'
-                            : 'text-[var(--kulv-danger-text,#8C1D18)]'
+                            ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[var(--kulv-accent,#E59B6E)]'
+                            : 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)]'
                       }`}
                     >
                       {row.ok ? (
@@ -287,7 +295,7 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
 
               {/* Copyable Callback / Webhook URLs */}
               <div className="flex flex-col gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
+                <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                   {isEn ? 'Webhook & Return URLs for Partner Portal' : 'Webhook ja tagasisuunamise URL-id'}
                 </span>
 
@@ -310,10 +318,10 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
                 ].map((cb) => (
                   <div
                     key={cb.id}
-                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-bg,#F7F1E8)]/60"
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-bg,#F7F1E8)]/60"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="text-[10px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                      <div className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                         {cb.label}
                       </div>
                       <div className="font-mono text-[11px] text-[var(--kulv-text,#2A2E24)] truncate">
@@ -324,12 +332,16 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
                       type="button"
                       data-testid={`copy_callback_${cb.id}`}
                       onClick={() => void copyValue(cb.id, cb.value)}
-                      className="min-h-[36px] px-2.5 py-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                      className="kulv-spring-press min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
                     >
                       {copiedId === cb.id ? (
-                        <Check size={12} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                        <Check
+                          size={13}
+                          className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+                          aria-hidden="true"
+                        />
                       ) : (
-                        <Copy size={12} aria-hidden="true" />
+                        <Copy size={13} aria-hidden="true" />
                       )}
                       <span>{copiedId === cb.id ? (isEn ? 'Copied' : 'Kopeeritud') : isEn ? 'Copy' : 'Kopeeri'}</span>
                     </button>
@@ -348,7 +360,7 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
                   type="button"
                   data-testid="copy_env_template_btn"
                   onClick={() => void copyValue('env_template', ENV_TEMPLATE_PLACEHOLDERS)}
-                  className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
                 >
                   {copiedId === 'env_template' ? (
                     <Check size={13} aria-hidden="true" />

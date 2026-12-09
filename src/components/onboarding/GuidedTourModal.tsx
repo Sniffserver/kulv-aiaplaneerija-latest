@@ -116,7 +116,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
+      className="kulv-backdrop-enter fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
     >
       <div
         ref={dialogRef}
@@ -125,126 +125,131 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
         aria-labelledby="guided-tour-title"
         aria-describedby="guided-tour-body"
         data-testid="guided_tour_modal"
-        className="w-full sm:max-w-[520px] max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border-t border-x sm:border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl px-5 pt-3 sm:pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4"
+        className="kulv-modal-enter w-full sm:max-w-[520px] max-h-[90vh] overflow-hidden rounded-t-3xl sm:rounded-2xl border-t border-x sm:border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl flex flex-col"
       >
-        {/* Mobile Drag Handle */}
-        <div className="sm:hidden flex justify-center w-full" aria-hidden="true">
-          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
-        </div>
+        {/* Archival Vellum Header Band */}
+        <div className="kulv-herbarium-surface px-5 pt-3 sm:pt-5 pb-4 border-b border-[var(--kulv-border,#C9BFA9)] shrink-0">
+          {/* Mobile Drag Handle */}
+          <div className="sm:hidden flex justify-center w-full mb-2.5" aria-hidden="true">
+            <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
+          </div>
 
-        {/* Top Row: Step Context & Close */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div aria-hidden="true" className="kulv-icon-tile w-11 h-11 shrink-0">
-              {step.icon}
-            </div>
-            <div className="min-w-0">
-              <div
-                data-testid="guided_tour_step_indicator"
-                className="text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] tabular-nums"
-              >
-                {isEn ? step.eyebrowEn : step.eyebrowEt}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div aria-hidden="true" className="kulv-icon-tile w-11 h-11 shrink-0">
+                {step.icon}
               </div>
-              <h2
-                id="guided-tour-title"
-                className="font-serif-display m-0 mt-0.5 text-lg font-bold text-[var(--kulv-text,#2A2E24)] leading-snug"
-              >
-                {isEn ? step.titleEn : step.titleEt}
-              </h2>
+              <div className="min-w-0">
+                <div
+                  data-testid="guided_tour_step_indicator"
+                  className="text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] tabular-nums"
+                >
+                  {isEn ? step.eyebrowEn : step.eyebrowEt}
+                </div>
+                <h2
+                  id="guided-tour-title"
+                  className="font-serif-display m-0 mt-0.5 text-lg font-bold text-[var(--kulv-text,#2A2E24)] leading-snug"
+                >
+                  {isEn ? step.titleEn : step.titleEt}
+                </h2>
+              </div>
+            </div>
+
+            <button
+              ref={closeBtnRef}
+              type="button"
+              onClick={onClose}
+              data-testid="guided_tour_close_btn"
+              aria-label={isEn ? 'Close guided tour' : 'Sulge tutvustus'}
+              className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Scrollable Body & Controls */}
+        <div className="px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto flex flex-col gap-4">
+          {/* Body & Calm Tip */}
+          <div key={step.id} className="kulv-organic-enter flex flex-col gap-3">
+            <p
+              id="guided-tour-body"
+              className="m-0 text-sm text-[var(--kulv-text,#2A2E24)] leading-relaxed"
+            >
+              {isEn ? step.bodyEn : step.bodyEt}
+            </p>
+
+            <div className="px-3.5 py-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+              {isEn ? step.tipEn : step.tipEt}
             </div>
           </div>
 
-          <button
-            ref={closeBtnRef}
-            type="button"
-            onClick={onClose}
-            data-testid="guided_tour_close_btn"
-            aria-label={isEn ? 'Close guided tour' : 'Sulge tutvustus'}
-            className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+          {/* Accessible 44px Step Indicators */}
+          <div
+            className="flex items-center justify-center gap-1"
+            role="tablist"
+            aria-label={isEn ? 'Tour steps' : 'Tutvustuse sammud'}
           >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Body & Calm Tip */}
-        <div className="flex flex-col gap-3">
-          <p
-            id="guided-tour-body"
-            className="m-0 text-sm text-[var(--kulv-text,#2A2E24)] leading-relaxed"
-          >
-            {isEn ? step.bodyEn : step.bodyEt}
-          </p>
-
-          <div className="px-3.5 py-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
-            {isEn ? step.tipEn : step.tipEt}
+            {TOUR_STEPS.map((s, idx) => {
+              const active = idx === stepIndex;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={isEn ? `Go to step ${idx + 1}` : `Mine sammule ${idx + 1}`}
+                  onClick={() => setStepIndex(idx)}
+                  className="kulv-spring-press min-w-[44px] min-h-[44px] inline-flex items-center justify-center bg-transparent border-none cursor-pointer p-0"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-2.5 rounded-full transition-all motion-reduce:transition-none ${
+                      active
+                        ? 'w-7 bg-[var(--kulv-primary,#4F6B45)]'
+                        : 'w-2.5 bg-[var(--kulv-border,#C9BFA9)]'
+                    }`}
+                  />
+                </button>
+              );
+            })}
           </div>
-        </div>
 
-        {/* Accessible 44px Step Indicators */}
-        <div
-          className="flex items-center justify-center gap-1"
-          role="tablist"
-          aria-label={isEn ? 'Tour steps' : 'Tutvustuse sammud'}
-        >
-          {TOUR_STEPS.map((s, idx) => {
-            const active = idx === stepIndex;
-            return (
+          {/* Footer Controls */}
+          <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]">
+            <button
+              type="button"
+              onClick={() => setStepIndex((prev) => Math.max(prev - 1, 0))}
+              disabled={isFirst}
+              data-testid="guided_tour_prev_btn"
+              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
+            >
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>{isEn ? 'Back' : 'Tagasi'}</span>
+            </button>
+
+            {!isLast ? (
               <button
-                key={s.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                aria-label={isEn ? `Go to step ${idx + 1}` : `Mine sammule ${idx + 1}`}
-                onClick={() => setStepIndex(idx)}
-                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center bg-transparent border-none cursor-pointer p-0"
+                onClick={() => setStepIndex((prev) => Math.min(prev + 1, TOUR_STEPS.length - 1))}
+                data-testid="guided_tour_next_btn"
+                className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
               >
-                <span
-                  aria-hidden="true"
-                  className={`h-2.5 rounded-full transition-all motion-reduce:transition-none ${
-                    active
-                      ? 'w-7 bg-[var(--kulv-primary,#4F6B45)]'
-                      : 'w-2.5 bg-[var(--kulv-border,#C9BFA9)]'
-                  }`}
-                />
+                <span>{isEn ? 'Next' : 'Edasi'}</span>
+                <ArrowRight size={15} aria-hidden="true" />
               </button>
-            );
-          })}
-        </div>
-
-        {/* Footer Controls */}
-        <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]">
-          <button
-            type="button"
-            onClick={() => setStepIndex((prev) => Math.max(prev - 1, 0))}
-            disabled={isFirst}
-            data-testid="guided_tour_prev_btn"
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
-          >
-            <ArrowLeft size={15} aria-hidden="true" />
-            <span>{isEn ? 'Back' : 'Tagasi'}</span>
-          </button>
-
-          {!isLast ? (
-            <button
-              type="button"
-              onClick={() => setStepIndex((prev) => Math.min(prev + 1, TOUR_STEPS.length - 1))}
-              data-testid="guided_tour_next_btn"
-              className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
-            >
-              <span>{isEn ? 'Next' : 'Edasi'}</span>
-              <ArrowRight size={15} aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onComplete}
-              data-testid="guided_tour_finish_btn"
-              className="min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
-            >
-              <Check size={15} aria-hidden="true" />
-              <span>{isEn ? 'Start planning' : 'Alusta planeerimist'}</span>
-            </button>
-          )}
+            ) : (
+              <button
+                type="button"
+                onClick={onComplete}
+                data-testid="guided_tour_finish_btn"
+                className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              >
+                <Check size={15} aria-hidden="true" />
+                <span>{isEn ? 'Start planning' : 'Alusta planeerimist'}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
