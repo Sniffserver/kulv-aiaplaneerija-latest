@@ -23,12 +23,12 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
         role="status"
         aria-live="polite"
         data-testid="pwa_update_banner"
-        className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-1.5 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
+        className="kulv-organic-enter kulv-herbarium-surface flex flex-wrap items-center justify-between gap-2.5 px-4 py-1.5 border-b border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
       >
         <div className="flex items-center gap-2 font-medium min-w-0">
           <RefreshCw
             size={15}
-            className={`shrink-0 text-[var(--kulv-primary,#4F6B45)] ${
+            className={`shrink-0 text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] ${
               state.isUpdating ? 'animate-spin motion-reduce:animate-none' : ''
             }`}
             aria-hidden="true"
@@ -51,7 +51,7 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
               void pwaLifecycle.applyUpdate();
             }}
             data-testid="pwa_apply_update_btn"
-            className="min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold text-xs cursor-pointer disabled:opacity-60 whitespace-nowrap transition-colors"
+            className="kulv-spring-press min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold text-xs cursor-pointer disabled:opacity-60 whitespace-nowrap transition-colors"
           >
             {state.isUpdating
               ? isEn
@@ -66,7 +66,7 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
               type="button"
               onClick={() => setDismissedUpdate(true)}
               aria-label={isEn ? 'Dismiss update notice' : 'Sulge uuenduse teade'}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer transition-colors"
+              className="kulv-spring-press min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer transition-colors"
             >
               <X size={16} aria-hidden="true" />
             </button>
@@ -82,10 +82,14 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
         role="status"
         aria-live="polite"
         data-testid="pwa_offline_banner"
-        className="flex items-center justify-between gap-2.5 px-4 py-2 border-b border-[var(--kulv-warning,#B8761B)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/65 text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
+        className="kulv-organic-enter flex items-center justify-between gap-2.5 px-4 py-2 border-b border-[var(--kulv-warning,#B8761B)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/65 text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
       >
         <div className="flex items-center gap-2 font-medium">
-          <WifiOff size={15} className="shrink-0 text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />
+          <WifiOff
+            size={15}
+            className="shrink-0 text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]"
+            aria-hidden="true"
+          />
           <span>
             {isEn
               ? 'Offline mode — garden data and recent weather remain safely cached on this device.'
@@ -102,10 +106,14 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
         role="region"
         aria-label={isEn ? 'Install application' : 'Paigalda rakendus'}
         data-testid="pwa_install_banner"
-        className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-1.5 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
+        className="kulv-organic-enter kulv-herbarium-surface flex flex-wrap items-center justify-between gap-2.5 px-4 py-1.5 border-b border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
       >
         <div className="flex items-center gap-2 min-w-0">
-          <Download size={15} className="shrink-0 text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+          <Download
+            size={15}
+            className="shrink-0 text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+            aria-hidden="true"
+          />
           <span className="truncate">
             {isEn
               ? 'Install KÜLV for quick offline garden access.'
@@ -119,7 +127,7 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
               void pwaLifecycle.triggerInstall();
             }}
             data-testid="pwa_install_btn"
-            className="min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold text-xs cursor-pointer whitespace-nowrap transition-colors"
+            className="kulv-spring-press min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold text-xs cursor-pointer whitespace-nowrap transition-colors"
           >
             {isEn ? 'Install' : 'Paigalda'}
           </button>
@@ -127,7 +135,7 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
             type="button"
             onClick={() => pwaLifecycle.dismissInstallPrompt()}
             aria-label={isEn ? 'Dismiss install prompt' : 'Sulge paigalduse teade'}
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer transition-colors"
+            className="kulv-spring-press min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer transition-colors"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -142,11 +150,15 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
         role="region"
         aria-label={isEn ? 'Install on iOS' : 'Paigalda iOS-is'}
         data-testid="pwa_ios_install_banner"
-        className="flex flex-col gap-1.5 px-4 py-1.5 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
+        className="kulv-organic-enter kulv-herbarium-surface flex flex-col gap-1.5 px-4 py-1.5 border-b border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <Download size={15} className="shrink-0 text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+            <Download
+              size={15}
+              className="shrink-0 text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+              aria-hidden="true"
+            />
             <span className="truncate">
               {isEn
                 ? 'Add KÜLV to your iPhone/iPad Home Screen for offline access.'
@@ -156,8 +168,10 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
+              data-testid="pwa_ios_guide_toggle_btn"
+              aria-expanded={showIosGuide}
               onClick={() => setShowIosGuide((prev) => !prev)}
-              className="min-h-[44px] inline-flex items-center justify-center px-3 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold text-xs cursor-pointer whitespace-nowrap transition-colors"
+              className="kulv-spring-press min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] font-semibold text-xs cursor-pointer whitespace-nowrap transition-colors"
             >
               {showIosGuide
                 ? isEn
@@ -171,14 +185,14 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
               type="button"
               onClick={() => setDismissedIos(true)}
               aria-label={isEn ? 'Dismiss iOS install guide' : 'Sulge paigalduse juhis'}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer transition-colors"
+              className="kulv-spring-press min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer transition-colors"
             >
               <X size={16} aria-hidden="true" />
             </button>
           </div>
         </div>
         {showIosGuide && (
-          <p className="text-xs m-0 text-[var(--kulv-text-muted,#5F675A)]">
+          <p className="kulv-organic-enter text-xs m-0 pb-1 text-[var(--kulv-text-muted,#5F675A)]">
             {isEn
               ? '1. Tap the Share button in Safari. 2. Scroll down and tap "Add to Home Screen".'
               : '1. Puuduta Safari tööriistaribal Jaga (Share) ikooni. 2. Vali menüüst "Lisa avakuvale" (Add to Home Screen).'}

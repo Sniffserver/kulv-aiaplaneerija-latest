@@ -29,6 +29,7 @@ export interface EstonianCheckoutSheetProps {
   isOpen: boolean;
   initialPlanId: PaidBillingPlanId;
   initialEmail?: string;
+  initialReferralCode?: string;
   language: 'et' | 'en';
   catalog: BillingCatalogResponse;
   onClose: () => void;
@@ -39,6 +40,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
   isOpen,
   initialPlanId,
   initialEmail = '',
+  initialReferralCode = '',
   language,
   catalog,
   onClose,
@@ -48,7 +50,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
   const [planId, setPlanId] = useState<PaidBillingPlanId>(initialPlanId);
   const [paymentMethod, setPaymentMethod] = useState<EstonianPaymentMethodId>('swedbank');
   const [customerEmail, setCustomerEmail] = useState<string>(initialEmail);
-  const [referralInput, setReferralInput] = useState<string>('');
+  const [referralInput, setReferralInput] = useState<string>(initialReferralCode.trim().toUpperCase());
   const [appliedQuote, setAppliedQuote] = useState<ReferralQuoteResponse | null>(null);
   const [referralError, setReferralError] = useState<string | null>(null);
   const [validatingCode, setValidatingCode] = useState<boolean>(false);
@@ -68,8 +70,14 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
       if (initialEmail && !customerEmail) {
         setCustomerEmail(initialEmail);
       }
+      const normalizedCode = initialReferralCode.trim().toUpperCase();
+      if (normalizedCode) {
+        setReferralInput(normalizedCode);
+        setAppliedQuote(null);
+        setReferralError(null);
+      }
     }
-  }, [isOpen, initialPlanId, initialEmail]);
+  }, [isOpen, initialPlanId, initialEmail, initialReferralCode]);
 
   useEffect(() => {
     if (!isOpen) return;

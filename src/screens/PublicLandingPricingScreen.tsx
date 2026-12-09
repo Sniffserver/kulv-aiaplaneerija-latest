@@ -6,7 +6,8 @@ import {
   Globe,
   Moon,
   ShieldCheck,
-  Sun
+  Sun,
+  X
 } from 'lucide-react';
 import seedFlatlayUrl from '../assets/images/kulv_estonian_og_share_card_1796723719295.jpg';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
@@ -77,7 +78,10 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
   const isEn = language === 'en';
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
   const [catalog, setCatalog] = useState<BillingCatalogResponse>(DEFAULT_BILLING_CATALOG);
-  const [checkoutPlan, setCheckoutPlan] = useState<PaidBillingPlanId | null>(null);
+  const [checkoutSelection, setCheckoutSelection] = useState<{
+    planId: PaidBillingPlanId;
+    referralCode?: string;
+  } | null>(null);
   const [openFaqId, setOpenFaqId] = useState<string>('climate');
   const [seedSearchCrop, setSeedSearchCrop] = useState<string>('Tomat');
   const [flatlayImgFailed, setFlatlayImgFailed] = useState<boolean>(false);
@@ -96,8 +100,12 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
   useEffect(() => {
     if (initialSection === 'pricing') {
       const el = document.getElementById('kulv-pricing-section');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (el && typeof el.scrollIntoView === 'function') {
+        const prefersReduced =
+          typeof window !== 'undefined' &&
+          (document.documentElement.getAttribute('data-reduced-motion') === 'true' ||
+            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+        el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
       }
     }
   }, [initialSection]);
@@ -116,7 +124,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           <a
             href="#landing"
-            className="font-serif-display text-xl font-bold tracking-tight text-[var(--kulv-primary-strong,#243D2B)] no-underline whitespace-nowrap shrink-0"
+            className="font-serif-display text-xl font-bold tracking-tight text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] no-underline whitespace-nowrap shrink-0"
           >
             KÜLV
           </a>
@@ -169,7 +177,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
         <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-12 sm:pb-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center gap-5 kulv-organic-enter">
-              <p className="m-0 text-xs font-semibold tracking-wide text-[var(--kulv-primary,#4F6B45)]">
+              <p className="m-0 text-xs font-semibold tracking-wide text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                 {isEn
                   ? 'Built for Estonian growing zones · Offline PWA · Free to start'
                   : 'Loodud Eesti kliimavöönditele · Töötab võrguühenduseta · Tasuta alustamine'}
@@ -382,10 +390,10 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 data-testid="pricing_toggle_monthly"
                 aria-pressed={billingCycle === 'monthly'}
                 onClick={() => setBillingCycle('monthly')}
-                className={`kulv-spring-press min-h-[40px] px-4 py-1.5 rounded-lg text-xs font-bold border-none cursor-pointer whitespace-nowrap ${
+                className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold border-none cursor-pointer whitespace-nowrap transition-colors ${
                   billingCycle === 'monthly'
                     ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xs'
-                    : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)]'
+                    : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
                 }`}
               >
                 {isEn ? 'Monthly' : 'Kuumakse'}
@@ -395,10 +403,10 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 data-testid="pricing_toggle_annual"
                 aria-pressed={billingCycle === 'annual'}
                 onClick={() => setBillingCycle('annual')}
-                className={`kulv-spring-press min-h-[40px] px-4 py-1.5 rounded-lg text-xs font-bold border-none cursor-pointer whitespace-nowrap ${
+                className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold border-none cursor-pointer whitespace-nowrap transition-colors ${
                   billingCycle === 'annual'
                     ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xs'
-                    : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)]'
+                    : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
                 }`}
               >
                 {isEn ? 'Annual · Save 50%' : 'Aastapass · Säästa 50%'}
@@ -410,9 +418,9 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
             <div
               role="status"
               data-testid="pricing_active_pro_notice"
-              className="mb-6 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] px-4 py-3 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] flex items-center gap-2"
+              className="kulv-organic-enter mb-6 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] px-4 py-3 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] flex items-center gap-2"
             >
-              <ShieldCheck size={16} aria-hidden="true" />
+              <ShieldCheck size={16} aria-hidden="true" className="shrink-0" />
               <span>
                 {isEn
                   ? `Active KÜLV Pro subscription verified (${verifiedPlan.merchantReference}).`
@@ -485,11 +493,11 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
             <div className="kulv-herbarium-surface kulv-spring-card rounded-2xl border-2 border-[var(--kulv-primary,#4F6B45)] p-6 sm:p-7 flex flex-col justify-between gap-6">
               <div>
                 <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                  <span className="text-[var(--kulv-primary,#4F6B45)]">
+                  <span className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                     {isEn ? 'Full homestead & multi-year planning' : 'Täielik koduaed ja mitmeaastane plaan'}
                   </span>
                   {billingCycle === 'annual' && (
-                    <span className="text-[var(--kulv-accent-strong,#8F3E14)] font-bold">
+                    <span className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold whitespace-nowrap">
                       {isEn ? 'Best value' : 'Parim valik'}
                     </span>
                   )}
@@ -503,14 +511,17 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                       ? 'KÜLV Pro Monthly'
                       : 'KÜLV Pro Kuumakse'}
                 </h3>
-                <div className="mt-4 flex items-baseline gap-2 flex-wrap">
+                <div
+                  key={billingCycle}
+                  className="kulv-organic-enter mt-4 flex items-baseline gap-2 flex-wrap"
+                >
                   <span
                     data-testid="pricing_pro_price_display"
                     className="font-mono tabular-nums text-4xl font-bold text-[var(--kulv-text,#2A2E24)]"
                   >
                     {formatEurCents(proPriceCents, language)}
                   </span>
-                  <span className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                  <span className="text-xs text-[var(--kulv-text-muted,#5F675A)] tabular-nums">
                     {billingCycle === 'annual'
                       ? isEn
                         ? `/ year (${formatEurCents(242, language)}/mo · incl. 24% VAT)`
@@ -543,7 +554,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     <li key={item} className="flex items-start gap-2.5">
                       <Check
                         size={16}
-                        className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                        className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0 mt-0.5"
                         aria-hidden="true"
                       />
                       <span>{item}</span>
@@ -555,8 +566,8 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               <button
                 type="button"
                 data-testid="pricing_pro_cta_btn"
-                onClick={() => setCheckoutPlan(activePaidPlanId)}
-                className="kulv-spring-press min-h-[48px] w-full px-5 py-3 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                onClick={() => setCheckoutSelection({ planId: activePaidPlanId })}
+                className="kulv-spring-press min-h-[48px] w-full px-5 py-3 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <span>
                   {isEn ? 'Choose KÜLV Pro (Estonian Bank Links)' : 'Vali KÜLV Pro (Eesti pangalingid)'}
@@ -595,24 +606,37 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 <label htmlFor="landing-seed-search" className="sr-only">
                   {isEn ? 'Test crop search' : 'Otsi seemet'}
                 </label>
-                <input
-                  id="landing-seed-search"
-                  data-testid="landing_partner_crop_input"
-                  type="text"
-                  value={seedSearchCrop}
-                  onChange={(e) => setSeedSearchCrop(e.target.value)}
-                  placeholder={isEn ? 'Try: Tomat, Kurk, Till...' : 'Proovi: Tomat, Kurk, Till...'}
-                  className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] w-full sm:w-64"
-                />
+                <div className="relative w-full sm:w-64">
+                  <input
+                    id="landing-seed-search"
+                    data-testid="landing_partner_crop_input"
+                    type="text"
+                    value={seedSearchCrop}
+                    onChange={(e) => setSeedSearchCrop(e.target.value)}
+                    placeholder={isEn ? 'Try: Tomat, Kurk, Till...' : 'Proovi: Tomat, Kurk, Till...'}
+                    className="min-h-[44px] w-full pl-3.5 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+                  />
+                  {seedSearchCrop.length > 0 && (
+                    <button
+                      type="button"
+                      data-testid="landing_partner_crop_clear_btn"
+                      onClick={() => setSeedSearchCrop('')}
+                      aria-label={isEn ? 'Clear crop search' : 'Tühjenda seemneotsing'}
+                      className="kulv-spring-press absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <X size={15} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
                 {['Tomat', 'Kurk', 'Till', 'Porgand'].map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setSeedSearchCrop(preset)}
-                    className={`min-h-[40px] px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                    className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
                       seedSearchCrop === preset
-                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
-                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)]'
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
                     }`}
                   >
                     {preset}
@@ -627,7 +651,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               />
             </div>
 
-            <aside className="lg:col-span-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 flex flex-col gap-3">
+            <aside className="kulv-herbarium-surface lg:col-span-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] p-6 flex flex-col gap-3">
               <h3 className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]">
                 {isEn
                   ? 'Estonian Garden Club & Partner Codes'
@@ -635,39 +659,56 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               </h3>
               <p className="m-0 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn
-                  ? 'Have a code from an Estonian gardening magazine, Facebook group, or local garden center? Apply it directly in checkout for instant server-verified savings.'
-                  : 'Said koodi aiandusajakirjast, Facebooki aiahuviliste grupist või kohalikust aianduskeskusest? Sisesta see kassas kohese soodustuse saamiseks.'}
+                  ? 'Tap any partner code below to pre-fill it directly in checkout for instant server-verified savings.'
+                  : 'Puuduta allolevat koodi, et täita see kassas automaatselt kohese soodustuse saamiseks.'}
               </p>
-              <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-3.5 text-xs flex flex-col gap-1.5">
-                <div className="flex justify-between gap-2">
-                  <span className="font-mono font-bold text-[var(--kulv-primary-strong,#243D2B)]">
-                    KEVAD2026
-                  </span>
-                  <span className="text-[var(--kulv-text-muted,#5F675A)]">
-                    {isEn ? '25% off Annual Pass' : '-25% aastapassilt'}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="font-mono font-bold text-[var(--kulv-primary-strong,#243D2B)]">
-                    MAAKODU20
-                  </span>
-                  <span className="text-[var(--kulv-text-muted,#5F675A)]">
-                    {isEn ? '20% off Monthly / Annual' : '-20% kuu- või aastapassilt'}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="font-mono font-bold text-[var(--kulv-primary-strong,#243D2B)]">
-                    AIANDUS15
-                  </span>
-                  <span className="text-[var(--kulv-text-muted,#5F675A)]">
-                    {isEn ? '15% community code' : '-15% kogukonnakood'}
-                  </span>
-                </div>
+              <div className="flex flex-col gap-2">
+                {[
+                  {
+                    code: 'KEVAD2026',
+                    planId: 'pro_annual' as PaidBillingPlanId,
+                    labelEt: '-25% aastapassilt',
+                    labelEn: '25% off Annual Pass'
+                  },
+                  {
+                    code: 'MAAKODU20',
+                    planId: activePaidPlanId,
+                    labelEt: '-20% kuu- või aastapassilt',
+                    labelEn: '20% off Monthly / Annual'
+                  },
+                  {
+                    code: 'AIANDUS15',
+                    planId: activePaidPlanId,
+                    labelEt: '-15% kogukonnakood',
+                    labelEn: '15% community code'
+                  }
+                ].map((partner) => (
+                  <button
+                    key={partner.code}
+                    type="button"
+                    data-testid={`landing_partner_code_${partner.code}`}
+                    onClick={() =>
+                      setCheckoutSelection({
+                        planId: partner.planId,
+                        referralCode: partner.code
+                      })
+                    }
+                    className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs flex items-center justify-between gap-2 cursor-pointer text-left transition-colors"
+                  >
+                    <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                      {partner.code}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[var(--kulv-text-muted,#5F675A)]">
+                      <span>{isEn ? partner.labelEn : partner.labelEt}</span>
+                      <ArrowRight size={13} aria-hidden="true" className="shrink-0" />
+                    </span>
+                  </button>
+                ))}
               </div>
               <button
                 type="button"
-                onClick={() => setCheckoutPlan('pro_annual')}
-                className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-transparent hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] cursor-pointer self-start"
+                onClick={() => setCheckoutSelection({ planId: 'pro_annual' })}
+                className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] cursor-pointer self-start transition-colors"
               >
                 {isEn ? 'Redeem code in checkout' : 'Kasuta koodi kassas'}
               </button>
@@ -686,13 +727,22 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
           <div className="divide-y divide-[var(--kulv-border,#C9BFA9)] border-y border-[var(--kulv-border,#C9BFA9)]">
             {FEATURE_FAQ_ITEMS.map((item) => {
               const isOpen = openFaqId === item.id;
+              const triggerId = `faq-trigger-${item.id}`;
+              const panelId = `faq-panel-${item.id}`;
               return (
                 <div key={item.id} className="py-4">
                   <button
+                    id={triggerId}
                     type="button"
                     aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    data-testid={`landing_faq_trigger_${item.id}`}
                     onClick={() => setOpenFaqId(isOpen ? '' : item.id)}
-                    className="w-full min-h-[44px] text-left bg-transparent border-none p-0 flex items-center justify-between gap-4 cursor-pointer text-[var(--kulv-text,#2A2E24)]"
+                    className={`w-full min-h-[44px] text-left bg-transparent border-none p-0 flex items-center justify-between gap-4 cursor-pointer transition-colors ${
+                      isOpen
+                        ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                        : 'text-[var(--kulv-text,#2A2E24)]'
+                    }`}
                   >
                     <span className="text-base font-semibold">
                       {isEn ? item.qEn : item.qEt}
@@ -700,15 +750,22 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     <ChevronDown
                       size={18}
                       aria-hidden="true"
-                      className={`shrink-0 text-[var(--kulv-text-muted,#5F675A)] transition-transform duration-150 ${
+                      className={`shrink-0 text-[var(--kulv-text-muted,#5F675A)] transition-transform duration-150 motion-reduce:transition-none ${
                         isOpen ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
                   {isOpen && (
-                    <p className="m-0 mt-2.5 pr-8 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
-                      {isEn ? item.aEn : item.aEt}
-                    </p>
+                    <div
+                      id={panelId}
+                      role="region"
+                      aria-labelledby={triggerId}
+                      className="kulv-organic-enter"
+                    >
+                      <p className="m-0 mt-2.5 pr-8 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
+                        {isEn ? item.aEn : item.aEt}
+                      </p>
+                    </div>
                   )}
                 </div>
               );
@@ -726,11 +783,11 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
       </main>
 
       {/* Quiet Editorial Footer with Estonian GDPR Legal Center & Preferences */}
-      <footer className="border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]">
+      <footer className="kulv-herbarium-surface border-t border-[var(--kulv-border,#C9BFA9)]">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
             <div>
-              <div className="font-serif-display text-lg font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+              <div className="font-serif-display text-lg font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                 KÜLV
               </div>
               <p className="m-0 mt-1 text-xs text-[var(--kulv-text-muted,#5F675A)]">
@@ -740,12 +797,12 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
               <button
                 type="button"
                 data-testid="footer_legal_privacy_btn"
                 onClick={() => onOpenLegal('privacy')}
-                className="bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer"
+                className="min-h-[44px] inline-flex items-center bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer whitespace-nowrap"
               >
                 {isEn ? 'Privacy Policy (GDPR)' : 'Privaatsuspoliitika (GDPR)'}
               </button>
@@ -753,7 +810,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 type="button"
                 data-testid="footer_legal_terms_btn"
                 onClick={() => onOpenLegal('terms')}
-                className="bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer"
+                className="min-h-[44px] inline-flex items-center bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer whitespace-nowrap"
               >
                 {isEn ? 'Terms & 14-Day Return' : 'Kasutustingimused ja taganemine'}
               </button>
@@ -761,7 +818,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 type="button"
                 data-testid="footer_legal_cookies_btn"
                 onClick={() => onOpenLegal('cookies')}
-                className="bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer"
+                className="min-h-[44px] inline-flex items-center bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer whitespace-nowrap"
               >
                 {isEn ? 'Cookies & Storage' : 'Küpsised ja salvestus'}
               </button>
@@ -769,7 +826,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 type="button"
                 data-testid="footer_legal_contact_btn"
                 onClick={() => onOpenLegal('contact')}
-                className="bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer"
+                className="min-h-[44px] inline-flex items-center bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer whitespace-nowrap"
               >
                 {isEn ? 'Company & Contact' : 'Kontakt ja ettevõte'}
               </button>
@@ -780,7 +837,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 type="button"
                 data-testid="landing_footer_language_btn"
                 onClick={onToggleLanguage}
-                className="min-h-[40px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
               >
                 <Globe size={14} aria-hidden="true" />
                 <span>{language === 'et' ? 'ET → EN' : 'EN → ET'}</span>
@@ -790,7 +847,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 data-testid="landing_footer_theme_btn"
                 onClick={onToggleDarkMode}
                 aria-pressed={isDarkMode}
-                className="min-h-[40px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
               >
                 {isDarkMode ? (
                   <Sun size={14} aria-hidden="true" />
@@ -815,14 +872,15 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
 
       {/* Estonian Bank-Link Checkout Sheet */}
       <EstonianCheckoutSheet
-        isOpen={checkoutPlan !== null}
-        initialPlanId={checkoutPlan ?? 'pro_annual'}
+        isOpen={checkoutSelection !== null}
+        initialPlanId={checkoutSelection?.planId ?? 'pro_annual'}
         initialEmail={userEmail ?? ''}
+        initialReferralCode={checkoutSelection?.referralCode ?? ''}
         language={language}
         catalog={catalog}
-        onClose={() => setCheckoutPlan(null)}
+        onClose={() => setCheckoutSelection(null)}
         onOpenLegal={(tab) => {
-          setCheckoutPlan(null);
+          setCheckoutSelection(null);
           onOpenLegal(tab);
         }}
       />
