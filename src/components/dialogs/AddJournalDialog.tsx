@@ -3,6 +3,10 @@ import { X, Camera, Trash2, Sprout, Scale } from 'lucide-react';
 import { JournalEntry } from '../../types';
 import { useGarden } from '../../context/GardenContext';
 import { compressImageFile } from '../../logic/imageCompressor';
+import {
+  KULV_ILLUSTRATIONS,
+  KULV_ILLUSTRATION_DARK_LIFT_CLASS
+} from '../../data/kulvIllustrations';
 
 interface AddJournalDialogProps {
   isOpen: boolean;
@@ -173,14 +177,16 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
           <div className="flex items-center justify-between gap-3 px-5 py-3.5">
             <div className="flex items-center gap-3 min-w-0">
               <img
-                src="/assets/aistudio/empty-state-p_evik_600dc83a.webp"
+                src={KULV_ILLUSTRATIONS.emptyJournal.src}
                 alt=""
-                width={40}
-                height={40}
+                width={64}
+                height={48}
                 loading="lazy"
                 decoding="async"
+                referrerPolicy="no-referrer"
                 aria-hidden="true"
-                className="w-10 h-10 object-contain bg-transparent shrink-0 dark:brightness-105"
+                data-testid="add_journal_header_artwork"
+                className={`w-12 h-9 aspect-[4/3] object-contain shrink-0 select-none ${KULV_ILLUSTRATION_DARK_LIFT_CLASS}`}
               />
               <div className="min-w-0">
                 <h2

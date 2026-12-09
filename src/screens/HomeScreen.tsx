@@ -13,6 +13,7 @@ import { QuickTaskCaptureBar } from '../components/home/QuickTaskCaptureBar';
 import { OneStepFocusCard } from '../components/home/OneStepFocusCard';
 import { HomeOnboardingChecklist } from '../components/onboarding/HomeOnboardingChecklist';
 import { BotanicalImage } from '../components/common/BotanicalImage';
+import { KULV_ILLUSTRATIONS } from '../data/kulvIllustrations';
 import { ESTONIAN_REGIONS } from '../logic/estonianFrostEngine';
 import type { EstonianRegionId } from '../types/rotation';
 import type { Task } from '../types';
@@ -1131,18 +1132,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
           {tasks.length === 0 ? (
             <div className="p-6 rounded-2xl bg-[var(--kulv-surface-muted,#EFE6D4)]/55 text-center text-sm text-[var(--kulv-text-muted,#5F675A)] flex flex-col items-center justify-center gap-3">
-              <div className="w-24 h-24 flex items-center justify-center">
+              <div className="w-36 sm:w-44 aspect-[4/3] flex items-center justify-center">
                 <BotanicalImage
-                  src="/assets/aistudio/sucess-illustration_364d8287.webp"
+                  src={KULV_ILLUSTRATIONS.homeAllDone.src}
                   alt=""
-                  aspectRatio="1/1"
-                  width={512}
-                  height={512}
+                  aspectRatio="4/3"
+                  width={640}
+                  height={480}
                   objectFit="contain"
                   loading="lazy"
                   decoding="async"
-                  className="w-full h-full aspect-square"
-                  imageClassName="object-contain aspect-square"
+                  testId="home_all_done_artwork"
+                  illustrationKey="homeAllDone"
+                  className="w-full h-full aspect-[4/3]"
+                  imageClassName="object-contain aspect-[4/3]"
                 />
               </div>
               <p className="font-medium text-sm text-[var(--kulv-text,#2A2E24)] m-0 font-serif">

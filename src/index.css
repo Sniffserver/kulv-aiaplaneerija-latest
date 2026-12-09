@@ -851,7 +851,10 @@
 }
 
 .kulv-empty-state__illustration {
-  width: min(260px, 100%);
+  width: min(272px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .kulv-empty-state__illustration svg {

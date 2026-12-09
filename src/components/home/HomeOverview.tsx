@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { WateringIcon } from '../icons/GardenIcons';
 import { CloudSun, Map } from 'lucide-react';
 import { BotanicalImage } from '../common/BotanicalImage';
+import { KULV_ILLUSTRATIONS } from '../../data/kulvIllustrations';
 import { GardenBed } from '../../types';
 import {
   buildBedGeometrySvgPath,
@@ -104,19 +105,21 @@ export function HomeOverview({
         aria-labelledby="home-focus-title"
       >
         <div>
-          {/* Airy Transparent Botanical Artwork Header */}
-          <div className="relative w-full h-24 sm:h-28 bg-gradient-to-b from-[var(--kulv-surface-muted,#EFE6D4)]/70 to-transparent border-b border-[var(--kulv-border,#C9BFA9)]/45 overflow-hidden flex items-center justify-center p-3">
+          {/* Airy 4:3 Transparent Nordic Field-Notebook Artwork Header */}
+          <div className="relative w-full h-28 sm:h-32 bg-gradient-to-b from-[var(--kulv-surface-muted,#EFE6D4)]/65 to-transparent border-b border-[var(--kulv-border,#C9BFA9)]/45 overflow-hidden flex items-center justify-center px-4 py-2.5">
             <BotanicalImage
-              src="/assets/aistudio/kastmine-illustration_541cc1f3.webp"
-              alt={isEn ? 'Garden watering illustration' : 'Peenarde kastmise illustratsioon'}
-              aspectRatio="1/1"
-              width={512}
-              height={512}
+              src={KULV_ILLUSTRATIONS.homeWatering.src}
+              alt={isEn ? KULV_ILLUSTRATIONS.homeWatering.altEn : KULV_ILLUSTRATIONS.homeWatering.altEt}
+              aspectRatio="4/3"
+              width={640}
+              height={480}
               objectFit="contain"
               loading="lazy"
               decoding="async"
-              className="h-full w-auto aspect-square flex items-center justify-center"
-              imageClassName="object-contain aspect-square group-hover:scale-[1.04] transition-transform duration-200 motion-reduce:transition-none"
+              testId="home_overview_art_watering"
+              illustrationKey="homeWatering"
+              className="h-full w-auto aspect-[4/3] flex items-center justify-center"
+              imageClassName="object-contain aspect-[4/3] group-hover:scale-[1.03] transition-transform duration-200 motion-reduce:transition-none"
             />
           </div>
 
@@ -172,19 +175,21 @@ export function HomeOverview({
         aria-labelledby="home-garden-title"
       >
         <div>
-          {/* Airy Transparent Botanical Artwork Header */}
-          <div className="relative w-full h-24 sm:h-28 bg-gradient-to-b from-[var(--kulv-surface-muted,#EFE6D4)]/70 to-transparent border-b border-[var(--kulv-border,#C9BFA9)]/45 overflow-hidden flex items-center justify-center p-3">
+          {/* Airy 4:3 Transparent Nordic Field-Notebook Artwork Header */}
+          <div className="relative w-full h-28 sm:h-32 bg-gradient-to-b from-[var(--kulv-surface-muted,#EFE6D4)]/65 to-transparent border-b border-[var(--kulv-border,#C9BFA9)]/45 overflow-hidden flex items-center justify-center px-4 py-2.5">
             <BotanicalImage
-              src="/assets/aistudio/lisa-peenar-seemned_fcd909da.webp"
-              alt={isEn ? 'Garden beds and seeds illustration' : 'Aiapeenarde ja seemnete illustratsioon'}
-              aspectRatio="1/1"
-              width={512}
-              height={512}
+              src={KULV_ILLUSTRATIONS.homeGarden.src}
+              alt={isEn ? KULV_ILLUSTRATIONS.homeGarden.altEn : KULV_ILLUSTRATIONS.homeGarden.altEt}
+              aspectRatio="4/3"
+              width={640}
+              height={480}
               objectFit="contain"
               loading="lazy"
               decoding="async"
-              className="h-full w-auto aspect-square flex items-center justify-center"
-              imageClassName="object-contain aspect-square group-hover:scale-[1.04] transition-transform duration-200 motion-reduce:transition-none"
+              testId="home_overview_art_garden"
+              illustrationKey="homeGarden"
+              className="h-full w-auto aspect-[4/3] flex items-center justify-center"
+              imageClassName="object-contain aspect-[4/3] group-hover:scale-[1.03] transition-transform duration-200 motion-reduce:transition-none"
             />
           </div>
 
@@ -307,19 +312,21 @@ export function HomeOverview({
         aria-labelledby="home-weather-title"
       >
         <div>
-          {/* Airy Transparent Botanical Artwork Header */}
-          <div className="relative w-full h-24 sm:h-28 bg-gradient-to-b from-[var(--kulv-surface-muted,#EFE6D4)]/70 to-transparent border-b border-[var(--kulv-border,#C9BFA9)]/45 overflow-hidden flex items-center justify-center p-3">
+          {/* Airy 4:3 Transparent Nordic Field-Notebook Artwork Header */}
+          <div className="relative w-full h-28 sm:h-32 bg-gradient-to-b from-[var(--kulv-surface-muted,#EFE6D4)]/65 to-transparent border-b border-[var(--kulv-border,#C9BFA9)]/45 overflow-hidden flex items-center justify-center px-4 py-2.5">
             <BotanicalImage
-              src="/assets/aistudio/ilmad_640480a6.webp"
-              alt={isEn ? 'Weather and microclimate illustration' : 'Ilma ja mikrokliima illustratsioon'}
-              aspectRatio="1/1"
-              width={512}
-              height={512}
+              src={KULV_ILLUSTRATIONS.homeWeather.src}
+              alt={isEn ? KULV_ILLUSTRATIONS.homeWeather.altEn : KULV_ILLUSTRATIONS.homeWeather.altEt}
+              aspectRatio="4/3"
+              width={640}
+              height={480}
               objectFit="contain"
               loading="lazy"
               decoding="async"
-              className="h-full w-auto aspect-square flex items-center justify-center"
-              imageClassName="object-contain aspect-square group-hover:scale-[1.04] transition-transform duration-200 motion-reduce:transition-none"
+              testId="home_overview_art_weather"
+              illustrationKey="homeWeather"
+              className="h-full w-auto aspect-[4/3] flex items-center justify-center"
+              imageClassName="object-contain aspect-[4/3] group-hover:scale-[1.03] transition-transform duration-200 motion-reduce:transition-none"
             />
           </div>
 

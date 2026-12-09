@@ -17,6 +17,7 @@ import { WeatherWidget } from '../WeatherWidget';
 import { NordicClimatePanel } from './NordicClimatePanel';
 import { EstonianFrostMicroclimateWidget } from './EstonianFrostMicroclimateWidget';
 import { BotanicalImage } from '../common/BotanicalImage';
+import { KULV_ILLUSTRATIONS } from '../../data/kulvIllustrations';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import type { EstonianRegionId } from '../../types/rotation';
 import type { MicroclimateProfile } from '../../logic/microclimateEngine';
@@ -389,18 +390,20 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
 
               {recentNotes.length === 0 ? (
                 <div className="text-center py-6 px-4 text-xs text-[var(--kulv-text-muted,#5F675A)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55 rounded-xl flex flex-col items-center justify-center gap-3">
-                  <div className="w-24 h-24 flex items-center justify-center">
+                  <div className="w-36 sm:w-40 aspect-[4/3] flex items-center justify-center">
                     <BotanicalImage
-                      src="/assets/aistudio/empty-state-p_evik_600dc83a.webp"
+                      src={KULV_ILLUSTRATIONS.emptyJournal.src}
                       alt=""
-                      aspectRatio="1/1"
-                      width={512}
-                      height={512}
+                      aspectRatio="4/3"
+                      width={640}
+                      height={480}
                       objectFit="contain"
                       loading="lazy"
                       decoding="async"
-                      className="w-full h-full aspect-square"
-                      imageClassName="object-contain aspect-square"
+                      testId="home_workbench_empty_journal_artwork"
+                      illustrationKey="emptyJournal"
+                      className="w-full h-full aspect-[4/3]"
+                      imageClassName="object-contain aspect-[4/3]"
                     />
                   </div>
                   <p className="m-0 font-serif text-sm max-w-xs text-[var(--kulv-text,#2A2E24)]">
