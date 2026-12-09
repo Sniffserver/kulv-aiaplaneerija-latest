@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { HERBARIUM_PLATES, HerbariumPlateId } from '../../data/herbariumPlates';
+import { KULV_ILLUSTRATION_DARK_LIFT_CLASS } from '../../data/kulvIllustrations';
 
 export interface HerbariumPlateFrameProps {
   plateId: HerbariumPlateId;
@@ -33,37 +34,36 @@ export const HerbariumPlateFrame: React.FC<HerbariumPlateFrameProps> = ({
   const plateNumber = isEn ? plate.plateNumberEn : plate.plateNumberEt;
   const caption = isEn ? plate.captionEn : plate.captionEt;
   const alt = isEn ? plate.altEn : plate.altEt;
-  const aspectClass = plate.aspectRatio === '4/3' ? 'aspect-[4/3]' : 'aspect-[16/9]';
 
   return (
     <figure
       data-testid={testId || `herbarium_plate_${plateId}`}
-      className={`m-0 flex flex-col rounded-2xl border border-[var(--kulv-border,#C9BFA9)]/85 bg-[var(--kulv-surface-muted,#EFE6D4)]/60 dark:bg-[var(--kulv-surface-muted,#232F25)]/85 p-2 overflow-hidden kulv-organic-enter ${className}`}
+      data-plate-aspect={plate.aspectRatio}
+      className={`m-0 flex flex-col rounded-2xl border border-[var(--kulv-border,#C9BFA9)]/85 bg-[var(--kulv-surface-muted,#EFE6D4)]/55 dark:bg-[var(--kulv-surface-muted,#232F25)]/70 p-2 overflow-hidden kulv-organic-enter ${className}`}
     >
-      <div
-        className={`relative w-full ${aspectClass} overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)]/55 bg-[var(--kulv-bg,#F7F1E8)] dark:bg-[#19221A]`}
-      >
+      <div className="relative w-full aspect-[4/3] overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)]/50 bg-[var(--kulv-bg,#F7F1E8)]/80 dark:bg-[var(--kulv-surface,#1A221B)]/85 flex items-center justify-center p-2.5 sm:p-3.5">
         {hasError ? (
           <div
             data-testid={`herbarium_plate_fallback_${plateId}`}
             role="img"
             aria-label={alt}
-            className="w-full h-full flex flex-col items-center justify-center gap-2 p-4 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] bg-gradient-to-br from-[var(--kulv-surface,#FFFDF8)] to-[var(--kulv-surface-muted,#EFE6D4)] dark:from-[#1A231B] dark:to-[#232F25]"
+            className="w-full h-full flex flex-col items-center justify-center gap-2 p-4 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
           >
             <svg
-              viewBox="0 0 64 64"
+              viewBox="0 0 64 48"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.6"
+              strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="w-11 h-11 opacity-70"
+              className="w-12 h-9 opacity-75"
               aria-hidden="true"
             >
-              <path d="M32 54V20" />
-              <path d="M32 36C24 31 16 32 12 36C14 43 22 46 32 42" />
-              <path d="M32 28C40 23 48 24 52 28C50 35 42 38 32 34" />
-              <path d="M32 20C28 14 29 9 32 7C35 9 36 14 32 20Z" />
+              <path d="M16 38c6-4 26-4 32 0" />
+              <path d="M32 35V15" />
+              <path d="M32 25c-4-4-10-4-13-1 1 5 6 8 13 6" />
+              <path d="M32 21c4-4 10-4 13-1-1 5-6 8-13 6" />
+              <circle cx="32" cy="9" r="3" fill="#E08A3C" stroke="currentColor" strokeWidth="1.8" />
             </svg>
             <span className="font-serif-display italic text-xs text-[var(--kulv-text-muted,#5F675A)] text-center">
               {plateNumber} · {caption}
@@ -74,26 +74,23 @@ export const HerbariumPlateFrame: React.FC<HerbariumPlateFrameProps> = ({
             {!isLoaded && (
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-[var(--kulv-surface-muted,#EFE6D4)]/55 dark:bg-[#1E2920]"
+                className="absolute inset-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/40 dark:bg-[#1E2920]/50 animate-pulse motion-reduce:animate-none"
               />
             )}
             <img
               src={plate.src}
               alt={alt}
+              width={plate.width}
+              height={plate.height}
               loading={priority === 'high' ? 'eager' : 'lazy'}
               decoding="async"
               {...(priority === 'high' ? ({ fetchpriority: 'high' } as Record<string, string>) : {})}
               referrerPolicy="no-referrer"
               onLoad={() => setIsLoaded(true)}
               onError={() => setHasError(true)}
-              className={`w-full h-full object-cover kulv-plate-settle dark:brightness-[0.86] dark:contrast-[1.04] dark:saturate-[0.92] ${
+              className={`w-full h-full object-contain select-none kulv-plate-settle ${KULV_ILLUSTRATION_DARK_LIFT_CLASS} ${
                 isLoaded ? 'kulv-plate-settle--loaded' : 'kulv-plate-settle--pending'
               } ${imageClassName}`}
-            />
-            {/* Measured dark-mode museum warm glaze so cream vellum sits gently inside Pine Forest Night */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 hidden dark:block bg-gradient-to-t from-[#131914]/35 via-transparent to-[#131914]/15"
             />
           </>
         )}
