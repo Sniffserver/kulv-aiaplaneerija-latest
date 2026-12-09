@@ -122,9 +122,9 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWind
       type="button"
       onClick={onClick}
       data-testid={`plant_card_${plant.id}`}
-      className={`kulv-plant-card kulv-spring-card items-start ${
+      className={`kulv-plant-card kulv-spring-card kulv-spring-press items-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
         growthInfo.isPlanted
-          ? 'border-[var(--kulv-primary,#4F6B45)]/65 bg-[var(--kulv-surface,#FFFDF8)]'
+          ? 'kulv-herbarium-surface border-[var(--kulv-primary,#4F6B45)]/65'
           : ''
       }`}
       aria-label={
@@ -204,7 +204,9 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWind
         >
           <div className="flex items-center justify-between text-[11px] text-[var(--kulv-text-muted)] font-medium mb-1">
             <span>{language === 'en' ? 'Life cycle' : 'Elutsükkel'}</span>
-            <span className="tabular-nums font-semibold text-[var(--kulv-primary)]">{growthInfo.pct}%</span>
+            <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+              {growthInfo.pct}%
+            </span>
           </div>
           <div className="w-full h-1.5 rounded-full bg-[var(--kulv-border)]/50 overflow-hidden">
             <div

@@ -267,6 +267,7 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
                   weather={weather}
                   isLoading={isWeatherLoading}
                   onRefresh={() => onRefreshWeather(true)}
+                  language={language}
                 />
                 <React.Suspense
                   fallback={

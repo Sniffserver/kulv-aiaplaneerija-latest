@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -10,7 +10,7 @@ import {
   CartesianGrid
 } from 'recharts';
 import { BedPlantingCell, Plant } from '../types';
-import { CheckCircle2, Clock, Info } from 'lucide-react';
+import { CheckCircle2, Clock, Info, RotateCcw } from 'lucide-react';
 import { useGarden } from '../context/GardenContext';
 
 export interface PlantGrowthProgressChartProps {
@@ -59,7 +59,8 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
   const prefersReducedMotion = useMemo(
     () =>
       typeof window !== 'undefined' &&
-      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+      (document.documentElement.getAttribute('data-reduced-motion') === 'true' ||
+        Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)),
     []
   );
 
@@ -196,13 +197,23 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
     };
   }, [plantDateStr, totalDays, referenceDate, isEn]);
 
+  const [inspectedStageKey, setInspectedStageKey] = useState<string>(currentStage.key);
+
+  useEffect(() => {
+    setInspectedStageKey(currentStage.key);
+  }, [planting.id, plant.id, currentStage.key]);
+
+  const inspectedStage =
+    stages.find((s) => s.key === inspectedStageKey) || currentStage;
+  const isPreviewingOtherStage = inspectedStage.key !== currentStage.key;
+
   return (
     <div
       data-testid="plant_growth_progress_chart"
-      className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3.5 shadow-xs flex flex-col gap-3"
+      className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-xs overflow-hidden flex flex-col"
     >
-      {/* Header Info */}
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      {/* Archival Herbarium Header Info */}
+      <div className="kulv-herbarium-surface px-3.5 py-3 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <span aria-hidden="true" className="text-lg">
@@ -229,8 +240,8 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
         <div
           className={`px-2.5 py-1.5 rounded-xl border text-xs ${
             progressPct >= 100
-              ? 'border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65 text-[var(--kulv-accent-strong,#8F3E14)]'
-              : 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)]'
+              ? 'border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65 dark:bg-[#3A2518]/70 text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]'
+              : 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 dark:bg-[var(--kulv-primary-soft,#1E3024)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
           }`}
         >
           <div className="text-[10px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
@@ -242,176 +253,212 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
         </div>
       </div>
 
-      {/* Progress Metrics Row */}
-      <div className="grid grid-cols-3 gap-2 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] px-3 py-2.5">
-        <div className="flex flex-col">
-          <span className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
-            {isEn ? 'Elapsed' : 'Möödunud'}
-          </span>
-          <span className="text-xs sm:text-sm font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
-            {daysElapsed} {isEn ? 'd' : 'p'}
-          </span>
+      {/* Body Stack */}
+      <div className="p-3.5 flex flex-col gap-3">
+        {/* Progress Metrics Row */}
+        <div className="grid grid-cols-3 gap-2 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] px-3 py-2.5">
+          <div className="flex flex-col">
+            <span className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Elapsed' : 'Möödunud'}
+            </span>
+            <span className="text-xs sm:text-sm font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
+              {daysElapsed} {isEn ? 'd' : 'p'}
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Until harvest' : 'Saagikoristuseni'}
+            </span>
+            <span
+              className={`text-xs sm:text-sm font-mono tabular-nums font-bold ${
+                daysRemaining === 0
+                  ? 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]'
+                  : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+              }`}
+            >
+              {daysRemaining === 0
+                ? isEn
+                  ? 'Ready now!'
+                  : 'Valmis korjamiseks!'
+                : `~${daysRemaining} ${isEn ? 'd' : 'p'}`}
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Maturity' : 'Küpsusaste'}
+            </span>
+            <span className="text-xs sm:text-sm font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
+              {progressPct}%
+            </span>
+          </div>
         </div>
-        <div className="flex flex-col">
-          <span className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
-            {isEn ? 'Until harvest' : 'Saagikoristuseni'}
-          </span>
-          <span
-            className={`text-xs sm:text-sm font-mono tabular-nums font-bold ${
-              daysRemaining === 0
-                ? 'text-[var(--kulv-accent-strong,#8F3E14)]'
-                : 'text-[var(--kulv-primary-strong,#243D2B)]'
-            }`}
-          >
-            {daysRemaining === 0
-              ? isEn
-                ? 'Ready now!'
-                : 'Valmis korjamiseks!'
-              : `~${daysRemaining} ${isEn ? 'd' : 'p'}`}
-          </span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
-            {isEn ? 'Maturity' : 'Küpsusaste'}
-          </span>
-          <span className="text-xs sm:text-sm font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
-            {progressPct}%
-          </span>
-        </div>
-      </div>
 
-      {/* Recharts Area Chart */}
-      <div className="w-full h-[180px] relative">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={chartData} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
-            <defs>
-              <linearGradient id="growthGradient" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.55} />
-                <stop offset="70%" stopColor="var(--kulv-chart-5, #70856A)" stopOpacity={0.45} />
-                <stop offset="100%" stopColor="var(--kulv-accent, #D97A3D)" stopOpacity={0.65} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid
-              strokeDasharray="3 3"
-              vertical={false}
-              stroke="var(--kulv-chart-grid, rgba(201,191,169,0.4))"
-            />
-            <XAxis
-              dataKey="displayLabel"
-              tickLine={false}
-              axisLine={{ stroke: 'var(--kulv-border, #C9BFA9)' }}
-              tick={{ fontSize: 10, fill: 'var(--kulv-text-muted, #5F675A)' }}
-            />
-            <YAxis
-              domain={[0, 100]}
-              tickLine={false}
-              axisLine={false}
-              unit="%"
-              tick={{ fontSize: 10, fill: 'var(--kulv-text-muted, #5F675A)' }}
-            />
-            <Tooltip
-              content={({ active, payload }) => {
-                if (active && payload && payload.length) {
-                  const data = payload[0].payload;
-                  return (
-                    <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2 shadow-md text-xs text-[var(--kulv-text,#2A2E24)]">
-                      <div className="font-bold font-mono tabular-nums">
-                        {isEn ? 'Day' : 'Päev'} {data.day} · {data.dateStr}
+        {/* Recharts Area Chart */}
+        <div className="w-full h-[180px] relative">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={chartData} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
+              <defs>
+                <linearGradient id="growthGradient" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.55} />
+                  <stop offset="70%" stopColor="var(--kulv-chart-5, #70856A)" stopOpacity={0.45} />
+                  <stop offset="100%" stopColor="var(--kulv-accent, #D97A3D)" stopOpacity={0.65} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid
+                strokeDasharray="3 3"
+                vertical={false}
+                stroke="var(--kulv-chart-grid, rgba(201,191,169,0.4))"
+              />
+              <XAxis
+                dataKey="displayLabel"
+                tickLine={false}
+                axisLine={{ stroke: 'var(--kulv-border, #C9BFA9)' }}
+                tick={{ fontSize: 10, fill: 'var(--kulv-text-muted, #5F675A)' }}
+              />
+              <YAxis
+                domain={[0, 100]}
+                tickLine={false}
+                axisLine={false}
+                unit="%"
+                tick={{ fontSize: 10, fill: 'var(--kulv-text-muted, #5F675A)' }}
+              />
+              <Tooltip
+                content={({ active, payload }) => {
+                  if (active && payload && payload.length) {
+                    const data = payload[0].payload;
+                    return (
+                      <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2 shadow-md text-xs text-[var(--kulv-text,#2A2E24)]">
+                        <div className="font-bold font-mono tabular-nums">
+                          {isEn ? 'Day' : 'Päev'} {data.day} · {data.dateStr}
+                        </div>
+                        <div className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-semibold mt-0.5">
+                          {isEn ? 'Stage:' : 'Staadium:'} {data.stage}
+                        </div>
+                        <div className="font-mono tabular-nums text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold mt-0.5">
+                          {isEn ? 'Maturity:' : 'Küpsus:'} {data.maturityPct}%
+                        </div>
                       </div>
-                      <div className="text-[var(--kulv-primary-strong,#243D2B)] font-semibold mt-0.5">
-                        {isEn ? 'Stage:' : 'Staadium:'} {data.stage}
-                      </div>
-                      <div className="font-mono tabular-nums text-[var(--kulv-accent-strong,#8F3E14)] font-bold mt-0.5">
-                        {isEn ? 'Maturity:' : 'Küpsus:'} {data.maturityPct}%
-                      </div>
-                    </div>
-                  );
-                }
-                return null;
-              }}
-            />
-            <Area
-              type="monotone"
-              dataKey="maturityPct"
-              stroke="var(--kulv-primary, #4F6B45)"
-              strokeWidth={2.5}
-              fillOpacity={1}
-              fill="url(#growthGradient)"
-              isAnimationActive={!prefersReducedMotion}
-            />
-            <ReferenceLine
-              x={todayLabel}
-              stroke="var(--kulv-accent, #D97A3D)"
-              strokeWidth={2}
-              strokeDasharray="4 4"
-              label={{
-                value: isEn ? `Today (${progressPct}%)` : `Täna (${progressPct}%)`,
-                position: 'top',
-                fill: 'var(--kulv-accent-strong, #8F3E14)',
-                fontSize: 10,
-                fontWeight: 700
-              }}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Stage Milestones */}
-      <div className="flex flex-col gap-2">
-        <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
-          {isEn ? 'Growth milestones' : 'Taime arenguetapid'}
+                    );
+                  }
+                  return null;
+                }}
+              />
+              <Area
+                type="monotone"
+                dataKey="maturityPct"
+                stroke="var(--kulv-primary, #4F6B45)"
+                strokeWidth={2.5}
+                fillOpacity={1}
+                fill="url(#growthGradient)"
+                isAnimationActive={!prefersReducedMotion}
+              />
+              <ReferenceLine
+                x={todayLabel}
+                stroke="var(--kulv-accent, #D97A3D)"
+                strokeWidth={2}
+                strokeDasharray="4 4"
+                label={{
+                  value: isEn ? `Today (${progressPct}%)` : `Täna (${progressPct}%)`,
+                  position: 'top',
+                  fill: 'var(--kulv-accent-strong, #8F3E14)',
+                  fontSize: 10,
+                  fontWeight: 700
+                }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-          {stages.map((stg) => {
-            const isCurrent = stg.key === currentStage.key;
-            const isPast = progressPct > stg.pctRange[1];
 
-            return (
-              <div
-                key={stg.key}
-                className={`rounded-xl border px-2.5 py-2 flex flex-col gap-0.5 ${
-                  isCurrent
-                    ? 'border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65'
-                    : isPast
-                      ? 'border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/55'
-                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60'
-                }`}
+        {/* Interactive Stage Milestones */}
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? 'Growth milestones (tap to preview)' : 'Taime arenguetapid (vali etapp)'}
+            </span>
+            {isPreviewingOtherStage && (
+              <button
+                type="button"
+                data-testid="growth_stage_reset_current"
+                onClick={() => setInspectedStageKey(currentStage.key)}
+                className="kulv-spring-press min-h-[36px] px-2 py-1 rounded-lg border-0 bg-transparent text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
-                <div className="flex items-center justify-between gap-1 text-[11px]">
-                  <span className="font-bold text-[var(--kulv-text,#2A2E24)] truncate">{stg.name}</span>
-                  {isPast && (
-                    <CheckCircle2
-                      size={12}
-                      className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
-                      aria-hidden="true"
-                    />
-                  )}
-                  {isCurrent && (
-                    <Clock
-                      size={12}
-                      className="text-[var(--kulv-accent-strong,#8F3E14)] shrink-0"
-                      aria-hidden="true"
-                    />
-                  )}
-                </div>
-                <div className="text-[10px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                  {stg.dateRange[0]} – {stg.dateRange[1]}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                <RotateCcw size={12} aria-hidden="true" />
+                <span>{isEn ? 'Current stage' : 'Hetkestaadium'}</span>
+              </button>
+            )}
+          </div>
 
-        <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3 py-2 flex items-start gap-2 text-xs text-[var(--kulv-text,#2A2E24)]">
-          <Info
-            size={14}
-            className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
-            aria-hidden="true"
-          />
-          <span className="leading-relaxed">
-            <strong>{isEn ? 'Current stage tip:' : 'Soovitus praeguseks etapiks:'}</strong>{' '}
-            {currentStage.tip}
-          </span>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            {stages.map((stg) => {
+              const isCurrent = stg.key === currentStage.key;
+              const isPast = progressPct > stg.pctRange[1];
+              const isSelected = stg.key === inspectedStage.key;
+
+              return (
+                <button
+                  key={stg.key}
+                  type="button"
+                  data-testid={`growth_stage_tile_${stg.key}`}
+                  aria-pressed={isSelected}
+                  onClick={() => setInspectedStageKey(stg.key)}
+                  className={`kulv-spring-press min-h-[52px] rounded-xl px-2.5 py-2 flex flex-col items-start justify-center gap-0.5 text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                    isSelected
+                      ? 'border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-accent-soft,#F3D8C2)]/70 dark:bg-[var(--kulv-primary-soft,#24382A)] shadow-xs'
+                      : isCurrent
+                        ? 'border border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/55 dark:bg-[#3A2518]/65'
+                        : isPast
+                          ? 'border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/55 dark:bg-[var(--kulv-primary-soft,#1E3024)]'
+                          : 'border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 hover:border-[var(--kulv-primary,#4F6B45)]'
+                  }`}
+                >
+                  <div className="w-full flex items-center justify-between gap-1 text-[11px]">
+                    <span className="font-bold text-[var(--kulv-text,#2A2E24)] truncate">{stg.name}</span>
+                    {isPast && (
+                      <CheckCircle2
+                        size={12}
+                        className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {isCurrent && (
+                      <Clock
+                        size={12}
+                        className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                  <div className="text-[10px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                    {stg.dateRange[0]} – {stg.dateRange[1]}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            key={inspectedStage.key}
+            data-testid="growth_stage_tip_panel"
+            className="kulv-organic-enter rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3 py-2.5 flex items-start gap-2 text-xs text-[var(--kulv-text,#2A2E24)]"
+          >
+            <Info
+              size={14}
+              className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <span className="leading-relaxed">
+              <strong>
+                {isPreviewingOtherStage
+                  ? isEn
+                    ? `${inspectedStage.name} (${inspectedStage.dateRange[0]}–${inspectedStage.dateRange[1]}):`
+                    : `${inspectedStage.name} (${inspectedStage.dateRange[0]}–${inspectedStage.dateRange[1]}):`
+                  : isEn
+                    ? 'Current stage tip:'
+                    : 'Soovitus praeguseks etapiks:'}
+              </strong>{' '}
+              {inspectedStage.tip}
+            </span>
+          </div>
         </div>
       </div>
     </div>

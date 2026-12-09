@@ -1,52 +1,109 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { WeatherInfo } from '../types';
-import { AlertTriangle, CloudSun, RefreshCw, Droplets, Wind, Thermometer, MapPin, Calendar, Info } from 'lucide-react';
+import {
+  AlertTriangle,
+  CloudSun,
+  RefreshCw,
+  Droplets,
+  Wind,
+  Thermometer,
+  MapPin,
+  Calendar,
+  Info,
+  Snowflake,
+  ShieldCheck
+} from 'lucide-react';
 
 interface WeatherWidgetProps {
   weather: WeatherInfo;
   isLoading?: boolean;
   onRefresh?: () => void;
+  language?: 'et' | 'en';
 }
 
-export const WeatherWidget: React.FC<WeatherWidgetProps> = ({ weather, isLoading = false, onRefresh }) => {
+export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
+  weather,
+  isLoading = false,
+  onRefresh,
+  language = 'et'
+}) => {
+  const isEn = language === 'en';
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(0);
+  const dayButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const forecast = weather.dailyForecast || [];
-  const selectedDay = forecast[selectedDayIndex] || forecast[0] || null;
+
+  useEffect(() => {
+    if (selectedDayIndex >= forecast.length && forecast.length > 0) {
+      setSelectedDayIndex(0);
+    }
+  }, [forecast.length, selectedDayIndex]);
+
+  const safeIndex = forecast.length > 0 ? Math.min(selectedDayIndex, forecast.length - 1) : 0;
+  const selectedDay = forecast[safeIndex] || null;
+
+  const handleForecastKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    if (forecast.length <= 1) return;
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') {
+      nextIdx = (idx + 1) % forecast.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIdx = (idx - 1 + forecast.length) % forecast.length;
+    } else if (e.key === 'Home') {
+      nextIdx = 0;
+    } else if (e.key === 'End') {
+      nextIdx = forecast.length - 1;
+    }
+    if (nextIdx !== null) {
+      e.preventDefault();
+      setSelectedDayIndex(nextIdx);
+      dayButtonRefs.current[nextIdx]?.focus();
+    }
+  };
+
+  const selectedDayIsFreezing = selectedDay ? selectedDay.tempMin <= 0 : false;
+  const selectedDayHasFrostRisk = selectedDay
+    ? selectedDay.frostRisk === 'light' ||
+      selectedDay.frostRisk === 'moderate' ||
+      selectedDay.frostRisk === 'severe' ||
+      selectedDay.tempMin <= 3
+    : false;
 
   return (
     <div
       data-testid="weather_widget_card"
-      style={{
-        backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-        border: '1px solid var(--kulv-border, #C9BFA9)',
-        borderRadius: '16px',
-        padding: '16px',
-        boxShadow: 'var(--kulv-shadow-card, 0 1px 3px rgba(0,0,0,0.08))',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '12px'
-      }}
+      className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-xs overflow-hidden flex flex-col"
     >
-      {/* Top Header: Location, Coordinates & Refresh */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <MapPin size={14} aria-hidden="true" color="var(--kulv-primary, #4F6B45)" />
-            <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
+      {/* Archival Vellum Header: Location, Coordinates & Refresh */}
+      <div className="kulv-herbarium-surface px-4 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <MapPin
+              size={14}
+              aria-hidden="true"
+              className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+            />
+            <h2 className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)] truncate">
               {weather.locationName}
-            </span>
-            <span aria-hidden="true" style={{ color: 'var(--kulv-border, #C9BFA9)' }}>
+            </h2>
+            <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)]">
               ·
             </span>
-            <span style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+            <span className="font-mono tabular-nums text-[11px] font-medium text-[var(--kulv-text-muted,#5F675A)]">
               {weather.lat.toFixed(2)}°N, {weather.lng.toFixed(2)}°E
             </span>
           </div>
 
-          <div style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)', marginTop: '2px' }}>
-            {weather.isLive ? 'Reaalajas prognoos (Open-Meteo)' : 'Põhjamaine aiaprognoos'}
-            {weather.lastUpdated && ` · Uuendatud ${weather.lastUpdated}`}
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5 font-mono tabular-nums">
+            {weather.isLive
+              ? isEn
+                ? 'Live forecast (Open-Meteo)'
+                : 'Reaalajas prognoos (Open-Meteo)'
+              : isEn
+                ? 'Nordic garden forecast'
+                : 'Põhjamaine aiaprognoos'}
+            {weather.lastUpdated &&
+              (isEn ? ` · Updated ${weather.lastUpdated}` : ` · Uuendatud ${weather.lastUpdated}`)}
           </div>
         </div>
 
@@ -55,332 +112,295 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({ weather, isLoading
             type="button"
             onClick={onRefresh}
             disabled={isLoading}
-            title="Värskenda ilmateadet"
-            aria-label="Värskenda ilmateadet"
-            className="touch-target"
-            style={{
-              background: 'none',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              borderRadius: '8px',
-              padding: '8px',
-              cursor: isLoading ? 'wait' : 'pointer',
-              color: 'var(--kulv-primary, #4F6B45)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minWidth: '44px',
-              minHeight: '44px'
-            }}
+            data-testid="weather_widget_refresh"
+            title={isEn ? 'Refresh weather forecast' : 'Värskenda ilmateadet'}
+            aria-label={isEn ? 'Refresh weather forecast' : 'Värskenda ilmateadet'}
+            className="touch-target kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center shrink-0 cursor-pointer disabled:cursor-wait disabled:opacity-70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             <RefreshCw
               size={15}
               aria-hidden="true"
-              className={isLoading ? 'spin-animation' : ''}
-              style={{ animation: isLoading ? 'spin 1s linear infinite' : 'none' }}
+              className={isLoading ? 'animate-spin motion-reduce:animate-none' : ''}
             />
           </button>
         )}
       </div>
 
-      {/* Main Temperature & Weather State */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-          borderRadius: '12px',
-          padding: '12px 14px'
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', fontVariantNumeric: 'tabular-nums' }}>
-            <span style={{ fontSize: '36px', fontWeight: 800, color: 'var(--kulv-text, #2A2E24)', lineHeight: 1 }}>
-              {weather.temperature.toFixed(1)}°C
-            </span>
-            {weather.apparentTemperature !== undefined && (
-              <span style={{ fontSize: '12px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-                (tajutav {weather.apparentTemperature.toFixed(1)}°)
+      {/* Main Content Stack */}
+      <div className="p-4 flex flex-col gap-3">
+        {/* Main Temperature & Weather State */}
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] px-3.5 py-3 border border-[var(--kulv-border,#C9BFA9)]/50">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-2 font-mono tabular-nums">
+              <span className="text-4xl font-extrabold text-[var(--kulv-text,#2A2E24)] leading-none">
+                {weather.temperature.toFixed(1)}°C
               </span>
+              {weather.apparentTemperature !== undefined && (
+                <span className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn
+                    ? `(feels like ${weather.apparentTemperature.toFixed(1)}°)`
+                    : `(tajutav ${weather.apparentTemperature.toFixed(1)}°)`}
+                </span>
+              )}
+            </div>
+            <div className="text-xs sm:text-sm font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] mt-1">
+              {weather.weatherDescription}
+            </div>
+          </div>
+
+          <div aria-hidden="true" className="text-[40px] leading-none shrink-0">
+            {weather.icon || (
+              <CloudSun
+                size={40}
+                className="text-[var(--kulv-accent,#D97A3D)]"
+              />
             )}
           </div>
-          <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--kulv-primary, #4F6B45)', marginTop: '4px' }}>
-            {weather.weatherDescription}
+        </div>
+
+        {/* Weather Metrics Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums">
+          <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-2 py-2 text-center">
+            <div className="text-[10px] font-sans text-[var(--kulv-text-muted,#5F675A)] flex items-center justify-center gap-1">
+              <Thermometer size={11} aria-hidden="true" />
+              <span>{isEn ? 'High / Low' : 'Maks/Min'}</span>
+            </div>
+            <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] mt-0.5">
+              {weather.tempMax}° / {weather.tempMin}°
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-2 py-2 text-center">
+            <div className="text-[10px] font-sans text-[var(--kulv-text-muted,#5F675A)] flex items-center justify-center gap-1">
+              <Droplets size={11} aria-hidden="true" />
+              <span>{isEn ? 'Humidity' : 'Õhuniiskus'}</span>
+            </div>
+            <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] mt-0.5">
+              {weather.relativeHumidity ?? 65}%
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-2 py-2 text-center">
+            <div className="text-[10px] font-sans text-[var(--kulv-text-muted,#5F675A)] flex items-center justify-center gap-1">
+              <Wind size={11} aria-hidden="true" />
+              <span>{isEn ? 'Wind' : 'Tuul'}</span>
+            </div>
+            <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] mt-0.5">
+              {weather.windSpeed} m/s
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-2 py-2 text-center">
+            <div className="text-[10px] font-sans text-[var(--kulv-text-muted,#5F675A)] flex items-center justify-center gap-1">
+              <span aria-hidden="true">🌧️</span>
+              <span>{isEn ? 'Rain' : 'Sademed'}</span>
+            </div>
+            <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] mt-0.5">
+              {weather.precipitation} mm
+            </div>
           </div>
         </div>
 
-        <div aria-hidden="true" style={{ fontSize: '42px', lineHeight: 1 }}>
-          {weather.icon || <CloudSun size={42} color="var(--kulv-accent, #D97A3D)" />}
-        </div>
-      </div>
+        {/* Multi-Day Weather Forecast Strip */}
+        {forecast.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="text-[11px] font-bold text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1.5">
+                <Calendar size={12} aria-hidden="true" />
+                <span>
+                  {isEn
+                    ? '7-day forecast (select a day):'
+                    : '7-päevane ilmaprognoos (vali päev):'}
+                </span>
+              </span>
+              {selectedDay && (
+                <span className="text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                  {selectedDay.dayName}: {selectedDay.weatherDescription}
+                </span>
+              )}
+            </div>
 
-      {/* Weather Metrics Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', fontVariantNumeric: 'tabular-nums' }}>
-        <div
-          style={{
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            borderRadius: '8px',
-            padding: '6px 8px',
-            textAlign: 'center'
-          }}
-        >
-          <div
-            style={{
-              fontSize: '10px',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '2px'
-            }}
-          >
-            <Thermometer size={11} aria-hidden="true" /> Maks/Min
-          </div>
-          <div style={{ fontSize: '12px', fontWeight: 700, marginTop: '2px' }}>
-            {weather.tempMax}° / {weather.tempMin}°
-          </div>
-        </div>
-
-        <div
-          style={{
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            borderRadius: '8px',
-            padding: '6px 8px',
-            textAlign: 'center'
-          }}
-        >
-          <div
-            style={{
-              fontSize: '10px',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '2px'
-            }}
-          >
-            <Droplets size={11} aria-hidden="true" /> Õhuniiskus
-          </div>
-          <div style={{ fontSize: '12px', fontWeight: 700, marginTop: '2px' }}>{weather.relativeHumidity ?? 65}%</div>
-        </div>
-
-        <div
-          style={{
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            borderRadius: '8px',
-            padding: '6px 8px',
-            textAlign: 'center'
-          }}
-        >
-          <div
-            style={{
-              fontSize: '10px',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '2px'
-            }}
-          >
-            <Wind size={11} aria-hidden="true" /> Tuul
-          </div>
-          <div style={{ fontSize: '12px', fontWeight: 700, marginTop: '2px' }}>{weather.windSpeed} m/s</div>
-        </div>
-
-        <div
-          style={{
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            borderRadius: '8px',
-            padding: '6px 8px',
-            textAlign: 'center'
-          }}
-        >
-          <div
-            style={{
-              fontSize: '10px',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '2px'
-            }}
-          >
-            <span aria-hidden="true">🌧️</span> Sademed
-          </div>
-          <div style={{ fontSize: '12px', fontWeight: 700, marginTop: '2px' }}>{weather.precipitation} mm</div>
-        </div>
-      </div>
-
-      {/* Multi-Day Weather Forecast Strip */}
-      {forecast.length > 0 && (
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <span
-              style={{
-                fontSize: '11px',
-                fontWeight: 700,
-                color: 'var(--kulv-text-muted, #5F675A)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
+            <div
+              role="group"
+              aria-label={isEn ? '7-day forecast selector' : '7-päevase ilmaprognoosi päevavalik'}
+              className="flex gap-1.5 overflow-x-auto pb-1 font-mono tabular-nums"
             >
-              <Calendar size={12} aria-hidden="true" /> 7-päevane ilmaprognoos (vali päev):
-            </span>
-            {selectedDay && (
-              <span style={{ fontSize: '10px', color: 'var(--kulv-primary, #4F6B45)', fontWeight: 600 }}>
-                {selectedDay.dayName}: {selectedDay.weatherDescription}
-              </span>
-            )}
-          </div>
+              {forecast.map((day, idx) => {
+                const isSelected = safeIndex === idx;
+                const isFreezing = day.tempMin <= 0;
+                const hasFrostRisk =
+                  day.frostRisk === 'light' ||
+                  day.frostRisk === 'moderate' ||
+                  day.frostRisk === 'severe' ||
+                  day.tempMin <= 3;
 
-          <div
-            style={{
-              display: 'flex',
-              gap: '6px',
-              overflowX: 'auto',
-              paddingBottom: '4px',
-              fontVariantNumeric: 'tabular-nums'
-            }}
-          >
-            {forecast.map((day, idx) => {
-              const isSelected = selectedDayIndex === idx;
-              const isFreezing = day.tempMin <= 0;
-              const hasFrostRisk =
-                day.frostRisk === 'light' ||
-                day.frostRisk === 'moderate' ||
-                day.frostRisk === 'severe' ||
-                day.tempMin <= 3;
-              return (
-                <button
-                  key={day.date}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setSelectedDayIndex(idx)}
-                  style={{
-                    minWidth: '70px',
-                    padding: '8px 4px',
-                    borderRadius: '10px',
-                    border: isSelected
-                      ? '2px solid var(--kulv-primary, #4F6B45)'
-                      : isFreezing
-                        ? '1px solid var(--kulv-danger, #B85C33)'
-                        : hasFrostRisk
-                          ? '1px solid var(--kulv-accent, #D97A3D)'
-                          : '1px solid var(--kulv-border, #C9BFA9)',
-                    backgroundColor: isSelected
-                      ? 'var(--kulv-accent-soft, #F3D8C2)'
-                      : isFreezing
-                        ? 'var(--kulv-accent-soft, #F3D8C2)'
-                        : 'var(--kulv-surface-muted, #EFE6D4)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '2px',
-                    flexShrink: 0,
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-                    {day.dayName}
+                return (
+                  <button
+                    key={day.date}
+                    ref={(el) => {
+                      dayButtonRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    data-testid={`weather_forecast_day_${idx}`}
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedDayIndex(idx)}
+                    onKeyDown={(e) => handleForecastKeyDown(e, idx)}
+                    className={`kulv-spring-press min-w-[74px] min-h-[84px] px-1.5 py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                      isSelected
+                        ? 'border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-accent-soft,#F3D8C2)]/75 dark:bg-[var(--kulv-primary-soft,#24382A)] shadow-xs'
+                        : isFreezing
+                          ? 'border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/55 dark:bg-[#3A221B]/70'
+                          : hasFrostRisk
+                            ? 'border border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-surface-muted,#EFE6D4)]'
+                            : 'border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                    }`}
+                  >
+                    <span className="font-sans text-[11px] font-bold text-[var(--kulv-text,#2A2E24)]">
+                      {day.dayName}
+                    </span>
+                    <span aria-hidden="true" className="text-lg leading-none my-0.5">
+                      {day.icon}
+                    </span>
+                    <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                      {day.tempMax}°
+                    </span>
+                    <span
+                      className={`text-[10px] ${
+                        isFreezing
+                          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] font-bold'
+                          : hasFrostRisk
+                            ? 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold'
+                            : isSelected
+                              ? 'text-[var(--kulv-text,#2A2E24)] font-bold'
+                              : 'text-[var(--kulv-text-muted,#5F675A)] font-medium'
+                      }`}
+                    >
+                      {isEn ? 'low' : 'öö'} {day.tempMin}° {isFreezing ? '❄️' : hasFrostRisk ? '⚠️' : ''}
+                    </span>
+                    {day.precipitationProbability !== undefined && day.precipitationProbability > 20 ? (
+                      <span className="text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
+                        <span aria-hidden="true">🌧️</span> {day.precipitationProbability}%
+                      </span>
+                    ) : day.precipitationSum > 0 ? (
+                      <span className="text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
+                        {day.precipitationSum}mm
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Interactive Selected-Day Inspector */}
+            {selectedDay && (
+              <div
+                key={selectedDay.date}
+                data-testid="weather_selected_day_summary"
+                className="kulv-organic-enter rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span aria-hidden="true" className="text-lg shrink-0">
+                    {selectedDay.icon}
                   </span>
-                  <span aria-hidden="true" style={{ fontSize: '18px' }}>{day.icon}</span>
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-                    {day.tempMax}°
+                  <div className="min-w-0">
+                    <div className="font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+                      {selectedDay.dayName}{' '}
+                      <span className="font-mono tabular-nums font-medium text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                        ({selectedDay.date})
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+                      {selectedDay.weatherDescription}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums text-[11px]">
+                  <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                    {selectedDay.tempMax}° / {selectedDay.tempMin}°C
+                  </span>
+                  <span className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] font-semibold">
+                    {selectedDay.precipitationSum} mm
+                    {selectedDay.precipitationProbability !== undefined
+                      ? ` (${selectedDay.precipitationProbability}%)`
+                      : ''}
                   </span>
                   <span
-                    style={{
-                      fontSize: '10px',
-                      color: isFreezing
-                        ? 'var(--kulv-danger-text, #8C1D18)'
-                        : hasFrostRisk
-                          ? 'var(--kulv-accent-strong, #8F3E14)'
-                          : isSelected
-                            ? 'var(--kulv-text, #2A2E24)'
-                            : 'var(--kulv-text-muted, #5F675A)',
-                      fontWeight: hasFrostRisk || isSelected ? 700 : 500
-                    }}
+                    className={`inline-flex items-center gap-1 font-sans font-bold ${
+                      selectedDayIsFreezing
+                        ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+                        : selectedDayHasFrostRisk
+                          ? 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]'
+                          : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                    }`}
                   >
-                    öö {day.tempMin}° {isFreezing ? '❄️' : hasFrostRisk ? '⚠️' : ''}
+                    {selectedDayIsFreezing || selectedDayHasFrostRisk ? (
+                      <>
+                        <Snowflake size={12} aria-hidden="true" />
+                        <span>
+                          {selectedDayIsFreezing
+                            ? isEn
+                              ? 'Frost freeze'
+                              : 'Miinuskraadid'
+                            : isEn
+                              ? 'Frost watch'
+                              : 'Öökülmaoht'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <ShieldCheck size={12} aria-hidden="true" />
+                        <span>{isEn ? 'Frost-free' : 'Öökülmavaba'}</span>
+                      </>
+                    )}
                   </span>
-                  {day.precipitationProbability !== undefined && day.precipitationProbability > 20 ? (
-                    <span style={{ fontSize: '10px', color: 'var(--kulv-info-text, #0F556D)', fontWeight: 600 }}>
-                      <span aria-hidden="true">🌧️</span> {day.precipitationProbability}%
-                    </span>
-                  ) : day.precipitationSum > 0 ? (
-                    <span style={{ fontSize: '10px', color: 'var(--kulv-info-text, #0F556D)', fontWeight: 600 }}>
-                      {day.precipitationSum}mm
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Weather Alerts & Warnings for Crops */}
-      {weather.alerts && weather.alerts.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          {weather.alerts.map((alert) => (
-            <div
-              key={alert.id}
-              style={{
-                backgroundColor: 'var(--kulv-accent-soft, #F3D8C2)',
-                border: '1px solid var(--kulv-accent, #D97A3D)',
-                padding: '10px 14px',
-                borderRadius: '8px',
-                display: 'flex',
-                gap: '10px',
-                alignItems: 'flex-start'
-              }}
-            >
-              <AlertTriangle
-                size={18}
-                aria-hidden="true"
-                color="var(--kulv-accent, #D97A3D)"
-                style={{ flexShrink: 0, marginTop: '2px' }}
-              />
-              <div>
-                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-                  {alert.title}
                 </div>
-                <div style={{ fontSize: '12px', color: 'var(--kulv-text, #2A2E24)', marginTop: '2px' }}>
-                  {alert.advice}
-                </div>
-                {alert.affectedCrops && (
-                  <div style={{ fontSize: '11px', color: 'var(--kulv-text, #2A2E24)', marginTop: '2px' }}>
-                    Mõjutatud: {alert.affectedCrops}
-                  </div>
-                )}
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            )}
+          </div>
+        )}
 
-      {/* Agricultural Advice / Garden Tips */}
-      {weather.tips && weather.tips.length > 0 && (
-        <div
-          style={{
-            backgroundColor: 'var(--kulv-primary-soft, #E2ECE3)',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            borderRadius: '10px',
-            padding: '10px 12px',
-            display: 'flex',
-            gap: '8px',
-            alignItems: 'flex-start'
-          }}
-        >
-          <Info size={16} aria-hidden="true" color="var(--kulv-primary-strong, #243D2B)" style={{ flexShrink: 0, marginTop: '2px' }} />
-          <div style={{ fontSize: '12px', color: 'var(--kulv-text, #2A2E24)', lineHeight: 1.4 }}>{weather.tips[0]}</div>
-        </div>
-      )}
+        {/* Weather Alerts & Warnings for Crops */}
+        {weather.alerts && weather.alerts.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            {weather.alerts.map((alert) => (
+              <div
+                key={alert.id}
+                className="rounded-xl border border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/70 dark:bg-[#3A2518]/70 px-3.5 py-2.5 flex items-start gap-2.5"
+              >
+                <AlertTriangle
+                  size={18}
+                  aria-hidden="true"
+                  className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] shrink-0 mt-0.5"
+                />
+                <div className="min-w-0 text-xs text-[var(--kulv-text,#2A2E24)]">
+                  <div className="font-bold">{alert.title}</div>
+                  <div className="mt-0.5 leading-relaxed">{alert.advice}</div>
+                  {alert.affectedCrops && (
+                    <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-1">
+                      {isEn ? 'Affected:' : 'Mõjutatud:'} {alert.affectedCrops}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Agricultural Advice / Garden Tips */}
+        {weather.tips && weather.tips.length > 0 && (
+          <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 dark:bg-[var(--kulv-primary-soft,#1E3024)] px-3 py-2.5 flex items-start gap-2">
+            <Info
+              size={16}
+              aria-hidden="true"
+              className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0 mt-0.5"
+            />
+            <div className="text-xs text-[var(--kulv-text,#2A2E24)] leading-relaxed">
+              {weather.tips[0]}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

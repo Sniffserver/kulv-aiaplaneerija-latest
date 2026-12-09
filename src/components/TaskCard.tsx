@@ -14,11 +14,31 @@ interface TaskCardProps {
 }
 
 const CATEGORY_META: Record<Task['category'], { et: string; en: string; colorClass: string }> = {
-  sow: { et: 'Külvamine', en: 'Sow', colorClass: 'text-[var(--kulv-primary,#4F6B45)]' },
-  water: { et: 'Kastmine', en: 'Water', colorClass: 'text-[var(--kulv-info-text,#0F556D)]' },
-  feed: { et: 'Väetamine', en: 'Feed', colorClass: 'text-[var(--kulv-accent-strong,#8F3E14)]' },
-  plant: { et: 'Istutamine', en: 'Plant', colorClass: 'text-[var(--kulv-primary,#4F6B45)]' },
-  harvest: { et: 'Koristus', en: 'Harvest', colorClass: 'text-[var(--kulv-warning-text,#7A4B00)]' },
+  sow: {
+    et: 'Külvamine',
+    en: 'Sow',
+    colorClass: 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+  },
+  water: {
+    et: 'Kastmine',
+    en: 'Water',
+    colorClass: 'text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]'
+  },
+  feed: {
+    et: 'Väetamine',
+    en: 'Feed',
+    colorClass: 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]'
+  },
+  plant: {
+    et: 'Istutamine',
+    en: 'Plant',
+    colorClass: 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+  },
+  harvest: {
+    et: 'Koristus',
+    en: 'Harvest',
+    colorClass: 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+  },
   general: { et: 'Üldine', en: 'Care', colorClass: 'text-[var(--kulv-text-muted,#5F675A)]' }
 };
 
@@ -41,11 +61,11 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
     return (
       <div
         data-testid={`task_card_${task.id}`}
-        className={`rounded-xl border px-3 py-2.5 flex items-center gap-2.5 transition-colors shadow-xs ${
+        className={`kulv-spring-card rounded-xl border px-3 py-2.5 flex items-center gap-2.5 transition-colors shadow-xs ${
           isSelectableInBulk && isSelected
             ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/45'
-            : isBulkMode && task.completed
-              ? 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55'
+            : task.completed
+              ? 'border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/45'
               : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]'
         }`}
       >
@@ -66,7 +86,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
                     ? `Select task ${task.title}`
                     : `Vali ülesanne: ${task.title}`
               }
-              className={`kulv-spring-press min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
+              className={`kulv-spring-press min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                 isSelected
                   ? 'bg-[var(--kulv-primary,#4F6B45)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'bg-[var(--kulv-surface-muted,#EFE6D4)] border-[var(--kulv-border,#C9BFA9)] text-transparent hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -98,7 +118,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
                   ? `Mark task complete: ${task.title}`
                   : `Märgi ülesanne tehtuks: ${task.title}`
             }
-            className={`kulv-spring-press min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
+            className={`kulv-spring-press min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
               task.completed
                 ? 'bg-[var(--kulv-primary,#4F6B45)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                 : 'bg-[var(--kulv-surface-muted,#EFE6D4)] border-[var(--kulv-border,#C9BFA9)] text-transparent hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -150,7 +170,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
                     ? `Move task to tomorrow: ${task.title}`
                     : `Lükka ülesanne homseks: ${task.title}`
                 }
-                className="kulv-spring-press min-h-[44px] px-2.5 shrink-0 rounded-xl border-0 bg-transparent text-xs font-mono tabular-nums font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                className="kulv-spring-press min-h-[44px] px-2.5 shrink-0 rounded-xl border-0 bg-transparent text-xs font-mono tabular-nums font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary-strong,#243D2B)] dark:hover:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 {isEn ? '+1d' : '+1p'}
               </button>
@@ -161,7 +181,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
               data-testid={`task_delete_${task.id}`}
               title={isEn ? 'Delete task' : 'Kustuta ülesanne'}
               aria-label={isEn ? `Delete task ${task.title}` : `Kustuta ülesanne ${task.title}`}
-              className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-0 bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="kulv-spring-press min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-0 bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] dark:hover:text-[#F87171] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <Trash2 size={16} aria-hidden="true" />
             </button>
