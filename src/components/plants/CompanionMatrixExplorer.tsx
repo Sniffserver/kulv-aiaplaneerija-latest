@@ -14,6 +14,7 @@ import {
   Search,
   HelpCircle
 } from 'lucide-react';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 
 interface CompanionMatrixExplorerProps {
   plants: Plant[];
@@ -419,9 +420,7 @@ export const CompanionMatrixExplorer: React.FC<CompanionMatrixExplorerProps> = (
                 >
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-base leading-none shrink-0" aria-hidden="true">
-                        {plant.icon}
-                      </span>
+                      <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={20} ariaHidden />
                       <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
                         {getPlantLabel(plant)}
                       </span>

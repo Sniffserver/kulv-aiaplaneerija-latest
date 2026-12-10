@@ -32,6 +32,7 @@ import {
   computeRecommendedStarterSupplies
 } from '../../../logic/estonianStoreShoppingEngine';
 import { EstonianStoreBasketsView } from './EstonianStoreBasketsView';
+import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 import {
   Archive,
   CalendarClock,
@@ -1328,9 +1329,12 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                       return (
                         <tr key={packet.id} data-testid={`vault_row_${packet.id}`}>
                           <td className="py-2.5 pr-2 text-[var(--kulv-text,#2A2E24)]">
-                            <div className="font-bold">
-                              <span aria-hidden="true">{packet.plantIcon || '🌱'}</span> {cropLabel}
-                              {packet.variety ? ` · ${packet.variety}` : ''}
+                            <div className="font-bold flex items-center gap-1.5">
+                              <BotanicalPlantIcon plantId={packet.plantId} plantName={packet.cropName} size={18} ariaHidden />
+                              <span>
+                                {cropLabel}
+                                {packet.variety ? ` · ${packet.variety}` : ''}
+                              </span>
                             </div>
                             <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
                               {[packet.brand, packet.storageLocation, packet.notes]
@@ -1428,9 +1432,12 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
-                            <span aria-hidden="true">{packet.plantIcon || '🌱'}</span> {cropLabel}
-                            {packet.variety ? ` · ${packet.variety}` : ''}
+                          <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] flex items-center gap-1.5">
+                            <BotanicalPlantIcon plantId={packet.plantId} plantName={packet.cropName} size={18} ariaHidden />
+                            <span>
+                              {cropLabel}
+                              {packet.variety ? ` · ${packet.variety}` : ''}
+                            </span>
                           </div>
                           <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-0.5 flex items-center gap-1.5 flex-wrap">
                             <span className={viabilityToneClass(viability.status)}>
@@ -1549,9 +1556,11 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                         {actionLabel(step.actionType)}
                       </td>
                       <td className="py-2 px-2 text-[var(--kulv-text,#2A2E24)]">
-                        <span aria-hidden="true">{step.plantIcon}</span>{' '}
-                        <span className="font-semibold">{name}</span>
-                        <span className="text-[var(--kulv-text-muted,#5F675A)]"> · {step.bedName}</span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <BotanicalPlantIcon plantId={step.plantId} plantName={name} size={16} ariaHidden />
+                          <span className="font-semibold">{name}</span>
+                          <span className="text-[var(--kulv-text-muted,#5F675A)]"> · {step.bedName}</span>
+                        </span>
                       </td>
                       <td className="py-2 px-2 whitespace-nowrap text-[11px]">
                         {vaultSummary.usablePackets > 0 ? (

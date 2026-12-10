@@ -13,6 +13,7 @@ import {
 import { AddSuccessionDialog } from '../dialogs/AddSuccessionDialog';
 import { BedRotationCycleEditor } from './BedRotationCycleEditor';
 import { SeasonalSowingPrintDialog } from '../dialogs/SeasonalSowingPrintDialog';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import {
   Calendar,
   AlertTriangle,
@@ -491,7 +492,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                 }}
                 title={language === 'en' ? rec.reasonEn : rec.reasonEt}
               >
-                <span>{rec.plant.icon || '🌱'}</span>
+                <BotanicalPlantIcon plantId={rec.plant.id} plantName={rec.plant.name} size={16} ariaHidden />
                 <span>{rec.plant.name}</span>
                 <span
                   style={{
@@ -1093,7 +1094,10 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                                 ) : yearRecord && yearRecord.plantings.length > 0 ? (
                                   yearRecord.plantings.map((p, idx) => (
                                     <div key={idx} style={{ fontWeight: 600 }}>
-                                      {p.plantIcon || '🌱'} {p.plantName}
+                                      <span className="inline-flex items-center gap-1">
+                                        <BotanicalPlantIcon plantId={p.plantId} plantName={p.plantName} size={15} ariaHidden />
+                                        <span>{p.plantName}</span>
+                                      </span>
                                       <div style={{ fontSize: '10px', color: '#6B7280' }}>{p.family}</div>
                                     </div>
                                   ))

@@ -12,6 +12,7 @@ import {
 import { BedPlantingCell, Plant } from '../types';
 import { CheckCircle2, Clock, Info, RotateCcw } from 'lucide-react';
 import { useGarden } from '../context/GardenContext';
+import { BotanicalPlantIcon } from './icons/BotanicalPlantIcon';
 
 export interface PlantGrowthProgressChartProps {
   planting: BedPlantingCell;
@@ -216,9 +217,7 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
       <div className="kulv-herbarium-surface px-3.5 py-3 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="text-lg">
-              {plant.icon}
-            </span>
+            <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={22} ariaHidden />
             <span className="font-serif-display text-base font-bold text-[var(--kulv-text,#2A2E24)]">
               {plant.name} · {isEn ? 'Growth curve' : 'Kasvu edenemine'}
             </span>

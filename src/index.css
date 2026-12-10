@@ -852,6 +852,7 @@
 
 .kulv-empty-state__illustration {
   width: min(272px, 100%);
+  margin-bottom: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1154,7 +1155,8 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--kulv-primary-soft, #e2ece3);
+  background: var(--kulv-bg, #f7f1e8);
+  border: 1px solid color-mix(in srgb, var(--kulv-border, #c9bfa9) 75%, transparent);
   color: var(--kulv-primary-strong, #243d2b);
   font-size: 1.35rem;
   flex-shrink: 0;

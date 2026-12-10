@@ -1,6 +1,6 @@
 /**
  * Unified KÜLV Nordic botanical field-notebook illustration registry.
- * All 21 assets are 640×480 (landscape 4:3) halo-free RGBA transparent PNGs
+ * All 22 assets are 640×480 (landscape 4:3) halo-free RGBA transparent PNGs
  * sharing the #3E5637 forest-green outline, #4F6B45 leaf green, #A9B89A sage,
  * #79634F soil brown, #FFFDF8 off-white, and #E08A3C terracotta palette.
  */
@@ -26,7 +26,8 @@ export type KulvIllustrationKey =
   | 'editorialHerbalBrews'
   | 'editorialMoonWeather'
   | 'editorialSoilRoots'
-  | 'editorialSpringFrost';
+  | 'editorialSpringFrost'
+  | 'socialShareVignette';
 
 export interface KulvIllustrationAsset {
   readonly key: KulvIllustrationKey;
@@ -246,5 +247,14 @@ export const KULV_ILLUSTRATIONS: Record<KulvIllustrationKey, KulvIllustrationAss
     aspectRatio: '4/3',
     altEt: 'Katteloori kaaretunnel kevadiste istikute ja öökülmatähtedega',
     altEn: 'Frost-fleece hoop tunnel shielding spring seedlings beneath subtle frost stars'
+  },
+  socialShareVignette: {
+    key: 'socialShareVignette',
+    src: '/assets/kulv-illustrations/social-share-vignette.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Eesti koduaia puitpeenar võrsete, avatud aiapäeviku, ürdiokste ja kühvliga',
+    altEn: 'Estonian kitchen garden raised bed with sprouts, open field notebook, herbs, and hand trowel'
   }
 };

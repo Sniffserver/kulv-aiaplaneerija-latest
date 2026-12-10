@@ -5,6 +5,7 @@ import { useGarden } from '../context/GardenContext';
 import { PlantingCalendar } from '../logic/plantingCalendar';
 import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateTime';
 import { formatShortPlantSowingWindow } from '../logic/seasonalActivityEngine';
+import { BotanicalPlantIcon } from './icons/BotanicalPlantIcon';
 
 interface PlantCardProps {
   plant: Plant;
@@ -133,8 +134,8 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWind
           : `${primaryName}. ${contextSummary}. Ava taime üksikasjad.`
       }
     >
-      <span className="kulv-plant-card__icon mt-0.5" aria-hidden="true">
-        {plant.icon}
+      <span className="kulv-plant-card__icon mt-0.5 flex items-center justify-center" aria-hidden="true">
+        <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={28} ariaHidden />
       </span>
 
       <span className="kulv-plant-card__body flex-1 min-w-0">

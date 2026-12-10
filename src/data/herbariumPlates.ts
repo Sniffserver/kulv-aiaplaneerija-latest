@@ -99,7 +99,7 @@ export const HERBARIUM_PLATES: Record<HerbariumPlateId, HerbariumPlateAsset> = {
   },
   blogAlmanac: {
     id: 'blogAlmanac',
-    src: '/assets/kulv-plates/plate-blog-almanac.svg',
+    src: '/assets/kulv-plates/plate-blog-almanac.png',
     width: 640,
     height: 480,
     aspectRatio: '4/3',

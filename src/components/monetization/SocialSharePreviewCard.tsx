@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
-import { Check, Copy, Share2, Sprout } from 'lucide-react';
+import { Check, Copy, Share2 } from 'lucide-react';
 import { getSeoPreviewDescriptor } from '../../lib/seoMetadata';
+import {
+  KULV_ILLUSTRATIONS,
+  KULV_ILLUSTRATION_DARK_LIFT_CLASS
+} from '../../data/kulvIllustrations';
 
 export interface SocialSharePreviewCardProps {
   language: 'et' | 'en';
@@ -64,30 +68,40 @@ export const SocialSharePreviewCard: React.FC<SocialSharePreviewCardProps> = ({
       className="kulv-spring-card rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        {/* 16:9 Social Share Card Visual Preview */}
-        <div className="lg:col-span-5 relative aspect-video lg:aspect-auto lg:min-h-[220px] bg-[var(--kulv-surface-muted,#EFE6D4)] dark:bg-[#19221A] overflow-hidden border-b lg:border-b-0 lg:border-r border-[var(--kulv-border,#C9BFA9)]">
+        {/* 4:3 Transparent Botanical Cutout Visual Preview */}
+        <div className="lg:col-span-5 relative aspect-[4/3] lg:aspect-auto lg:min-h-[220px] bg-[var(--kulv-bg,#F7F1E8)]/80 dark:bg-[var(--kulv-surface,#1A221B)]/85 p-4 flex items-center justify-center overflow-hidden border-b lg:border-b-0 lg:border-r border-[var(--kulv-border,#C9BFA9)]">
           {!imgFailed ? (
-            <>
-              <img
-                src="/og-share-card.jpg"
-                alt={descriptor.ogImageAlt}
-                referrerPolicy="no-referrer"
-                loading="lazy"
-                onError={() => setImgFailed(true)}
-                className="w-full h-full object-cover block dark:brightness-[0.86] dark:contrast-[1.04] dark:saturate-[0.92]"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 hidden dark:block bg-gradient-to-t from-[#131914]/35 via-transparent to-[#131914]/15"
-              />
-            </>
+            <img
+              src={KULV_ILLUSTRATIONS.socialShareVignette.src}
+              alt={
+                isEn
+                  ? KULV_ILLUSTRATIONS.socialShareVignette.altEn
+                  : KULV_ILLUSTRATIONS.socialShareVignette.altEt
+              }
+              width={640}
+              height={480}
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              decoding="async"
+              onError={() => setImgFailed(true)}
+              className={`w-full max-w-[280px] aspect-[4/3] object-contain select-none block ${KULV_ILLUSTRATION_DARK_LIFT_CLASS}`}
+            />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[var(--kulv-primary-soft,#E2ECE3)]/60">
-              <Sprout
-                size={28}
-                className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] mb-2"
+            <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center">
+              <svg
+                viewBox="0 0 240 160"
+                role="presentation"
                 aria-hidden="true"
-              />
+                className={`w-full max-w-[160px] h-auto mb-2 ${KULV_ILLUSTRATION_DARK_LIFT_CLASS}`}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M72 118c18-12 78-12 96 0" fill="#79634F" stroke="#3E5637" strokeWidth="3" />
+                <path d="M120 110V64" stroke="#3E5637" strokeWidth="3" />
+                <path d="M120 86c-14-10-26-8-30 2 10 8 20 8 30-2Z" fill="#4F6B45" stroke="#3E5637" strokeWidth="2.8" />
+                <path d="M120 76c14-10 26-8 30 2-10 8-20 8-30-2Z" fill="#A9B89A" stroke="#3E5637" strokeWidth="2.8" />
+                <circle cx="120" cy="50" r="6" fill="#E08A3C" stroke="#3E5637" strokeWidth="2.5" />
+              </svg>
               <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">KÜLV</div>
               <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-1">
                 {descriptor.title}

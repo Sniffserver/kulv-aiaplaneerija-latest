@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { GardenBed, HarvestQuality, JournalEntry, Plant } from '../../types';
 import { getTodayInTimeZone } from '../../logic/dateTime';
 import { Check, Plus, Scale, X } from 'lucide-react';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 
 export interface QuickHarvestSheetProps {
   isOpen: boolean;
@@ -326,7 +327,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                           : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-semibold'
                       }`}
                     >
-                      <span aria-hidden="true">{crop.icon || '🌱'}</span>
+                      <BotanicalPlantIcon plantId={crop.id} plantName={crop.name} size={18} ariaHidden />
                       <span>{label}</span>
                     </button>
                   );

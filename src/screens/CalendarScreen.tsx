@@ -43,6 +43,7 @@ import {
   X
 } from 'lucide-react';
 import { GddEngine } from '../logic/gddEngine';
+import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
 import { EmptyState } from '../components/common/EmptyState';
 import { CalendarEmptyIllustration } from '../components/common/EmptyStateIllustrations';
 import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
@@ -1416,8 +1417,8 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                             }
                             className="flex items-center gap-2 px-3.5 py-1.5 min-h-[48px] w-full text-left bg-transparent border-0 cursor-pointer hover:bg-[var(--kulv-primary-soft,#E2ECE3)]/35 transition-colors"
                           >
-                            <span className="text-xl shrink-0" aria-hidden="true">
-                              {plant.icon}
+                            <span className="inline-flex items-center justify-center shrink-0" aria-hidden="true">
+                              <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={22} ariaHidden />
                             </span>
                             <div className="min-w-0 flex-1">
                               <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
@@ -1611,8 +1612,8 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                         }
                         className="flex-1 min-w-0 min-h-[44px] flex items-start gap-2.5 text-left bg-transparent border-0 p-0 cursor-pointer group"
                       >
-                        <span className="text-2xl shrink-0 mt-0.5" aria-hidden="true">
-                          {plant.icon}
+                        <span className="inline-flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
+                          <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={26} ariaHidden />
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

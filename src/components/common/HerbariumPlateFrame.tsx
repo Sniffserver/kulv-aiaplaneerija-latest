@@ -39,9 +39,9 @@ export const HerbariumPlateFrame: React.FC<HerbariumPlateFrameProps> = ({
     <figure
       data-testid={testId || `herbarium_plate_${plateId}`}
       data-plate-aspect={plate.aspectRatio}
-      className={`m-0 flex flex-col rounded-2xl border border-[var(--kulv-border,#C9BFA9)]/85 bg-[var(--kulv-surface-muted,#EFE6D4)]/55 dark:bg-[var(--kulv-surface-muted,#232F25)]/70 p-2 overflow-hidden kulv-organic-enter ${className}`}
+      className={`m-0 flex flex-col rounded-2xl border border-[var(--kulv-border,#C9BFA9)]/85 bg-[var(--kulv-surface-muted,#EFE6D4)]/55 dark:bg-[var(--kulv-surface-muted,#232F25)]/70 p-2.5 overflow-hidden kulv-organic-enter ${className}`}
     >
-      <div className="relative w-full aspect-[4/3] overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)]/50 bg-[var(--kulv-bg,#F7F1E8)]/80 dark:bg-[var(--kulv-surface,#1A221B)]/85 flex items-center justify-center p-2.5 sm:p-3.5">
+      <div className="relative w-full aspect-[4/3] overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)]/55 dark:border-[var(--kulv-border,#3A463B)]/70 bg-[var(--kulv-bg,#F7F1E8)]/85 dark:bg-[var(--kulv-surface,#1A221B)]/90 flex items-center justify-center p-3 sm:p-4">
         {hasError ? (
           <div
             data-testid={`herbarium_plate_fallback_${plateId}`}
