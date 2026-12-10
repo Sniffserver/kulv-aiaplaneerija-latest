@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Leaf, Info, ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react';
+import { Leaf, Scale, AlertTriangle, ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react';
 
 interface CompanionLegendProps {
   language: 'et' | 'en';
@@ -58,24 +58,27 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
               {language === 'en' ? 'Bed Harmony Badges' : 'Peenra harmoonia märgid'}
             </span>
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] border border-[var(--kulv-primary,#4F6B45)]">
-                🌿 80%+
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold font-mono tabular-nums bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] border border-[var(--kulv-primary,#4F6B45)]">
+                <Leaf size={11} aria-hidden="true" />
+                <span>80%+</span>
               </span>
               <span className="text-[10.5px] text-[var(--kulv-text-muted,#5F675A)]">
                 {language === 'en' ? 'High beneficial harmony' : 'Kõrge kasulik sünergia'}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-warning-text,#7A4B00)] border border-[var(--kulv-warning,#B8761B)]">
-                ⚖️ 50-79%
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold font-mono tabular-nums bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-warning-text,#7A4B00)] border border-[var(--kulv-warning,#B8761B)]">
+                <Scale size={11} aria-hidden="true" />
+                <span>50-79%</span>
               </span>
               <span className="text-[10.5px] text-[var(--kulv-text-muted,#5F675A)]">
                 {language === 'en' ? 'Neutral or mixed pairings' : 'Neutraalsed või segatud seosed'}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] border border-[var(--kulv-danger,#B85C33)]">
-                ⚠️ &lt;50%
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold font-mono tabular-nums bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] border border-[var(--kulv-danger,#B85C33)]">
+                <AlertTriangle size={11} aria-hidden="true" />
+                <span>&lt;50%</span>
               </span>
               <span className="text-[10.5px] text-[var(--kulv-text-muted,#5F675A)]">
                 {language === 'en' ? 'Incompatible conflict risk' : 'Ebasobivate seoste risk'}

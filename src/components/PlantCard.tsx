@@ -135,7 +135,7 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWind
       }
     >
       <span className="kulv-plant-card__icon mt-0.5 flex items-center justify-center" aria-hidden="true">
-        <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={28} ariaHidden />
+        <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} plantIcon={plant.icon} size={28} ariaHidden />
       </span>
 
       <span className="kulv-plant-card__body flex-1 min-w-0">

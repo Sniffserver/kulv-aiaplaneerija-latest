@@ -174,7 +174,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
           <div className="flex items-start justify-between gap-3 px-5 sm:px-6 pt-4 pb-3.5">
             <div className="flex items-center gap-3.5 min-w-0">
               <span className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)]/80 dark:bg-[var(--kulv-surface-muted,#212920)] shrink-0" aria-hidden="true">
-                <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={32} ariaHidden />
+                <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} plantIcon={plant.icon} size={32} ariaHidden />
               </span>
               <div className="min-w-0">
                 <div className="flex items-baseline gap-2.5 flex-wrap">

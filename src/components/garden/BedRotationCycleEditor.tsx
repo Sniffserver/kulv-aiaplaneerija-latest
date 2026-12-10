@@ -18,7 +18,8 @@ import {
   Sprout,
   HelpCircle,
   Save,
-  Check
+  Check,
+  FlaskConical
 } from 'lucide-react';
 
 interface BedRotationCycleEditorProps {
@@ -321,9 +322,12 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
-              📅 {currentPlan.startYear + activeYearPlan.yearOffset}. Aasta:{' '}
-              {language === 'en' ? activeYearPlan.nameEn : activeYearPlan.nameEt}
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '14px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
+              <Calendar size={14} aria-hidden="true" style={{ color: 'var(--kulv-primary, #4F6B45)', flexShrink: 0 }} />
+              <span>
+                {currentPlan.startYear + activeYearPlan.yearOffset}. Aasta:{' '}
+                {language === 'en' ? activeYearPlan.nameEn : activeYearPlan.nameEt}
+              </span>
             </div>
             <span style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
               Tsükli samm {activeYearPlan.cycleStep} / {currentPlan.cycleLengthYears}
@@ -394,13 +398,17 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
             >
               <div
                 style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
                   fontSize: '11px',
                   fontWeight: 700,
                   color: 'var(--kulv-primary, #4F6B45)',
                   marginBottom: '4px'
                 }}
               >
-                🌾 Soovituslikud Põhjamaa kultuurid:
+                <Sprout size={13} aria-hidden="true" style={{ flexShrink: 0 }} />
+                <span>Soovituslikud Põhjamaa kultuurid:</span>
               </div>
               <div style={{ fontSize: '12px' }}>{activeYearPlan.recommendedCrops.join(', ')}</div>
             </div>
@@ -416,13 +424,17 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
             >
               <div
                 style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
                   fontSize: '11px',
                   fontWeight: 700,
                   color: 'var(--kulv-primary, #4F6B45)',
                   marginBottom: '4px'
                 }}
               >
-                🧪 Mulla ettevalmistus & Agronoomiline töötlus:
+                <FlaskConical size={13} aria-hidden="true" style={{ flexShrink: 0 }} />
+                <span>Mulla ettevalmistus & Agronoomiline töötlus:</span>
               </div>
               <input
                 type="text"

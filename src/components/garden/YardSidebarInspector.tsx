@@ -10,7 +10,8 @@ import {
   ExternalLink,
   Sparkles,
   Package,
-  AlertTriangle
+  AlertTriangle,
+  Leaf
 } from 'lucide-react';
 import { GardenBed, GardenEntity, Plant, YardLayer } from '../../types';
 import { CompanionEngine } from '../../logic/companionEngine';
@@ -269,8 +270,9 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                   {harmony ? (
                     <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
-                          🌿 {isEn ? 'Companion Harmony' : 'Naabrustaimede sünergia'}
+                        <span className="inline-flex items-center gap-1.5 font-bold text-[var(--kulv-text,#2A2E24)]">
+                          <Leaf size={13} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                          <span>{isEn ? 'Companion Harmony' : 'Naabrustaimede sünergia'}</span>
                         </span>
                         <span
                           className={`font-mono tabular-nums font-extrabold text-xs ${

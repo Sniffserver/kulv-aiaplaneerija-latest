@@ -1,8 +1,34 @@
 import React from 'react';
 
+export interface BotanicalIconPreset {
+  icon: string;
+  category: string;
+  labelEt: string;
+  labelEn: string;
+}
+
+export const BOTANICAL_ICON_PRESETS: BotanicalIconPreset[] = [
+  { icon: '🌱', category: 'sprout', labelEt: 'Võrse / üldtaim', labelEn: 'Sprout / General' },
+  { icon: '🍅', category: 'tomato', labelEt: 'Tomat', labelEn: 'Tomato' },
+  { icon: '🥒', category: 'cucumber', labelEt: 'Kurk', labelEn: 'Cucumber' },
+  { icon: '🥕', category: 'carrot', labelEt: 'Porgand', labelEn: 'Carrot' },
+  { icon: '🧅', category: 'onion', labelEt: 'Sibul / lauk', labelEn: 'Onion / Allium' },
+  { icon: '🧄', category: 'garlic', labelEt: 'Küüslauk', labelEn: 'Garlic' },
+  { icon: '🥬', category: 'lettuce', labelEt: 'Lehtköögivili', labelEn: 'Leafy green' },
+  { icon: '🌿', category: 'basil', labelEt: 'Ürt / maitsetaim', labelEn: 'Herb' },
+  { icon: '🍓', category: 'strawberry', labelEt: 'Maasikas / mari', labelEn: 'Strawberry / Berry' },
+  { icon: '🌸', category: 'flower', labelEt: 'Õistaim / seltsilill', labelEn: 'Companion flower' },
+  { icon: '🥔', category: 'potato', labelEt: 'Kartul / mugul', labelEn: 'Potato / Tuber' },
+  { icon: '🫑', category: 'pepper', labelEt: 'Paprika / tšilli', labelEn: 'Pepper / Chili' },
+  { icon: '🎃', category: 'pumpkin', labelEt: 'Kõrvitsaline', labelEn: 'Squash / Pumpkin' },
+  { icon: '🫛', category: 'pea', labelEt: 'Hernes / uba', labelEn: 'Pea / Bean' }
+];
+
 export interface BotanicalPlantIconProps {
   plantId?: string;
   plantName?: string;
+  /** Optional stored emoji/icon string for custom user plants */
+  plantIcon?: string;
   size?: number;
   className?: string;
   ariaHidden?: boolean;
@@ -26,6 +52,7 @@ export interface BotanicalPlantIconProps {
 export const BotanicalPlantIcon: React.FC<BotanicalPlantIconProps> = ({
   plantId = '',
   plantName = '',
+  plantIcon = '',
   size = 24,
   className = '',
   ariaHidden = true,
@@ -164,6 +191,25 @@ export const BotanicalPlantIcon: React.FC<BotanicalPlantIconProps> = ({
       cleanKey.includes('ploomipuu')
     )
       return 'fruit_tree';
+    // Fallback matching from stored plantIcon string (e.g. custom user-created plants)
+    if (plantIcon) {
+      if (plantIcon.includes('🍅')) return 'tomato';
+      if (plantIcon.includes('🥒')) return 'cucumber';
+      if (plantIcon.includes('🥕')) return 'carrot';
+      if (plantIcon.includes('🧅')) return 'onion';
+      if (plantIcon.includes('🧄')) return 'garlic';
+      if (plantIcon.includes('🥔')) return 'potato';
+      if (plantIcon.includes('🥦')) return 'cabbage';
+      if (plantIcon.includes('🫛') || plantIcon.includes('🫘')) return 'pea';
+      if (plantIcon.includes('🥬')) return 'lettuce';
+      if (plantIcon.includes('🌿')) return 'basil';
+      if (plantIcon.includes('🍓')) return 'strawberry';
+      if (plantIcon.includes('🎃')) return 'pumpkin';
+      if (plantIcon.includes('🫑') || plantIcon.includes('🌶')) return 'pepper';
+      if (plantIcon.includes('🌸') || plantIcon.includes('🌻') || plantIcon.includes('🌼')) return 'flower';
+      if (plantIcon.includes('🫐')) return 'berry_bush';
+      if (plantIcon.includes('🍎') || plantIcon.includes('🌳') || plantIcon.includes('🍐')) return 'fruit_tree';
+    }
     return 'sprout';
   };
 

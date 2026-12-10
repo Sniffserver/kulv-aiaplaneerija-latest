@@ -2,6 +2,7 @@ import React from 'react';
 import { GardenBed, GardenEntity, Point2D } from '../../../types';
 import { checkEntityBoundaryContainment } from '../../../logic/cadastralSnapping';
 import { buildBedGeometrySvgPath } from '../../../logic/bedGeometryEngine';
+import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 
 export interface YardEntitiesLayerProps {
   entities: GardenEntity[];
@@ -356,34 +357,158 @@ export const YardEntitiesLayer: React.FC<YardEntitiesLayerProps> = React.memo(
 
               {/* Icon & Label */}
               {entity.category === 'bed' ? (
-                <g style={{ pointerEvents: 'none', userSelect: 'none' }}>
-                  <text
-                    x={widthPx / 2}
-                    y={lengthPx / 2 + 4}
-                    textAnchor="middle"
-                    fill="#FFFDF8"
-                    fontSize={Math.max(10, Math.min(15, zoom * 0.55))}
-                    fontWeight={700}
-                  >
-                    {(() => {
-                      const matchingBed = beds.find((b) => b.id === entity.id);
-                      if (matchingBed && matchingBed.plantings.length > 0) {
-                        return `🌱 ${matchingBed.plantings.length}`;
-                      }
-                      return '🪵';
-                    })()}
-                  </text>
-                </g>
+                (() => {
+                  const matchingBed = beds.find((b) => b.id === entity.id);
+                  const count = matchingBed ? matchingBed.plantings.length : 0;
+                  const firstPlanting = matchingBed?.plantings[0];
+                  const iconSize = Math.max(12, Math.min(18, zoom * 0.55));
+                  const cx = widthPx / 2;
+                  const cy = lengthPx / 2;
+
+                  if (count > 0) {
+                    const pillW = Math.max(30, iconSize + 20);
+                    const pillH = Math.max(18, iconSize + 6);
+                    return (
+                      <g style={{ pointerEvents: 'none', userSelect: 'none' }}>
+                        <rect
+                          x={cx - pillW / 2}
+                          y={cy - pillH / 2}
+                          width={pillW}
+                          height={pillH}
+                          rx={pillH / 2}
+                          fill="#FFFDF8"
+                          fillOpacity={0.92}
+                          stroke="#3E5637"
+                          strokeWidth={1.1}
+                        />
+                        <BotanicalPlantIcon
+                          x={cx - pillW / 2 + 4}
+                          y={cy - iconSize / 2}
+                          size={iconSize}
+                          plantId={firstPlanting?.plantId}
+                          plantName={firstPlanting?.plantName}
+                          plantIcon={firstPlanting?.plantIcon}
+                          pointerEvents="none"
+                          className="dark:brightness-100"
+                        />
+                        <text
+                          x={cx + iconSize / 2 + 2}
+                          y={cy + 0.5}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fill="#2A2E24"
+                          fontSize={Math.max(9.5, Math.min(12.5, zoom * 0.42))}
+                          fontWeight={700}
+                        >
+                          {count}
+                        </text>
+                      </g>
+                    );
+                  }
+
+                  // Empty bed: crisp minimalist raised-bed plank frame mark
+                  const boxW = Math.max(14, Math.min(20, zoom * 0.55));
+                  const boxH = Math.max(10, Math.min(14, zoom * 0.38));
+                  return (
+                    <g style={{ pointerEvents: 'none', userSelect: 'none' }} opacity={0.85}>
+                      <rect
+                        x={cx - boxW / 2}
+                        y={cy - boxH / 2}
+                        width={boxW}
+                        height={boxH}
+                        rx={2}
+                        fill="none"
+                        stroke="#FFFDF8"
+                        strokeWidth={1.3}
+                      />
+                      <line
+                        x1={cx - boxW / 2 + 2}
+                        y1={cy}
+                        x2={cx + boxW / 2 - 2}
+                        y2={cy}
+                        stroke="#FFFDF8"
+                        strokeWidth={1}
+                        strokeDasharray="2 1.5"
+                      />
+                    </g>
+                  );
+                })()
               ) : (
-                <text
-                  x={widthPx / 2}
-                  y={lengthPx / 2 + 4}
-                  textAnchor="middle"
-                  fontSize={Math.max(12, Math.min(22, zoom * 0.7))}
-                  style={{ pointerEvents: 'none', userSelect: 'none' }}
-                >
-                  {entity.icon || '🌱'}
-                </text>
+                (() => {
+                  const iconSize = Math.max(14, Math.min(22, zoom * 0.65));
+                  const cx = widthPx / 2;
+                  const cy = lengthPx / 2;
+                  const badgeR = iconSize * 0.68;
+
+                  return (
+                    <g style={{ pointerEvents: 'none', userSelect: 'none' }}>
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={badgeR}
+                        fill="#FFFDF8"
+                        fillOpacity={0.9}
+                        stroke="#3E5637"
+                        strokeWidth={1.1}
+                      />
+                      {entity.category === 'structure' ? (
+                        <g transform={`translate(${cx - iconSize / 2}, ${cy - iconSize / 2})`}>
+                          <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none">
+                            <path
+                              d="M3 11L12 4L21 11V20H3V11Z"
+                              fill="#E08A3C"
+                              fillOpacity="0.22"
+                              stroke="#3E5637"
+                              strokeWidth="1.8"
+                              strokeLinejoin="round"
+                            />
+                            <path
+                              d="M9 20V14H15V20"
+                              stroke="#3E5637"
+                              strokeWidth="1.6"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </g>
+                      ) : entity.category === 'water' ? (
+                        <g transform={`translate(${cx - iconSize / 2}, ${cy - iconSize / 2})`}>
+                          <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none">
+                            <path
+                              d="M12 3.5C12 3.5 6.5 10.2 6.5 14.5C6.5 17.5 9 20 12 20C15 20 17.5 17.5 17.5 14.5C17.5 10.2 12 3.5 12 3.5Z"
+                              fill="#6B8E88"
+                              fillOpacity="0.32"
+                              stroke="#3E5637"
+                              strokeWidth="1.8"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </g>
+                      ) : entity.category === 'path' || entity.category === 'furniture' ? (
+                        <g transform={`translate(${cx - iconSize / 2}, ${cy - iconSize / 2})`}>
+                          <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none">
+                            <path
+                              d="M4 16H20M4 10H20M8 6V18M16 6V18"
+                              stroke="#3E5637"
+                              strokeWidth="1.7"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        </g>
+                      ) : (
+                        <BotanicalPlantIcon
+                          x={cx - iconSize / 2}
+                          y={cy - iconSize / 2}
+                          size={iconSize}
+                          plantId={entity.id}
+                          plantName={entity.name}
+                          plantIcon={entity.icon}
+                          pointerEvents="none"
+                          className="dark:brightness-100"
+                        />
+                      )}
+                    </g>
+                  );
+                })()
               )}
 
               {/* Name label badge if large enough */}

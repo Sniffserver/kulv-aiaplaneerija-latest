@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useGarden } from '../../context/GardenContext';
+import { BotanicalPlantIcon, BOTANICAL_ICON_PRESETS } from '../icons/BotanicalPlantIcon';
 
 interface AddPlantDialogProps {
   isOpen: boolean;
@@ -41,7 +42,8 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
 
   if (!isOpen) return null;
 
-  const emojiChoices = ['🌱', '🍅', '🥒', '🥕', '🧅', '🧄', '🥬', '🌿', '🍓', '🌸', '🌻', '🥔', '🫑', '🎃'];
+  const selectedPreset =
+    BOTANICAL_ICON_PRESETS.find((preset) => preset.icon === icon) || BOTANICAL_ICON_PRESETS[0];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,39 +122,54 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
                 className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
               />
             </label>
-            <label className="w-20 flex flex-col gap-1.5">
+            <div className="w-24 flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-                {isEn ? 'Icon' : 'Ikoon'}
+                {isEn ? 'Symbol' : 'Märk'}
               </span>
-              <input
-                type="text"
-                value={icon}
-                onChange={(e) => setIcon(e.target.value)}
-                className="w-full min-h-[44px] px-2 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-center text-lg text-[var(--kulv-text,#2A2E24)]"
-              />
-            </label>
+              <div
+                data-testid="add_custom_plant_icon_preview"
+                className="w-full min-h-[44px] px-2 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 inline-flex items-center justify-center"
+                title={isEn ? selectedPreset.labelEn : selectedPreset.labelEt}
+              >
+                <BotanicalPlantIcon plantName={name} plantIcon={icon} size={26} />
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
             <span className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
-              {isEn ? 'Pick an icon' : 'Vali ikoon'}
+              {isEn ? 'Choose a botanical symbol' : 'Vali botaaniline sümbol'}{' '}
+              <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">
+                · {isEn ? selectedPreset.labelEn : selectedPreset.labelEt}
+              </span>
             </span>
-            <div className="flex flex-wrap gap-1.5">
-              {emojiChoices.map((em) => (
-                <button
-                  key={em}
-                  type="button"
-                  aria-pressed={icon === em}
-                  onClick={() => setIcon(em)}
-                  className={`kulv-spring-press min-w-[40px] min-h-[40px] rounded-xl border text-lg inline-flex items-center justify-center cursor-pointer ${
-                    icon === em
-                      ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]'
-                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)]'
-                  }`}
-                >
-                  {em}
-                </button>
-              ))}
+            <div
+              role="group"
+              aria-label={isEn ? 'Botanical symbol choices' : 'Botaanilise sümboli valikud'}
+              className="grid grid-cols-7 gap-1.5"
+            >
+              {BOTANICAL_ICON_PRESETS.map((preset) => {
+                const isSelected = icon === preset.icon;
+                const label = isEn ? preset.labelEn : preset.labelEt;
+                return (
+                  <button
+                    key={preset.category}
+                    type="button"
+                    data-testid={`plant_icon_option_${preset.category}`}
+                    aria-label={label}
+                    title={label}
+                    aria-pressed={isSelected}
+                    onClick={() => setIcon(preset.icon)}
+                    className={`kulv-spring-press min-w-[40px] min-h-[40px] rounded-xl border inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                      isSelected
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] ring-1 ring-[var(--kulv-primary,#4F6B45)]'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                    }`}
+                  >
+                    <BotanicalPlantIcon plantIcon={preset.icon} size={22} />
+                  </button>
+                );
+              })}
             </div>
           </div>
 

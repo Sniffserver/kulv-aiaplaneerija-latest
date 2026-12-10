@@ -16,6 +16,7 @@ import { JournalEntry, Plant } from '../types';
 import { calculateCropYieldComparison, extractHarvestYears } from '../logic/cropYieldComparison';
 import { useGarden } from '../context/GardenContext';
 import { Sprout, Scale, TrendingUp, Calendar, Filter, Sparkles, AlertCircle, X } from 'lucide-react';
+import { BotanicalPlantIcon } from './icons/BotanicalPlantIcon';
 
 interface JournalTimelineChartProps {
   entries: JournalEntry[];
@@ -352,7 +353,7 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
       return (
         <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2.5 shadow-md text-xs text-[var(--kulv-text,#2A2E24)] min-w-[180px]">
           <div className="flex items-center gap-1.5 font-bold mb-1">
-            <span aria-hidden="true">{data.plantIcon}</span>
+            <BotanicalPlantIcon plantName={data.plantName} plantIcon={data.plantIcon} size={18} />
             <span>
               {data.displayDate} · {data.plantName}
             </span>
@@ -546,7 +547,7 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
                 <option value="all">{isEn ? 'All crops' : 'Kõik kultuurid'}</option>
                 {availablePlants.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.icon} {p.name}
+                    {p.name}
                   </option>
                 ))}
               </select>
@@ -655,7 +656,11 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
             <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] flex items-center gap-1 mt-1 truncate">
               {topYieldingPlant ? (
                 <>
-                  <span aria-hidden="true">{topYieldingPlant.icon}</span>
+                  <BotanicalPlantIcon
+                    plantName={topYieldingPlant.name}
+                    plantIcon={topYieldingPlant.icon}
+                    size={18}
+                  />
                   <span className="truncate font-mono tabular-nums">
                     {topYieldingPlant.name} ({topYieldingPlant.kg} kg)
                   </span>

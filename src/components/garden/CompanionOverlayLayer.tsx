@@ -9,7 +9,7 @@ import {
   CompanionConnectionEdge
 } from '../../logic/companionConnectionEngine';
 import { CompanionConnectionSvgLayer } from './CompanionConnectionOverlay';
-import { ExternalLink, X } from 'lucide-react';
+import { ExternalLink, Leaf, X } from 'lucide-react';
 
 interface CompanionOverlayLayerProps {
   entities: GardenEntity[];
@@ -317,7 +317,12 @@ export const CompanionOverlayLayer: React.FC<CompanionOverlayLayerProps> = React
                             color: isDark ? '#CDE6A8' : '#2F4F24'
                           }}
                         >
-                          <span style={{ fontWeight: 700 }}>🌿 {harmony.positivePairs} {language === 'en' ? 'synergistic pairing(s)' : 'soodsat kooslust'}</span>
+                          <span style={{ fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                            <Leaf size={11} aria-hidden="true" style={{ flexShrink: 0 }} />
+                            <span>
+                              {harmony.positivePairs} {language === 'en' ? 'synergistic pairing(s)' : 'soodsat kooslust'}
+                            </span>
+                          </span>
                         </div>
                       )}
                       {harmony && harmony.negativePairs > 0 && (

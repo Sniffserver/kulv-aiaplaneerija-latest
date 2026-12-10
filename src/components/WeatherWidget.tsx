@@ -2,6 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { WeatherInfo } from '../types';
 import {
   AlertTriangle,
+  Cloud,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
   CloudSun,
   RefreshCw,
   Droplets,
@@ -11,8 +15,83 @@ import {
   Calendar,
   Info,
   Snowflake,
-  ShieldCheck
+  ShieldCheck,
+  Sun
 } from 'lucide-react';
+
+function renderWeatherIcon(iconStr: string | undefined, size: number) {
+  const token = (iconStr || '').trim();
+  if (token.includes('⛈') || token.includes('🌩')) {
+    return (
+      <CloudLightning
+        size={size}
+        aria-hidden="true"
+        className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#FBBF24] shrink-0"
+      />
+    );
+  }
+  if (token.includes('❄') || token.includes('🌨')) {
+    return (
+      <Snowflake
+        size={size}
+        aria-hidden="true"
+        className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0"
+      />
+    );
+  }
+  if (token.includes('🌧') || token.includes('🌦') || token.includes('💧')) {
+    return (
+      <CloudRain
+        size={size}
+        aria-hidden="true"
+        className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0"
+      />
+    );
+  }
+  if (token.includes('🌫')) {
+    return (
+      <CloudFog
+        size={size}
+        aria-hidden="true"
+        className="text-[var(--kulv-text-muted,#5F675A)] shrink-0"
+      />
+    );
+  }
+  if (token.includes('⛅') || token.includes('🌤')) {
+    return (
+      <CloudSun
+        size={size}
+        aria-hidden="true"
+        className="text-[var(--kulv-accent,#D97A3D)] shrink-0"
+      />
+    );
+  }
+  if (token.includes('☀') || token.includes('🌞')) {
+    return (
+      <Sun
+        size={size}
+        aria-hidden="true"
+        className="text-[var(--kulv-accent,#D97A3D)] shrink-0"
+      />
+    );
+  }
+  if (token.includes('☁')) {
+    return (
+      <Cloud
+        size={size}
+        aria-hidden="true"
+        className="text-[var(--kulv-text-muted,#5F675A)] shrink-0"
+      />
+    );
+  }
+  return (
+    <CloudSun
+      size={size}
+      aria-hidden="true"
+      className="text-[var(--kulv-accent,#D97A3D)] shrink-0"
+    />
+  );
+}
 
 interface WeatherWidgetProps {
   weather: WeatherInfo;
@@ -148,13 +227,11 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
             </div>
           </div>
 
-          <div aria-hidden="true" className="text-[40px] leading-none shrink-0">
-            {weather.icon || (
-              <CloudSun
-                size={40}
-                className="text-[var(--kulv-accent,#D97A3D)]"
-              />
-            )}
+          <div
+            aria-hidden="true"
+            className="w-12 h-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/70 bg-[var(--kulv-surface,#FFFDF8)] inline-flex items-center justify-center shrink-0"
+          >
+            {renderWeatherIcon(weather.icon, 28)}
           </div>
         </div>
 
@@ -192,7 +269,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
 
           <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-2 py-2 text-center">
             <div className="text-[10px] font-sans text-[var(--kulv-text-muted,#5F675A)] flex items-center justify-center gap-1">
-              <span aria-hidden="true">🌧️</span>
+              <CloudRain size={11} aria-hidden="true" />
               <span>{isEn ? 'Rain' : 'Sademed'}</span>
             </div>
             <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] mt-0.5">
@@ -258,14 +335,14 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                     <span className="font-sans text-[11px] font-bold text-[var(--kulv-text,#2A2E24)]">
                       {day.dayName}
                     </span>
-                    <span aria-hidden="true" className="text-lg leading-none my-0.5">
-                      {day.icon}
+                    <span aria-hidden="true" className="my-1 inline-flex items-center justify-center">
+                      {renderWeatherIcon(day.icon, 19)}
                     </span>
                     <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
                       {day.tempMax}°
                     </span>
                     <span
-                      className={`text-[10px] ${
+                      className={`inline-flex items-center gap-0.5 text-[10px] ${
                         isFreezing
                           ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] font-bold'
                           : hasFrostRisk
@@ -275,11 +352,19 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                               : 'text-[var(--kulv-text-muted,#5F675A)] font-medium'
                       }`}
                     >
-                      {isEn ? 'low' : 'öö'} {day.tempMin}° {isFreezing ? '❄️' : hasFrostRisk ? '⚠️' : ''}
+                      <span>
+                        {isEn ? 'low' : 'öö'} {day.tempMin}°
+                      </span>
+                      {isFreezing ? (
+                        <Snowflake size={10} aria-hidden="true" className="shrink-0" />
+                      ) : hasFrostRisk ? (
+                        <AlertTriangle size={10} aria-hidden="true" className="shrink-0" />
+                      ) : null}
                     </span>
                     {day.precipitationProbability !== undefined && day.precipitationProbability > 20 ? (
-                      <span className="text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
-                        <span aria-hidden="true">🌧️</span> {day.precipitationProbability}%
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
+                        <CloudRain size={10} aria-hidden="true" className="shrink-0" />
+                        <span>{day.precipitationProbability}%</span>
                       </span>
                     ) : day.precipitationSum > 0 ? (
                       <span className="text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
@@ -299,8 +384,11 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                 className="kulv-organic-enter rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span aria-hidden="true" className="text-lg shrink-0">
-                    {selectedDay.icon}
+                  <span
+                    aria-hidden="true"
+                    className="w-8 h-8 rounded-lg border border-[var(--kulv-border,#C9BFA9)]/70 bg-[var(--kulv-surface,#FFFDF8)] inline-flex items-center justify-center shrink-0"
+                  >
+                    {renderWeatherIcon(selectedDay.icon, 18)}
                   </span>
                   <div className="min-w-0">
                     <div className="font-bold text-[var(--kulv-text,#2A2E24)] truncate">

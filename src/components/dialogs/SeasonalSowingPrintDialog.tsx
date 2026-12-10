@@ -315,27 +315,27 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
             backgroundColor: 'var(--kulv-surface, #FFFDF8)'
           }}
         >
-          {/* Printable Header (Visible in print only) */}
+          {/* Printable Header */}
           <div style={{ marginBottom: '16px' }}>
             <div
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'baseline',
-                borderBottom: '2px solid #385A40',
+                borderBottom: '2px solid var(--kulv-primary, #385A40)',
                 paddingBottom: '6px',
                 marginBottom: '8px'
               }}
             >
-              <div style={{ fontSize: '18px', fontWeight: 800, color: '#385A40' }}>
+              <div style={{ fontSize: '18px', fontWeight: 800, color: 'var(--kulv-primary, #385A40)' }}>
                 KÜLV — {language === 'en' ? 'Seasonal Sowing Calendar' : 'Hooajaline külvikava & agrotehniline juhend'}
               </div>
-              <div style={{ fontSize: '11px', color: '#555555' }}>
+              <div style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
                 {language === 'en' ? 'Generated' : 'Koostatud'}:{' '}
                 {new Date().toLocaleDateString(language === 'en' ? 'en-US' : 'et-EE')}
               </div>
             </div>
-            <div style={{ fontSize: '11px', color: '#444444', lineHeight: 1.5 }}>
+            <div style={{ fontSize: '11px', color: 'var(--kulv-text, #2A2E24)', lineHeight: 1.5 }}>
               <strong>{language === 'en' ? 'Climate Region' : 'Agrokliima vöönd'}:</strong> {regionProfile.nameEt} (
               {regionProfile.hardinessZone}) ·{' '}
               <strong>{language === 'en' ? 'Spring Frost Target' : 'Kevadine öökülm'}:</strong>{' '}

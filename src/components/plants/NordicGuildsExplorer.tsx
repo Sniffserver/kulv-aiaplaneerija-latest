@@ -27,6 +27,7 @@ import {
   KULV_ILLUSTRATIONS,
   KULV_ILLUSTRATION_DARK_LIFT_CLASS
 } from '../../data/kulvIllustrations';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 
 interface NordicGuildsExplorerProps {
   plants: Plant[];
@@ -358,7 +359,12 @@ export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plan
                           <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)] w-11 shrink-0">
                             {layerLabel(crop.canopyLayer)}
                           </span>
-                          <span aria-hidden="true">{matchedPlant?.icon || '🌱'}</span>
+                          <BotanicalPlantIcon
+                            plantId={matchedPlant?.id || crop.plantId}
+                            plantName={matchedPlant?.name || crop.plantId}
+                            plantIcon={matchedPlant?.icon}
+                            size={18}
+                          />
                           <span className="font-semibold text-[var(--kulv-text,#2A2E24)] truncate">
                             {matchedPlant
                               ? language === 'en' && matchedPlant.nameEn

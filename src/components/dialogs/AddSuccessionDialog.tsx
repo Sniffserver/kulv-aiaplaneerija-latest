@@ -262,6 +262,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
               <BotanicalPlantIcon
                 plantId={selectedPlant.id}
                 plantName={selectedPlant.name}
+                plantIcon={selectedPlant.icon}
                 size={24}
               />
             </span>
@@ -325,6 +326,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                   borderRadius: '8px',
                   border: '1px solid var(--kulv-border, #C9BFA9)',
                   backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                  color: 'var(--kulv-text, #252A22)',
                   fontSize: '13px'
                 }}
               >
@@ -664,6 +666,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                 borderRadius: '8px',
                 border: '1px solid var(--kulv-border, #C9BFA9)',
                 backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                color: 'var(--kulv-text, #252A22)',
                 fontSize: '14px',
                 fontWeight: 600
               }}
@@ -824,6 +827,8 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                   padding: '8px',
                   borderRadius: '6px',
                   border: '1px solid var(--kulv-border, #C9BFA9)',
+                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                  color: 'var(--kulv-text, #252A22)',
                   fontSize: '13px',
                   fontFamily: 'monospace'
                 }}
@@ -844,6 +849,8 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                   padding: '8px',
                   borderRadius: '6px',
                   border: '1px solid var(--kulv-border, #C9BFA9)',
+                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                  color: 'var(--kulv-text, #252A22)',
                   fontSize: '13px',
                   fontFamily: 'monospace'
                 }}
@@ -865,6 +872,8 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                   padding: '8px',
                   borderRadius: '6px',
                   border: '1px solid var(--kulv-border, #C9BFA9)',
+                  backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                  color: 'var(--kulv-text, #252A22)',
                   fontSize: '13px',
                   fontFamily: 'monospace'
                 }}
@@ -886,6 +895,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                 borderRadius: '8px',
                 border: '1px solid var(--kulv-border, #C9BFA9)',
                 backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                color: 'var(--kulv-text, #252A22)',
                 fontSize: '13px'
               }}
             >
@@ -997,6 +1007,8 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                 padding: '8px',
                 borderRadius: '6px',
                 border: '1px solid var(--kulv-border, #C9BFA9)',
+                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
+                color: 'var(--kulv-text, #252A22)',
                 fontSize: '13px'
               }}
             />
@@ -1012,6 +1024,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                 borderRadius: '8px',
                 border: '1px solid var(--kulv-border, #C9BFA9)',
                 backgroundColor: 'transparent',
+                color: 'var(--kulv-text, #252A22)',
                 cursor: 'pointer',
                 fontSize: '13px'
               }}

@@ -1110,7 +1110,10 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                                 border: isTargetYear
                                   ? '2px solid var(--kulv-primary, #4F6B45)'
                                   : '1px solid var(--kulv-border, #D8D0BF)',
-                                backgroundColor: isTargetYear ? 'var(--kulv-surface-muted, #F4EFE6)' : '#FAFAFA'
+                                backgroundColor: isTargetYear
+                                  ? 'var(--kulv-surface-muted, #F4EFE6)'
+                                  : 'var(--kulv-bg, #F7F1E8)',
+                                color: 'var(--kulv-text, #252A22)'
                               }}
                             >
                               <div
@@ -1142,7 +1145,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                                       </div>
                                     ))
                                   ) : (
-                                    <span style={{ color: '#9CA3AF' }}>—</span>
+                                    <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>—</span>
                                   )
                                 ) : yearRecord && yearRecord.plantings.length > 0 ? (
                                   yearRecord.plantings.map((p, idx) => (
@@ -1151,11 +1154,11 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                                         <BotanicalPlantIcon plantId={p.plantId} plantName={p.plantName} size={15} ariaHidden />
                                         <span>{p.plantName}</span>
                                       </span>
-                                      <div style={{ fontSize: '10px', color: '#6B7280' }}>{p.family}</div>
+                                      <div style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)' }}>{p.family}</div>
                                     </div>
                                   ))
                                 ) : (
-                                  <span style={{ color: '#9CA3AF', fontStyle: 'italic' }}>
+                                  <span style={{ color: 'var(--kulv-text-muted, #5F675A)', fontStyle: 'italic' }}>
                                     {language === 'en' ? 'No records' : 'Andmed puuduvad'}
                                   </span>
                                 )}
