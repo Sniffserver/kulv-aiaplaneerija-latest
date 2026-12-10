@@ -6,6 +6,10 @@ export interface BotanicalPlantIconProps {
   size?: number;
   className?: string;
   ariaHidden?: boolean;
+  /** Optional SVG coordinates when nested inside an inline <svg> canvas */
+  x?: number;
+  y?: number;
+  pointerEvents?: React.CSSProperties['pointerEvents'];
 }
 
 /**
@@ -24,7 +28,10 @@ export const BotanicalPlantIcon: React.FC<BotanicalPlantIconProps> = ({
   plantName = '',
   size = 24,
   className = '',
-  ariaHidden = true
+  ariaHidden = true,
+  x,
+  y,
+  pointerEvents
 }) => {
   // Diacritic-insensitive matching across Estonian & English crop catalog keys
   const cleanKey = (plantId + ' ' + plantName)
@@ -453,6 +460,8 @@ export const BotanicalPlantIcon: React.FC<BotanicalPlantIconProps> = ({
 
   return (
     <svg
+      x={x}
+      y={y}
       width={size}
       height={size}
       viewBox="0 0 32 32"
@@ -460,6 +469,7 @@ export const BotanicalPlantIcon: React.FC<BotanicalPlantIconProps> = ({
       xmlns="http://www.w3.org/2000/svg"
       strokeLinecap="round"
       strokeLinejoin="round"
+      pointerEvents={pointerEvents}
       data-plant-category={category}
       aria-hidden={ariaHidden}
       className={`inline-block align-middle shrink-0 dark:brightness-[1.12] dark:contrast-[1.04] ${className}`}

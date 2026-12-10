@@ -30,7 +30,17 @@ import {
   CheckCircle2,
   Leaf,
   RotateCw,
-  Printer
+  Printer,
+  Snowflake,
+  Sun,
+  Wind,
+  Home,
+  Flower2,
+  LayoutGrid,
+  Lightbulb,
+  Microscope,
+  BookOpen,
+  ScrollText
 } from 'lucide-react';
 
 interface CropRotationTimelineProps {
@@ -398,8 +408,9 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
         {/* Frost Threshold Metrics */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <span style={{ color: '#2563EB', fontWeight: 600 }}>
-              ❄️ {language === 'en' ? 'Spring Frost:' : 'Kevadine öökülm:'}
+            <span style={{ color: '#2563EB', fontWeight: 600 }} className="inline-flex items-center gap-1">
+              <Snowflake size={13} aria-hidden="true" className="shrink-0" />
+              <span>{language === 'en' ? 'Spring Frost:' : 'Kevadine öökülm:'}</span>
             </span>
             <span className="font-mono tabular-nums" style={{ fontWeight: 700 }}>
               {frostData.springFrostMMDD}
@@ -407,8 +418,9 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <span style={{ color: '#D97706', fontWeight: 600 }}>
-              ☀️ {language === 'en' ? 'Frost-Free Days:' : 'Öökülmavaba periood:'}
+            <span style={{ color: '#D97706', fontWeight: 600 }} className="inline-flex items-center gap-1">
+              <Sun size={13} aria-hidden="true" className="shrink-0" />
+              <span>{language === 'en' ? 'Frost-Free Days:' : 'Öökülmavaba periood:'}</span>
             </span>
             <span className="font-mono tabular-nums" style={{ fontWeight: 700, color: 'var(--kulv-primary, #4F6B45)' }}>
               {frostData.frostFreeDays} {language === 'en' ? 'days' : 'päeva'}
@@ -416,8 +428,9 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <span style={{ color: '#DC2626', fontWeight: 600 }}>
-              🍂 {language === 'en' ? 'Autumn Frost:' : 'Sügisene öökülm:'}
+            <span style={{ color: '#DC2626', fontWeight: 600 }} className="inline-flex items-center gap-1">
+              <Wind size={13} aria-hidden="true" className="shrink-0" />
+              <span>{language === 'en' ? 'Autumn Frost:' : 'Sügisene öökülm:'}</span>
             </span>
             <span className="font-mono tabular-nums" style={{ fontWeight: 700 }}>
               {frostData.autumnFrostMMDD}
@@ -653,8 +666,10 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em'
                 }}
+                className="inline-flex items-center gap-1"
               >
-                🌿 {language === 'en' ? 'Safe Outdoor Season' : 'Ohutu avamaahooaeg'}
+                <Leaf size={11} aria-hidden="true" className="shrink-0" />
+                <span>{language === 'en' ? 'Safe Outdoor Season' : 'Ohutu avamaahooaeg'}</span>
               </div>
 
               {/* Month Columns */}
@@ -712,8 +727,14 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                     {/* Left Column: Bed Info */}
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontSize: '16px' }}>
-                          {bed.type === 'greenhouse' ? '🏡' : bed.type === 'pot' ? '🪴' : '🪵'}
+                        <span className="inline-flex items-center text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true">
+                          {bed.type === 'greenhouse' ? (
+                            <Home size={15} />
+                          ) : bed.type === 'pot' ? (
+                            <Flower2 size={15} />
+                          ) : (
+                            <LayoutGrid size={15} />
+                          )}
                         </span>
                         <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--kulv-text, #252A22)' }}>
                           {bed.name}
@@ -907,7 +928,17 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                               {/* Top Bar: Icon + Plant Name + Family */}
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px', overflow: 'hidden' }}>
-                                  <span style={{ fontSize: '13px' }}>{slot.plantIcon || '🌱'}</span>
+                                  <span
+                                    className="w-4 h-4 rounded-full bg-[#FFFDF8] inline-flex items-center justify-center shrink-0"
+                                    aria-hidden="true"
+                                  >
+                                    <BotanicalPlantIcon
+                                      plantId={slot.plantId}
+                                      plantName={slot.plantName}
+                                      size={13}
+                                      className="dark:brightness-100"
+                                    />
+                                  </span>
                                   <span
                                     style={{
                                       fontSize: '11px',
@@ -924,16 +955,18 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                                 {frostHazard && (
                                   <span
                                     title={language === 'en' ? frostHazard.titleEn : frostHazard.titleEt}
+                                    className="inline-flex items-center gap-0.5 shrink-0"
                                     style={{
                                       backgroundColor: '#EF4444',
                                       color: '#FFFFFF',
                                       borderRadius: '4px',
-                                      padding: '1px 3px',
+                                      padding: '1px 4px',
                                       fontSize: '10px',
                                       fontWeight: 800
                                     }}
                                   >
-                                    ❄️ OHT
+                                    <Snowflake size={10} aria-hidden="true" />
+                                    <span>OHT</span>
                                   </span>
                                 )}
                               </div>
@@ -1002,22 +1035,28 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                             <div style={{ marginTop: '2px' }}>
                               {language === 'en' ? alert.messageEn : alert.messageEt}
                             </div>
-                            <div style={{ marginTop: '4px', fontStyle: 'italic', opacity: 0.9 }}>
-                              💡 {language === 'en' ? alert.recommendationEn : alert.recommendationEt}
+                            <div style={{ marginTop: '4px', fontStyle: 'italic', opacity: 0.9 }} className="flex items-start gap-1.5">
+                              <Lightbulb size={13} aria-hidden="true" className="shrink-0 mt-0.5" />
+                              <span>{language === 'en' ? alert.recommendationEn : alert.recommendationEt}</span>
                             </div>
                             {alert.biologicalMechanism && (
-                              <div style={{ marginTop: '4px', fontSize: '11px', opacity: 0.95 }}>
-                                🔬{' '}
-                                <strong>
-                                  {language === 'en' ? 'Biological Mechanism:' : 'Bioloogiline mehhanism:'}
-                                </strong>{' '}
-                                {alert.biologicalMechanism}
+                              <div style={{ marginTop: '4px', fontSize: '11px', opacity: 0.95 }} className="flex items-start gap-1.5">
+                                <Microscope size={12} aria-hidden="true" className="shrink-0 mt-0.5" />
+                                <span>
+                                  <strong>
+                                    {language === 'en' ? 'Biological Mechanism:' : 'Bioloogiline mehhanism:'}
+                                  </strong>{' '}
+                                  {alert.biologicalMechanism}
+                                </span>
                               </div>
                             )}
                             {alert.evidence && (
-                              <div style={{ marginTop: '4px', fontSize: '10px', fontStyle: 'italic', opacity: 0.85 }}>
-                                📚 {language === 'en' ? 'Evidence:' : 'Teaduslik alus:'} {alert.evidence.source} (
-                                {alert.evidence.verifiedYear}) • {alert.evidence.tier}
+                              <div style={{ marginTop: '4px', fontSize: '10px', fontStyle: 'italic', opacity: 0.85 }} className="flex items-start gap-1.5">
+                                <BookOpen size={11} aria-hidden="true" className="shrink-0 mt-0.5" />
+                                <span>
+                                  {language === 'en' ? 'Evidence:' : 'Teaduslik alus:'} {alert.evidence.source} (
+                                  {alert.evidence.verifiedYear}) • {alert.evidence.tier}
+                                </span>
                               </div>
                             )}
                           </div>
@@ -1047,8 +1086,14 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                         gap: '8px'
                       }}
                     >
-                      <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-text, #252A22)' }}>
-                        📜 {language === 'en' ? '4-Year Bed Crop History' : 'Peenra 4 aasta viljavahelduse logi'}
+                      <div
+                        style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-text, #252A22)' }}
+                        className="flex items-center gap-1.5"
+                      >
+                        <ScrollText size={13} aria-hidden="true" className="text-[var(--kulv-primary,#4F6B45)] shrink-0" />
+                        <span>
+                          {language === 'en' ? '4-Year Bed Crop History' : 'Peenra 4 aasta viljavahelduse logi'}
+                        </span>
                       </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
@@ -1085,7 +1130,15 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                                   bedSlots.length > 0 ? (
                                     bedSlots.map((s) => (
                                       <div key={s.id} style={{ fontWeight: 600 }}>
-                                        {s.plantIcon} {s.plantName}
+                                        <span className="inline-flex items-center gap-1">
+                                          <BotanicalPlantIcon
+                                            plantId={s.plantId}
+                                            plantName={s.plantName}
+                                            size={15}
+                                            ariaHidden
+                                          />
+                                          <span>{s.plantName}</span>
+                                        </span>
                                       </div>
                                     ))
                                   ) : (

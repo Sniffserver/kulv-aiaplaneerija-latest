@@ -7,6 +7,7 @@ import { SuccessionPlannerEngine, SuccessionRecommendation } from '../../../logi
 import { useCropRotationStore } from '../../../stores/cropRotationStore';
 import { SuccessionWaveTimeline } from './SuccessionWaveTimeline';
 import { SeedTransplantShoppingPanel } from './SeedTransplantShoppingPanel';
+import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 import {
   Sprout,
   RotateCcw,
@@ -395,8 +396,13 @@ export const BedAgronomyAdvisorPanel: React.FC<BedAgronomyAdvisorPanelProps> = (
             </div>
             {bedSuccessionSlots.map((slot) => (
               <div key={slot.id} className="flex items-center justify-between gap-2 font-mono tabular-nums">
-                <span className="font-sans text-[var(--kulv-text,#2A2E24)]">
-                  {slot.plantIcon || '🌱'} {language === 'en' && slot.plantNameEn ? slot.plantNameEn : slot.plantName}
+                <span className="font-sans text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5">
+                  <BotanicalPlantIcon
+                    plantId={slot.plantId}
+                    plantName={language === 'en' && slot.plantNameEn ? slot.plantNameEn : slot.plantName}
+                    size={16}
+                  />
+                  <span>{language === 'en' && slot.plantNameEn ? slot.plantNameEn : slot.plantName}</span>
                 </span>
                 <span className="text-[var(--kulv-text-muted,#5F675A)]">
                   {slot.sowDate} → {slot.harvestDate} ({slot.daysToMaturity}d)
@@ -433,7 +439,11 @@ export const BedAgronomyAdvisorPanel: React.FC<BedAgronomyAdvisorPanelProps> = (
               >
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] flex items-center gap-1.5 flex-wrap">
-                    <span aria-hidden="true">{rec.plant.icon}</span>
+                    <BotanicalPlantIcon
+                      plantId={rec.plant.id}
+                      plantName={rec.plant.name}
+                      size={16}
+                    />
                     <span>{rec.plant.name}</span>
                     <span className="text-[10px] font-mono tabular-nums font-normal text-[var(--kulv-text-muted,#5F675A)]">
                       {rec.earliestSowDate} → {rec.estimatedHarvestDate} ({rec.daysOccupyingBed}d · {rec.suitabilityScore}%)

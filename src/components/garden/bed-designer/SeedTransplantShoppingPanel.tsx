@@ -892,7 +892,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
 
                           <td className="py-2 pr-2 text-[var(--kulv-text,#2A2E24)]">
                             <div className={`font-bold flex items-center gap-1.5 ${row.checked ? 'line-through' : ''}`}>
-                              <span aria-hidden="true">{item.plantIcon}</span>
+                              <BotanicalPlantIcon plantId={item.plantId} plantName={name} size={18} />
                               <span>{name}</span>
                             </div>
                             <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] flex items-center gap-1.5 flex-wrap mt-0.5">
@@ -1043,8 +1043,9 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                         </button>
 
                         <div className="flex-1 min-w-0">
-                          <div className={`text-sm font-bold text-[var(--kulv-text,#2A2E24)] ${row.checked ? 'line-through' : ''}`}>
-                            <span aria-hidden="true">{item.plantIcon}</span> {name}
+                          <div className={`text-sm font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 ${row.checked ? 'line-through' : ''}`}>
+                            <BotanicalPlantIcon plantId={item.plantId} plantName={name} size={18} />
+                            <span>{name}</span>
                           </div>
                           <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-0.5 flex items-center gap-1.5 flex-wrap">
                             <span className={stockToneClass(row.stockStatus)}>

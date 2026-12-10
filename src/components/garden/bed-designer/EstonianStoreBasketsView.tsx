@@ -3,10 +3,12 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Package,
   Plus,
   Sparkles,
   Store
 } from 'lucide-react';
+import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 import {
   ESTONIAN_SEED_STORES,
   recordLocalStoreOutboundClick
@@ -259,7 +261,19 @@ export const EstonianStoreBasketsView: React.FC<EstonianStoreBasketsViewProps> =
                               entry.checked ? 'line-through' : ''
                             }`}
                           >
-                            <span aria-hidden="true">{entry.icon}</span>
+                            {entry.kind === 'crop' ? (
+                              <BotanicalPlantIcon
+                                plantId={entry.plantId}
+                                plantName={displayName}
+                                size={17}
+                              />
+                            ) : (
+                              <Package
+                                size={15}
+                                className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                                aria-hidden="true"
+                              />
+                            )}
                             <span className="truncate">{displayName}</span>
                           </div>
                           <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums mt-0.5">

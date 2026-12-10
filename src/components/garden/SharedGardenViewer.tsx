@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Calendar, Grid, MapPin, Sprout } from 'lucide-react';
 import { fetchSharedGarden, type SharedGardenRecord } from '../../services/sharedGardenService';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 
 export interface SharedGardenViewerProps {
   shareId: string;
@@ -380,11 +381,13 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                               key={`${bed.id}-${crop.plantId}`}
                               className="py-1.5 flex items-center justify-between gap-2 text-xs"
                             >
-                              <span className="text-[var(--kulv-text,#2A2E24)] font-medium truncate">
-                                <span aria-hidden="true" className="mr-1.5">
-                                  {crop.plantIcon}
-                                </span>
-                                {crop.plantName}
+                              <span className="text-[var(--kulv-text,#2A2E24)] font-medium truncate inline-flex items-center gap-1.5 min-w-0">
+                                <BotanicalPlantIcon
+                                  plantId={crop.plantId}
+                                  plantName={crop.plantName}
+                                  size={17}
+                                />
+                                <span className="truncate">{crop.plantName}</span>
                               </span>
                               <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
                                 ×{crop.count}

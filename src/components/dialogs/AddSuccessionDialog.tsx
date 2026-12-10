@@ -16,8 +16,12 @@ import {
   Sparkles,
   CheckCircle2,
   Award,
-  Clock
+  Clock,
+  Leaf,
+  Lightbulb,
+  Timer
 } from 'lucide-react';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 
 interface AddSuccessionDialogProps {
   isOpen: boolean;
@@ -251,7 +255,16 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '22px' }}>🌱</span>
+            <span
+              className="w-9 h-9 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] inline-flex items-center justify-center shrink-0"
+              aria-hidden="true"
+            >
+              <BotanicalPlantIcon
+                plantId={selectedPlant.id}
+                plantName={selectedPlant.name}
+                size={24}
+              />
+            </span>
             <div>
               <h2
                 className="font-serif-display"
@@ -451,7 +464,21 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                       }}
                       title={language === 'en' ? rec.reasonEn : rec.reasonEt}
                     >
-                      <span>{rec.plant.icon || '🌱'}</span>
+                      <span
+                        className={
+                          isCurrent
+                            ? 'w-5 h-5 rounded-full bg-[#FFFDF8] inline-flex items-center justify-center shrink-0'
+                            : 'inline-flex items-center justify-center shrink-0'
+                        }
+                        aria-hidden="true"
+                      >
+                        <BotanicalPlantIcon
+                          plantId={rec.plant.id}
+                          plantName={rec.plant.name}
+                          size={15}
+                          className={isCurrent ? 'dark:brightness-100' : ''}
+                        />
+                      </span>
                       <span style={{ fontWeight: 600 }}>{rec.plant.name}</span>
                       <span
                         style={{
@@ -530,7 +557,11 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ fontSize: '14px' }}>{rec.plant.icon || '🌱'}</span>
+                          <BotanicalPlantIcon
+                            plantId={rec.plant.id}
+                            plantName={rec.plant.name}
+                            size={18}
+                          />
                           <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-text, #252A22)' }}>
                             {rec.plant.name}
                           </span>
@@ -585,16 +616,26 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                           gap: '10px'
                         }}
                       >
-                        <span>
-                          📅 {language === 'en' ? 'Sow:' : 'Külv:'} <b>{rec.earliestSowDate}</b>
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar size={12} aria-hidden="true" className="shrink-0" />
+                          <span>
+                            {language === 'en' ? 'Sow:' : 'Külv:'} <b>{rec.earliestSowDate}</b>
+                          </span>
                         </span>
-                        <span>
-                          ⏱️ {language === 'en' ? 'Harvest:' : 'Koristus:'} <b>{rec.estimatedHarvestDate}</b>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock size={12} aria-hidden="true" className="shrink-0" />
+                          <span>
+                            {language === 'en' ? 'Harvest:' : 'Koristus:'} <b>{rec.estimatedHarvestDate}</b>
+                          </span>
                         </span>
-                        <span>⏳ {rec.daysOccupyingBed}d</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Timer size={12} aria-hidden="true" className="shrink-0" />
+                          <span>{rec.daysOccupyingBed}d</span>
+                        </span>
                         {rec.rotationCompatibility === 'warning' && (
-                          <span style={{ color: '#D97706' }}>
-                            ⚠️ {language === 'en' ? 'Rotation Note' : 'Külvikorra hoiatus'}
+                          <span style={{ color: '#D97706' }} className="inline-flex items-center gap-1">
+                            <AlertTriangle size={12} aria-hidden="true" className="shrink-0" />
+                            <span>{language === 'en' ? 'Rotation Note' : 'Külvikorra hoiatus'}</span>
                           </span>
                         )}
                       </div>
@@ -631,7 +672,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                 const fam = CropRotationEngine.resolveFamilyId(p);
                 return (
                   <option key={p.id} value={p.id}>
-                    {p.icon || '🌱'} {p.name} {p.nameEn ? `(${p.nameEn})` : ''} — {fam}
+                    {p.name} {p.nameEn ? `(${p.nameEn})` : ''} — {fam}
                   </option>
                 );
               })}
@@ -687,10 +728,16 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                 gap: '6px'
               }}
             >
-              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--kulv-text, #252A22)' }}>
-                {language === 'en'
-                  ? `🌿 Companion Interactions for ${selectedPlant.name}:`
-                  : `🌿 Seltsilistaimede seosed taimele ${selectedPlant.name}:`}
+              <div
+                style={{ fontSize: '11px', fontWeight: 700, color: 'var(--kulv-text, #252A22)' }}
+                className="flex items-center gap-1.5"
+              >
+                <Leaf size={13} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                <span>
+                  {language === 'en'
+                    ? `Companion Interactions for ${selectedPlant.name}:`
+                    : `Seltsilistaimede seosed taimele ${selectedPlant.name}:`}
+                </span>
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '11px' }}>
@@ -723,7 +770,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                             : `Klõpsa seltsilise ${gp.name} valimiseks`
                         }
                       >
-                        <span>{gp.icon || '🌱'}</span>
+                        <BotanicalPlantIcon plantId={gp.id} plantName={gp.name} size={15} />
                         <span>{gp.name}</span>
                       </button>
                     ))}
@@ -751,7 +798,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                           gap: '4px'
                         }}
                       >
-                        <span>{bp.icon || '🌱'}</span>
+                        <BotanicalPlantIcon plantId={bp.id} plantName={bp.name} size={15} />
                         <span>{bp.name}</span>
                       </span>
                     ))}
@@ -886,8 +933,12 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                     <span>{language === 'en' ? alt.titleEn : alt.titleEt}</span>
                   </div>
                   <div style={{ marginTop: '2px' }}>{language === 'en' ? alt.messageEn : alt.messageEt}</div>
-                  <div style={{ marginTop: '4px', fontStyle: 'italic', opacity: 0.9 }}>
-                    💡 {language === 'en' ? alt.recommendationEn : alt.recommendationEt}
+                  <div
+                    style={{ marginTop: '4px', fontStyle: 'italic', opacity: 0.9 }}
+                    className="flex items-start gap-1.5"
+                  >
+                    <Lightbulb size={13} aria-hidden="true" className="shrink-0 mt-0.5" />
+                    <span>{language === 'en' ? alt.recommendationEn : alt.recommendationEt}</span>
                   </div>
                 </div>
               ))}
@@ -920,8 +971,9 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                 <span>{language === 'en' ? frostAlert.titleEn : frostAlert.titleEt}</span>
               </div>
               <div style={{ marginTop: '2px' }}>{language === 'en' ? frostAlert.messageEn : frostAlert.messageEt}</div>
-              <div style={{ marginTop: '4px', fontWeight: 600 }}>
-                🛡️ {language === 'en' ? frostAlert.recommendedActionEn : frostAlert.recommendedActionEt}
+              <div style={{ marginTop: '4px', fontWeight: 600 }} className="flex items-start gap-1.5">
+                <ShieldCheck size={13} aria-hidden="true" className="shrink-0 mt-0.5" />
+                <span>{language === 'en' ? frostAlert.recommendedActionEn : frostAlert.recommendedActionEt}</span>
               </div>
             </div>
           )}

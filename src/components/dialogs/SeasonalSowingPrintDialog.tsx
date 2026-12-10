@@ -3,7 +3,8 @@ import { Plant, GardenBed } from '../../types';
 import { generateSeasonalSowingCSV } from '../../logic/csvExport';
 import { ESTONIAN_REGIONS, EstonianFrostEngine } from '../../logic/estonianFrostEngine';
 import { useCropRotationStore } from '../../stores/cropRotationStore';
-import { Printer, Download, X, Calendar, Sprout, ShieldCheck, Snowflake, Sun } from 'lucide-react';
+import { Printer, Download, X, Calendar, Sprout, ShieldCheck, Snowflake, Sun, Home, Leaf } from 'lucide-react';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 
 interface SeasonalSowingPrintDialogProps {
   isOpen: boolean;
@@ -255,26 +256,35 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
             {language === 'en' ? 'Method filter:' : 'Külviviis:'}
           </span>
           {[
-            { id: 'all', labelEt: `Kõik kultuurid (${plants.length})`, labelEn: `All Crops (${plants.length})` },
+            {
+              id: 'all',
+              icon: null,
+              labelEt: `Kõik kultuurid (${plants.length})`,
+              labelEn: `All Crops (${plants.length})`
+            },
             {
               id: 'indoor',
-              labelEt: `🏠 Ettekasvatus (${plants.filter((p) => p.weeksBeforeFrostSowIndoors).length})`,
-              labelEn: `🏠 Indoor Sowing (${plants.filter((p) => p.weeksBeforeFrostSowIndoors).length})`
+              icon: <Home size={12} aria-hidden="true" className="shrink-0" />,
+              labelEt: `Ettekasvatus (${plants.filter((p) => p.weeksBeforeFrostSowIndoors).length})`,
+              labelEn: `Indoor Sowing (${plants.filter((p) => p.weeksBeforeFrostSowIndoors).length})`
             },
             {
               id: 'direct',
-              labelEt: `🌱 Otsekülv (${plants.filter((p) => !p.weeksBeforeFrostSowIndoors && p.optimalSowDateStart).length})`,
-              labelEn: `🌱 Direct Sowing (${plants.filter((p) => !p.weeksBeforeFrostSowIndoors && p.optimalSowDateStart).length})`
+              icon: <Sprout size={12} aria-hidden="true" className="shrink-0" />,
+              labelEt: `Otsekülv (${plants.filter((p) => !p.weeksBeforeFrostSowIndoors && p.optimalSowDateStart).length})`,
+              labelEn: `Direct Sowing (${plants.filter((p) => !p.weeksBeforeFrostSowIndoors && p.optimalSowDateStart).length})`
             },
             {
               id: 'transplant',
-              labelEt: `🌿 Istutus (${plants.filter((p) => p.optimalPlantOutDate).length})`,
-              labelEn: `🌿 Transplanting (${plants.filter((p) => p.optimalPlantOutDate).length})`
+              icon: <Leaf size={12} aria-hidden="true" className="shrink-0" />,
+              labelEt: `Istutus (${plants.filter((p) => p.optimalPlantOutDate).length})`,
+              labelEn: `Transplanting (${plants.filter((p) => p.optimalPlantOutDate).length})`
             }
           ].map((f) => (
             <button
               key={f.id}
               onClick={() => setActiveFilter(f.id as typeof activeFilter)}
+              className="inline-flex items-center gap-1.5"
               style={{
                 padding: '4px 10px',
                 borderRadius: '6px',
@@ -290,7 +300,8 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
                 whiteSpace: 'nowrap'
               }}
             >
-              {language === 'en' ? f.labelEn : f.labelEt}
+              {f.icon}
+              <span>{language === 'en' ? f.labelEn : f.labelEt}</span>
             </button>
           ))}
         </div>
@@ -393,8 +404,13 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
                     }}
                   >
                     <td style={{ padding: '8px 10px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span>{plant.icon}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <BotanicalPlantIcon
+                          plantId={plant.id}
+                          plantName={displayName}
+                          size={22}
+                          className="dark:brightness-100"
+                        />
                         <div>
                           <div style={{ fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>{displayName}</div>
                           {plant.scientificName && (

@@ -27,6 +27,7 @@ import { ConfirmDeleteDialog } from '../components/dialogs/ConfirmDeleteDialog';
 import { EmptyState } from '../components/common/EmptyState';
 import { JournalEmptyIllustration } from '../components/common/EmptyStateIllustrations';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
+import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
 
 interface JournalScreenProps {
@@ -543,8 +544,12 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
 
                       {/* Unboxed Plant Association */}
                       {entry.plantName && (
-                        <span className="text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center gap-1">
-                          <span aria-hidden="true">{plantObj?.icon || '🌱'}</span>
+                        <span className="text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center gap-1.5">
+                          <BotanicalPlantIcon
+                            plantId={entry.plantId || plantObj?.id}
+                            plantName={entry.plantName}
+                            size={17}
+                          />
                           <span>{entry.plantName}</span>
                         </span>
                       )}

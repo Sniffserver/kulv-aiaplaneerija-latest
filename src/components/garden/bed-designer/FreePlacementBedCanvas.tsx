@@ -16,6 +16,7 @@ import {
   PlacementEvaluation
 } from '../../../logic/bedPlantingGeometry';
 import { Compass, AlertTriangle, Trash2, Move, Ban } from 'lucide-react';
+import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 
 interface FreePlacementBedCanvasProps {
   bed: GardenBed;
@@ -706,6 +707,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
             const cy = isDragging ? draggingState.yCm : node.yCm;
             const isSelected = inspectingPlantingId === node.planting.id;
             const markerR = Math.max(7, Math.min(13, Math.min(lengthCm, widthCm) / 10));
+            const iconSize = markerR * 1.48;
 
             return (
               <g
@@ -721,26 +723,27 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
               >
                 <circle
                   r={markerR}
-                  fill={isSelected ? '#8A542E' : node.isCrowded ? '#7F1D1D' : '#385A40'}
+                  fill={isSelected ? '#FFF8ED' : node.isCrowded ? '#FEF2F2' : '#FFFDF8'}
                   stroke={
                     isDragging && draggingState?.hitBoundary
-                      ? '#F59E0B'
+                      ? '#D97706'
                       : isSelected
-                        ? '#F59E0B'
+                        ? '#C26D3D'
                         : node.isCrowded
-                          ? '#FCA5A5'
-                          : '#FFFDF8'
+                          ? '#DC2626'
+                          : '#3E5637'
                   }
-                  strokeWidth={isSelected ? Math.max(1.5, markerR * 0.2) : Math.max(1, markerR * 0.12)}
+                  strokeWidth={isSelected ? Math.max(1.8, markerR * 0.22) : Math.max(1.3, markerR * 0.15)}
                 />
-                <text
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fontSize={markerR * 1.15}
+                <BotanicalPlantIcon
+                  plantId={node.planting.plantId}
+                  plantName={node.planting.plantName}
+                  x={-iconSize / 2}
+                  y={-iconSize / 2}
+                  size={iconSize}
                   pointerEvents="none"
-                >
-                  {node.planting.plantIcon || '🌱'}
-                </text>
+                  className="dark:brightness-100"
+                />
                 <text
                   y={markerR + Math.max(5.5, markerR * 0.72)}
                   textAnchor="middle"
@@ -799,8 +802,15 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
       {inspectedNode && (
         <div className="flex items-center justify-between gap-3 flex-wrap rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2.5 text-xs">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="text-lg" aria-hidden="true">
-              {inspectedNode.planting.plantIcon}
+            <span
+              className="w-8 h-8 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 inline-flex items-center justify-center shrink-0"
+              aria-hidden="true"
+            >
+              <BotanicalPlantIcon
+                plantId={inspectedNode.planting.plantId}
+                plantName={inspectedNode.planting.plantName}
+                size={22}
+              />
             </span>
             <div className="min-w-0">
               <div className="font-bold text-[var(--kulv-text,#2A2E24)] truncate">

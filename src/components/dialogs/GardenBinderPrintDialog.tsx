@@ -21,7 +21,10 @@ import {
   Tag,
   ClipboardCheck,
   ArrowUpRight,
-  AlertTriangle
+  AlertTriangle,
+  Home,
+  Flower2,
+  LayoutGrid
 } from 'lucide-react';
 
 export type GardenPrintMode = 'binder' | 'labels' | 'health';
@@ -1053,8 +1056,14 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ fontSize: '15px' }}>
-                        {bed.type === 'greenhouse' ? '🏡' : bed.type === 'pot' ? '🪴' : '🪵'}
+                      <span className="inline-flex items-center text-[#4F6B45]" aria-hidden="true">
+                        {bed.type === 'greenhouse' ? (
+                          <Home size={15} />
+                        ) : bed.type === 'pot' ? (
+                          <Flower2 size={15} />
+                        ) : (
+                          <LayoutGrid size={15} />
+                        )}
                       </span>
                       <strong style={{ fontSize: '14px', color: '#252A22' }}>{bed.name}</strong>
                       <span style={{ fontSize: '12px', color: '#6A7264' }}>

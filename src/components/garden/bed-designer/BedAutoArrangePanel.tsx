@@ -15,6 +15,7 @@ import {
 import { useSeedInventoryStore } from '../../../stores/seedInventoryStore';
 import { useCropRotationStore } from '../../../stores/cropRotationStore';
 import { BedLayoutMiniGrid } from './BedLayoutMiniGrid';
+import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 import {
   Sparkles,
   Undo2,
@@ -402,11 +403,15 @@ export const BedAutoArrangePanel: React.FC<BedAutoArrangePanelProps> = ({
                           : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/40 text-[var(--kulv-text-muted,#5F675A)]'
                       }`}
                     >
-                      <span className="truncate">
-                        <span aria-hidden="true" className="mr-1">
-                          {plant.icon}
+                      <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                        <BotanicalPlantIcon
+                          plantId={plant.id}
+                          plantName={language === 'en' && plant.nameEn ? plant.nameEn : plant.name}
+                          size={16}
+                        />
+                        <span className="truncate">
+                          {language === 'en' && plant.nameEn ? plant.nameEn : plant.name}
                         </span>
-                        {language === 'en' && plant.nameEn ? plant.nameEn : plant.name}
                       </span>
                       <span className="text-[10px] font-mono tabular-nums opacity-80 shrink-0">
                         {canopy.tier === 'tall' ? '↑N' : canopy.tier === 'medium' ? '●M' : '↓S'}

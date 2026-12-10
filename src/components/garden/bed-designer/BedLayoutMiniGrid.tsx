@@ -4,6 +4,7 @@ import { CompanionEngine } from '../../../logic/companionEngine';
 import { getBedDimensionsCm } from '../../../logic/bedDesignerEngine';
 import { isBedCmInsideUsableSoil } from '../../../logic/bedPlantingGeometry';
 import { Compass } from 'lucide-react';
+import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 
 interface BedLayoutMiniGridProps {
   bed: GardenBed;
@@ -131,9 +132,11 @@ export const BedLayoutMiniGrid: React.FC<BedLayoutMiniGridProps> = ({
               >
                 {cell ? (
                   <>
-                    <span className="text-sm leading-none" aria-hidden="true">
-                      {cell.plantIcon || '🌱'}
-                    </span>
+                    <BotanicalPlantIcon
+                      plantId={cell.plantId}
+                      plantName={displayName}
+                      size={18}
+                    />
                     <span className="text-[9px] font-semibold leading-tight text-[var(--kulv-text,#2A2E24)] truncate w-full mt-0.5">
                       {displayName}
                     </span>

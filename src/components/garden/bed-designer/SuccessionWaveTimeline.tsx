@@ -11,6 +11,7 @@ import {
   SmartRowPattern
 } from '../../../logic/bedRowPlantingEngine';
 import { ArrowRight, CalendarRange, Check, RotateCcw, Snowflake, Sparkles } from 'lucide-react';
+import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 
 interface SuccessionWaveTimelineProps {
   bed: GardenBed;
@@ -75,7 +76,7 @@ export const SuccessionWaveTimeline: React.FC<SuccessionWaveTimelineProps> = ({
       const win = schedule.windows[wave];
       const wavePlantings = filterPlantingsByWave(bed.plantings, wave);
       const uniqueCrops = Array.from(
-        new Map(wavePlantings.map((p) => [p.plantId, { icon: p.plantIcon, name: p.plantName }])).values()
+        new Map(wavePlantings.map((p) => [p.plantId, { plantId: p.plantId, name: p.plantName }])).values()
       );
       return {
         wave,
@@ -186,13 +187,6 @@ export const SuccessionWaveTimeline: React.FC<SuccessionWaveTimelineProps> = ({
           />
 
           {waveRows.map((row) => {
-            const cropSummary =
-              row.uniqueCrops.length > 0
-                ? row.uniqueCrops.map((c) => `${c.icon} ${c.name}`).join(', ')
-                : language === 'en'
-                  ? 'Empty wave — click to plan'
-                  : 'Tühi laine — klõpsa planeerimiseks';
-
             return (
               <button
                 key={row.wave}
@@ -221,13 +215,41 @@ export const SuccessionWaveTimeline: React.FC<SuccessionWaveTimelineProps> = ({
                       left: `${row.leftPct}%`,
                       width: `${row.widthPct}%`
                     }}
-                    className={`absolute top-0.5 bottom-0.5 rounded px-2 flex items-center text-[11px] font-medium truncate ${
+                    className={`absolute top-0.5 bottom-0.5 rounded px-2 flex items-center gap-1.5 text-[11px] font-medium overflow-hidden ${
                       row.count > 0
                         ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                         : 'border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/80 text-[var(--kulv-text-muted,#5F675A)]'
                     }`}
                   >
-                    <span className="truncate">{cropSummary}</span>
+                    {row.uniqueCrops.length > 0 ? (
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        {row.uniqueCrops.map((crop, idx) => (
+                          <span key={crop.plantId} className="inline-flex items-center gap-1 shrink-0">
+                            <span
+                              className="w-4 h-4 rounded-full bg-[#FFFDF8] inline-flex items-center justify-center shrink-0"
+                              aria-hidden="true"
+                            >
+                              <BotanicalPlantIcon
+                                plantId={crop.plantId}
+                                plantName={crop.name}
+                                size={12}
+                                className="dark:brightness-100"
+                              />
+                            </span>
+                            <span>
+                              {crop.name}
+                              {idx < row.uniqueCrops.length - 1 ? ',' : ''}
+                            </span>
+                          </span>
+                        ))}
+                      </span>
+                    ) : (
+                      <span className="truncate">
+                        {language === 'en'
+                          ? 'Empty wave — click to plan'
+                          : 'Tühi laine — klõpsa planeerimiseks'}
+                      </span>
+                    )}
                   </div>
                 </div>
               </button>
@@ -296,10 +318,33 @@ export const SuccessionWaveTimeline: React.FC<SuccessionWaveTimelineProps> = ({
                   <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
                     {language === 'en' ? preset.titleEn : preset.titleEt}
                   </div>
-                  <div className="text-xs text-[var(--kulv-text,#2A2E24)] mt-0.5 font-medium">
-                    {pSpring ? `${pSpring.icon} ${pSpring.name}` : preset.waves.spring} →{' '}
-                    {pSummer ? `${pSummer.icon} ${pSummer.name}` : preset.waves.summer} →{' '}
-                    {pAutumn ? `${pAutumn.icon} ${pAutumn.name}` : preset.waves.autumn}
+                  <div className="text-xs text-[var(--kulv-text,#2A2E24)] mt-0.5 font-medium flex items-center gap-1.5 flex-wrap">
+                    <span className="inline-flex items-center gap-1">
+                      <BotanicalPlantIcon
+                        plantId={pSpring?.id ?? preset.waves.spring}
+                        plantName={pSpring?.name ?? preset.waves.spring}
+                        size={15}
+                      />
+                      <span>{pSpring ? pSpring.name : preset.waves.spring}</span>
+                    </span>
+                    <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">→</span>
+                    <span className="inline-flex items-center gap-1">
+                      <BotanicalPlantIcon
+                        plantId={pSummer?.id ?? preset.waves.summer}
+                        plantName={pSummer?.name ?? preset.waves.summer}
+                        size={15}
+                      />
+                      <span>{pSummer ? pSummer.name : preset.waves.summer}</span>
+                    </span>
+                    <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">→</span>
+                    <span className="inline-flex items-center gap-1">
+                      <BotanicalPlantIcon
+                        plantId={pAutumn?.id ?? preset.waves.autumn}
+                        plantName={pAutumn?.name ?? preset.waves.autumn}
+                        size={15}
+                      />
+                      <span>{pAutumn ? pAutumn.name : preset.waves.autumn}</span>
+                    </span>
                   </div>
                   <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
                     {language === 'en' ? preset.summaryEn : preset.summaryEt}

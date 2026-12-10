@@ -20,7 +20,20 @@ import {
   Scissors,
   Check,
   Package,
-  Plus
+  Plus,
+  Snowflake,
+  Utensils,
+  Flower2,
+  Dna,
+  Microscope,
+  UserCheck,
+  PawPrint,
+  ShieldAlert,
+  Landmark,
+  Waves,
+  Wheat,
+  Layers,
+  Compass
 } from 'lucide-react';
 import { GddEngine } from '../../logic/gddEngine';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
@@ -120,17 +133,17 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
     setTimeout(() => setActionFeedback(null), 3500);
   };
 
-  const tabs: { id: EncyclopediaDomain; labelEt: string; labelEn: string; icon: string }[] = [
-    { id: 'cultivation', labelEt: 'Kasvatamine', labelEn: 'Cultivation', icon: '🌱' },
-    { id: 'habitat', labelEt: 'Kasvukoht', labelEn: 'Habitat', icon: '🌤️' },
-    { id: 'growthCycle', labelEt: 'Kasvutsükkel', labelEn: 'Growth Cycle', icon: '📅' },
-    { id: 'culinary', labelEt: 'Köögikasutus', labelEn: 'Culinary', icon: '🍃' },
-    { id: 'ecology', labelEt: 'Ökoloogia', labelEn: 'Ecology', icon: '🐝' },
-    { id: 'companions', labelEt: 'Kooslused', labelEn: 'Companions', icon: '🪴' },
-    { id: 'healthProblems', labelEt: 'Tervis & Kahjurid', labelEn: 'Health & Pests', icon: '🐛' },
-    { id: 'safety', labelEt: 'Ohutus', labelEn: 'Safety', icon: '⚠️' },
-    { id: 'botany', labelEt: 'Botaanika', labelEn: 'Botany', icon: '🧬' },
-    { id: 'reliability', labelEt: 'Allikad & Teadus', labelEn: 'Evidence', icon: '📚' }
+  const tabs: { id: EncyclopediaDomain; labelEt: string; labelEn: string; icon: React.ReactNode }[] = [
+    { id: 'cultivation', labelEt: 'Kasvatamine', labelEn: 'Cultivation', icon: <Sprout size={14} aria-hidden="true" /> },
+    { id: 'habitat', labelEt: 'Kasvukoht', labelEn: 'Habitat', icon: <Sun size={14} aria-hidden="true" /> },
+    { id: 'growthCycle', labelEt: 'Kasvutsükkel', labelEn: 'Growth Cycle', icon: <Calendar size={14} aria-hidden="true" /> },
+    { id: 'culinary', labelEt: 'Köögikasutus', labelEn: 'Culinary', icon: <Utensils size={14} aria-hidden="true" /> },
+    { id: 'ecology', labelEt: 'Ökoloogia', labelEn: 'Ecology', icon: <Flower2 size={14} aria-hidden="true" /> },
+    { id: 'companions', labelEt: 'Kooslused', labelEn: 'Companions', icon: <HeartHandshake size={14} aria-hidden="true" /> },
+    { id: 'healthProblems', labelEt: 'Tervis & Kahjurid', labelEn: 'Health & Pests', icon: <Bug size={14} aria-hidden="true" /> },
+    { id: 'safety', labelEt: 'Ohutus', labelEn: 'Safety', icon: <ShieldAlert size={14} aria-hidden="true" /> },
+    { id: 'botany', labelEt: 'Botaanika', labelEn: 'Botany', icon: <Dna size={14} aria-hidden="true" /> },
+    { id: 'reliability', labelEt: 'Allikad & Teadus', labelEn: 'Evidence', icon: <BookOpen size={14} aria-hidden="true" /> }
   ];
 
   return (
@@ -283,7 +296,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                     : 'font-medium text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-t-2 border-t-transparent border-x-0'
                 }`}
               >
-                <span aria-hidden="true">{tab.icon}</span>
+                <span aria-hidden="true" className="inline-flex items-center shrink-0">
+                  {tab.icon}
+                </span>
                 <span>{language === 'en' ? tab.labelEn : tab.labelEt}</span>
               </button>
             );
@@ -388,14 +403,10 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                 }}
               >
                 <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
+                  className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1"
                 >
-                  ✂️ Harvendamine ja pikeerimine:
+                  <Scissors size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Harvendamine ja pikeerimine:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.cultivation.thinningAdvice}</div>
               </div>
@@ -409,14 +420,10 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                 }}
               >
                 <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
+                  className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1"
                 >
-                  💧 Kastmisrežiim ja hüdroloogia:
+                  <Droplets size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Kastmisrežiim ja hüdroloogia:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.cultivation.wateringFrequency}</div>
               </div>
@@ -430,14 +437,10 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                 }}
               >
                 <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
+                  className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1"
                 >
-                  🌾 Väetamine ja toitainete bilanss:
+                  <Wheat size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Väetamine ja toitainete bilanss:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.cultivation.fertilizationAdvice}</div>
               </div>
@@ -516,15 +519,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  🪴 Mulla tüüp ja struktuur:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1">
+                  <Layers size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Mulla tüüp ja struktuur:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.habitat.soilType}</div>
               </div>
@@ -537,15 +534,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  🌊 Drenaaž ja niiskustaluvus:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1">
+                  <Waves size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Drenaaž ja niiskustaluvus:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.habitat.drainage}</div>
               </div>
@@ -558,15 +549,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'rgba(79, 107, 69, 0.08)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  🪴 Sobivus potis või terrassikastis kasvatamiseks:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1">
+                  <Package size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Sobivus potis või terrassikastis kasvatamiseks:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>
                   {entry.habitat.containerSuitability
@@ -652,15 +637,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  🥗 Söödavad taimeosad:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1">
+                  <Leaf size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Söödavad taimeosad:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.culinary.edibleParts.join(' · ')}</div>
               </div>
@@ -673,15 +652,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  👅 Maitseprofiil:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1">
+                  <Sparkles size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Maitseprofiil:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.culinary.flavorProfile}</div>
               </div>
@@ -694,15 +667,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  🍳 Retseptiideed ja kokakunst:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1">
+                  <Utensils size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Retseptiideed ja kokakunst:</span>
                 </div>
                 <ul style={{ margin: '4px 0 0 18px', padding: 0, fontSize: '13px' }}>
                   {entry.culinary.culinaryUses.map((use, idx) => (
@@ -721,15 +688,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'rgba(79, 107, 69, 0.08)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  ❄️ Säilitamine ja hoidistamine:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1">
+                  <Snowflake size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Säilitamine ja hoidistamine:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.culinary.storageAndPreservation}</div>
               </div>
@@ -747,15 +708,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  🐝 Tolmeldajad ja meetaimed:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1">
+                  <Flower2 size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Tolmeldajad ja meetaimed:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.ecology.pollinators.join(', ')}</div>
               </div>
@@ -768,15 +723,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  🐞 Kasulikud putukad ja looduslikud vaenlased:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1">
+                  <Bug size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Kasulikud putukad ja looduslikud vaenlased:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.ecology.beneficialInsects.join(', ')}</div>
               </div>
@@ -789,15 +738,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  🌿 Mõju aia elurikkusele ja mullaelustikule:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1">
+                  <Leaf size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Mõju aia elurikkusele ja mullaelustikule:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.ecology.biodiversityImpact}</div>
               </div>
@@ -810,15 +753,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-text-muted, #5F675A)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  ⚠️ Invasiivsusrisk ja kontroll:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-text-muted,#5F675A)] mb-1">
+                  <AlertTriangle size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Invasiivsusrisk ja kontroll:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.ecology.potentialInvasiveRisk}</div>
               </div>
@@ -862,8 +799,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                             marginBottom: '4px'
                           }}
                         >
-                          <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--kulv-primary, #3E5A35)' }}>
-                            🌱 + {c.plantName}
+                          <span className="inline-flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)]">
+                            <BotanicalPlantIcon plantName={c.plantName} size={18} />
+                            <span>+ {c.plantName}</span>
                           </span>
                           <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                             {c.evidence.tier} ({c.evidence.source})
@@ -906,8 +844,10 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                             marginBottom: '4px'
                           }}
                         >
-                          <span className="font-bold text-[13px] text-[var(--kulv-danger-text,#8C1D18)]">
-                            ⚠️ Väldi: {c.plantName}
+                          <span className="inline-flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-danger-text,#8C1D18)]">
+                            <BotanicalPlantIcon plantName={c.plantName} size={18} />
+                            <AlertTriangle size={13} aria-hidden="true" className="shrink-0" />
+                            <span>Väldi: {c.plantName}</span>
                           </span>
                           <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                             {c.evidence.tier} ({c.evidence.source})
@@ -958,14 +898,23 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                     }}
                   >
                     <div
-                      className={`font-bold text-sm ${
+                      className={`inline-flex items-center gap-1.5 font-bold text-sm ${
                         hp.type === 'disease'
                           ? 'text-[var(--kulv-danger-text,#8C1D18)]'
                           : 'text-[var(--kulv-warning-text,#7A4B00)]'
                       }`}
                     >
-                      {hp.type === 'disease' ? '🔬 Haigus:' : hp.type === 'pest' ? '🐛 Kahjur:' : '⚠️ Toitepuudus:'}{' '}
-                      {hp.name}
+                      {hp.type === 'disease' ? (
+                        <Microscope size={14} aria-hidden="true" className="shrink-0" />
+                      ) : hp.type === 'pest' ? (
+                        <Bug size={14} aria-hidden="true" className="shrink-0" />
+                      ) : (
+                        <AlertTriangle size={14} aria-hidden="true" className="shrink-0" />
+                      )}
+                      <span>
+                        {hp.type === 'disease' ? 'Haigus:' : hp.type === 'pest' ? 'Kahjur:' : 'Toitepuudus:'}{' '}
+                        {hp.name}
+                      </span>
                     </div>
                     <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                       {hp.evidence.source}
@@ -984,7 +933,11 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                       marginBottom: '4px'
                     }}
                   >
-                    <strong>🌿 Bioloogiline / agrotehniline abi:</strong> {hp.biologicalRemedy}
+                    <strong className="inline-flex items-center gap-1 align-baseline">
+                      <Leaf size={12} aria-hidden="true" className="shrink-0 inline" />
+                      <span>Bioloogiline / agrotehniline abi:</span>
+                    </strong>{' '}
+                    {hp.biologicalRemedy}
                   </div>
                   <div style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)', fontStyle: 'italic' }}>
                     Allikas: {hp.evidence.publication || hp.evidence.source} ({hp.evidence.verifiedYear})
@@ -1005,15 +958,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  🧑 Ohutus inimesele & mürgisus:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1">
+                  <UserCheck size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Ohutus inimesele & mürgisus:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.safety.toxicityHuman}</div>
               </div>
@@ -1026,8 +973,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div className="font-bold text-[13px] text-[var(--kulv-danger-text,#8C1D18)] mb-1">
-                  🐾 Lemmikloomade ohutus (koerad, kassid):
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-danger-text,#8C1D18)] mb-1">
+                  <PawPrint size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Lemmikloomade ohutus (koerad, kassid):</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.safety.toxicityPets}</div>
               </div>
@@ -1040,15 +988,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  🤧 Allergeenid ja ülitundlikkus:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1">
+                  <ShieldAlert size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Allergeenid ja ülitundlikkus:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.safety.allergies}</div>
               </div>
@@ -1061,15 +1003,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'var(--kulv-surface-muted, #F8F5EC)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-text-muted, #5F675A)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  ⚠️ Vastunäidustused ja koostoimed:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-text-muted,#5F675A)] mb-1">
+                  <AlertTriangle size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Vastunäidustused ja koostoimed:</span>
                 </div>
                 <div style={{ fontSize: '13px' }}>{entry.safety.contraindications}</div>
               </div>
@@ -1149,15 +1085,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   backgroundColor: 'rgba(79, 107, 69, 0.08)'
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    color: 'var(--kulv-primary, #3E5A35)',
-                    marginBottom: '4px'
-                  }}
-                >
-                  🇪🇪 Soovitatud Põhjamaade ja Eesti sordid:
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)] mb-1">
+                  <Compass size={14} aria-hidden="true" className="shrink-0" />
+                  <span>Soovitatud Põhjamaade ja Eesti sordid:</span>
                 </div>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--kulv-primary, #3E5A35)' }}>
                   {entry.botany.recommendedNordicVarieties.join(', ')}
@@ -1214,8 +1144,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                           marginBottom: '3px'
                         }}
                       >
-                        <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--kulv-primary, #3E5A35)' }}>
-                          🏛️ {s.source}
+                        <span className="inline-flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary,#3E5A35)]">
+                          <Landmark size={14} aria-hidden="true" className="shrink-0" />
+                          <span>{s.source}</span>
                         </span>
                         <span className="text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                           {s.tier}
