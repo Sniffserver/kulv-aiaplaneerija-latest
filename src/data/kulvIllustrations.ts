@@ -1,6 +1,6 @@
 /**
  * Unified KÜLV Nordic botanical field-notebook illustration registry.
- * All 16 assets are 640×480 (landscape 4:3) halo-free RGBA transparent PNGs
+ * All 21 assets are 640×480 (landscape 4:3) halo-free RGBA transparent PNGs
  * sharing the #3E5637 forest-green outline, #4F6B45 leaf green, #A9B89A sage,
  * #79634F soil brown, #FFFDF8 off-white, and #E08A3C terracotta palette.
  */
@@ -21,7 +21,12 @@ export type KulvIllustrationKey =
   | 'guideFruitTree'
   | 'guideSeeds'
   | 'guideWaterBarrel'
-  | 'guideWinterGarden';
+  | 'guideWinterGarden'
+  | 'editorialCompanionGuild'
+  | 'editorialHerbalBrews'
+  | 'editorialMoonWeather'
+  | 'editorialSoilRoots'
+  | 'editorialSpringFrost';
 
 export interface KulvIllustrationAsset {
   readonly key: KulvIllustrationKey;
@@ -45,7 +50,11 @@ export const KULV_ILLUSTRATION_DARK_LIFT_CLASS =
  * present them with object-contain breathing room and dark-mode lift instead of cropping.
  */
 export function isKulvTransparentCutoutSrc(src: string): boolean {
-  return src.startsWith('/assets/kulv-illustrations/') || src.startsWith('/assets/kulv-plates/');
+  return (
+    src.startsWith('/assets/kulv-illustrations/') ||
+    src.startsWith('/assets/kulv-plates/') ||
+    src.startsWith('/assets/yard-botanical/')
+  );
 }
 
 export const KULV_ILLUSTRATIONS: Record<KulvIllustrationKey, KulvIllustrationAsset> = {
@@ -192,5 +201,50 @@ export const KULV_ILLUSTRATIONS: Record<KulvIllustrationKey, KulvIllustrationAss
     aspectRatio: '4/3',
     altEt: 'Talvine lumekirmega kõrgpeenar, sõrestik ja aiapäevik',
     altEn: 'Winter raised garden bed dusted with snow, trellis, and closed field notebook'
+  },
+  editorialCompanionGuild: {
+    key: 'editorialCompanionGuild',
+    src: '/assets/kulv-illustrations/editorial-companion-guild.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Põhjamaine kõrgpeenar tomati, peiulillede, basiiliku ja tilliga',
+    altEn: 'Nordic raised garden bed with companion tomato, marigolds, basil, and dill'
+  },
+  editorialHerbalBrews: {
+    key: 'editorialHerbalBrews',
+    src: '/assets/kulv-illustrations/editorial-herbal-brews.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Keraamiline leotispott puulusika, nõgeselehtede ja põldosjaga',
+    altEn: 'Stoneware steeping crock with wooden spoon, nettle leaves, and horsetail stem'
+  },
+  editorialMoonWeather: {
+    key: 'editorialMoonWeather',
+    src: '/assets/kulv-illustrations/editorial-moon-weather.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Kuusirp, pilv, vihmapiisad ja mullast tärkav võrse',
+    altEn: 'Crescent moon over cloud, rain droplets, and young seedling emerging from soil'
+  },
+  editorialSoilRoots: {
+    key: 'editorialSoilRoots',
+    src: '/assets/kulv-illustrations/editorial-soil-roots.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Mullakihtide läbilõige juurestiku, huumuse ja vihmaussiga',
+    altEn: 'Garden soil cross-section with branching roots, humus layers, and earthworm'
+  },
+  editorialSpringFrost: {
+    key: 'editorialSpringFrost',
+    src: '/assets/kulv-illustrations/editorial-spring-frost.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Katteloori kaaretunnel kevadiste istikute ja öökülmatähtedega',
+    altEn: 'Frost-fleece hoop tunnel shielding spring seedlings beneath subtle frost stars'
   }
 };

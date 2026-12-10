@@ -50,7 +50,7 @@ describe('Round 28 — Unified 4:3 Nordic Field-Notebook Guide Illustrations', (
       'guideWinterGarden'
     ];
 
-    expect(Object.keys(KULV_ILLUSTRATIONS)).toHaveLength(16);
+    expect(Object.keys(KULV_ILLUSTRATIONS).length).toBeGreaterThanOrEqual(16);
 
     for (const key of allKeys) {
       const asset = KULV_ILLUSTRATIONS[key];

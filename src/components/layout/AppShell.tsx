@@ -18,7 +18,7 @@ import {
   OnboardingPreferences,
   restoreOnboardingChecklist
 } from '../../logic/onboardingPreferences';
-import appIconUrl from '../../assets/images/kulv_app_icon.webp';
+import { KulvBrandEmblem } from '../common/KulvBrandEmblem';
 import {
   Home,
   Grid,
@@ -671,15 +671,7 @@ export const AppShell: React.FC = () => {
           data-testid="desktop_sidebar_masthead"
           className="kulv-herbarium-surface px-4 py-4 mb-2 border-b border-[var(--kulv-border,#C9BFA9)]/75 flex items-center gap-2.5"
         >
-          <img
-            src={appIconUrl}
-            alt="KÜLV"
-            width={34}
-            height={34}
-            decoding="async"
-            className="w-[34px] h-[34px] rounded-lg object-cover border border-[var(--kulv-border,#C9BFA9)] shrink-0"
-            referrerPolicy="no-referrer"
-          />
+          <KulvBrandEmblem size={34} testId="desktop_brand_emblem" />
           <div className="min-w-0">
             <span className="font-serif-display block text-[18px] font-bold text-[var(--kulv-primary,#4F6B45)] leading-tight tracking-[-0.02em]">
               KÜLV
@@ -922,21 +914,7 @@ export const AppShell: React.FC = () => {
             className="kulv-mobile-only-flex"
             style={{ alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}
           >
-            <img
-              src={appIconUrl}
-              alt="KÜLV"
-              width={28}
-              height={28}
-              decoding="async"
-              style={{
-                width: '28px',
-                height: '28px',
-                borderRadius: '6px',
-                objectFit: 'cover',
-                flexShrink: 0
-              }}
-              referrerPolicy="no-referrer"
-            />
+            <KulvBrandEmblem size={28} testId="mobile_brand_emblem" className="rounded-md" />
             <div style={{ minWidth: 0 }}>
               <div
                 data-testid="mobile_contextual_screen_title"

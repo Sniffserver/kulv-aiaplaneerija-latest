@@ -1,8 +1,3 @@
-import nordicCompanionImg from '../assets/images/nordic_companion_guild_1796581289250.jpg';
-import folkHerbalBrewsImg from '../assets/images/folk_herbal_brews_1796581289892.jpg';
-import estonianMoonWeatherImg from '../assets/images/estonian_moon_weather_1796581289631.jpg';
-import nordicSoilRootsImg from '../assets/images/nordic_soil_roots_1796581291530.jpg';
-import springFleeceFrostImg from '../assets/images/spring_fleece_frost_1796581291609.jpg';
 import { KULV_ILLUSTRATIONS } from './kulvIllustrations';
 
 export type BlogCategory =
@@ -70,7 +65,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     authorRole: 'Rahvatarkus',
     institutionalAffiliation: 'Eesti taluaia pärimus ja taimetarkus',
     tags: ['Rahvatarkus', 'Nõgeseleotis', 'Põldosi', 'Taimeteed', 'Looduslik väetis'],
-    illustrationUrl: folkHerbalBrewsImg,
+    illustrationUrl: KULV_ILLUSTRATIONS.editorialHerbalBrews.src,
     illustrationAltEt:
       'Botaaniline akvarell värsketest kõrvenõgestest tammetünnis ja põldosjast vanaaegses kastekannus',
     illustrationAltEn:
@@ -164,7 +159,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     authorRole: 'Rahvatarkus',
     institutionalAffiliation: 'Eesti rahvakalender ja loodusvaatlus',
     tags: ['Rahvatarkus', 'Kuufaasid', 'Toominga õitsemine', 'Ilmatarkus', 'Külviaeg'],
-    illustrationUrl: estonianMoonWeatherImg,
+    illustrationUrl: KULV_ILLUSTRATIONS.editorialMoonWeather.src,
     illustrationAltEt:
       'Õitsvad valged toomingaoksad ja kuufaasid Eesti palkmaja aia kohal varakevadises hämarikus',
     illustrationAltEn:
@@ -256,7 +251,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     authorRole: 'Segaviljeluse ja aiaökoloogia spetsialist',
     institutionalAffiliation: 'METK & RHS Companion Research',
     tags: ['Kaaslastaimed', 'Segupeenrad', 'Peiulill', 'Basiilik', 'Nippe'],
-    illustrationUrl: nordicCompanionImg,
+    illustrationUrl: KULV_ILLUSTRATIONS.editorialCompanionGuild.src,
     illustrationAltEt:
       'Botaaniline illustratsioon kõrgpeenrast tomatite, peiulillede, basiiliku, aedtilli ja murulauguga',
     illustrationAltEn:
@@ -528,7 +523,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     authorRole: 'Taimekaitse ja mullaökoloogia teadur',
     institutionalAffiliation: 'Eesti Maaülikool & METK',
     tags: ['Viljavaheldus', 'Brassicaceae', 'Kapsanuuter', 'Mullamikroobid'],
-    illustrationUrl: nordicSoilRootsImg,
+    illustrationUrl: KULV_ILLUSTRATIONS.editorialSoilRoots.src,
     illustrationAltEt:
       'Botaaniline läbilõige põhjamaisest mullast porgandite, peetide, sibulate, herne juuremügarate ja vihmaussidega',
     illustrationAltEn:
@@ -714,7 +709,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     authorRole: 'Kliima ja agrometeoroloogia analüütik',
     institutionalAffiliation: 'Maaelu Teadmuskeskus (METK)',
     tags: ['Öökülm', 'GDD', 'Katteloor', 'Kevadkülvid'],
-    illustrationUrl: springFleeceFrostImg,
+    illustrationUrl: KULV_ILLUSTRATIONS.editorialSpringFrost.src,
     illustrationAltEt:
       'Varakevadine puidust kõrgpeenar poolläbipaistva katteloori all spinati, salati ja redistega kaskede taustal',
     illustrationAltEn:

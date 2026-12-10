@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { EntityCategory } from '../../types';
+import { KULV_ILLUSTRATION_DARK_LIFT_CLASS } from '../../data/kulvIllustrations';
 
 export type YardArtworkVariant =
   | 'raised-bed'
@@ -134,17 +135,17 @@ export interface YardPresetArtworkProps extends YardArtworkResolutionInput {
 }
 
 const SIZE_CLASSES: Record<NonNullable<YardPresetArtworkProps['size']>, string> = {
-  xs: 'w-7 h-7',
-  sm: 'w-9 h-9',
-  md: 'w-12 h-12',
-  lg: 'w-16 h-16',
-  xl: 'w-28 h-28'
+  xs: 'w-8 h-6',
+  sm: 'w-11 h-8',
+  md: 'w-14 h-11',
+  lg: 'w-20 h-[60px]',
+  xl: 'w-32 h-24'
 };
 
 /**
- * Renders a transparent-background Nordic botanical PNG illustration that blends
+ * Renders a transparent-background 4:3 Nordic botanical PNG illustration that blends
  * directly onto warm parchment light surfaces and deep loam dark surfaces without
- * opaque bounding boxes, falling back cleanly if the image fails to load.
+ * opaque bounding boxes, falling back cleanly to a harmonized botanical vector mark.
  */
 export const YardPresetArtwork: React.FC<YardPresetArtworkProps> = ({
   variant,
@@ -156,7 +157,6 @@ export const YardPresetArtwork: React.FC<YardPresetArtworkProps> = ({
   alt = '',
   size = 'md',
   className = '',
-  fallbackEmoji = '🌱',
   decorative = true,
   'data-testid': testId
 }) => {
@@ -178,10 +178,24 @@ export const YardPresetArtwork: React.FC<YardPresetArtworkProps> = ({
     return (
       <span
         data-testid={testId}
+        data-artwork-variant={resolvedVariant}
         aria-hidden={decorative || undefined}
         className={`inline-flex items-center justify-center shrink-0 select-none ${sizeClass} ${className}`}
       >
-        <span className="text-lg leading-none">{fallbackEmoji}</span>
+        <svg
+          viewBox="0 0 48 36"
+          role="presentation"
+          aria-hidden="true"
+          className="w-full h-full dark:brightness-[1.12] dark:contrast-[1.04]"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M10 29c8-5 20-5 28 0" fill="#79634F" stroke="#3E5637" strokeWidth="2.2" />
+          <path d="M24 26V13" stroke="#3E5637" strokeWidth="2.2" />
+          <path d="M24 19c-5-4-10-3-11 1 4 3 8 3 11-1Z" fill="#4F6B45" stroke="#3E5637" strokeWidth="2" />
+          <path d="M24 16c5-4 10-3 11 1-4 3-8 3-11-1Z" fill="#A9B89A" stroke="#3E5637" strokeWidth="2" />
+          <circle cx="24" cy="9" r="2.6" fill="#E08A3C" stroke="#3E5637" strokeWidth="1.6" />
+        </svg>
       </span>
     );
   }
@@ -193,12 +207,14 @@ export const YardPresetArtwork: React.FC<YardPresetArtworkProps> = ({
       aria-hidden={decorative || undefined}
       data-testid={testId}
       data-artwork-variant={resolvedVariant}
+      width={640}
+      height={480}
       loading="lazy"
       decoding="async"
       draggable={false}
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
-      className={`object-contain shrink-0 select-none pointer-events-none bg-transparent dark:drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)] ${sizeClass} ${className}`}
+      className={`aspect-[4/3] object-contain shrink-0 select-none pointer-events-none ${KULV_ILLUSTRATION_DARK_LIFT_CLASS} ${sizeClass} ${className}`}
     />
   );
 };

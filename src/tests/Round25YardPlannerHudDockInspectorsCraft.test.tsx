@@ -133,7 +133,9 @@ describe('Round 25 — Yard Planner HUD, Toolbar, Dock, Inspectors & Transparent
     fireEvent.error(img);
     const fallback = screen.getByTestId('test_apple_art');
     expect(fallback.tagName).toBe('SPAN');
-    expect(fallback.textContent).toContain('🍎');
+    const fallbackSvg = fallback.querySelector('svg');
+    expect(fallbackSvg).not.toBeNull();
+    expect(fallbackSvg?.getAttribute('viewBox')).toBe('0 0 48 36');
   });
 
   it('renders YardCanvasHud with transparent empty-yard artwork, 44px cadastral badge, and zero axe violations', async () => {

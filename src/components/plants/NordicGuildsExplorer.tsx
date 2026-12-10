@@ -23,7 +23,10 @@ import {
   Compass,
   Feather
 } from 'lucide-react';
-import nordicGuildBannerImg from '../../assets/images/nordic_companion_guild_1796581289250.jpg';
+import {
+  KULV_ILLUSTRATIONS,
+  KULV_ILLUSTRATION_DARK_LIFT_CLASS
+} from '../../data/kulvIllustrations';
 
 interface NordicGuildsExplorerProps {
   plants: Plant[];
@@ -177,18 +180,20 @@ export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plan
           aria-label={language === 'en' ? 'Nordic Companion Guilds Guide' : 'Põhjamaiste koosluste tutvustus'}
           className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden grid grid-cols-1 md:grid-cols-[minmax(0,220px)_1fr]"
         >
-          <div className="bg-[var(--kulv-surface-muted,#EFE6D4)] aspect-[4/3] md:aspect-auto md:h-full overflow-hidden flex items-center justify-center">
+          <div className="bg-[var(--kulv-bg,#F7F1E8)]/80 dark:bg-[var(--kulv-surface,#1A221B)]/85 aspect-[4/3] md:aspect-auto md:h-full p-3 overflow-hidden flex items-center justify-center">
             {!bannerImgFailed ? (
               <img
-                src={nordicGuildBannerImg}
+                src={KULV_ILLUSTRATIONS.editorialCompanionGuild.src}
                 alt={
                   language === 'en'
-                    ? 'Botanical illustration of a Nordic raised garden bed with tomatoes, marigolds, basil, dill, and chives'
-                    : 'Botaaniline illustratsioon põhjamaisest kõrgpeenrast tomatite, peiulillede, basiiliku, tilli ja murulauguga'
+                    ? KULV_ILLUSTRATIONS.editorialCompanionGuild.altEn
+                    : KULV_ILLUSTRATIONS.editorialCompanionGuild.altEt
                 }
+                width={640}
+                height={480}
                 referrerPolicy="no-referrer"
                 onError={() => setBannerImgFailed(true)}
-                className="w-full h-full object-cover block"
+                className={`w-full h-full aspect-[4/3] object-contain select-none block ${KULV_ILLUSTRATION_DARK_LIFT_CLASS}`}
               />
             ) : (
               <Sparkles size={32} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />

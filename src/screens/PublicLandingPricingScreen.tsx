@@ -9,7 +9,10 @@ import {
   Sun,
   X
 } from 'lucide-react';
-import seedFlatlayUrl from '../assets/images/kulv_estonian_og_share_card_1796723719295.jpg';
+import {
+  KULV_ILLUSTRATIONS,
+  KULV_ILLUSTRATION_DARK_LIFT_CLASS
+} from '../data/kulvIllustrations';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
 import { EstonianSeedStoreLinks } from '../components/monetization/EstonianSeedStoreLinks';
 import { EstonianCheckoutSheet } from '../components/monetization/EstonianCheckoutSheet';
@@ -336,25 +339,38 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     : 'Aegumishoiatused · CSV eksport · Pilvevarundus'}
                 </div>
               </div>
-              <div className="relative sm:col-span-5 bg-[var(--kulv-surface-muted,#EFE6D4)] dark:bg-[#19221A] min-h-[180px]">
-                {!flatlayImgFailed && (
-                  <>
-                    <img
-                      src={seedFlatlayUrl}
-                      alt={
-                        isEn
-                          ? 'Heirloom seed envelopes, fresh dill, rosemary, and wooden garden markers'
-                          : 'Seemnepakid, värske till, rosmariin ja puidust taimesildid'
-                      }
-                      referrerPolicy="no-referrer"
-                      onError={() => setFlatlayImgFailed(true)}
-                      className="w-full h-full object-cover block dark:brightness-[0.86] dark:contrast-[1.04] dark:saturate-[0.92]"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 hidden dark:block bg-gradient-to-t from-[#131914]/35 via-transparent to-[#131914]/15"
-                    />
-                  </>
+              <div className="relative sm:col-span-5 bg-[var(--kulv-bg,#F7F1E8)]/80 dark:bg-[var(--kulv-surface,#1A221B)]/85 min-h-[190px] p-4 flex items-center justify-center">
+                {!flatlayImgFailed ? (
+                  <img
+                    src={KULV_ILLUSTRATIONS.guideSeeds.src}
+                    alt={
+                      isEn
+                        ? KULV_ILLUSTRATIONS.guideSeeds.altEn
+                        : KULV_ILLUSTRATIONS.guideSeeds.altEt
+                    }
+                    width={640}
+                    height={480}
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    onError={() => setFlatlayImgFailed(true)}
+                    className={`w-full max-w-[260px] aspect-[4/3] object-contain select-none block ${KULV_ILLUSTRATION_DARK_LIFT_CLASS}`}
+                  />
+                ) : (
+                  <svg
+                    viewBox="0 0 240 160"
+                    role="presentation"
+                    aria-hidden="true"
+                    className={`w-full max-w-[180px] h-auto ${KULV_ILLUSTRATION_DARK_LIFT_CLASS}`}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M72 118c18-12 78-12 96 0" fill="#79634F" stroke="#3E5637" strokeWidth="3" />
+                    <path d="M120 110V64" stroke="#3E5637" strokeWidth="3" />
+                    <path d="M120 86c-14-10-26-8-30 2 10 8 20 8 30-2Z" fill="#4F6B45" stroke="#3E5637" strokeWidth="2.8" />
+                    <path d="M120 76c14-10 26-8 30 2-10 8-20 8-30-2Z" fill="#A9B89A" stroke="#3E5637" strokeWidth="2.8" />
+                    <circle cx="120" cy="50" r="6" fill="#E08A3C" stroke="#3E5637" strokeWidth="2.5" />
+                  </svg>
                 )}
               </div>
             </article>
