@@ -3,6 +3,7 @@ import folkHerbalBrewsImg from '../assets/images/folk_herbal_brews_1796581289892
 import estonianMoonWeatherImg from '../assets/images/estonian_moon_weather_1796581289631.jpg';
 import nordicSoilRootsImg from '../assets/images/nordic_soil_roots_1796581291530.jpg';
 import springFleeceFrostImg from '../assets/images/spring_fleece_frost_1796581291609.jpg';
+import { KULV_ILLUSTRATIONS } from './kulvIllustrations';
 
 export type BlogCategory =
   | 'crop_rotation'
@@ -347,7 +348,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     authorRole: 'Rahvatarkus',
     institutionalAffiliation: 'Eesti taluaedade suuline pärimus',
     tags: ['Rahvatarkus', 'Peenranipid', 'Puutuhk', 'Kummel', 'Kaaslastaimed'],
-    illustrationUrl: '/assets/aistudio/viljapuud-illustration_b06f2e18.webp',
+    illustrationUrl: KULV_ILLUSTRATIONS.guideFruitTree.src,
     illustrationAltEt: 'Botaaniline illustratsioon õunapuust ja Eesti taluaia viljapuuaiast',
     illustrationAltEn: 'Botanical illustration of an apple tree and traditional Estonian orchard garden',
     illustrationCaptionEt: 'Taluaia viljapuude alusrinne ja peenranipid on antud edasi põlvest põlve.',
@@ -437,7 +438,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     authorRole: 'Köögiviljanduse nõustaja',
     institutionalAffiliation: 'Eesti Maaülikool & METK',
     tags: ['Nippe', 'Järgnevuskülv', 'Multš', 'Kõrgpeenar', 'Saagikus'],
-    illustrationUrl: '/assets/aistudio/botanical-illustration-harvest_bd847aa6.webp',
+    illustrationUrl: KULV_ILLUSTRATIONS.guideHarvest.src,
     illustrationAltEt: 'Botaaniline illustratsioon sügisestest köögiviljadest ja saagikoristusest',
     illustrationAltEn: 'Botanical illustration of abundant Nordic garden harvest vegetables',
     illustrationCaptionEt: 'Kolme lainega peenar: kevadine redis ja spinat, suvine põhikultuur ning sügisene rukola.',
@@ -621,7 +622,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     authorRole: 'Mullamikrobioloogia lektor',
     institutionalAffiliation: 'Eesti Maaülikooli Mullateaduse õppetool',
     tags: ['Mullatervis', 'Rhizobium', 'Hernes', 'Kompost'],
-    illustrationUrl: '/assets/aistudio/mulla-retseptid-illustration_726c3ec3.webp',
+    illustrationUrl: KULV_ILLUSTRATIONS.guideSoilRecipes.src,
     illustrationAltEt: 'Botaaniline illustratsioon kompostmullast, aiakühvlist ja orgaanilisest väetisest',
     illustrationAltEn: 'Botanical illustration of rich Nordic compost soil and organic amendments',
     illustrationCaptionEt: 'Elav huumusmuld ja mügarbakterid loovad aeglaselt vabaneva lämmastikuvaru.',
@@ -807,7 +808,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     authorRole: 'Rakendusentomoloog',
     institutionalAffiliation: 'Eesti Maaülikool & RHS',
     tags: ['IPM', 'Porgandikärbes', 'Bioloogiline tõrje', 'Segupeenrad'],
-    illustrationUrl: '/assets/aistudio/kasvuhoone-illustration_b1d4ea1c.webp',
+    illustrationUrl: KULV_ILLUSTRATIONS.guideGreenhouse.src,
     illustrationAltEt: 'Botaaniline illustratsioon kasvuhoonest ja tervetest köögiviljataimedest',
     illustrationAltEn: 'Botanical illustration of a Nordic greenhouse with healthy vegetables and beneficial plants',
     illustrationCaptionEt: 'Tasakaalustatud aiaökosüsteem hoiab kahjurid kontrolli all ilma sünteetiliste mürkideta.',
@@ -899,7 +900,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     authorRole: 'Marjakultuuride ja tolmeldamisökoloogia spetsialist',
     institutionalAffiliation: 'Eesti Maaülikool & RHS',
     tags: ['Marjapõõsad', 'Tolmeldajad', 'Kurgirohi', 'Püsipeenrad', 'Kaaslastaimed'],
-    illustrationUrl: '/assets/aistudio/marjap__sas-illustration_2a0f7f3c.webp',
+    illustrationUrl: KULV_ILLUSTRATIONS.guideBerryBush.src,
     illustrationAltEt: 'Botaaniline illustratsioon marjapõõsast ja küpsetest põhjamaistest marjadest',
     illustrationAltEn: 'Botanical illustration of a Nordic berry bush laden with ripe fruit',
     illustrationCaptionEt: 'Kimalastele mõeldud alusrinne tõstab sõstarde, tikrite ja maasikate viljumist.',

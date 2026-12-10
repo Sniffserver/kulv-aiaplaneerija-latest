@@ -1,6 +1,6 @@
 /**
  * Unified KÜLV Nordic botanical field-notebook illustration registry.
- * All assets are 640×480 (landscape 4:3) halo-free RGBA transparent PNGs
+ * All 16 assets are 640×480 (landscape 4:3) halo-free RGBA transparent PNGs
  * sharing the #3E5637 forest-green outline, #4F6B45 leaf green, #A9B89A sage,
  * #79634F soil brown, #FFFDF8 off-white, and #E08A3C terracotta palette.
  */
@@ -13,7 +13,15 @@ export type KulvIllustrationKey =
   | 'homeWatering'
   | 'homeGarden'
   | 'homeWeather'
-  | 'homeAllDone';
+  | 'homeAllDone'
+  | 'guideSoilRecipes'
+  | 'guideGreenhouse'
+  | 'guideHarvest'
+  | 'guideBerryBush'
+  | 'guideFruitTree'
+  | 'guideSeeds'
+  | 'guideWaterBarrel'
+  | 'guideWinterGarden';
 
 export interface KulvIllustrationAsset {
   readonly key: KulvIllustrationKey;
@@ -31,6 +39,14 @@ export interface KulvIllustrationAsset {
  */
 export const KULV_ILLUSTRATION_DARK_LIFT_CLASS =
   'bg-transparent dark:brightness-[1.12] dark:contrast-[1.04] dark:drop-shadow-[0_3px_10px_rgba(0,0,0,0.45)]';
+
+/**
+ * Identifies unified transparent field-notebook cutout assets so shared image frames
+ * present them with object-contain breathing room and dark-mode lift instead of cropping.
+ */
+export function isKulvTransparentCutoutSrc(src: string): boolean {
+  return src.startsWith('/assets/kulv-illustrations/') || src.startsWith('/assets/kulv-plates/');
+}
 
 export const KULV_ILLUSTRATIONS: Record<KulvIllustrationKey, KulvIllustrationAsset> = {
   emptyGarden: {
@@ -104,5 +120,77 @@ export const KULV_ILLUSTRATIONS: Record<KulvIllustrationKey, KulvIllustrationAss
     aspectRatio: '4/3',
     altEt: 'Kõik aiatööd tehtud – võrsuv taim botaanilises raamis',
     altEn: 'Flourishing sprout framed by an open botanical ring'
+  },
+  guideSoilRecipes: {
+    key: 'guideSoilRecipes',
+    src: '/assets/kulv-illustrations/guide-soil-recipes.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Mullaretseptide kauss, aiakühvel, kompost ja istik',
+    altEn: 'Soil mixing bowl, hand trowel, compost mounds, and young sprout'
+  },
+  guideGreenhouse: {
+    key: 'guideGreenhouse',
+    src: '/assets/kulv-illustrations/guide-greenhouse.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Põhjamaine kasvuhoone peenarde ja savipotiga',
+    altEn: 'Nordic glasshouse with interior beds, seedlings, and terracotta pot'
+  },
+  guideHarvest: {
+    key: 'guideHarvest',
+    src: '/assets/kulv-illustrations/guide-harvest.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Saagikorv porgandi, tomatite ja lehtrohelisega',
+    altEn: 'Harvest basket brimming with carrot, tomatoes, and leafy greens'
+  },
+  guideBerryBush: {
+    key: 'guideBerryBush',
+    src: '/assets/kulv-illustrations/guide-berry-bush.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Põhjamaine marjapõõsas küpsete sõstrakobaratega',
+    altEn: 'Nordic currant berry bush laden with warm berry clusters'
+  },
+  guideFruitTree: {
+    key: 'guideFruitTree',
+    src: '/assets/kulv-illustrations/guide-fruit-tree.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Viljapuu ja õunad Eesti koduaia viljapuuaias',
+    altEn: 'Orchard apple tree bearing ripe autumn apples'
+  },
+  guideSeeds: {
+    key: 'guideSeeds',
+    src: '/assets/kulv-illustrations/guide-seeds.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Seemnekauss, puidust külvikastike ja aiapliiats',
+    altEn: 'Ceramic seed-sorting dish, wooden tray with sprout, and garden pencil'
+  },
+  guideWaterBarrel: {
+    key: 'guideWaterBarrel',
+    src: '/assets/kulv-illustrations/guide-water-barrel.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Vihmaveetünn kraani ja langevate vihmapiiskadega',
+    altEn: 'Garden rainwater barrel with brass tap, sprouts, and falling droplets'
+  },
+  guideWinterGarden: {
+    key: 'guideWinterGarden',
+    src: '/assets/kulv-illustrations/guide-winter-garden.png',
+    width: 640,
+    height: 480,
+    aspectRatio: '4/3',
+    altEt: 'Talvine lumekirmega kõrgpeenar, sõrestik ja aiapäevik',
+    altEn: 'Winter raised garden bed dusted with snow, trellis, and closed field notebook'
   }
 };

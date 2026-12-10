@@ -49,6 +49,26 @@ function BotanicalArtwork({
   );
 }
 
+function BotanicalGuideFallbackSvg({ testId }: { testId?: string }) {
+  return (
+    <svg
+      data-testid={testId}
+      viewBox="0 0 240 160"
+      role="presentation"
+      aria-hidden="true"
+      className={`w-full h-full max-h-[144px] ${KULV_ILLUSTRATION_DARK_LIFT_CLASS}`}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M72 120c18-12 78-12 96 0" fill="#79634F" stroke="#3E5637" strokeWidth="3" />
+      <path d="M120 112V64" stroke="#3E5637" strokeWidth="3" />
+      <path d="M120 88c-14-10-26-8-30 2 10 8 20 8 30-2Z" fill="#4F6B45" stroke="#3E5637" strokeWidth="2.8" />
+      <path d="M120 78c14-10 26-8 30 2-10 8-20 8-30-2Z" fill="#A9B89A" stroke="#3E5637" strokeWidth="2.8" />
+      <circle cx="120" cy="50" r="6" fill="#E08A3C" stroke="#3E5637" strokeWidth="2.5" />
+    </svg>
+  );
+}
+
 export function GardenEmptyIllustration() {
   const svgFallback = (
     <svg
@@ -208,124 +228,132 @@ export function OfflineIllustration() {
   );
 }
 
-// Soil recipes & layered bed building artwork
-const SOIL_RECIPES_IMG = '/assets/aistudio/mulla-retseptid-illustration_726c3ec3.webp';
+// Soil recipes & layered bed building artwork (unified 4:3 transparent cutout)
 export function SoilRecipesIllustration() {
-  const fallback = (
-    <div className="w-16 h-16 rounded-xl bg-[var(--kulv-surface-muted)] flex items-center justify-center text-2xl">
-      🪵
-    </div>
+  return (
+    <BotanicalArtwork
+      src={KULV_ILLUSTRATIONS.guideSoilRecipes.src}
+      illustrationKey="guideSoilRecipes"
+      testId="illustration_guide_soil_recipes"
+      fallback={<BotanicalGuideFallbackSvg testId="illustration_guide_soil_recipes_fallback" />}
+      alt={KULV_ILLUSTRATIONS.guideSoilRecipes.altEt}
+    />
   );
-  return <BotanicalArtwork src={SOIL_RECIPES_IMG} fallback={fallback} alt="Mullaretseptid ja peenra ehitus" />;
 }
 
-// Greenhouse structure artwork
-const GREENHOUSE_IMG = '/assets/aistudio/kasvuhoone-illustration_b1d4ea1c.webp';
+// Greenhouse structure artwork (unified 4:3 transparent cutout)
 export function GreenhouseIllustration() {
-  const fallback = (
-    <div className="w-16 h-16 rounded-xl bg-[var(--kulv-surface-muted)] flex items-center justify-center text-2xl">
-      🏡
-    </div>
+  return (
+    <BotanicalArtwork
+      src={KULV_ILLUSTRATIONS.guideGreenhouse.src}
+      illustrationKey="guideGreenhouse"
+      testId="illustration_guide_greenhouse"
+      fallback={<BotanicalGuideFallbackSvg testId="illustration_guide_greenhouse_fallback" />}
+      alt={KULV_ILLUSTRATIONS.guideGreenhouse.altEt}
+    />
   );
-  return <BotanicalArtwork src={GREENHOUSE_IMG} fallback={fallback} alt="Kasvuhoone" />;
 }
 
 // Watering & garden tasks artwork (unified 4:3 transparent cutout)
 export function WateringIllustration() {
-  const fallback = (
-    <div className="w-16 h-16 rounded-xl bg-[var(--kulv-surface-muted)] flex items-center justify-center text-2xl">
-      💧
-    </div>
-  );
   return (
     <BotanicalArtwork
       src={KULV_ILLUSTRATIONS.homeWatering.src}
       illustrationKey="homeWatering"
-      fallback={fallback}
-      alt="Aia kastmine"
+      testId="illustration_guide_watering"
+      fallback={<BotanicalGuideFallbackSvg testId="illustration_guide_watering_fallback" />}
+      alt={KULV_ILLUSTRATIONS.homeWatering.altEt}
     />
   );
 }
 
-// Seed inventory artwork
-const SEEDS_INVENTORY_IMG = '/assets/aistudio/seeds-inventory_b3298eca.webp';
+// Seed collection & sorting tray artwork (unified 4:3 transparent cutout, zero packaging)
 export function SeedInventoryIllustration() {
-  const fallback = (
-    <div className="w-16 h-16 rounded-xl bg-[var(--kulv-surface-muted)] flex items-center justify-center text-2xl">
-      🌱
-    </div>
+  return (
+    <BotanicalArtwork
+      src={KULV_ILLUSTRATIONS.guideSeeds.src}
+      illustrationKey="guideSeeds"
+      testId="illustration_guide_seeds"
+      fallback={<BotanicalGuideFallbackSvg testId="illustration_guide_seeds_fallback" />}
+      alt={KULV_ILLUSTRATIONS.guideSeeds.altEt}
+    />
   );
-  return <BotanicalArtwork src={SEEDS_INVENTORY_IMG} fallback={fallback} alt="Seemnevaru" />;
 }
 
 // Add new bed & sowing artwork (unified 4:3 transparent cutout)
 export function AddBedIllustration() {
-  const fallback = (
-    <div className="w-16 h-16 rounded-xl bg-[var(--kulv-surface-muted)] flex items-center justify-center text-2xl">
-      🪵
-    </div>
-  );
   return (
     <BotanicalArtwork
       src={KULV_ILLUSTRATIONS.homeGarden.src}
       illustrationKey="homeGarden"
-      fallback={fallback}
-      alt="Lisa peenar"
+      testId="illustration_guide_add_bed"
+      fallback={<BotanicalGuideFallbackSvg testId="illustration_guide_add_bed_fallback" />}
+      alt={KULV_ILLUSTRATIONS.homeGarden.altEt}
     />
   );
 }
 
-// Harvest artwork
-const HARVEST_IMG = '/assets/aistudio/botanical-illustration-harvest_bd847aa6.webp';
+// Harvest artwork (unified 4:3 transparent cutout with clean handle arch)
 export function HarvestIllustration() {
-  const fallback = (
-    <div className="w-16 h-16 rounded-xl bg-[var(--kulv-surface-muted)] flex items-center justify-center text-2xl">
-      🥕
-    </div>
+  return (
+    <BotanicalArtwork
+      src={KULV_ILLUSTRATIONS.guideHarvest.src}
+      illustrationKey="guideHarvest"
+      testId="illustration_guide_harvest"
+      fallback={<BotanicalGuideFallbackSvg testId="illustration_guide_harvest_fallback" />}
+      alt={KULV_ILLUSTRATIONS.guideHarvest.altEt}
+    />
   );
-  return <BotanicalArtwork src={HARVEST_IMG} fallback={fallback} alt="Saagikoristus" />;
 }
 
-// Berry bush artwork
-const BERRY_BUSH_IMG = '/assets/aistudio/marjap__sas-illustration_2a0f7f3c.webp';
+// Berry bush artwork (unified 4:3 transparent cutout with terracotta currant berries)
 export function BerryBushIllustration() {
-  const fallback = (
-    <div className="w-16 h-16 rounded-xl bg-[var(--kulv-surface-muted)] flex items-center justify-center text-2xl">
-      🫐
-    </div>
+  return (
+    <BotanicalArtwork
+      src={KULV_ILLUSTRATIONS.guideBerryBush.src}
+      illustrationKey="guideBerryBush"
+      testId="illustration_guide_berry_bush"
+      fallback={<BotanicalGuideFallbackSvg testId="illustration_guide_berry_bush_fallback" />}
+      alt={KULV_ILLUSTRATIONS.guideBerryBush.altEt}
+    />
   );
-  return <BotanicalArtwork src={BERRY_BUSH_IMG} fallback={fallback} alt="Marjapõõsad" />;
 }
 
-// Fruit trees artwork
-const FRUIT_TREE_IMG = '/assets/aistudio/viljapuud-illustration_b06f2e18.webp';
+// Fruit trees artwork (unified 4:3 transparent cutout with clean trunk fork)
 export function FruitTreeIllustration() {
-  const fallback = (
-    <div className="w-16 h-16 rounded-xl bg-[var(--kulv-surface-muted)] flex items-center justify-center text-2xl">
-      🍎
-    </div>
+  return (
+    <BotanicalArtwork
+      src={KULV_ILLUSTRATIONS.guideFruitTree.src}
+      illustrationKey="guideFruitTree"
+      testId="illustration_guide_fruit_tree"
+      fallback={<BotanicalGuideFallbackSvg testId="illustration_guide_fruit_tree_fallback" />}
+      alt={KULV_ILLUSTRATIONS.guideFruitTree.altEt}
+    />
   );
-  return <BotanicalArtwork src={FRUIT_TREE_IMG} fallback={fallback} alt="Viljapuuaed" />;
 }
 
-// Water barrel artwork
-const WATER_BARREL_IMG = '/assets/aistudio/waterbarrel-veemahuti-t_nnl_5a48d892.webp';
+// Rainwater barrel artwork (unified 4:3 transparent cutout, side 3/4 view)
 export function WaterBarrelIllustration() {
-  const fallback = (
-    <div className="w-16 h-16 rounded-xl bg-[var(--kulv-surface-muted)] flex items-center justify-center text-2xl">
-      🛢️
-    </div>
+  return (
+    <BotanicalArtwork
+      src={KULV_ILLUSTRATIONS.guideWaterBarrel.src}
+      illustrationKey="guideWaterBarrel"
+      testId="illustration_guide_water_barrel"
+      fallback={<BotanicalGuideFallbackSvg testId="illustration_guide_water_barrel_fallback" />}
+      alt={KULV_ILLUSTRATIONS.guideWaterBarrel.altEt}
+    />
   );
-  return <BotanicalArtwork src={WATER_BARREL_IMG} fallback={fallback} alt="Veemahuti tünn" />;
 }
 
-// Winter garden artwork
-const WINTER_GARDEN_IMG = '/assets/aistudio/talvine-aed_cd4650e3.webp';
+// Winter garden artwork (unified 4:3 transparent cutout with clean trellis)
 export function WinterGardenIllustration() {
-  const fallback = (
-    <div className="w-16 h-16 rounded-xl bg-[var(--kulv-surface-muted)] flex items-center justify-center text-2xl">
-      ❄️
-    </div>
+  return (
+    <BotanicalArtwork
+      src={KULV_ILLUSTRATIONS.guideWinterGarden.src}
+      illustrationKey="guideWinterGarden"
+      testId="illustration_guide_winter_garden"
+      fallback={<BotanicalGuideFallbackSvg testId="illustration_guide_winter_garden_fallback" />}
+      alt={KULV_ILLUSTRATIONS.guideWinterGarden.altEt}
+    />
   );
-  return <BotanicalArtwork src={WINTER_GARDEN_IMG} fallback={fallback} alt="Talvine aed ja puhkeperiood" />;
 }

@@ -19,6 +19,10 @@ import {
 } from 'lucide-react';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
+import {
+  KULV_ILLUSTRATION_DARK_LIFT_CLASS,
+  isKulvTransparentCutoutSrc
+} from '../data/kulvIllustrations';
 
 type ReadingMode = 'full' | 'skim';
 type FilterCategory = 'all' | BlogCategory;
@@ -46,10 +50,16 @@ const IllustrationFrame: React.FC<IllustrationFrameProps> = ({
     setLoaded(false);
   }, [src]);
 
+  const isCutout = isKulvTransparentCutoutSrc(src);
+
   return (
     <figure className="m-0 flex flex-col gap-2">
       <div
-        className={`relative ${aspectClass} w-full overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] dark:bg-[#19221A] flex items-center justify-center`}
+        className={`relative ${aspectClass} w-full overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] ${
+          isCutout
+            ? 'bg-[var(--kulv-bg,#F7F1E8)]/80 dark:bg-[var(--kulv-surface,#1A221B)]/85 p-3'
+            : 'bg-[var(--kulv-surface-muted,#EFE6D4)] dark:bg-[#19221A]'
+        } flex items-center justify-center`}
       >
         {!failed ? (
           <>
@@ -61,14 +71,18 @@ const IllustrationFrame: React.FC<IllustrationFrameProps> = ({
               referrerPolicy="no-referrer"
               onLoad={() => setLoaded(true)}
               onError={() => setFailed(true)}
-              className={`w-full h-full object-cover block kulv-plate-settle dark:brightness-[0.86] dark:contrast-[1.04] dark:saturate-[0.92] ${
-                loaded ? 'kulv-plate-settle--loaded' : 'kulv-plate-settle--pending'
-              }`}
+              className={`w-full h-full block kulv-plate-settle ${
+                isCutout
+                  ? `object-contain select-none ${KULV_ILLUSTRATION_DARK_LIFT_CLASS}`
+                  : 'object-cover dark:brightness-[0.86] dark:contrast-[1.04] dark:saturate-[0.92]'
+              } ${loaded ? 'kulv-plate-settle--loaded' : 'kulv-plate-settle--pending'}`}
             />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 hidden dark:block bg-gradient-to-t from-[#131914]/35 via-transparent to-[#131914]/15"
-            />
+            {!isCutout && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 hidden dark:block bg-gradient-to-t from-[#131914]/35 via-transparent to-[#131914]/15"
+              />
+            )}
           </>
         ) : (
           <div className="flex flex-col items-center justify-center gap-2 p-4 text-[var(--kulv-text-muted,#5F675A)]">
