@@ -8,6 +8,7 @@ import {
   Maximize2,
   HelpCircle,
   RotateCw,
+  Copy,
   Trash2
 } from 'lucide-react';
 import { GardenEntity } from '../../types';
@@ -137,6 +138,7 @@ export interface YardCanvasOverlayChromeProps {
   onFitView: () => void;
   onOpenShortcuts: () => void;
   onRotateSelected: () => void;
+  onDuplicateSelected?: () => void;
   onDeleteSelected: () => void;
 }
 
@@ -157,6 +159,7 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
   onFitView,
   onOpenShortcuts,
   onRotateSelected,
+  onDuplicateSelected,
   onDeleteSelected
 }) => {
   const isEn = language === 'en';
@@ -302,6 +305,18 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
             >
               <RotateCw size={18} aria-hidden="true" />
             </button>
+            {onDuplicateSelected && (
+              <button
+                type="button"
+                data-testid="canvas_touch_duplicate_btn"
+                onClick={onDuplicateSelected}
+                title={isEn ? 'Duplicate selected item (Ctrl+D)' : 'Dubleeri valitud objekt (Ctrl+D)'}
+                aria-label={isEn ? 'Duplicate selected' : 'Dubleeri valitud objekt'}
+                className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+              >
+                <Copy size={18} aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onDeleteSelected}

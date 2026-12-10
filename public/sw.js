@@ -82,12 +82,12 @@ const CRITICAL_PRECACHE_URLS = [
   new URL('precache-manifest.json', SCOPE).toString(),
 ];
 
-// Secondary icon assets cached without failing install
+// Secondary icon assets aligned with manifest.json and index.html
 const SECONDARY_APP_SHELL_URLS = [
-  new URL('icons/icon-192.png', SCOPE).toString(),
-  new URL('icons/icon-512.png', SCOPE).toString(),
-  new URL('icons/maskable-512.png', SCOPE).toString(),
-  new URL('icons/apple-touch-icon.png', SCOPE).toString(),
+  new URL('pwa-192x192.png', SCOPE).toString(),
+  new URL('pwa-512x512.png', SCOPE).toString(),
+  new URL('pwa-maskable-512x512.png', SCOPE).toString(),
+  new URL('apple-touch-icon.png', SCOPE).toString(),
 ];
 
 // 1. Install Phase: Precache essential App Shell & build asset manifest
@@ -361,8 +361,8 @@ self.addEventListener('fetch', (event) => {
       return;
     }
 
-    // Strategy B: Hashed static assets (/assets/*.js, /assets/*.css) -> CacheFirst
-    // These contain immutable content hashes in their filename
+    // Strategy B: Hashed static assets & botanical illustrations (/assets/*) -> CacheFirst
+    // These contain immutable content hashes or versioned botanical plate artwork
     if (url.pathname.includes('/assets/')) {
       event.respondWith(
         matchInCache(CACHE_NAMES.ASSETS, event.request, { ignoreVary: true }).then((cached) => {
@@ -376,8 +376,7 @@ self.addEventListener('fetch', (event) => {
             }
             return networkResponse;
           }).catch(async () => {
-            // Hashed assets are immutable; ignore Vary differences between pre-cache
-            // and browser script/style requests when falling back offline.
+            // Hashed assets & illustrations are immutable; ignore Vary differences when offline.
             const precached = await matchInCache(CACHE_NAMES.ASSETS, event.request, { ignoreVary: true });
             if (precached) return precached;
             return new Response('Offline asset unavailable: ' + url.pathname, {

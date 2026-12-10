@@ -1,8 +1,48 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { GardenBed, HarvestQuality, JournalEntry, Plant } from '../../types';
 import { getTodayInTimeZone } from '../../logic/dateTime';
-import { Check, Plus, Scale, X } from 'lucide-react';
+import { Check, Minus, Plus, RotateCcw, Scale, X } from 'lucide-react';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
+
+const HARVEST_PREFS_KEY = 'kulv_quick_harvest_prefs_v1';
+
+interface QuickHarvestPrefs {
+  unit?: 'kg' | 'g' | 'tk';
+  bedId?: string;
+}
+
+const UNIT_DEFAULT_QTY: Record<'kg' | 'g' | 'tk', string> = {
+  kg: '0.5',
+  g: '250',
+  tk: '3'
+};
+
+const UNIT_STEP_DELTA: Record<'kg' | 'g' | 'tk', number> = {
+  kg: 0.25,
+  g: 50,
+  tk: 1
+};
+
+function readHarvestPrefs(): QuickHarvestPrefs {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return {};
+    const raw = window.sessionStorage.getItem(HARVEST_PREFS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as QuickHarvestPrefs;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeHarvestPrefs(prefs: QuickHarvestPrefs): void {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return;
+    window.sessionStorage.setItem(HARVEST_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
 
 export interface QuickHarvestSheetProps {
   isOpen: boolean;
@@ -44,20 +84,31 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
     if (initialBedId && beds.some((b) => b.id === initialBedId)) {
       return initialBedId;
     }
+    const saved = readHarvestPrefs();
+    if (saved.bedId && beds.some((b) => b.id === saved.bedId)) {
+      return saved.bedId;
+    }
     const firstPlanted = beds.find((b) => b.plantings.length > 0);
     return firstPlanted?.id || beds[0]?.id || '';
   }, [initialBedId, beds]);
 
+  const initialUnit = useMemo<'kg' | 'g' | 'tk'>(() => {
+    const saved = readHarvestPrefs();
+    return saved.unit === 'g' || saved.unit === 'tk' || saved.unit === 'kg' ? saved.unit : 'kg';
+  }, []);
+
   const [selectedBedId, setSelectedBedId] = useState<string>(defaultBedId);
   const [selectedPlantId, setSelectedPlantId] = useState<string>('');
-  const [unit, setUnit] = useState<'kg' | 'g' | 'tk'>('kg');
-  const [quantityStr, setQuantityStr] = useState<string>('0.5');
+  const [unit, setUnit] = useState<'kg' | 'g' | 'tk'>(initialUnit);
+  const [quantityStr, setQuantityStr] = useState<string>(UNIT_DEFAULT_QTY[initialUnit]);
   const [optionalWeightKgStr, setOptionalWeightKgStr] = useState<string>('');
   const [quality, setQuality] = useState<HarvestQuality>('excellent');
   const [date, setDate] = useState<string>(() => getTodayInTimeZone(timezone));
   const [notes, setNotes] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loggedBanner, setLoggedBanner] = useState<string | null>(null);
+  const [sessionCount, setSessionCount] = useState<number>(0);
+  const [sessionTotalKg, setSessionTotalKg] = useState<number>(0);
 
   const selectedBed = useMemo(
     () => beds.find((b) => b.id === selectedBedId) || null,
@@ -79,11 +130,24 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
   // Sync bed & default crop whenever sheet opens or initialBedId changes
   useEffect(() => {
     if (!isOpen) return;
-    setSelectedBedId(defaultBedId);
+    const saved = readHarvestPrefs();
+    const resolvedUnit: 'kg' | 'g' | 'tk' =
+      saved.unit === 'g' || saved.unit === 'tk' || saved.unit === 'kg' ? saved.unit : 'kg';
+    const resolvedBedId =
+      initialBedId && beds.some((b) => b.id === initialBedId)
+        ? initialBedId
+        : saved.bedId && beds.some((b) => b.id === saved.bedId)
+          ? saved.bedId
+          : defaultBedId;
+    setSelectedBedId(resolvedBedId);
+    setUnit(resolvedUnit);
+    setQuantityStr(UNIT_DEFAULT_QTY[resolvedUnit]);
     setDate(getTodayInTimeZone(timezone));
     setErrorMsg(null);
     setLoggedBanner(null);
-  }, [isOpen, defaultBedId, timezone]);
+    setSessionCount(0);
+    setSessionTotalKg(0);
+  }, [isOpen, initialBedId, beds, defaultBedId, timezone]);
 
   // Auto-select first planted crop of the chosen bed when bed changes
   useEffect(() => {
@@ -110,12 +174,16 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
 
   if (!isOpen) return null;
 
+  const handleSelectBed = (bedId: string) => {
+    setSelectedBedId(bedId);
+    writeHarvestPrefs({ unit, bedId });
+  };
+
   const handleUnitChange = (nextUnit: 'kg' | 'g' | 'tk') => {
     setUnit(nextUnit);
     setErrorMsg(null);
-    if (nextUnit === 'kg') setQuantityStr('0.5');
-    else if (nextUnit === 'g') setQuantityStr('250');
-    else setQuantityStr('3');
+    setQuantityStr(UNIT_DEFAULT_QTY[nextUnit]);
+    writeHarvestPrefs({ unit: nextUnit, bedId: selectedBedId });
   };
 
   const handleAddPreset = (delta: number) => {
@@ -124,6 +192,21 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
     const base = Number.isFinite(current) && current > 0 ? current : 0;
     const next = Math.round((base + delta) * 100) / 100;
     setQuantityStr(String(next));
+  };
+
+  const handleDecrementQty = () => {
+    setErrorMsg(null);
+    const step = UNIT_STEP_DELTA[unit];
+    const current = parseFloat(quantityStr.replace(',', '.'));
+    const base = Number.isFinite(current) && current > 0 ? current : step;
+    const minVal = unit === 'kg' ? 0.05 : 1;
+    const next = Math.max(minVal, Math.round((base - step) * 100) / 100);
+    setQuantityStr(String(next));
+  };
+
+  const handleResetQty = () => {
+    setErrorMsg(null);
+    setQuantityStr(UNIT_DEFAULT_QTY[unit]);
   };
 
   const buildAndSubmit = (keepOpen: boolean) => {
@@ -173,15 +256,29 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
       harvestQuality: quality
     });
 
+    writeHarvestPrefs({ unit, bedId: selectedBed?.id || selectedBedId });
     setErrorMsg(null);
     setNotes('');
     setOptionalWeightKgStr('');
 
     if (keepOpen) {
+      const nextCount = sessionCount + 1;
+      const nextTotalKg =
+        normalizedWeightKg && normalizedWeightKg > 0
+          ? Math.round((sessionTotalKg + normalizedWeightKg) * 100) / 100
+          : sessionTotalKg;
+      setSessionCount(nextCount);
+      setSessionTotalKg(nextTotalKg);
+      const tallySuffix =
+        nextCount > 1
+          ? isEn
+            ? ` · ${nextCount} logged${nextTotalKg > 0 ? ` (${nextTotalKg} kg)` : ''}`
+            : ` · ${nextCount} kirjet${nextTotalKg > 0 ? ` (${nextTotalKg} kg)` : ''}`
+          : '';
       setLoggedBanner(
         isEn
-          ? `Saved ${numericQty} ${unit} ${displayPlantName} (${bedLabel})`
-          : `Salvestatud: ${numericQty} ${unit} ${chosenPlant.name} (${bedLabel})`
+          ? `Saved ${numericQty} ${unit} ${displayPlantName} (${bedLabel})${tallySuffix}`
+          : `Salvestatud: ${numericQty} ${unit} ${chosenPlant.name} (${bedLabel})${tallySuffix}`
       );
     } else {
       onClose();
@@ -278,7 +375,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                       type="button"
                       aria-pressed={active}
                       data-testid={`quick_harvest_bed_${bed.id}`}
-                      onClick={() => setSelectedBedId(bed.id)}
+                      onClick={() => handleSelectBed(bed.id)}
                       className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl border text-xs whitespace-nowrap shrink-0 cursor-pointer ${
                         active
                           ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
@@ -396,24 +493,46 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <input
-                id="quick-harvest-qty"
-                type="number"
-                inputMode="decimal"
-                step="any"
-                min="0.01"
-                required
-                data-testid="quick_harvest_quantity_input"
-                value={quantityStr}
-                onChange={(e) => {
-                  setQuantityStr(e.target.value);
-                  setErrorMsg(null);
-                }}
-                className="w-28 min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-base font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
-              />
+            <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  data-testid="quick_harvest_dec_btn"
+                  onClick={handleDecrementQty}
+                  aria-label={isEn ? 'Decrease harvest quantity' : 'Vähenda saagikogust'}
+                  title={isEn ? `-${UNIT_STEP_DELTA[unit]} ${unit}` : `-${UNIT_STEP_DELTA[unit]} ${unit}`}
+                  className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center cursor-pointer"
+                >
+                  <Minus size={16} aria-hidden="true" />
+                </button>
+                <input
+                  id="quick-harvest-qty"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0.01"
+                  required
+                  data-testid="quick_harvest_quantity_input"
+                  value={quantityStr}
+                  onChange={(e) => {
+                    setQuantityStr(e.target.value);
+                    setErrorMsg(null);
+                  }}
+                  className="w-24 min-h-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-base font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] text-center"
+                />
+                <button
+                  type="button"
+                  data-testid="quick_harvest_reset_btn"
+                  onClick={handleResetQty}
+                  aria-label={isEn ? 'Reset quantity to default' : 'Lähtesta kogus vaikeväärtusele'}
+                  title={isEn ? 'Reset quantity' : 'Lähtesta kogus'}
+                  className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center cursor-pointer"
+                >
+                  <RotateCcw size={15} aria-hidden="true" />
+                </button>
+              </div>
 
-              <div className="flex-1 flex items-center gap-1.5">
+              <div className="flex-1 flex items-center gap-1.5 min-w-[140px]">
                 {UNIT_PRESETS[unit].map((delta) => (
                   <button
                     key={delta}

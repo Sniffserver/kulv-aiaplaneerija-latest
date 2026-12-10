@@ -1363,10 +1363,19 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                 type="button"
                                 aria-label={isEn ? `Use one packet of ${cropLabel}` : `Vähenda pakke: ${cropLabel}`}
                                 data-testid={`vault_dec_${packet.id}`}
-                                onClick={() => adjustPacketCount(packet.id, -1)}
-                                className="w-8 h-8 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                                disabled={packet.packetsRemaining <= 0}
+                                onClick={() => {
+                                  adjustPacketCount(packet.id, -1);
+                                  const remaining = Math.max(0, packet.packetsRemaining - 1);
+                                  showNotice(
+                                    isEn
+                                      ? `${cropLabel}: ${remaining} packet${remaining === 1 ? '' : 's'} left in vault.`
+                                      : `${cropLabel}: seemnevarus alles ${remaining} ${remaining === 1 ? 'pakk' : 'pakki'}.`
+                                  );
+                                }}
+                                className="w-9 h-9 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
                               >
-                                <Minus size={12} aria-hidden="true" />
+                                <Minus size={13} aria-hidden="true" />
                               </button>
                               <span
                                 data-testid={`vault_qty_${packet.id}`}
@@ -1378,10 +1387,18 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                 type="button"
                                 aria-label={isEn ? `Add one packet of ${cropLabel}` : `Lisa pakk: ${cropLabel}`}
                                 data-testid={`vault_inc_${packet.id}`}
-                                onClick={() => adjustPacketCount(packet.id, 1)}
-                                className="w-8 h-8 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                                onClick={() => {
+                                  adjustPacketCount(packet.id, 1);
+                                  const nextCount = packet.packetsRemaining + 1;
+                                  showNotice(
+                                    isEn
+                                      ? `${cropLabel}: ${nextCount} packet${nextCount === 1 ? '' : 's'} in vault.`
+                                      : `${cropLabel}: seemnevarus nüüd ${nextCount} ${nextCount === 1 ? 'pakk' : 'pakki'}.`
+                                  );
+                                }}
+                                className="w-9 h-9 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
                               >
-                                <Plus size={12} aria-hidden="true" />
+                                <Plus size={13} aria-hidden="true" />
                               </button>
                             </div>
                           </td>
@@ -1463,8 +1480,15 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                           <button
                             type="button"
                             aria-label={isEn ? `Delete ${cropLabel}` : `Kustuta: ${cropLabel}`}
-                            onClick={() => deletePacket(packet.id)}
-                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] cursor-pointer"
+                            onClick={() => {
+                              deletePacket(packet.id);
+                              showNotice(
+                                isEn
+                                  ? `Removed ${cropLabel} from Seed Vault.`
+                                  : `Eemaldatud seemnevarust: ${cropLabel}.`
+                              );
+                            }}
+                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-red-600 cursor-pointer"
                           >
                             <Trash2 size={15} aria-hidden="true" />
                           </button>
@@ -1478,9 +1502,18 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                         <div className="inline-flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
+                            disabled={packet.packetsRemaining <= 0}
                             aria-label={isEn ? `Decrease packets for ${cropLabel}` : `Vähenda pakke: ${cropLabel}`}
-                            onClick={() => adjustPacketCount(packet.id, -1)}
-                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                            onClick={() => {
+                              adjustPacketCount(packet.id, -1);
+                              const remaining = Math.max(0, packet.packetsRemaining - 1);
+                              showNotice(
+                                isEn
+                                  ? `${cropLabel}: ${remaining} packet${remaining === 1 ? '' : 's'} left in vault.`
+                                  : `${cropLabel}: seemnevarus alles ${remaining} ${remaining === 1 ? 'pakk' : 'pakki'}.`
+                              );
+                            }}
+                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                           >
                             <Minus size={15} aria-hidden="true" />
                           </button>
@@ -1490,7 +1523,15 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                           <button
                             type="button"
                             aria-label={isEn ? `Increase packets for ${cropLabel}` : `Suurenda pakke: ${cropLabel}`}
-                            onClick={() => adjustPacketCount(packet.id, 1)}
+                            onClick={() => {
+                              adjustPacketCount(packet.id, 1);
+                              const nextCount = packet.packetsRemaining + 1;
+                              showNotice(
+                                isEn
+                                  ? `${cropLabel}: ${nextCount} packet${nextCount === 1 ? '' : 's'} in vault.`
+                                  : `${cropLabel}: seemnevarus nüüd ${nextCount} ${nextCount === 1 ? 'pakk' : 'pakki'}.`
+                              );
+                            }}
                             className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer"
                           >
                             <Plus size={15} aria-hidden="true" />

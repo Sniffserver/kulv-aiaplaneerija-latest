@@ -170,7 +170,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
                     ? `Move task to tomorrow: ${task.title}`
                     : `Lükka ülesanne homseks: ${task.title}`
                 }
-                className="kulv-spring-press min-h-[44px] px-2.5 shrink-0 rounded-xl border-0 bg-transparent text-xs font-mono tabular-nums font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary-strong,#243D2B)] dark:hover:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                className="kulv-spring-press min-h-[44px] min-w-[44px] px-2.5 shrink-0 rounded-xl border-0 bg-transparent text-xs font-mono tabular-nums font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary-strong,#243D2B)] dark:hover:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 {isEn ? '+1d' : '+1p'}
               </button>

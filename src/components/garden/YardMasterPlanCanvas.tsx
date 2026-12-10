@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
-import { Sprout, RotateCw, Trash2, Compass, Pentagon } from 'lucide-react';
+import { Sprout, RotateCw, Copy, Trash2, Compass, Pentagon } from 'lucide-react';
 import { YardPlan, GardenEntity, Point2D } from '../../types';
 import { SolarEngine } from '../../logic/solarEngine';
 import { SoilRecipesDialog } from '../dialogs/SoilRecipesDialog';
@@ -70,6 +70,26 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
   const [showPresetsModal, setShowPresetsModal] = useState<boolean>(false);
   const [presetToast, setPresetToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showActionToast = useCallback((message: string, durationMs = 2400) => {
+    setPresetToast(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setPresetToast(null);
+      toastTimerRef.current = null;
+    }, durationMs);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Zustand yard store & temporal undo/redo
   const plan = useYardStore((state) => state.plan);
@@ -239,12 +259,24 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     onEntityTouchDragEnd: drag.commitDragEnd
   });
 
+  const handleUndoWithFeedback = useCallback(() => {
+    if (!canUndo) return;
+    undo();
+    showActionToast(language === 'en' ? 'Undid last yard change' : 'Viimane muudatus võeti tagasi');
+  }, [canUndo, undo, showActionToast, language]);
+
+  const handleRedoWithFeedback = useCallback(() => {
+    if (!canRedo) return;
+    redo();
+    showActionToast(language === 'en' ? 'Redid yard change' : 'Muudatus taastati');
+  }, [canRedo, redo, showActionToast, language]);
+
   // 5. Keyboard Controls
   useYardKeyboardShortcuts({
     canUndo,
     canRedo,
-    undo,
-    redo,
+    undo: handleUndoWithFeedback,
+    redo: handleRedoWithFeedback,
     selectedEntity: selection.selectedEntity,
     yardWidth,
     yardLength,
@@ -323,11 +355,36 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     rotateEntity(selection.selectedEntity.id, 45);
   }, [selection.selectedEntity, rotateEntity]);
 
+  const handleDuplicateSelected = useCallback(() => {
+    const entity = selection.selectedEntity;
+    if (!entity || entity.locked) return;
+    const copyId = `ent_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const now = new Date().toISOString();
+    const copyEntity: GardenEntity = {
+      ...entity,
+      id: copyId,
+      name: `${entity.name} (${language === 'en' ? 'copy' : 'koopia'})`,
+      x: Math.min(Math.max(0, yardWidth - entity.width), Math.round((entity.x + 0.5) * 100) / 100),
+      y: Math.min(Math.max(0, yardLength - entity.length), Math.round((entity.y + 0.5) * 100) / 100),
+      createdAt: now,
+      updatedAt: now
+    };
+    addEntity(copyEntity);
+    selection.setSelectedEntityId(copyId);
+    showActionToast(
+      language === 'en' ? `Duplicated "${entity.name}"` : `Dubleeritud: "${entity.name}"`
+    );
+  }, [selection, language, yardWidth, yardLength, addEntity, showActionToast]);
+
   const handleDeleteSelected = useCallback(() => {
     if (!selection.selectedEntity) return;
+    const removedName = selection.selectedEntity.name;
     deleteEntity(selection.selectedEntity.id, true);
     selection.setSelectedEntityId(null);
-  }, [selection, deleteEntity]);
+    showActionToast(
+      language === 'en' ? `Moved "${removedName}" to trash` : `"${removedName}" tõsteti prügikasti`
+    );
+  }, [selection, deleteEntity, showActionToast, language]);
 
   const canEditSelectedShape = Boolean(
     selection.selectedEntity && selection.selectedEntity.category === 'bed' && !selection.selectedEntity.locked
@@ -498,8 +555,8 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
         t={t}
         canUndo={canUndo}
         canRedo={canRedo}
-        onUndo={() => undo()}
-        onRedo={() => redo()}
+        onUndo={handleUndoWithFeedback}
+        onRedo={handleRedoWithFeedback}
         showShortcutsModal={showShortcutsModal}
         onOpenShortcuts={() => setShowShortcutsModal(true)}
         showPresetsModal={showPresetsModal}
@@ -621,9 +678,19 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                     </button>
                     <button
                       type="button"
+                      data-testid="contextual_duplicate_entity_btn"
+                      onClick={handleDuplicateSelected}
+                      aria-label={language === 'en' ? 'Duplicate selected item' : 'Dubleeri valitud objekt'}
+                      className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                    >
+                      <Copy size={14} aria-hidden="true" />
+                      <span className="hidden sm:inline">{language === 'en' ? 'Duplicate' : 'Dubleeri'}</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={handleDeleteSelected}
                       aria-label={language === 'en' ? 'Delete selected item' : 'Kustuta valitud objekt'}
-                      className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-danger-text,#8C1D18)] hover:border-[var(--kulv-danger,#B85C33)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                      className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] hover:border-[var(--kulv-danger,#B85C33)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
                     >
                       <Trash2 size={14} aria-hidden="true" />
                       <span className="hidden sm:inline">{language === 'en' ? 'Remove' : 'Eemalda'}</span>
@@ -903,6 +970,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
             onFitView={camera.fitView}
             onOpenShortcuts={() => setShowShortcutsModal(true)}
             onRotateSelected={handleRotateSelected}
+            onDuplicateSelected={handleDuplicateSelected}
             onDeleteSelected={handleDeleteSelected}
           />
 
@@ -964,12 +1032,12 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
           setPlan(newPlan);
           setPresetToConfirm(null);
           setShowPresetsModal(false);
-          setPresetToast(
+          showActionToast(
             language === 'en'
               ? `Preset "${title}" loaded successfully!`
-              : `Näidismall "${title}" edukalt laaditud!`
+              : `Näidismall "${title}" edukalt laaditud!`,
+            3500
           );
-          setTimeout(() => setPresetToast(null), 3500);
         }}
         onClose={() => setShowPresetsModal(false)}
       />
