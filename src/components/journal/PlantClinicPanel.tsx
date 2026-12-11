@@ -127,12 +127,12 @@ function getSeverityMeta(severity: DiagnosisSeverity, isEn: boolean): {
     case 'urgent':
       return {
         label: isEn ? 'Urgent action' : 'Kiire sekkumine',
-        colorClass: 'text-[var(--kulv-danger-text,#8C1D18)]'
+        colorClass: 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
       };
     case 'high':
       return {
         label: isEn ? 'High priority' : 'Kõrge risk',
-        colorClass: 'text-[var(--kulv-danger-text,#8C1D18)]'
+        colorClass: 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
       };
     case 'moderate':
       return {
@@ -494,7 +494,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                 size={14}
                 className={
                   isQuotaExhausted
-                    ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                    ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
                     : 'text-[var(--kulv-primary,#4F6B45)]'
                 }
                 aria-hidden="true"
@@ -516,7 +516,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
               data-testid="plant_clinic_quota_count"
               className={`font-mono tabular-nums font-semibold ${
                 isQuotaExhausted
-                  ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                  ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
                   : 'text-[var(--kulv-text,#2A2E24)]'
               }`}
             >
@@ -537,7 +537,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                 type="button"
                 data-testid="plant_clinic_quota_upgrade_link"
                 onClick={onOpenPricing}
-                className="min-h-[32px] px-2 rounded-lg bg-transparent border-none text-xs font-bold text-[var(--kulv-primary,#4F6B45)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-2.5 rounded-xl bg-transparent border-none text-xs font-bold text-[var(--kulv-primary,#4F6B45)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <span>{isEn ? 'KÜLV Pro (30/mo)' : 'KÜLV Pro (30/kuu)'}</span>
                 <ArrowRight size={12} aria-hidden="true" />
@@ -630,7 +630,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                   data-testid="plant_clinic_camera_btn"
                   disabled={phase === 'compressing'}
                   onClick={() => cameraInputRef.current?.click()}
-                  className="kulv-spring-press flex-1 min-w-[140px] min-h-[44px] px-3.5 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer hover:opacity-95 disabled:opacity-50"
+                  className="kulv-spring-press flex-1 min-w-[140px] min-h-[44px] px-3.5 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer hover:opacity-95 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
                 >
                   <Camera size={15} aria-hidden="true" />
                   <span>{isEn ? 'Take Photo' : 'Tee foto'}</span>
@@ -640,7 +640,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                   data-testid="plant_clinic_upload_btn"
                   disabled={phase === 'compressing'}
                   onClick={() => uploadInputRef.current?.click()}
-                  className="kulv-spring-press flex-1 min-w-[140px] min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-50"
+                  className="kulv-spring-press flex-1 min-w-[140px] min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <Upload size={15} aria-hidden="true" />
                   <span>{isEn ? 'Upload Image' : 'Laadi pilt'}</span>
@@ -675,7 +675,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                     type="button"
                     onClick={() => uploadInputRef.current?.click()}
                     disabled={phase === 'analyzing'}
-                    className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                    className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     <RefreshCw size={13} aria-hidden="true" />
                     <span>{isEn ? 'Replace' : 'Vaheta'}</span>
@@ -686,7 +686,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                     onClick={handleResetPhoto}
                     disabled={phase === 'analyzing'}
                     aria-label={isEn ? 'Remove photo' : 'Eemalda foto'}
-                    className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-danger-text,#8C1D18)] inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                    className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] inline-flex items-center justify-center cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     <Trash2 size={15} aria-hidden="true" />
                   </button>
@@ -704,7 +704,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                 value={selectedBedId}
                 onChange={(e) => setSelectedBedId(e.target.value)}
                 disabled={phase === 'analyzing'}
-                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-xs text-[var(--kulv-text,#2A2E24)]"
+                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <option value="">{isEn ? 'Not specified' : 'Määramata'}</option>
                 {beds.map((bed) => (
@@ -727,7 +727,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                 value={selectedPlantId}
                 onChange={(e) => setSelectedPlantId(e.target.value)}
                 disabled={phase === 'analyzing'}
-                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-xs text-[var(--kulv-text,#2A2E24)]"
+                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <option value="">{isEn ? 'Auto-detect from photo' : 'Tuvasta fotolt'}</option>
                 {plantOptions.map((opt) => (
@@ -758,7 +758,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                   ? 'e.g. Yellow spots on lower tomato leaves after two cool rainy days'
                   : 'nt. Kollakad laigud tomati alumistel lehtedel pärast jahedaid vihmapäevi'
               }
-              className="w-full px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-xs text-[var(--kulv-text,#2A2E24)] resize-y min-h-[68px]"
+              className="w-full px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-xs text-[var(--kulv-text,#2A2E24)] resize-y min-h-[68px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             />
           </label>
 
@@ -789,7 +789,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                 type="button"
                 data-testid="plant_clinic_cancel_btn"
                 onClick={handleCancelAnalysis}
-                className="w-full min-h-[48px] px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[48px] px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <RotateCcw size={16} aria-hidden="true" />
                 <span>{isEn ? 'Cancel Analysis' : 'Katkesta analüüs'}</span>
@@ -800,7 +800,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                 data-testid="plant_clinic_analyze_btn"
                 disabled={!photo || phase === 'compressing' || isQuotaExhausted || !isOnline}
                 onClick={handleAnalyze}
-                className="w-full min-h-[48px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed transition-opacity"
+                className="w-full min-h-[48px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
               >
                 <Sparkles size={16} aria-hidden="true" />
                 <span>
@@ -832,7 +832,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
             >
               <div className="flex items-center gap-3">
                 <div
-                  className="w-9 h-9 rounded-full border-2 border-[var(--kulv-border,#C9BFA9)] border-t-[var(--kulv-primary,#4F6B45)] animate-spin shrink-0"
+                  className="w-9 h-9 rounded-full border-2 border-[var(--kulv-border,#C9BFA9)] border-t-[var(--kulv-primary,#4F6B45)] animate-spin motion-reduce:animate-none shrink-0"
                   aria-hidden="true"
                 />
                 <div>
@@ -846,7 +846,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                   </div>
                 </div>
               </div>
-              <div className="space-y-2.5 animate-pulse" aria-hidden="true">
+              <div className="space-y-2.5 animate-pulse motion-reduce:animate-none" aria-hidden="true">
                 <div className="h-6 w-2/3 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]" />
                 <div className="h-4 w-full rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]" />
                 <div className="h-4 w-5/6 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]" />
@@ -911,7 +911,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                         type="button"
                         data-testid="clinic_quota_upgrade_cta"
                         onClick={onOpenPricing}
-                        className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                        className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
                       >
                         <span>{isEn ? 'View KÜLV Pro plans' : 'Vaata KÜLV Pro paketti'}</span>
                         <ArrowRight size={14} aria-hidden="true" />
@@ -927,7 +927,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
               data-testid="plant_clinic_error_banner"
               className="rounded-xl border border-[var(--kulv-danger-border,#D9534F)] bg-[var(--kulv-accent-soft,rgba(169,92,68,0.14))] p-4 flex flex-col gap-3"
             >
-              <div className="flex items-start gap-2.5 text-[var(--kulv-danger-text,#8C1D18)]">
+              <div className="flex items-start gap-2.5 text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
                 <AlertTriangle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1">
                   <div className="text-sm font-bold">
@@ -942,7 +942,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                     type="button"
                     data-testid="plant_clinic_retry_btn"
                     onClick={handleAnalyze}
-                    className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
                   >
                     <RefreshCw size={14} aria-hidden="true" />
                     <span>{isEn ? 'Try Again' : 'Proovi uuesti'}</span>
@@ -951,7 +951,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
               )}
             </div>
           ) : phase === 'result' && result && severityMeta ? (
-            <div data-testid="plant_clinic_result_card" className="flex flex-col gap-4">
+            <div aria-live="polite" data-testid="plant_clinic_result_card" className="flex flex-col gap-4">
               {/* Triage Header — Zero Static Pills, Paired Icon + Text + Semantic Tint */}
               <div className="flex flex-col gap-1.5 pb-3 border-b border-[var(--kulv-border,#C9BFA9)]">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
@@ -1086,7 +1086,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                   data-testid="plant_clinic_save_journal_btn"
                   disabled={savedToJournal}
                   onClick={handleSaveToJournal}
-                  className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:opacity-95 disabled:opacity-65 disabled:cursor-default transition-opacity"
+                  className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:opacity-95 disabled:opacity-65 disabled:cursor-default transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
                 >
                   {savedToJournal ? (
                     <CheckCircle2 size={15} aria-hidden="true" />
@@ -1110,7 +1110,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                     data-testid="plant_clinic_schedule_task_btn"
                     disabled={scheduledTask}
                     onClick={handleScheduleTask}
-                    className="min-h-[44px] px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-65 disabled:cursor-default transition-colors"
+                    className="min-h-[44px] px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-65 disabled:cursor-default transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     {scheduledTask ? (
                       <CheckCircle2 size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
@@ -1133,11 +1133,23 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                   <button
                     type="button"
                     onClick={onSwitchToJournalFeed}
-                    className="min-h-[44px] px-3 rounded-xl bg-transparent border-none text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] underline cursor-pointer whitespace-nowrap"
+                    className="min-h-[44px] px-3 rounded-xl bg-transparent border-none text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] underline cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     {isEn ? 'View in Journal' : 'Vaata päevikus'}
                   </button>
                 )}
+              </div>
+              <div role="status" aria-live="polite" className="sr-only">
+                {savedToJournal
+                  ? isEn
+                    ? 'Diagnosis saved to garden journal.'
+                    : 'Diagnoos salvestati aiapäevikusse.'
+                  : ''}
+                {scheduledTask
+                  ? isEn
+                    ? ' Treatment follow-up task added.'
+                    : ' Hooldustöö lisati ülesannetesse.'
+                  : ''}
               </div>
             </div>
           ) : (
@@ -1202,7 +1214,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
               <button
                 type="button"
                 onClick={onSwitchToJournalFeed}
-                className="min-h-[44px] px-2.5 rounded-lg bg-transparent border-none text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-2.5 rounded-xl bg-transparent border-none text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 {isEn ? 'Open full journal' : 'Ava kogu päevik'}
               </button>
@@ -1220,7 +1232,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                     className="w-12 h-12 rounded-xl object-cover border border-[var(--kulv-border,#C9BFA9)] shrink-0"
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] flex items-center justify-center text-[var(--kulv-danger-text,#8C1D18)] shrink-0">
+                  <div className="w-12 h-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] flex items-center justify-center text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] shrink-0">
                     <Stethoscope size={18} aria-hidden="true" />
                   </div>
                 )}

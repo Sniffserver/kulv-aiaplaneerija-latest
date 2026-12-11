@@ -60,10 +60,29 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
   const { packets, shoppingChecks, customItems } = useSeedInventoryStore();
   const printContentRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const tabRefs = useRef<Partial<Record<GardenPrintMode, HTMLButtonElement | null>>>({});
   const [printMode, setPrintMode] = useState<GardenPrintMode>(initialMode);
   const [includeCareNotes, setIncludeCareNotes] = useState(true);
   const isEn = language === 'en';
   const activeYear = selectedYear || new Date().getFullYear();
+
+  const printModesOrder: GardenPrintMode[] = ['binder', 'labels', 'health', 'seeds_harvest'];
+
+  const handlePrintModeKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const idx = printModesOrder.indexOf(printMode);
+    if (idx === -1) return;
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % printModesOrder.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + printModesOrder.length) % printModesOrder.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = printModesOrder.length - 1;
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const target = printModesOrder[nextIdx];
+      setPrintMode(target);
+      tabRefs.current[target]?.focus();
+    }
+  };
 
   const healthReport = useMemo(
     () =>
@@ -197,20 +216,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
       role="dialog"
       aria-modal="true"
       aria-labelledby="garden_binder_dialog_title"
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(25, 30, 24, 0.75)',
-        backdropFilter: 'blur(4px)',
-        zIndex: 99999,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px'
-      }}
+      className="fixed inset-0 z-[1200] flex items-center justify-center bg-[rgba(25,30,24,0.75)] backdrop-blur-[4px] p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -296,15 +302,22 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
             <div
               role="tablist"
               aria-label={isEn ? 'Print layout mode' : 'Trükirežiim'}
+              onKeyDown={handlePrintModeKeyDown}
               className="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-x-auto max-w-full"
             >
               <button
+                ref={(el) => {
+                  tabRefs.current.binder = el;
+                }}
+                id="print-mode-tab-binder"
                 type="button"
                 role="tab"
                 aria-selected={printMode === 'binder'}
+                aria-controls="garden_binder_printable"
+                tabIndex={printMode === 'binder' ? 0 : -1}
                 data-testid="print_mode_binder_tab"
                 onClick={() => setPrintMode('binder')}
-                className={`min-h-[44px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                className={`min-h-[44px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                   printMode === 'binder'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
@@ -314,12 +327,18 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                 <span>{isEn ? 'Garden Map & Binder' : 'Aiaplaan ja köide'}</span>
               </button>
               <button
+                ref={(el) => {
+                  tabRefs.current.labels = el;
+                }}
+                id="print-mode-tab-labels"
                 type="button"
                 role="tab"
                 aria-selected={printMode === 'labels'}
+                aria-controls="garden_binder_printable"
+                tabIndex={printMode === 'labels' ? 0 : -1}
                 data-testid="print_mode_labels_tab"
                 onClick={() => setPrintMode('labels')}
-                className={`min-h-[44px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                className={`min-h-[44px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                   printMode === 'labels'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
@@ -329,12 +348,18 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                 <span>{isEn ? 'Bed Stake Labels' : 'Peenrasildid'}</span>
               </button>
               <button
+                ref={(el) => {
+                  tabRefs.current.health = el;
+                }}
+                id="print-mode-tab-health"
                 type="button"
                 role="tab"
                 aria-selected={printMode === 'health'}
+                aria-controls="garden_binder_printable"
+                tabIndex={printMode === 'health' ? 0 : -1}
                 data-testid="print_mode_health_tab"
                 onClick={() => setPrintMode('health')}
-                className={`min-h-[44px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                className={`min-h-[44px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                   printMode === 'health'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
@@ -344,12 +369,18 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                 <span>{isEn ? 'Health Report' : 'Terviseraport'}</span>
               </button>
               <button
+                ref={(el) => {
+                  tabRefs.current.seeds_harvest = el;
+                }}
+                id="print-mode-tab-seeds_harvest"
                 type="button"
                 role="tab"
                 aria-selected={printMode === 'seeds_harvest'}
+                aria-controls="garden_binder_printable"
+                tabIndex={printMode === 'seeds_harvest' ? 0 : -1}
                 data-testid="print_mode_seeds_harvest_tab"
                 onClick={() => setPrintMode('seeds_harvest')}
-                className={`min-h-[44px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                className={`min-h-[44px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                   printMode === 'seeds_harvest'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
@@ -366,7 +397,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                 aria-pressed={includeCareNotes}
                 data-testid="print_labels_care_toggle"
                 onClick={() => setIncludeCareNotes((v) => !v)}
-                className="min-h-[42px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 {includeCareNotes
                   ? isEn
@@ -382,7 +413,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
               type="button"
               onClick={handlePrint}
               data-testid="binder_print_action_btn"
-              className="min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              className="min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
             >
               <Printer size={16} aria-hidden="true" />
               <span>{isEn ? 'Print / Save PDF' : 'Trüki / Salvesta PDF'}</span>
@@ -405,6 +436,8 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
         <div
           ref={printContentRef}
           id="garden_binder_printable"
+          role="tabpanel"
+          aria-labelledby={`print-mode-tab-${printMode}`}
           style={{
             overflowY: 'auto',
             padding: '24px 28px',
@@ -520,7 +553,14 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     </thead>
                     <tbody>
                       {beds.map((bed) => {
-                        const crops = Array.from(new Set((bed.plantings || []).map((c) => c.plantName)));
+                        const crops = Array.from(
+                          new Set(
+                            (bed.plantings || []).map((c) => {
+                              const found = safePlants.find((p) => p.id === c.plantId);
+                              return isEn && found?.nameEn ? found.nameEn : c.plantName;
+                            })
+                          )
+                        );
                         return (
                           <tr key={bed.id} style={{ borderBottom: '1px solid #EAE5D9' }}>
                             <td style={{ padding: '7px 10px', fontWeight: 700, color: '#1C2419' }}>{bed.name}</td>
@@ -770,26 +810,10 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                         {jumpHandler && (
                           <button
                             type="button"
-                            className="no-print"
+                            className="no-print min-h-[44px] px-3 py-1.5 rounded-xl border border-[#C9BFA9] bg-white text-[#2B3A26] text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                             onClick={() => {
                               onClose();
                               jumpHandler();
-                            }}
-                            style={{
-                              minHeight: '36px',
-                              padding: '6px 10px',
-                              borderRadius: '8px',
-                              border: '1px solid #C9BFA9',
-                              backgroundColor: '#FFFFFF',
-                              color: '#2B3A26',
-                              fontSize: '11px',
-                              fontWeight: 700,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              cursor: 'pointer',
-                              whiteSpace: 'nowrap',
-                              flexShrink: 0
                             }}
                           >
                             <span>{isEn ? 'Open' : 'Ava'}</span>

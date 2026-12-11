@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GardenBed, HarvestQuality, JournalEntry, Plant } from '../../types';
 import { getTodayInTimeZone } from '../../logic/dateTime';
 import { Check, Minus, Plus, RotateCcw, Scale, X } from 'lucide-react';
@@ -109,6 +109,8 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
   const [loggedBanner, setLoggedBanner] = useState<string | null>(null);
   const [sessionCount, setSessionCount] = useState<number>(0);
   const [sessionTotalKg, setSessionTotalKg] = useState<number>(0);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const selectedBed = useMemo(
     () => beds.find((b) => b.id === selectedBedId) || null,
@@ -149,19 +151,23 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
     setSessionTotalKg(0);
   }, [isOpen, initialBedId, beds, defaultBedId, timezone]);
 
-  // Auto-select first planted crop of the chosen bed when bed changes
+  // Auto-select first planted crop ONLY when sheet opens or bed changes (never overwrite manual crop pick)
   useEffect(() => {
     if (!isOpen) return;
     if (bedCrops.length > 0) {
       setSelectedPlantId(bedCrops[0].id);
-    } else if (plants.length > 0 && !plants.some((p) => p.id === selectedPlantId)) {
-      setSelectedPlantId(plants[0].id);
+    } else if (plants.length > 0) {
+      setSelectedPlantId((prev) => (plants.some((p) => p.id === prev) ? prev : plants[0].id));
     }
-  }, [isOpen, selectedBedId, bedCrops, plants, selectedPlantId]);
+  }, [isOpen, selectedBedId, bedCrops, plants]);
 
-  // Close on Escape
+  // Focus capture/restoration & Escape dismissal
   useEffect(() => {
     if (!isOpen) return;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusTimer = window.setTimeout(() => {
+      closeBtnRef.current?.focus();
+    }, 0);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -169,7 +175,15 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKeyDown);
+      const prev = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (prev && prev.isConnected) {
+        prev.focus();
+      }
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -327,11 +341,12 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
             </div>
 
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
               data-testid="quick_harvest_close_btn"
               aria-label={isEn ? 'Close quick harvest dialog' : 'Sulge saagikoristuse aken'}
-              className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer shrink-0 bg-transparent"
+              className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer shrink-0 bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <X size={18} aria-hidden="true" />
             </button>
@@ -481,7 +496,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                     aria-pressed={unit === u}
                     data-testid={`quick_harvest_unit_${u}`}
                     onClick={() => handleUnitChange(u)}
-                    className={`kulv-spring-press min-h-[38px] min-w-[44px] px-3 rounded-lg border-none text-xs font-bold cursor-pointer ${
+                    className={`kulv-spring-press min-h-[44px] min-w-[44px] px-3 rounded-lg border-none text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                       unit === u
                         ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                         : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -625,7 +640,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
             <div
               role="alert"
               data-testid="quick_harvest_error"
-              className="px-3 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]"
+              className="px-3 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
             >
               {errorMsg}
             </div>

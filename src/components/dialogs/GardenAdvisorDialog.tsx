@@ -307,7 +307,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
               onClick={onClose}
               data-testid="garden_advisor_close_btn"
               aria-label={isEn ? 'Close garden advisor' : 'Sulge aianõustaja'}
-              className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0 bg-transparent"
+              className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0 bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <X size={18} aria-hidden="true" />
             </button>
@@ -371,10 +371,10 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                 type="submit"
                 disabled={loading || !isOnline}
                 data-testid="garden_advisor_submit_btn"
-                className="kulv-spring-press min-h-[44px] min-w-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                className="kulv-spring-press min-h-[44px] min-w-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
               >
                 {loading ? (
-                  <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+                  <Loader2 size={15} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
                 ) : (
                   <Send size={15} aria-hidden="true" />
                 )}
@@ -397,7 +397,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                       disabled={loading || !isOnline}
                       data-testid={`garden_advisor_prompt_${item.id}`}
                       onClick={() => void submitQuestion(label)}
-                      className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] hover:border-[var(--kulv-primary,#4F6B45)] text-left text-xs font-medium text-[var(--kulv-text,#2A2E24)] cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] hover:border-[var(--kulv-primary,#4F6B45)] text-left text-xs font-medium text-[var(--kulv-text,#2A2E24)] cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                     >
                       {label}
                     </button>
@@ -418,7 +418,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
               <div className="flex items-center gap-2.5 text-xs font-medium text-[var(--kulv-text,#2A2E24)]">
                 <Loader2
                   size={16}
-                  className="animate-spin text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                  className="animate-spin motion-reduce:animate-none text-[var(--kulv-primary,#4F6B45)] shrink-0"
                   aria-hidden="true"
                 />
                 <span>
@@ -433,7 +433,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                   abortRef.current?.abort();
                   setLoading(false);
                 }}
-                className="min-h-[36px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 {isEn ? 'Cancel' : 'Tühista'}
               </button>
@@ -445,7 +445,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
             <div
               role="alert"
               data-testid="garden_advisor_error"
-              className="px-3.5 py-3 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] flex items-start justify-between gap-3"
+              className="px-3.5 py-3 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] flex items-start justify-between gap-3"
             >
               <div className="flex items-start gap-2 min-w-0">
                 <AlertTriangle size={15} className="shrink-0 mt-0.5" aria-hidden="true" />
@@ -455,7 +455,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                 <button
                   type="button"
                   onClick={() => void submitQuestion(lastAsked)}
-                  className="min-h-[36px] px-2.5 rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                  className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <RefreshCw size={12} aria-hidden="true" />
                   <span>{isEn ? 'Retry' : 'Proovi uuesti'}</span>
@@ -480,6 +480,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
           {/* Advice Result */}
           {result && !loading && (
             <div
+              aria-live="polite"
               data-testid="garden_advisor_result"
               className="flex flex-col gap-3.5 border-t border-[var(--kulv-border,#C9BFA9)]/80 pt-3.5"
             >
@@ -551,7 +552,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                             disabled={isAdded}
                             data-testid={`garden_advisor_add_task_${idx}`}
                             onClick={() => handleAddActionAsTask(action, idx)}
-                            className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                            className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                               isAdded
                                 ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] cursor-default'
                                 : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -602,7 +603,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                         key={i}
                         type="button"
                         onClick={() => void submitQuestion(followUp)}
-                        className="kulv-spring-press min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-medium text-[var(--kulv-text,#2A2E24)] cursor-pointer text-left"
+                        className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-medium text-[var(--kulv-text,#2A2E24)] cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                       >
                         {followUp}
                       </button>

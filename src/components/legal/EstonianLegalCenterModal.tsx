@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Building2, Cookie, FileText, ShieldCheck, X } from 'lucide-react';
 
 export type LegalTabId = 'privacy' | 'terms' | 'cookies' | 'contact';
@@ -19,14 +19,30 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
   onClose
 }) => {
   const isEn = language === 'en';
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const tabRefs = useRef<Partial<Record<LegalTabId, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
     if (!isOpen) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const frame = window.requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', handleKey);
+      if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
+        previousFocusRef.current.focus();
+      }
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -41,14 +57,21 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const currentIndex = tabs.findIndex((t) => t.id === activeTab);
     if (currentIndex === -1) return;
+    let nextIndex: number | null = null;
     if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      const next = tabs[(currentIndex + 1) % tabs.length];
-      onSelectTab(next.id);
+      nextIndex = (currentIndex + 1) % tabs.length;
     } else if (e.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    } else if (e.key === 'Home') {
+      nextIndex = 0;
+    } else if (e.key === 'End') {
+      nextIndex = tabs.length - 1;
+    }
+    if (nextIndex !== null) {
       e.preventDefault();
-      const prev = tabs[(currentIndex - 1 + tabs.length) % tabs.length];
-      onSelectTab(prev.id);
+      const target = tabs[nextIndex];
+      onSelectTab(target.id);
+      tabRefs.current[target.id]?.focus();
     }
   };
 
@@ -88,11 +111,12 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
               </p>
             </div>
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
               data-testid="legal_modal_close_btn"
               aria-label={isEn ? 'Close legal center' : 'Sulge õigusteave'}
-              className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+              className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <X size={18} aria-hidden="true" />
             </button>
@@ -111,12 +135,18 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
             return (
               <button
                 key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[tab.id] = el;
+                }}
+                id={`legal-tab-${tab.id}`}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-controls={`legal-panel-${tab.id}`}
+                tabIndex={active ? 0 : -1}
                 data-testid={`legal_tab_${tab.id}`}
                 onClick={() => onSelectTab(tab.id)}
-                className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 border ${
+                className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                   active
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
@@ -133,7 +163,13 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
         <div className="p-5 sm:p-6 overflow-y-auto text-sm leading-relaxed space-y-4">
           <div key={activeTab} className="kulv-organic-enter">
           {activeTab === 'privacy' && (
-            <div data-testid="legal_panel_privacy" className="space-y-4">
+            <div
+              role="tabpanel"
+              id="legal-panel-privacy"
+              aria-labelledby="legal-tab-privacy"
+              data-testid="legal_panel_privacy"
+              className="space-y-4"
+            >
               <h3 className="font-serif-display m-0 text-lg font-bold">
                 {isEn ? 'Privacy Policy (EU GDPR & Estonian AKI)' : 'Privaatsuspoliitika (EL GDPR ja AKI)'}
               </h3>
@@ -180,7 +216,13 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
           )}
 
           {activeTab === 'terms' && (
-            <div data-testid="legal_panel_terms" className="space-y-4">
+            <div
+              role="tabpanel"
+              id="legal-panel-terms"
+              aria-labelledby="legal-tab-terms"
+              data-testid="legal_panel_terms"
+              className="space-y-4"
+            >
               <h3 className="font-serif-display m-0 text-lg font-bold">
                 {isEn
                   ? 'Terms of Service & 14-Day Digital Withdrawal Notice'
@@ -218,7 +260,13 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
           )}
 
           {activeTab === 'cookies' && (
-            <div data-testid="legal_panel_cookies" className="space-y-4">
+            <div
+              role="tabpanel"
+              id="legal-panel-cookies"
+              aria-labelledby="legal-tab-cookies"
+              data-testid="legal_panel_cookies"
+              className="space-y-4"
+            >
               <h3 className="font-serif-display m-0 text-lg font-bold">
                 {isEn ? 'Cookies & Local Device Storage' : 'Küpsised ja seadmepõhine salvestus'}
               </h3>
@@ -265,7 +313,13 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
           )}
 
           {activeTab === 'contact' && (
-            <div data-testid="legal_panel_contact" className="space-y-4">
+            <div
+              role="tabpanel"
+              id="legal-panel-contact"
+              aria-labelledby="legal-tab-contact"
+              data-testid="legal_panel_contact"
+              className="space-y-4"
+            >
               <h3 className="font-serif-display m-0 text-lg font-bold">
                 {isEn ? 'Operator & Merchant Information (Estonia)' : 'Teenusepakkuja ja kaupmehe andmed (Eesti)'}
               </h3>
@@ -281,7 +335,11 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                 </div>
                 <div className="flex justify-between gap-4 border-b border-[var(--kulv-border,#C9BFA9)]/50 pb-1.5">
                   <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Legal Entity' : 'Ärinimi'}</span>
-                  <span className="font-semibold">KÜLV Aiandus OÜ (registriandmete kohatäide)</span>
+                  <span className="font-semibold">
+                    {isEn
+                      ? 'KÜLV Aiandus OÜ (registration details placeholder)'
+                      : 'KÜLV Aiandus OÜ (registriandmete kohatäide)'}
+                  </span>
                 </div>
                 <div className="flex justify-between gap-4 border-b border-[var(--kulv-border,#C9BFA9)]/50 pb-1.5">
                   <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Estonian Registry Code' : 'Registrikood'}</span>
@@ -289,7 +347,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                 </div>
                 <div className="flex justify-between gap-4 border-b border-[var(--kulv-border,#C9BFA9)]/50 pb-1.5">
                   <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Location' : 'Asukoht'}</span>
-                  <span className="font-semibold">Tallinn / Tartu, Eesti</span>
+                  <span className="font-semibold">
+                    {isEn ? 'Tallinn / Tartu, Estonia' : 'Tallinn / Tartu, Eesti'}
+                  </span>
                 </div>
                 <div className="flex justify-between gap-4">
                   <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Customer Support & GDPR' : 'Klienditugi ja GDPR'}</span>

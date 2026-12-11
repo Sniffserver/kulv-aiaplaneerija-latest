@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { BedPlantingCell, GardenBed, Plant } from '../types';
 import { CompanionEngine, CellSynergyDetails } from '../logic/companionEngine';
 import { CropRotationEngine } from '../logic/cropRotationEngine';
@@ -62,15 +62,29 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
   const [showGrowthChart, setShowGrowthChart] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [cropSearchQuery, setCropSearchQuery] = useState('');
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
+    if (!isOpen) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const frame = window.requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
+        previousFocusRef.current.focus();
+      }
+    };
   }, [isOpen, onClose]);
 
   useEffect(() => {
@@ -174,7 +188,8 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                   className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate"
                 >
                   {cell
-                    ? cell.plantName || plantInfo?.name || (isEn ? 'Planted crop' : 'Istutatud taim')
+                    ? (isEn && plantInfo?.nameEn ? plantInfo.nameEn : cell.plantName || plantInfo?.name) ||
+                      (isEn ? 'Planted crop' : 'Istutatud taim')
                     : isEn
                       ? 'Empty planting cell'
                       : 'Tühi istutuslahter'}
@@ -189,6 +204,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
             </div>
 
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
               aria-label={isEn ? 'Close cell actions' : 'Sulge lahtri toimingud'}
@@ -424,7 +440,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                     onRemove(cell);
                     onClose();
                   }}
-                  className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent hover:border-[var(--kulv-danger,#B85C33)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer mt-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent hover:border-[var(--kulv-danger,#B85C33)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer mt-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <Trash2 size={15} aria-hidden="true" />
                   <span>{isEn ? 'Remove plant from cell' : 'Eemalda taim ruudustikult'}</span>
@@ -433,7 +449,21 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
 
               {showGrowthChart && (
                 <div className="kulv-organic-enter pt-1">
-                  <Suspense fallback={null}>
+                  <Suspense
+                    fallback={
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-4 space-y-2.5 animate-pulse motion-reduce:animate-none"
+                      >
+                        <div className="h-4 w-1/2 rounded bg-[var(--kulv-border,#C9BFA9)]/60" />
+                        <div className="h-28 w-full rounded-xl bg-[var(--kulv-border,#C9BFA9)]/40" />
+                        <span className="sr-only">
+                          {isEn ? 'Loading growth curve...' : 'Laen kasvugraafikut...'}
+                        </span>
+                      </div>
+                    }
+                  >
                     <PlantGrowthProgressChart
                       planting={cell}
                       plant={plantInfo}
@@ -466,7 +496,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
                         {isEn
-                          ? `Plant active crop: ${selectedDockPlant.name}`
+                          ? `Plant active crop: ${selectedDockPlant.nameEn || selectedDockPlant.name}`
                           : `Istuta aktiivne taim: ${selectedDockPlant.name}`}
                       </div>
                       {prospectiveSynergy && prospectiveSynergy.status !== 'neutral' && (
@@ -488,8 +518,11 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                     data-testid="mobile_cell_plant_active"
                     onClick={() => {
                       onPlantCandidate(selectedDockPlant, coords.x, coords.y);
+                      const dockDisplayName = isEn
+                        ? selectedDockPlant.nameEn || selectedDockPlant.name
+                        : selectedDockPlant.name;
                       setActionFeedback(
-                        isEn ? `Planted: ${selectedDockPlant.name}` : `Istutatud: ${selectedDockPlant.name}!`
+                        isEn ? `Planted: ${dockDisplayName}` : `Istutatud: ${dockDisplayName}!`
                       );
                       setTimeout(() => onClose(), 750);
                     }}
@@ -527,7 +560,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                     value={cropSearchQuery}
                     onChange={(e) => setCropSearchQuery(e.target.value)}
                     placeholder={isEn ? 'Search crop or family...' : 'Otsi taime või sugukonda...'}
-                    className="w-full min-h-[44px] pl-9 pr-10 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-xs text-[var(--kulv-text,#2A2E24)] placeholder:text-[var(--kulv-text-muted,#5F675A)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                    className="w-full min-h-[44px] pl-9 pr-12 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-xs text-[var(--kulv-text,#2A2E24)] placeholder:text-[var(--kulv-text-muted,#5F675A)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   />
                   {cropSearchQuery && (
                     <button
@@ -535,7 +568,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                       data-testid="mobile_cell_crop_search_clear"
                       onClick={() => setCropSearchQuery('')}
                       aria-label={isEn ? 'Clear crop search' : 'Tühjenda taimeotsing'}
-                      className="kulv-spring-press absolute right-1 min-w-[36px] min-h-[36px] rounded-lg border-0 bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer"
+                      className="kulv-spring-press absolute right-0.5 min-w-[44px] min-h-[44px] rounded-xl border-0 bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                     >
                       <X size={14} aria-hidden="true" />
                     </button>
@@ -544,26 +577,31 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
 
                 {filteredCandidatePlants.length > 0 ? (
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-[240px] overflow-y-auto p-0.5">
-                    {filteredCandidatePlants.map((plant) => (
-                      <button
-                        key={plant.id}
-                        type="button"
-                        data-testid={`mobile_cell_candidate_${plant.id}`}
-                        onClick={() => {
-                          if (onPlantCandidate) {
-                            onPlantCandidate(plant, coords.x, coords.y);
-                            setActionFeedback(isEn ? `Planted: ${plant.name}` : `Istutatud: ${plant.name}!`);
-                            setTimeout(() => onClose(), 750);
-                          }
-                        }}
-                        className="kulv-spring-press min-h-[60px] px-2 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                      >
-                        <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={24} ariaHidden />
-                        <span className="text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] truncate max-w-full">
-                          {isEn && plant.nameEn ? plant.nameEn : plant.name}
-                        </span>
-                      </button>
-                    ))}
+                    {filteredCandidatePlants.map((plant) => {
+                      const candidateName = isEn && plant.nameEn ? plant.nameEn : plant.name;
+                      return (
+                        <button
+                          key={plant.id}
+                          type="button"
+                          data-testid={`mobile_cell_candidate_${plant.id}`}
+                          onClick={() => {
+                            if (onPlantCandidate) {
+                              onPlantCandidate(plant, coords.x, coords.y);
+                              setActionFeedback(
+                                isEn ? `Planted: ${candidateName}` : `Istutatud: ${candidateName}!`
+                              );
+                              setTimeout(() => onClose(), 750);
+                            }
+                          }}
+                          className="kulv-spring-press min-h-[60px] px-2 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                        >
+                          <BotanicalPlantIcon plantId={plant.id} plantName={candidateName} size={24} ariaHidden />
+                          <span className="text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] truncate max-w-full">
+                            {candidateName}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div
@@ -578,7 +616,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                     <button
                       type="button"
                       onClick={() => setCropSearchQuery('')}
-                      className="kulv-spring-press min-h-[44px] px-3.5 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-semibold cursor-pointer"
+                      className="kulv-spring-press min-h-[44px] px-3.5 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                     >
                       {isEn ? 'Show all crops' : 'Näita kõiki taimi'}
                     </button>

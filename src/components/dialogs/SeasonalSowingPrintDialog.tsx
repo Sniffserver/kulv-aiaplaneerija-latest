@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Plant, GardenBed } from '../../types';
 import { generateSeasonalSowingCSV } from '../../logic/csvExport';
 import { ESTONIAN_REGIONS, EstonianFrostEngine } from '../../logic/estonianFrostEngine';
 import { useCropRotationStore } from '../../stores/cropRotationStore';
 import { Printer, Download, X, Calendar, Sprout, ShieldCheck, Snowflake, Sun, Home, Leaf } from 'lucide-react';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
+
+type SowingFilterId = 'all' | 'indoor' | 'direct' | 'transplant';
 
 interface SeasonalSowingPrintDialogProps {
   isOpen: boolean;
@@ -25,9 +27,51 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
   const regionProfile = ESTONIAN_REGIONS[selectedRegion] || ESTONIAN_REGIONS.central;
   const frostData = EstonianFrostEngine.getAdjustedFrostDates(selectedRegion, 'none');
 
-  const [activeFilter, setActiveFilter] = useState<'all' | 'indoor' | 'direct' | 'transplant'>('all');
+  const [activeFilter, setActiveFilter] = useState<SowingFilterId>('all');
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const filterRefs = useRef<Partial<Record<SowingFilterId, HTMLButtonElement | null>>>({});
+
+  useEffect(() => {
+    if (!isOpen) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const frame = window.requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
+        previousFocusRef.current.focus();
+      }
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const filterOrder: SowingFilterId[] = ['all', 'indoor', 'direct', 'transplant'];
+  const handleFilterKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const idx = filterOrder.indexOf(activeFilter);
+    if (idx === -1) return;
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % filterOrder.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + filterOrder.length) % filterOrder.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = filterOrder.length - 1;
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const target = filterOrder[nextIdx];
+      setActiveFilter(target);
+      filterRefs.current[target]?.focus();
+    }
+  };
 
   const handlePrint = () => {
     window.print();
@@ -67,17 +111,8 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
       role="dialog"
       aria-modal="true"
       aria-labelledby="print-sowing-title"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(20, 24, 18, 0.72)',
-        backdropFilter: 'blur(4px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-        zIndex: 1100
-      }}
+      data-testid="seasonal_sowing_print_dialog"
+      className="fixed inset-0 z-[1100] flex items-center justify-center bg-[rgba(20,24,18,0.72)] backdrop-blur-[4px] p-4"
       onClick={onClose}
     >
       {/* Print-specific stylesheet */}
@@ -126,184 +161,120 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
       <div
         id="seasonal-sowing-printable"
         onClick={(e) => e.stopPropagation()}
-        style={{
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          borderRadius: '16px',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          boxShadow: 'var(--kulv-shadow-card, 0 12px 40px rgba(0,0,0,0.25))',
-          maxWidth: '1040px',
-          width: '100%',
-          maxHeight: '92vh',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden'
-        }}
+        className="w-full max-w-[1040px] max-h-[92vh] rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header with Actions */}
-        <div
-          className="no-print"
-          style={{
-            padding: '16px 20px',
-            borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '12px',
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)'
-          }}
-        >
+        <div className="no-print px-5 py-4 border-b border-[var(--kulv-border,#C9BFA9)] flex items-center justify-between flex-wrap gap-3 bg-[var(--kulv-surface,#FFFDF8)]">
           <div>
             <h2
               id="print-sowing-title"
-              className="font-serif-display"
-              style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
+              className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]"
             >
               {language === 'en'
                 ? 'Seasonal Sowing Schedule & Field Guide'
                 : 'Hooajaline külvikava & aiatööde kalender'}
             </h2>
-            <div style={{ fontSize: '12px', color: 'var(--kulv-text-muted, #5F675A)', marginTop: '2px' }}>
+            <div className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
               {language === 'en'
                 ? `Region: ${regionProfile.nameEn} (${regionProfile.hardinessZone}) · Frost-free: ${frostData.springFrostMMDD} – ${frostData.autumnFrostMMDD}`
                 : `Agrokliima vöönd: ${regionProfile.nameEt} (${regionProfile.hardinessZone}) · Öökülmavaba periood: ${frostData.springFrostMMDD} – ${frostData.autumnFrostMMDD} (${frostData.frostFreeDays} päeva)`}
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div className="flex items-center gap-2 flex-wrap">
             <button
+              type="button"
               onClick={handlePrint}
               data-testid="print_sowing_schedule_btn"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 14px',
-                minHeight: '38px',
-                borderRadius: '8px',
-                backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: 'var(--kulv-button-text, #FFFFFF)',
-                border: 'none',
-                fontSize: '12px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
+              className="min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
             >
-              <Printer size={15} />
+              <Printer size={15} aria-hidden="true" />
               <span>{language === 'en' ? 'Print / PDF' : 'Prindi / PDF'}</span>
             </button>
 
             <button
+              type="button"
               onClick={handleDownloadCsv}
               data-testid="download_sowing_csv_btn"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 14px',
-                minHeight: '38px',
-                borderRadius: '8px',
-                backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                color: 'var(--kulv-text, #2A2E24)',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                fontSize: '12px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
-              <Download size={15} />
+              <Download size={15} aria-hidden="true" />
               <span>{language === 'en' ? 'Export CSV' : 'Ekspordi CSV'}</span>
             </button>
 
             <button
+              ref={closeBtnRef}
+              type="button"
               onClick={onClose}
+              data-testid="sowing_print_close_btn"
               aria-label={language === 'en' ? 'Close dialog' : 'Sulge aken'}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--kulv-text-muted, #5F675A)',
-                padding: '6px',
-                borderRadius: '8px',
-                minWidth: '38px',
-                minHeight: '38px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
+              className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
-              <X size={20} />
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {/* Method filter buttons (screen only) */}
         <div
-          className="no-print"
-          style={{
-            padding: '8px 20px',
-            backgroundColor: 'var(--kulv-surface-muted, #F4EEDF)',
-            borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            overflowX: 'auto'
-          }}
+          role="group"
+          aria-label={language === 'en' ? 'Sowing method filter' : 'Külviviisi filter'}
+          onKeyDown={handleFilterKeyDown}
+          className="no-print px-5 py-2.5 bg-[var(--kulv-surface-muted,#F4EEDF)] border-b border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2 overflow-x-auto"
         >
-          <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--kulv-text-muted, #5F675A)' }}>
+          <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)] shrink-0">
             {language === 'en' ? 'Method filter:' : 'Külviviis:'}
           </span>
-          {[
-            {
-              id: 'all',
-              icon: null,
-              labelEt: `Kõik kultuurid (${plants.length})`,
-              labelEn: `All Crops (${plants.length})`
-            },
-            {
-              id: 'indoor',
-              icon: <Home size={12} aria-hidden="true" className="shrink-0" />,
-              labelEt: `Ettekasvatus (${plants.filter((p) => p.weeksBeforeFrostSowIndoors).length})`,
-              labelEn: `Indoor Sowing (${plants.filter((p) => p.weeksBeforeFrostSowIndoors).length})`
-            },
-            {
-              id: 'direct',
-              icon: <Sprout size={12} aria-hidden="true" className="shrink-0" />,
-              labelEt: `Otsekülv (${plants.filter((p) => !p.weeksBeforeFrostSowIndoors && p.optimalSowDateStart).length})`,
-              labelEn: `Direct Sowing (${plants.filter((p) => !p.weeksBeforeFrostSowIndoors && p.optimalSowDateStart).length})`
-            },
-            {
-              id: 'transplant',
-              icon: <Leaf size={12} aria-hidden="true" className="shrink-0" />,
-              labelEt: `Istutus (${plants.filter((p) => p.optimalPlantOutDate).length})`,
-              labelEn: `Transplanting (${plants.filter((p) => p.optimalPlantOutDate).length})`
-            }
-          ].map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setActiveFilter(f.id as typeof activeFilter)}
-              className="inline-flex items-center gap-1.5"
-              style={{
-                padding: '4px 10px',
-                borderRadius: '6px',
-                fontSize: '11px',
-                fontWeight: activeFilter === f.id ? 700 : 500,
-                border:
-                  activeFilter === f.id
-                    ? '1px solid var(--kulv-primary, #4F6B45)'
-                    : '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: activeFilter === f.id ? 'var(--kulv-surface, #FFFDF8)' : 'transparent',
-                color: activeFilter === f.id ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text, #2A2E24)',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              {f.icon}
-              <span>{language === 'en' ? f.labelEn : f.labelEt}</span>
-            </button>
-          ))}
+          {(
+            [
+              {
+                id: 'all',
+                icon: null,
+                labelEt: `Kõik kultuurid (${plants.length})`,
+                labelEn: `All Crops (${plants.length})`
+              },
+              {
+                id: 'indoor',
+                icon: <Home size={12} aria-hidden="true" className="shrink-0" />,
+                labelEt: `Ettekasvatus (${plants.filter((p) => p.weeksBeforeFrostSowIndoors).length})`,
+                labelEn: `Indoor Sowing (${plants.filter((p) => p.weeksBeforeFrostSowIndoors).length})`
+              },
+              {
+                id: 'direct',
+                icon: <Sprout size={12} aria-hidden="true" className="shrink-0" />,
+                labelEt: `Otsekülv (${plants.filter((p) => !p.weeksBeforeFrostSowIndoors && p.optimalSowDateStart).length})`,
+                labelEn: `Direct Sowing (${plants.filter((p) => !p.weeksBeforeFrostSowIndoors && p.optimalSowDateStart).length})`
+              },
+              {
+                id: 'transplant',
+                icon: <Leaf size={12} aria-hidden="true" className="shrink-0" />,
+                labelEt: `Istutus (${plants.filter((p) => p.optimalPlantOutDate).length})`,
+                labelEn: `Transplanting (${plants.filter((p) => p.optimalPlantOutDate).length})`
+              }
+            ] as Array<{ id: SowingFilterId; icon: React.ReactNode; labelEt: string; labelEn: string }>
+          ).map((f) => {
+            const isSelected = activeFilter === f.id;
+            return (
+              <button
+                key={f.id}
+                ref={(el) => {
+                  filterRefs.current[f.id] = el;
+                }}
+                type="button"
+                aria-pressed={isSelected}
+                data-testid={`sowing_filter_${f.id}`}
+                onClick={() => setActiveFilter(f.id)}
+                className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                  isSelected
+                    ? 'border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary,#4F6B45)] font-bold'
+                    : 'border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
+                }`}
+              >
+                {f.icon}
+                <span>{language === 'en' ? f.labelEn : f.labelEt}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Printable Content Body */}
@@ -335,15 +306,20 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
                 {new Date().toLocaleDateString(language === 'en' ? 'en-US' : 'et-EE')}
               </div>
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--kulv-text, #2A2E24)', lineHeight: 1.5 }}>
-              <strong>{language === 'en' ? 'Climate Region' : 'Agrokliima vöönd'}:</strong> {regionProfile.nameEt} (
-              {regionProfile.hardinessZone}) ·{' '}
+            <div
+              data-testid="sowing_print_climate_summary"
+              className="text-[11px] text-[var(--kulv-text,#2A2E24)] leading-relaxed"
+            >
+              <strong>{language === 'en' ? 'Climate Region' : 'Agrokliima vöönd'}:</strong>{' '}
+              {language === 'en' ? regionProfile.nameEn : regionProfile.nameEt} (
+              <span className="font-mono tabular-nums">{regionProfile.hardinessZone}</span>) ·{' '}
               <strong>{language === 'en' ? 'Spring Frost Target' : 'Kevadine öökülm'}:</strong>{' '}
-              {frostData.springFrostMMDD} ·{' '}
+              <span className="font-mono tabular-nums">{frostData.springFrostMMDD}</span> ·{' '}
               <strong>{language === 'en' ? 'Autumn Frost Target' : 'Sügisene öökülm'}:</strong>{' '}
-              {frostData.autumnFrostMMDD} ·{' '}
+              <span className="font-mono tabular-nums">{frostData.autumnFrostMMDD}</span> ·{' '}
               <strong>{language === 'en' ? 'Frost-Free Days' : 'Öökülmavaba periood'}:</strong>{' '}
-              {frostData.frostFreeDays} {language === 'en' ? 'days' : 'päeva'}
+              <span className="font-mono tabular-nums">{frostData.frostFreeDays}</span>{' '}
+              {language === 'en' ? 'days' : 'päeva'}
             </div>
           </div>
 
@@ -465,12 +441,12 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
                     <td style={{ padding: '8px 10px', fontSize: '11px' }}>
                       <div>{plant.optimalHarvestDate || '—'}</div>
                       {plant.daysToMaturity && (
-                        <div style={{ fontSize: '10px', color: 'var(--kulv-text-muted, #5F675A)' }}>
+                        <div className="text-[10px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
                           ~{plant.daysToMaturity} {language === 'en' ? 'days' : 'päeva'}
                         </div>
                       )}
                     </td>
-                    <td style={{ padding: '8px 10px', fontSize: '11px', fontFamily: 'monospace' }}>
+                    <td className="px-2.5 py-2 text-[11px] font-mono tabular-nums">
                       {plant.spacingCm ? `${plant.spacingCm}×${plant.rowSpacingCm || plant.spacingCm}` : '—'}
                     </td>
                     <td style={{ padding: '8px 10px', fontSize: '11px' }}>
@@ -490,35 +466,16 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
         </div>
 
         {/* Footer (Screen only) */}
-        <div
-          className="no-print"
-          style={{
-            padding: '12px 20px',
-            borderTop: '1px solid var(--kulv-border, #C9BFA9)',
-            backgroundColor: 'var(--kulv-surface-muted, #F4EEDF)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}
-        >
-          <div style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
+        <div className="no-print px-5 py-3 border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#F4EEDF)] flex justify-between items-center gap-3">
+          <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
             {language === 'en'
               ? `Showing ${filteredPlants.length} crops · Printable field notebook layout`
               : `Kuvatakse ${filteredPlants.length} kultuuri · Väljatrükitav aiapäeviku formaat`}
           </div>
           <button
+            type="button"
             onClick={onClose}
-            style={{
-              padding: '6px 18px',
-              minHeight: '36px',
-              borderRadius: '8px',
-              border: '1px solid var(--kulv-border, #C9BFA9)',
-              backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-              color: 'var(--kulv-text, #2A2E24)',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer'
-            }}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer transition-colors hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             {language === 'en' ? 'Close' : 'Sulge'}
           </button>

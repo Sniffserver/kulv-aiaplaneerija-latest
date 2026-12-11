@@ -191,6 +191,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
             type="button"
             onClick={onRefresh}
             disabled={isLoading}
+            aria-busy={isLoading}
             data-testid="weather_widget_refresh"
             title={isEn ? 'Refresh weather forecast' : 'Värskenda ilmateadet'}
             aria-label={isEn ? 'Refresh weather forecast' : 'Värskenda ilmateadet'}
@@ -311,6 +312,10 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                   day.frostRisk === 'severe' ||
                   day.tempMin <= 3;
 
+                const daySpokenLabel = isEn
+                  ? `${day.dayName} ${day.date}: high ${day.tempMax}°C, low ${day.tempMin}°C, ${day.weatherDescription}${isFreezing ? ', freezing frost risk' : hasFrostRisk ? ', frost watch' : ''}`
+                  : `${day.dayName} ${day.date}: päeval ${day.tempMax}°C, öösel ${day.tempMin}°C, ${day.weatherDescription}${isFreezing ? ', miinuskraadid' : hasFrostRisk ? ', öökülmaoht' : ''}`;
+
                 return (
                   <button
                     key={day.date}
@@ -320,6 +325,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                     type="button"
                     data-testid={`weather_forecast_day_${idx}`}
                     aria-pressed={isSelected}
+                    aria-label={daySpokenLabel}
                     onClick={() => setSelectedDayIndex(idx)}
                     onKeyDown={(e) => handleForecastKeyDown(e, idx)}
                     className={`kulv-spring-press min-w-[74px] min-h-[84px] px-1.5 py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
@@ -344,7 +350,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                     <span
                       className={`inline-flex items-center gap-0.5 text-[10px] ${
                         isFreezing
-                          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] font-bold'
+                          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] font-bold'
                           : hasFrostRisk
                             ? 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold'
                             : isSelected
@@ -380,6 +386,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
             {selectedDay && (
               <div
                 key={selectedDay.date}
+                aria-live="polite"
                 data-testid="weather_selected_day_summary"
                 className="kulv-organic-enter rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
               >
@@ -416,7 +423,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                   <span
                     className={`inline-flex items-center gap-1 font-sans font-bold ${
                       selectedDayIsFreezing
-                        ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+                        ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
                         : selectedDayHasFrostRisk
                           ? 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]'
                           : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
@@ -454,6 +461,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
             {weather.alerts.map((alert) => (
               <div
                 key={alert.id}
+                role="alert"
                 className="rounded-xl border border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/70 dark:bg-[#3A2518]/70 px-3.5 py-2.5 flex items-start gap-2.5"
               >
                 <AlertTriangle

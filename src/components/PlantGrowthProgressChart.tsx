@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -54,6 +54,10 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
 }) => {
   const garden = useGarden();
   const isEn = (languageProp ?? garden?.language ?? 'et') === 'en';
+  const displayPlantName = isEn && plant.nameEn ? plant.nameEn : plant.name;
+  const uid = useId().replace(/:/g, '');
+  const growthGradId = `kulvGrowthGrad_${uid}`;
+  const stageRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const totalDays = Math.max(20, plant.daysToMaturity || 70);
   const plantDateStr = planting.dateAdded || '2026-05-15';
 
@@ -208,6 +212,24 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
     stages.find((s) => s.key === inspectedStageKey) || currentStage;
   const isPreviewingOtherStage = inspectedStage.key !== currentStage.key;
 
+  const handleStageKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') {
+      nextIdx = (idx + 1) % stages.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIdx = (idx - 1 + stages.length) % stages.length;
+    } else if (e.key === 'Home') {
+      nextIdx = 0;
+    } else if (e.key === 'End') {
+      nextIdx = stages.length - 1;
+    }
+    if (nextIdx !== null) {
+      e.preventDefault();
+      setInspectedStageKey(stages[nextIdx].key);
+      stageRefs.current[nextIdx]?.focus();
+    }
+  };
+
   return (
     <div
       data-testid="plant_growth_progress_chart"
@@ -217,9 +239,9 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
       <div className="kulv-herbarium-surface px-3.5 py-3 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={22} ariaHidden />
+            <BotanicalPlantIcon plantId={plant.id} plantName={displayPlantName} size={22} ariaHidden />
             <span className="font-serif-display text-base font-bold text-[var(--kulv-text,#2A2E24)]">
-              {plant.name} · {isEn ? 'Growth curve' : 'Kasvu edenemine'}
+              {displayPlantName} · {isEn ? 'Growth curve' : 'Kasvu edenemine'}
             </span>
           </div>
           <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5 flex flex-wrap items-center gap-1.5">
@@ -293,11 +315,19 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
         </div>
 
         {/* Recharts Area Chart */}
-        <div className="w-full h-[180px] relative">
+        <div
+          role="img"
+          aria-label={
+            isEn
+              ? `${displayPlantName} growth curve: ${progressPct}% maturity, current stage ${currentStage.name}, ${daysRemaining} days until harvest.`
+              : `${displayPlantName} kasvugraafik: küpsusaste ${progressPct}%, hetkestaadium ${currentStage.name}, saagikoristuseni ${daysRemaining} päeva.`
+          }
+          className="w-full h-[180px] relative"
+        >
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
               <defs>
-                <linearGradient id="growthGradient" x1="0" y1="0" x2="1" y2="0">
+                <linearGradient id={growthGradId} x1="0" y1="0" x2="1" y2="0">
                   <stop offset="0%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.55} />
                   <stop offset="70%" stopColor="var(--kulv-chart-5, #70856A)" stopOpacity={0.45} />
                   <stop offset="100%" stopColor="var(--kulv-accent, #D97A3D)" stopOpacity={0.65} />
@@ -348,7 +378,7 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
                 stroke="var(--kulv-primary, #4F6B45)"
                 strokeWidth={2.5}
                 fillOpacity={1}
-                fill="url(#growthGradient)"
+                fill={`url(#${growthGradId})`}
                 isAnimationActive={!prefersReducedMotion}
               />
               <ReferenceLine
@@ -379,7 +409,7 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
                 type="button"
                 data-testid="growth_stage_reset_current"
                 onClick={() => setInspectedStageKey(currentStage.key)}
-                className="kulv-spring-press min-h-[36px] px-2 py-1 rounded-lg border-0 bg-transparent text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="kulv-spring-press min-h-[44px] px-2.5 py-1 rounded-lg border-0 bg-transparent text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline inline-flex items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <RotateCcw size={12} aria-hidden="true" />
                 <span>{isEn ? 'Current stage' : 'Hetkestaadium'}</span>
@@ -387,8 +417,12 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-            {stages.map((stg) => {
+          <div
+            role="group"
+            aria-label={isEn ? 'Growth stage milestones' : 'Taime arenguetapid'}
+            className="grid grid-cols-2 sm:grid-cols-3 gap-1.5"
+          >
+            {stages.map((stg, idx) => {
               const isCurrent = stg.key === currentStage.key;
               const isPast = progressPct > stg.pctRange[1];
               const isSelected = stg.key === inspectedStage.key;
@@ -396,10 +430,14 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
               return (
                 <button
                   key={stg.key}
+                  ref={(el) => {
+                    stageRefs.current[idx] = el;
+                  }}
                   type="button"
                   data-testid={`growth_stage_tile_${stg.key}`}
                   aria-pressed={isSelected}
                   onClick={() => setInspectedStageKey(stg.key)}
+                  onKeyDown={(e) => handleStageKeyDown(e, idx)}
                   className={`kulv-spring-press min-h-[52px] rounded-xl px-2.5 py-2 flex flex-col items-start justify-center gap-0.5 text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                     isSelected
                       ? 'border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-accent-soft,#F3D8C2)]/70 dark:bg-[var(--kulv-primary-soft,#24382A)] shadow-xs'
@@ -437,6 +475,7 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
 
           <div
             key={inspectedStage.key}
+            aria-live="polite"
             data-testid="growth_stage_tip_panel"
             className="kulv-organic-enter rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3 py-2.5 flex items-start gap-2 text-xs text-[var(--kulv-text,#2A2E24)]"
           >

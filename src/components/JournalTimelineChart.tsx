@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useId, useState, useMemo, useRef } from 'react';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -145,6 +145,9 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
     return calculateCropYieldComparison(entries, currentYear, compareBaseYear);
   }, [entries, currentYear, compareBaseYear]);
 
+  const uid = useId().replace(/:/g, '');
+  const yieldGradId = `kulvYieldCumulative_${uid}`;
+
   const availablePlants = useMemo(() => {
     const map = new Map<string, { id: string; name: string; icon: string }>();
     for (const e of entries) {
@@ -152,50 +155,67 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
         const found = plants.find((p) => p.id === e.plantId);
         map.set(e.plantId, {
           id: e.plantId,
-          name: e.plantName,
+          name: isEn && found?.nameEn ? found.nameEn : found?.name || e.plantName,
           icon: found ? found.icon : '🌱'
         });
       }
     }
     return Array.from(map.values());
-  }, [entries, plants]);
+  }, [entries, plants, isEn]);
 
   const filteredEntries = useMemo(() => {
     if (selectedPlantFilter === 'all') return entries;
     return entries.filter((e) => e.plantId === selectedPlantFilter);
   }, [entries, selectedPlantFilter]);
 
-  // 1. YIELD Timeline
-  const { yieldData, totalYieldKg, harvestCount, topYieldingPlant } = useMemo(() => {
+  const extractHarvestKg = (e: JournalEntry): number => {
+    if (typeof e.yieldAmount === 'number' && e.yieldAmount > 0) {
+      if (e.yieldUnit === 'g') return e.yieldAmount / 1000;
+      if (e.yieldUnit === 'tk') return e.yieldAmount * 0.15;
+      return e.yieldAmount;
+    }
+    const match = e.content.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kilo)/i);
+    return match ? parseFloat(match[1].replace(',', '.')) : 1.0;
+  };
+
+  // 1. YIELD Timeline (with real baseline-year cumulative comparison — zero fabricated estimates)
+  const { yieldData, totalYieldKg, harvestCount, topYieldingPlant, hasBaselineHarvests } = useMemo(() => {
     const harvestEntries = filteredEntries
       .filter((e) => e.category === 'harvest')
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+    const baselineHarvests = harvestEntries
+      .filter((e) => {
+        const yr = parseInt((e.date || '').slice(0, 4), 10);
+        return yr === compareBaseYear;
+      })
+      .map((e) => {
+        const d = new Date(e.date);
+        const dayOfYear = d.getMonth() * 31 + d.getDate();
+        return { dayOfYear, kg: extractHarvestKg(e) };
+      })
+      .sort((a, b) => a.dayOfYear - b.dayOfYear);
+
+    const hasBaseline = baselineHarvests.length > 0;
 
     let runningSum = 0;
     const plantTotals = new Map<string, { name: string; icon: string; kg: number }>();
     const points: YieldTimelinePoint[] = [];
 
     for (const e of harvestEntries) {
-      let kg = 0;
-      if (typeof e.yieldAmount === 'number' && e.yieldAmount > 0) {
-        if (e.yieldUnit === 'g') kg = e.yieldAmount / 1000;
-        else if (e.yieldUnit === 'tk') kg = e.yieldAmount * 0.15;
-        else kg = e.yieldAmount;
-      } else {
-        const match = e.content.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kilo)/i);
-        kg = match ? parseFloat(match[1].replace(',', '.')) : 1.0;
-      }
-
+      const kg = extractHarvestKg(e);
       runningSum += kg;
-      const pName = e.plantName || (isEn ? 'Mixed harvest' : 'Segasaak');
       const foundPlant = plants.find((p) => p.id === e.plantId);
+      const pName =
+        (isEn && foundPlant?.nameEn ? foundPlant.nameEn : foundPlant?.name || e.plantName) ||
+        (isEn ? 'Mixed harvest' : 'Segasaak');
       const icon =
         foundPlant?.icon ||
         (pName.toLowerCase().includes('tomat')
           ? '🍅'
-          : pName.toLowerCase().includes('kurk')
+          : pName.toLowerCase().includes('kurk') || pName.toLowerCase().includes('cucumber')
             ? '🥒'
-            : pName.toLowerCase().includes('porgand')
+            : pName.toLowerCase().includes('porgand') || pName.toLowerCase().includes('carrot')
               ? '🥕'
               : '🧺');
 
@@ -204,10 +224,19 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
       plantTotals.set(pName, cur);
 
       const d = new Date(e.date);
+      const dayOfYear = d.getMonth() * 31 + d.getDate();
       const formattedDate = isEn
         ? `${monthNames[d.getMonth()] || ''} ${d.getDate()}`
         : `${d.getDate()}. ${monthNames[d.getMonth()] || ''}`;
       const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+      let baselineCumulativeKg: number | undefined;
+      if (hasBaseline) {
+        const sumUpToDay = baselineHarvests
+          .filter((b) => b.dayOfYear <= dayOfYear)
+          .reduce((acc, b) => acc + b.kg, 0);
+        baselineCumulativeKg = Math.round(sumUpToDay * 10) / 10;
+      }
 
       points.push({
         date: e.date,
@@ -215,7 +244,7 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
         monthKey,
         cropYieldKg: Math.round(kg * 10) / 10,
         cumulativeKg: Math.round(runningSum * 10) / 10,
-        previousYearKg: Math.round(runningSum * 0.88 * 10) / 10,
+        previousYearKg: baselineCumulativeKg,
         plantName: pName,
         plantIcon: icon,
         title: e.title
@@ -233,9 +262,10 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
       yieldData: points,
       totalYieldKg: Math.round(runningSum * 10) / 10,
       harvestCount: harvestEntries.length,
-      topYieldingPlant: topPlant
+      topYieldingPlant: topPlant,
+      hasBaselineHarvests: hasBaseline
     };
-  }, [filteredEntries, plants, isEn, monthNames]);
+  }, [filteredEntries, plants, isEn, monthNames, compareBaseYear]);
 
   // 2. GROWTH Timeline
   const { growthData, trackedCropCount } = useMemo(() => {
@@ -423,7 +453,7 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
           <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]">
             {isEn ? 'Harvests' : 'Saagikorjeid'}: {data.saak}
           </div>
-          <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]">
+          <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
             {isEn ? 'Issues' : 'Probleeme'}: {data.probleem}
           </div>
           <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
@@ -474,9 +504,11 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
               ref={(el) => {
                 tabRefs.current.yield = el;
               }}
+              id="journal-chart-tab-yield"
               type="button"
               role="tab"
               aria-selected={viewMode === 'yield'}
+              aria-controls="journal-chart-panel"
               tabIndex={viewMode === 'yield' ? 0 : -1}
               onClick={() => setViewMode('yield')}
               onKeyDown={(e) => handleTabKeyDown(e, 'yield')}
@@ -495,9 +527,11 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
               ref={(el) => {
                 tabRefs.current.growth = el;
               }}
+              id="journal-chart-tab-growth"
               type="button"
               role="tab"
               aria-selected={viewMode === 'growth'}
+              aria-controls="journal-chart-panel"
               tabIndex={viewMode === 'growth' ? 0 : -1}
               onClick={() => setViewMode('growth')}
               onKeyDown={(e) => handleTabKeyDown(e, 'growth')}
@@ -516,9 +550,11 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
               ref={(el) => {
                 tabRefs.current.activity = el;
               }}
+              id="journal-chart-tab-activity"
               type="button"
               role="tab"
               aria-selected={viewMode === 'activity'}
+              aria-controls="journal-chart-panel"
               tabIndex={viewMode === 'activity' ? 0 : -1}
               onClick={() => setViewMode('activity')}
               onKeyDown={(e) => handleTabKeyDown(e, 'activity')}
@@ -695,6 +731,17 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
               </span>
             </div>
 
+            {!hasBaselineHarvests && (
+              <div
+                data-testid="season_yoy_no_baseline_note"
+                className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] italic"
+              >
+                {isEn
+                  ? `No harvests logged in ${compareBaseYear} yet — baseline curve will appear automatically once past-year harvests exist.`
+                  : `${compareBaseYear}. aastal pole veel saagikirjeid — võrdluskõver kuvatakse automaatselt, kui baasaastal on saagilogid olemas.`}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
               {comparisonSummary.rows.map((row) => (
                 <div
@@ -723,13 +770,19 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
         )}
 
         {/* Main Recharts Container */}
-        <div key={viewMode} className="kulv-organic-enter w-full min-h-[260px] h-[280px] relative">
+        <div
+          key={viewMode}
+          id="journal-chart-panel"
+          role="tabpanel"
+          aria-labelledby={`journal-chart-tab-${viewMode}`}
+          className="kulv-organic-enter w-full min-h-[260px] h-[280px] relative"
+        >
         {viewMode === 'yield' &&
           (yieldData.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={yieldData} margin={{ top: 12, right: 16, left: -10, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="yieldCumulativeGradient" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id={yieldGradId} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.38} />
                     <stop offset="95%" stopColor="var(--kulv-primary, #4F6B45)" stopOpacity={0.0} />
                   </linearGradient>
@@ -795,15 +848,15 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
                   name="cumulativeKg"
                   stroke="var(--kulv-primary, #4F6B45)"
                   strokeWidth={2.5}
-                  fill="url(#yieldCumulativeGradient)"
+                  fill={`url(#${yieldGradId})`}
                   isAnimationActive={!prefersReducedMotion}
                 />
-                {comparePreviousYear && (
+                {comparePreviousYear && hasBaselineHarvests && (
                   <Line
                     yAxisId="cumulative"
                     type="monotone"
                     dataKey="previousYearKg"
-                    name={isEn ? 'Previous year (baseline)' : 'Eelmine aasta (võrdlus)'}
+                    name={isEn ? `${compareBaseYear} baseline (kg)` : `${compareBaseYear}. a võrdlus (kg)`}
                     stroke="var(--kulv-text-subtle, #79806F)"
                     strokeDasharray="4 4"
                     strokeWidth={2}
@@ -903,6 +956,15 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
                   type="monotone"
                   dataKey="sibul"
                   stroke="var(--kulv-chart-4, #8A5A10)"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                  connectNulls
+                  isAnimationActive={!prefersReducedMotion}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="salat"
+                  stroke="var(--kulv-chart-5, #4F6B45)"
                   strokeWidth={2}
                   dot={{ r: 3 }}
                   connectNulls

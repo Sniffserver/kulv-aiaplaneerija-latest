@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GardenBed, Plant } from '../../types';
 import { AgronomicGuild, BedYearHistoryRecord } from '../../types/rotation';
 import { BOTANICAL_FAMILY_DETAILS, CropRotationEngine } from '../../logic/cropRotationEngine';
@@ -44,6 +44,9 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
   const [editYear, setEditYear] = useState<number>(initialEditYear ?? selectedYear - 1);
   const [selectedPlantIds, setSelectedPlantIds] = useState<string[]>([]);
   const [query, setQuery] = useState('');
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const yearTabRefs = useRef<Record<number, HTMLButtonElement | null>>({});
 
   // Sync edit year and existing crops when sheet opens or year/bed changes
   useEffect(() => {
@@ -60,15 +63,44 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
     setSelectedPlantIds((rec?.plantings || []).map((p) => p.plantId));
   }, [isOpen, bed, editYear, historyRecords]);
 
-  // Escape key dismissal
+  // Focus capture/restoration & Escape key dismissal
   useEffect(() => {
     if (!isOpen) return;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusTimer = window.setTimeout(() => {
+      closeBtnRef.current?.focus();
+    }, 0);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKeyDown);
+      const prev = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (prev && prev.isConnected) {
+        prev.focus();
+      }
+    };
   }, [isOpen, onClose]);
+
+  const handleYearKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % editableYears.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + editableYears.length) % editableYears.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = editableYears.length - 1;
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const targetYear = editableYears[nextIdx];
+      setEditYear(targetYear);
+      yearTabRefs.current[targetYear]?.focus();
+    }
+  };
 
   const countsByYear = useMemo(() => {
     const map = new Map<number, number>();
@@ -205,11 +237,12 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
           </div>
 
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label={isEn ? 'Close bed history editor' : 'Sulge peenra ajaloo muutja'}
             data-testid="bed_history_close_btn"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-transparent hover:border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] cursor-pointer shrink-0"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-transparent hover:border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -227,18 +260,25 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
               aria-label={isEn ? 'Past season year' : 'Varasem hooaeg'}
               className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)]"
             >
-              {editableYears.map((yr) => {
+              {editableYears.map((yr, idx) => {
                 const active = editYear === yr;
                 const count = countsByYear.get(yr) || 0;
                 return (
                   <button
                     key={yr}
+                    ref={(el) => {
+                      yearTabRefs.current[yr] = el;
+                    }}
                     type="button"
                     role="tab"
+                    id={`bed-history-tab-${yr}`}
                     aria-selected={active}
+                    aria-controls="bed-history-year-tabpanel"
+                    tabIndex={active ? 0 : -1}
                     data-testid={`bed_history_year_${yr}`}
                     onClick={() => setEditYear(yr)}
-                    className={`min-h-[44px] rounded-lg text-xs font-mono tabular-nums font-bold transition-colors cursor-pointer flex flex-col items-center justify-center leading-tight ${
+                    onKeyDown={(e) => handleYearKeyDown(e, idx)}
+                    className={`min-h-[44px] rounded-lg text-xs font-mono tabular-nums font-bold transition-colors cursor-pointer flex flex-col items-center justify-center leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                       active
                         ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                         : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)]'
@@ -261,7 +301,12 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
           </div>
 
           {/* Selected Crops Summary for Edit Year */}
-          <div className="border-t border-[var(--kulv-border,#C9BFA9)] pt-3">
+          <div
+            id="bed-history-year-tabpanel"
+            role="tabpanel"
+            aria-labelledby={`bed-history-tab-${editYear}`}
+            className="border-t border-[var(--kulv-border,#C9BFA9)] pt-3"
+          >
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
                 {isEn ? `Grown in ${editYear}` : `Kasvas ${editYear}. aastal`}{' '}
@@ -274,7 +319,7 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
                   type="button"
                   data-testid="bed_history_clear_year_btn"
                   onClick={() => setSelectedPlantIds([])}
-                  className="min-h-[36px] px-2 text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)] bg-transparent border-none cursor-pointer inline-flex items-center gap-1 hover:underline"
+                  className="min-h-[44px] px-2.5 text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] bg-transparent border-none cursor-pointer inline-flex items-center gap-1 hover:underline rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <Trash2 size={13} aria-hidden="true" />
                   <span>{isEn ? 'Clear year' : 'Tühjenda aasta'}</span>
@@ -293,7 +338,7 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
                 {selectedSummaries.map((item) => (
                   <li
                     key={item.plantId}
-                    className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                    className="px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
                       <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">
@@ -312,7 +357,7 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
                       aria-label={
                         isEn ? `Remove ${item.displayName}` : `Eemalda ${item.displayName}`
                       }
-                      className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] cursor-pointer shrink-0"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] dark:hover:text-[#FCA5A5] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                     >
                       <X size={15} aria-hidden="true" />
                     </button>
