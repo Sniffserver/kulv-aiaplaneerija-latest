@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -42,8 +42,21 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
       ? 'My Nordic Garden Plan'
       : 'Minu põhjamaine aiaplaan';
 
+  const publishedStorageKey = user ? `kulv_share_published_at_${user.uid}` : null;
+  const readStoredPublishedAt = (uid: string | undefined): string | null => {
+    if (!uid || typeof window === 'undefined') return null;
+    try {
+      return window.localStorage.getItem(`kulv_share_published_at_${uid}`);
+    } catch {
+      return null;
+    }
+  };
+
   const [title, setTitle] = useState(defaultTitle);
   const [lastPublishedTitle, setLastPublishedTitle] = useState<string>(defaultTitle);
+  const [lastPublishedAt, setLastPublishedAt] = useState<string | null>(() =>
+    readStoredPublishedAt(user?.uid)
+  );
   const [activeShareId, setActiveShareId] = useState<string | null>(() =>
     user ? getStoredShareId(user.uid) : null
   );
@@ -58,13 +71,20 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     setActiveShareId(user ? getStoredShareId(user.uid) : null);
+    setLastPublishedAt(readStoredPublishedAt(user?.uid));
     setLastPublishedTitle(title);
     setConfirmRevoke(false);
     setStatusMessage(null);
   }, [isOpen, user]);
 
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (!isOpen) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const frame = window.requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -72,7 +92,13 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        prevFocus.focus();
+      }
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -111,8 +137,17 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
           language: isEn ? 'en' : 'et'
         }
       );
+      const nowIso = new Date().toISOString();
       setActiveShareId(result.shareId);
       setLastPublishedTitle(title.trim() || defaultTitle);
+      setLastPublishedAt(nowIso);
+      if (publishedStorageKey && typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(publishedStorageKey, nowIso);
+        } catch {
+          // ignore storage quota errors
+        }
+      }
       setStatusMessage({
         type: 'success',
         text: activeShareId
@@ -158,6 +193,14 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
     try {
       await revokeSharedGarden(user.uid, activeShareId);
       setActiveShareId(null);
+      setLastPublishedAt(null);
+      if (publishedStorageKey && typeof window !== 'undefined') {
+        try {
+          window.localStorage.removeItem(publishedStorageKey);
+        } catch {
+          // ignore
+        }
+      }
       setConfirmRevoke(false);
       setStatusMessage({
         type: 'success',
@@ -235,10 +278,11 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
             </div>
 
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
               aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
-              className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/80 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+              className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/80 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
             >
               <X size={20} aria-hidden="true" />
             </button>
@@ -356,8 +400,24 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
                   data-testid="share_garden_active_link_box"
                   className="kulv-organic-enter p-3.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/45 bg-[var(--kulv-primary-soft,#E2ECE3)]/45 flex flex-col gap-2.5"
                 >
-                  <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
-                    {isEn ? 'Active share link' : 'Aktiivne jagamislink'}
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                      {isEn ? 'Active share link' : 'Aktiivne jagamislink'}
+                    </div>
+                    {lastPublishedAt && (
+                      <span
+                        data-testid="share_garden_last_published"
+                        className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]"
+                      >
+                        {isEn ? 'Updated' : 'Uuendatud'}{' '}
+                        {new Date(lastPublishedAt).toLocaleString(isEn ? 'en-GB' : 'et-EE', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2">

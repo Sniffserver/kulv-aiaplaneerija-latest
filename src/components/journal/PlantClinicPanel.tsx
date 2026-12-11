@@ -15,7 +15,8 @@ import {
   Sparkles,
   Stethoscope,
   Trash2,
-  Upload
+  Upload,
+  WifiOff
 } from 'lucide-react';
 import type { GardenBed, JournalEntry, Plant } from '../../types';
 import type {
@@ -37,6 +38,7 @@ import {
 } from '../../services/plantDiagnosisService';
 import { getClientEntitlements } from '../../lib/entitlements';
 import { useCloudSync } from '../../context/CloudSyncContext';
+import { pwaLifecycle } from '../../lib/pwa/registerSw';
 
 export interface PlantClinicPanelProps {
   beds: GardenBed[];
@@ -181,10 +183,27 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
 
   const [savedToJournal, setSavedToJournal] = useState<boolean>(false);
   const [scheduledTask, setScheduledTask] = useState<boolean>(false);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : pwaLifecycle.getState().isOnline
+  );
 
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const syncOnline = () => {
+      setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : pwaLifecycle.getState().isOnline);
+    };
+    const unsubscribe = pwaLifecycle.subscribe((state) => setIsOnline(state.isOnline));
+    window.addEventListener('online', syncOnline);
+    window.addEventListener('offline', syncOnline);
+    return () => {
+      unsubscribe();
+      window.removeEventListener('online', syncOnline);
+      window.removeEventListener('offline', syncOnline);
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -743,6 +762,26 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
             />
           </label>
 
+          {!isOnline && (
+            <div
+              role="status"
+              aria-live="polite"
+              data-testid="plant_clinic_offline_notice"
+              className="px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs text-[var(--kulv-text,#2A2E24)] flex items-start gap-2.5"
+            >
+              <WifiOff
+                size={15}
+                className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#FBBF24] shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <span className="leading-relaxed">
+                {isEn
+                  ? 'You are offline. Your selected photo and notes are kept ready — reconnect to run AI photo diagnosis.'
+                  : 'Oled võrguühenduseta. Valitud foto ja märkmed jäävad alles — fotoanalüüsi käivitamiseks taasta ühendus.'}
+              </span>
+            </div>
+          )}
+
           {/* Single Dominant Primary CTA */}
           <div className="flex items-center gap-2 pt-1">
             {phase === 'analyzing' ? (
@@ -759,19 +798,23 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
               <button
                 type="button"
                 data-testid="plant_clinic_analyze_btn"
-                disabled={!photo || phase === 'compressing' || isQuotaExhausted}
+                disabled={!photo || phase === 'compressing' || isQuotaExhausted || !isOnline}
                 onClick={handleAnalyze}
                 className="w-full min-h-[48px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed transition-opacity"
               >
                 <Sparkles size={16} aria-hidden="true" />
                 <span>
-                  {isQuotaExhausted
+                  {!isOnline
                     ? isEn
-                      ? 'Monthly limit reached'
-                      : 'Kuu analüüside limiit täis'
-                    : isEn
-                      ? 'Analyze Photo'
-                      : 'Analüüsi fotot'}
+                      ? 'Reconnect to Analyze'
+                      : 'Analüüsiks taasta ühendus'
+                    : isQuotaExhausted
+                      ? isEn
+                        ? 'Monthly limit reached'
+                        : 'Kuu analüüside limiit täis'
+                      : isEn
+                        ? 'Analyze Photo'
+                        : 'Analüüsi fotot'}
                 </span>
               </button>
             )}

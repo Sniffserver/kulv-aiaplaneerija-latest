@@ -5,6 +5,9 @@ import { useSeedInventoryStore } from '../../stores/seedInventoryStore';
 import { useGarden } from '../../context/GardenContext';
 import { BOTANICAL_FAMILY_DETAILS } from '../../logic/cropRotationEngine';
 import { buildSeasonalGardenHealthReport } from '../../logic/gardenHealthReportEngine';
+import { buildYardYieldReport } from '../../logic/harvestAnalytics';
+import { buildSeedShoppingReport } from '../../logic/seedTransplantShoppingEngine';
+import { reconcileSeedShopping } from '../../logic/seedInventoryEngine';
 import { SOIL_CHARACTERISTICS, SoilType } from '../../logic/irrigationAdvisor';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import {
@@ -24,10 +27,11 @@ import {
   AlertTriangle,
   Home,
   Flower2,
-  LayoutGrid
+  LayoutGrid,
+  Package
 } from 'lucide-react';
 
-export type GardenPrintMode = 'binder' | 'labels' | 'health';
+export type GardenPrintMode = 'binder' | 'labels' | 'health' | 'seeds_harvest';
 
 interface GardenBinderPrintDialogProps {
   isOpen: boolean;
@@ -55,9 +59,11 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
   const { successionSlots, historyRecords, selectedYear, selectedRegion } = useCropRotationStore();
   const { packets, shoppingChecks, customItems } = useSeedInventoryStore();
   const printContentRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
   const [printMode, setPrintMode] = useState<GardenPrintMode>(initialMode);
   const [includeCareNotes, setIncludeCareNotes] = useState(true);
   const isEn = language === 'en';
+  const activeYear = selectedYear || new Date().getFullYear();
 
   const healthReport = useMemo(
     () =>
@@ -71,7 +77,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
         packets,
         shoppingChecks,
         customItems,
-        selectedYear: selectedYear || new Date().getFullYear(),
+        selectedYear: activeYear,
         selectedRegion: selectedRegion || 'north_coast',
         soilType: (settings?.soilType as SoilType) || 'loam',
         locationName: settings?.locationName || '',
@@ -87,7 +93,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
       packets,
       shoppingChecks,
       customItems,
-      selectedYear,
+      activeYear,
       selectedRegion,
       settings?.soilType,
       settings?.locationName,
@@ -95,14 +101,55 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
     ]
   );
 
+  const safeBeds = beds || [];
+  const safePlants = plants || [];
+  const safeJournal = journal || [];
+
+  const yieldReport = useMemo(
+    () =>
+      buildYardYieldReport({
+        beds: safeBeds,
+        journal: safeJournal,
+        allPlants: safePlants,
+        year: activeYear
+      }),
+    [safeBeds, safeJournal, safePlants, activeYear]
+  );
+
+  const seedSummary = useMemo(() => {
+    const shoppingReport = buildSeedShoppingReport({
+      beds: safeBeds,
+      allPlants: safePlants,
+      regionId: selectedRegion || 'north_coast',
+      year: activeYear
+    });
+    return reconcileSeedShopping({
+      report: shoppingReport,
+      packets: packets || [],
+      shoppingChecks: shoppingChecks || {},
+      customItems: customItems || [],
+      referenceYear: activeYear
+    });
+  }, [safeBeds, safePlants, selectedRegion, activeYear, packets, shoppingChecks, customItems]);
+
   useEffect(() => {
     if (!isOpen) return;
     setPrintMode(initialMode);
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const frame = window.requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', handleKeyDown);
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        prevFocus.focus();
+      }
+    };
   }, [isOpen, initialMode, onClose]);
 
   if (!isOpen) return null;
@@ -169,6 +216,9 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
       }}
     >
       <style>{`
+        @page {
+          margin: 12mm;
+        }
         @media print {
           body * {
             visibility: hidden !important;
@@ -190,8 +240,12 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
             page-break-after: always !important;
             break-after: page !important;
             min-height: 98vh !important;
-            padding: 24mm 18mm !important;
+            padding: 20mm 16mm !important;
             box-sizing: border-box !important;
+          }
+          .print-avoid-break {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
           }
           .no-print {
             display: none !important;
@@ -210,6 +264,8 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
               <Tag size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
             ) : printMode === 'health' ? (
               <ClipboardCheck size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+            ) : printMode === 'seeds_harvest' ? (
+              <Package size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
             ) : (
               <FileText size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
             )}
@@ -225,9 +281,13 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                   ? isEn
                     ? 'Seasonal Garden Health Report (PDF)'
                     : 'Hooaja aia terviseraport (PDF)'
-                  : isEn
-                    ? 'Printable Garden Binder & Map'
-                    : 'Trükitav aia täisköide ja plaan'}
+                  : printMode === 'seeds_harvest'
+                    ? isEn
+                      ? 'Seeds, Beds & Harvest Field Sheet'
+                      : 'Seemnete, peenarde ja saagi välitabel'
+                    : isEn
+                      ? 'Printable Garden Binder & Map'
+                      : 'Trükitav aia täisköide ja plaan'}
             </h2>
           </div>
 
@@ -283,6 +343,21 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                 <ClipboardCheck size={14} aria-hidden="true" />
                 <span>{isEn ? 'Health Report' : 'Terviseraport'}</span>
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={printMode === 'seeds_harvest'}
+                data-testid="print_mode_seeds_harvest_tab"
+                onClick={() => setPrintMode('seeds_harvest')}
+                className={`min-h-[44px] px-3 py-1.5 rounded-lg border-none text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                  printMode === 'seeds_harvest'
+                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                    : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                <Package size={14} aria-hidden="true" />
+                <span>{isEn ? 'Seeds & Harvest' : 'Seemned ja saak'}</span>
+              </button>
             </div>
 
             {printMode === 'labels' && (
@@ -314,10 +389,12 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
             </button>
 
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
+              data-testid="binder_close_btn"
               aria-label={isEn ? 'Close print studio' : 'Sulge trükiaken'}
-              className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
             >
               <X size={20} aria-hidden="true" />
             </button>
@@ -336,7 +413,252 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
             fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif"
           }}
         >
-          {printMode === 'health' ? (
+          {printMode === 'seeds_harvest' ? (
+            <section data-testid="seeds_harvest_field_sheet" className="binder-page">
+              {/* Field Sheet Masthead */}
+              <div
+                style={{
+                  borderBottom: '2px solid #2B3A26',
+                  paddingBottom: '12px',
+                  marginBottom: '18px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'flex-end',
+                  flexWrap: 'wrap',
+                  gap: '10px'
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: '#4F6B45', textTransform: 'uppercase' }}>
+                    {isEn ? `KÜLV · Field Sheet ${activeYear}` : `KÜLV · Välitabel ${activeYear}`}
+                  </div>
+                  <h3
+                    className="font-serif-display"
+                    style={{ margin: '4px 0 0 0', fontSize: '22px', fontWeight: 800, color: '#1C2419' }}
+                  >
+                    {isEn ? 'Bed Summary, Seed Checklist & Harvest Sheet' : 'Peenarde, seemnete ja saagi välitabel'}
+                  </h3>
+                  <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#4E5648' }}>
+                    {(settings?.locationName || (isEn ? 'Nordic Garden' : 'Põhjamaine aed'))} · {printDate}
+                  </p>
+                </div>
+                <div style={{ textAlign: 'right', fontSize: '11px', color: '#4E5648', fontFamily: 'monospace' }}>
+                  <div>{beds.length} {isEn ? 'beds' : 'peenart'} · {totalCultivatedAreaM2.toFixed(1)} m²</div>
+                  <div>{yieldReport.totalWeightKg.toFixed(2)} kg {isEn ? 'harvested' : 'koristatud'}</div>
+                </div>
+              </div>
+
+              {/* 4-Cell Summary Strip */}
+              <div
+                className="print-avoid-break"
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                  border: '1px solid #C9BFA9',
+                  borderRadius: '8px',
+                  backgroundColor: '#FFFFFF',
+                  marginBottom: '18px'
+                }}
+              >
+                {[
+                  {
+                    label: isEn ? 'Cultivated Area' : 'Kasvupind',
+                    value: `${totalCultivatedAreaM2.toFixed(1)} m²`,
+                    sub: `${beds.length} ${isEn ? 'beds' : 'peenart'}`
+                  },
+                  {
+                    label: isEn ? 'Seed Vault Stock' : 'Seemnepank',
+                    value: `${seedSummary.vaultUsablePackets}`,
+                    sub: isEn ? 'usable packets' : 'kasutuskõlblikku pakki'
+                  },
+                  {
+                    label: isEn ? 'To-Buy Items' : 'Ostunimekiri',
+                    value: `${seedSummary.totalToBuyItems}`,
+                    sub: `${seedSummary.coveredCount}/${seedSummary.totalPlannedCrops} ${isEn ? 'covered' : 'olemas'}`
+                  },
+                  {
+                    label: isEn ? `${activeYear} Harvest` : `${activeYear} saak`,
+                    value: `${yieldReport.totalWeightKg.toFixed(2)} kg`,
+                    sub: `${yieldReport.totalHarvests} ${isEn ? 'entries' : 'kirjet'}`
+                  }
+                ].map((stat, idx) => (
+                  <div
+                    key={stat.label}
+                    style={{
+                      padding: '10px 12px',
+                      borderLeft: idx > 0 ? '1px solid #E5DFD2' : 'none'
+                    }}
+                  >
+                    <div style={{ fontSize: '10px', fontWeight: 700, color: '#5F675A', textTransform: 'uppercase' }}>
+                      {stat.label}
+                    </div>
+                    <div style={{ fontSize: '16px', fontWeight: 800, color: '#1C2419', fontFamily: 'monospace', marginTop: '2px' }}>
+                      {stat.value}
+                    </div>
+                    <div style={{ fontSize: '10px', color: '#5F675A', fontFamily: 'monospace' }}>{stat.sub}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Section 1: Active Bed Crop Summary */}
+              <div className="print-avoid-break" style={{ marginBottom: '20px' }}>
+                <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: 800, color: '#2B3A26', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  {isEn ? '1. Bed Layouts & Planted Crops' : '1. Peenarde jaotus ja kultuurid'}
+                </h4>
+                {beds.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: '12px', color: '#5F675A' }}>
+                    {isEn ? 'No garden beds created yet.' : 'Aias pole veel ühtegi peenart.'}
+                  </p>
+                ) : (
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px', backgroundColor: '#FFFFFF', border: '1px solid #C9BFA9' }}>
+                    <thead>
+                      <tr style={{ backgroundColor: '#F3EFE6', borderBottom: '1px solid #C9BFA9', textAlign: 'left' }}>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>{isEn ? 'Bed' : 'Peenar'}</th>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>{isEn ? 'Size' : 'Mõõdud'}</th>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>{isEn ? 'Planted Crops' : 'Kultuurid'}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {beds.map((bed) => {
+                        const crops = Array.from(new Set((bed.plantings || []).map((c) => c.plantName)));
+                        return (
+                          <tr key={bed.id} style={{ borderBottom: '1px solid #EAE5D9' }}>
+                            <td style={{ padding: '7px 10px', fontWeight: 700, color: '#1C2419' }}>{bed.name}</td>
+                            <td style={{ padding: '7px 10px', fontFamily: 'monospace', color: '#4E5648', whiteSpace: 'nowrap' }}>
+                              {bed.length.toFixed(1)}×{bed.width.toFixed(1)} m ({(bed.length * bed.width).toFixed(1)} m²)
+                            </td>
+                            <td style={{ padding: '7px 10px', color: '#2A2E24' }}>
+                              {crops.length > 0
+                                ? crops.join(', ')
+                                : isEn
+                                  ? 'Open / unplanted'
+                                  : 'Istutamata'}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+
+              {/* Section 2: Seed Vault & Shopping Checklist */}
+              <div className="print-avoid-break" style={{ marginBottom: '20px' }}>
+                <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: 800, color: '#2B3A26', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  {isEn ? '2. Seed List & Nursery Checklist' : '2. Seemnete nimekiri ja ostukontroll'}
+                </h4>
+                {seedSummary.items.length === 0 && customItems.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: '12px', color: '#5F675A' }}>
+                    {isEn
+                      ? 'Add crops to your beds or packets to your Seed Vault to generate a sowing checklist.'
+                      : 'Lisa peenardesse kultuure või seemnepanka pakke, et koostada külvi- ja ostunimekiri.'}
+                  </p>
+                ) : (
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px', backgroundColor: '#FFFFFF', border: '1px solid #C9BFA9' }}>
+                    <thead>
+                      <tr style={{ backgroundColor: '#F3EFE6', borderBottom: '1px solid #C9BFA9', textAlign: 'left' }}>
+                        <th style={{ padding: '7px 8px', width: '28px', textAlign: 'center' }}>✓</th>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>{isEn ? 'Crop / Item' : 'Kultuur / tarvik'}</th>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>{isEn ? 'Need' : 'Vaja'}</th>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>{isEn ? 'In Stock' : 'Laos'}</th>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>{isEn ? 'To Buy' : 'Osta'}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {seedSummary.items.map((item) => {
+                        const unitLabel = item.unitKind === 'sets' ? (isEn ? 'sets' : 'tk') : (isEn ? 'pkt' : 'pakk');
+                        const isDone = item.checked || item.stockStatus === 'covered';
+                        return (
+                          <tr key={item.checkKey} style={{ borderBottom: '1px solid #EAE5D9' }}>
+                            <td style={{ padding: '6px 8px', textAlign: 'center', fontFamily: 'monospace', fontWeight: 700 }}>
+                              {isDone ? '[x]' : '[ ]'}
+                            </td>
+                            <td style={{ padding: '6px 10px', fontWeight: 600, color: '#1C2419' }}>
+                              {isEn ? item.demand.plantNameEn || item.demand.plantName : item.demand.plantName}
+                            </td>
+                            <td style={{ padding: '6px 10px', fontFamily: 'monospace', color: '#4E5648' }}>
+                              {item.neededUnits} {unitLabel}
+                            </td>
+                            <td style={{ padding: '6px 10px', fontFamily: 'monospace', color: '#4E5648' }}>
+                              {item.usableStockPackets}
+                            </td>
+                            <td style={{ padding: '6px 10px', fontFamily: 'monospace', fontWeight: 700, color: item.plannedBuyUnits > 0 ? '#8F3E14' : '#3E5637' }}>
+                              {item.plannedBuyUnits > 0 ? `${item.plannedBuyUnits} ${unitLabel}` : isEn ? 'Ready' : 'Olemas'}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {customItems.map((ci) => (
+                        <tr key={ci.id} style={{ borderBottom: '1px solid #EAE5D9' }}>
+                          <td style={{ padding: '6px 8px', textAlign: 'center', fontFamily: 'monospace', fontWeight: 700 }}>
+                            {ci.checked ? '[x]' : '[ ]'}
+                          </td>
+                          <td style={{ padding: '6px 10px', fontWeight: 600, color: '#1C2419' }}>{ci.name}</td>
+                          <td style={{ padding: '6px 10px', fontFamily: 'monospace', color: '#4E5648' }}>{ci.quantity} {ci.unit}</td>
+                          <td style={{ padding: '6px 10px', fontFamily: 'monospace', color: '#4E5648' }}>—</td>
+                          <td style={{ padding: '6px 10px', fontFamily: 'monospace', fontWeight: 700, color: ci.checked ? '#3E5637' : '#8F3E14' }}>
+                            {ci.checked ? (isEn ? 'Bought' : 'Ostetud') : `${ci.quantity} ${ci.unit}`}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+
+              {/* Section 3: Season Harvest Yield Ledger & Paper Tally Rows */}
+              <div className="print-avoid-break">
+                <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: 800, color: '#2B3A26', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  {isEn ? `3. ${activeYear} Harvest Yield Ledger` : `3. ${activeYear}. a saagi arvestusleht`}
+                </h4>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px', backgroundColor: '#FFFFFF', border: '1px solid #C9BFA9' }}>
+                  <thead>
+                    <tr style={{ backgroundColor: '#F3EFE6', borderBottom: '1px solid #C9BFA9', textAlign: 'left' }}>
+                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>{isEn ? 'Bed' : 'Peenar'}</th>
+                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>{isEn ? 'Logged (kg)' : 'Saak (kg)'}</th>
+                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>{isEn ? 'Target %' : 'Eesmärk %'}</th>
+                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>kg/m²</th>
+                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>{isEn ? 'Top Crop / Field Notes' : 'Põhikultuur / märkmed'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {yieldReport.bedSummaries.map((row) => (
+                      <tr key={row.bedId} style={{ borderBottom: '1px solid #EAE5D9' }}>
+                        <td style={{ padding: '7px 10px', fontWeight: 700, color: '#1C2419' }}>{row.bedName}</td>
+                        <td style={{ padding: '7px 10px', fontFamily: 'monospace', color: '#1C2419' }}>
+                          {row.totalWeightKg.toFixed(2)} kg
+                        </td>
+                        <td style={{ padding: '7px 10px', fontFamily: 'monospace', color: '#4E5648' }}>
+                          {row.targetProgressPct !== null ? `${row.targetProgressPct}%` : '—'}
+                        </td>
+                        <td style={{ padding: '7px 10px', fontFamily: 'monospace', color: '#4E5648' }}>
+                          {row.yieldPerSqmKg.toFixed(2)}
+                        </td>
+                        <td style={{ padding: '7px 10px', color: '#4E5648' }}>
+                          {row.byPlant[0] ? `${row.byPlant[0].plantName} (${row.byPlant[0].totalWeightKg.toFixed(1)} kg)` : '____________________'}
+                        </td>
+                      </tr>
+                    ))}
+                    <tr style={{ backgroundColor: '#F3EFE6', fontWeight: 800 }}>
+                      <td style={{ padding: '7px 10px', color: '#1C2419' }}>{isEn ? 'Yard Total' : 'Aed kokku'}</td>
+                      <td style={{ padding: '7px 10px', fontFamily: 'monospace', color: '#1C2419' }}>
+                        {yieldReport.totalWeightKg.toFixed(2)} kg
+                      </td>
+                      <td style={{ padding: '7px 10px', fontFamily: 'monospace', color: '#1C2419' }}>
+                        {yieldReport.targetProgressPct !== null ? `${yieldReport.targetProgressPct}%` : '—'}
+                      </td>
+                      <td style={{ padding: '7px 10px', fontFamily: 'monospace', color: '#1C2419' }}>
+                        {yieldReport.avgYieldPerSqmKg.toFixed(2)}
+                      </td>
+                      <td style={{ padding: '7px 10px', fontFamily: 'monospace', color: '#4E5648' }}>
+                        {yieldReport.totalHarvests} {isEn ? 'harvest logs' : 'saagikirjet'}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ) : printMode === 'health' ? (
             <section data-testid="seasonal_health_report_sheet" className="binder-page">
               {/* Report Masthead */}
               <div

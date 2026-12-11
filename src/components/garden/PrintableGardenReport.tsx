@@ -3,41 +3,57 @@ import { useGarden } from '../../context/GardenContext';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 
 export const PrintableGardenReport: React.FC = () => {
-  const { beds, plants, language } = useGarden();
+  const { beds, plants, journal, language } = useGarden();
+  const isEn = language === 'en';
+  const currentYear = new Date().getFullYear();
+  const yearHarvests = (journal || []).filter(
+    (entry) => entry.category === 'harvest' && entry.date?.startsWith(`${currentYear}-`)
+  );
+  const totalHarvestKg = yearHarvests.reduce((sum, entry) => {
+    if (typeof entry.harvestWeightKg === 'number') return sum + entry.harvestWeightKg;
+    if (typeof entry.yieldAmount === 'number') {
+      if (entry.yieldUnit === 'g') return sum + entry.yieldAmount / 1000;
+      if (entry.yieldUnit === 'kg') return sum + entry.yieldAmount;
+    }
+    return sum;
+  }, 0);
 
   return (
-    <div className="printable-report" style={{ display: 'none', padding: '24px', backgroundColor: '#FFFDF8', color: '#2A2E24', fontFamily: 'serif' }}>
+    <div className="printable-report" style={{ display: 'none', padding: '24px', backgroundColor: '#FFFFFF', color: '#1F241B', fontFamily: 'serif' }}>
       <style>{`
+        @page { margin: 12mm; }
         @media print {
           .printable-report { display: block !important; }
+          .printable-report-card { break-inside: avoid; page-break-inside: avoid; }
         }
       `}</style>
       <div style={{ borderBottom: '2px solid #3E5637', paddingBottom: '12px', marginBottom: '20px' }}>
-        <h1 style={{ margin: 0, fontSize: '24px', color: '#3E5637' }}>
-          {language === 'en' ? 'KÜLV — Garden Plan & Plant Inventory' : 'KÜLV — Aiaplaan ja taimede pass'}
+        <h1 style={{ margin: 0, fontSize: '24px', color: '#2B3A26' }}>
+          {isEn ? 'KÜLV — Garden Plan & Plant Inventory' : 'KÜLV — Aiaplaan ja taimede pass'}
         </h1>
-        <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#5F675A' }}>
-          {language === 'en' ? 'Printable field binder sheet' : 'Trükitav aiamapi leht'} · {new Date().toLocaleDateString()}
+        <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#4E5648' }}>
+          {isEn ? 'Printable field binder sheet' : 'Trükitav aiamapi leht'} · {new Date().toLocaleDateString()}
         </p>
       </div>
 
-      <h2 style={{ fontSize: '18px', color: '#4F6B45', borderBottom: '1px solid #C9BFA9', paddingBottom: '6px' }}>
-        {language === 'en' ? 'Garden Beds & Crop Coordinates' : 'Peenrad ja kultuuride asetus'}
+      <h2 style={{ fontSize: '18px', color: '#2B3A26', borderBottom: '1px solid #C9BFA9', paddingBottom: '6px' }}>
+        {isEn ? 'Garden Beds & Crop Coordinates' : 'Peenrad ja kultuuride asetus'}
       </h2>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '24px' }}>
         {beds.map((bed) => (
           <div
             key={bed.id}
+            className="printable-report-card"
             style={{
-              border: '2px solid #79634F',
+              border: '1.5px solid #8E826E',
               borderRadius: '8px',
               padding: '12px',
               backgroundColor: '#FAF7F0'
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '8px' }}>
-              <strong style={{ fontSize: '15px', color: '#3E5637' }}>{bed.name}</strong>
-              <span style={{ fontSize: '12px', color: '#5F675A' }}>
+              <strong style={{ fontSize: '15px', color: '#2B3A26' }}>{bed.name}</strong>
+              <span style={{ fontSize: '12px', color: '#4E5648', fontFamily: 'monospace' }}>
                 {bed.width}m × {bed.length}m ({(bed.width * bed.length).toFixed(1)} m²)
               </span>
             </div>
@@ -48,7 +64,8 @@ export const PrintableGardenReport: React.FC = () => {
                   display: 'flex',
                   flexWrap: 'wrap',
                   gap: '6px',
-                  backgroundColor: '#5A4638',
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #D5CEBE',
                   padding: '8px',
                   borderRadius: '6px'
                 }}
@@ -60,33 +77,44 @@ export const PrintableGardenReport: React.FC = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '4px',
-                      backgroundColor: '#6A5344',
-                      border: '1px solid #8A715F',
+                      backgroundColor: '#F7F3EA',
+                      border: '1px solid #C9BFA9',
                       borderRadius: '4px',
                       padding: '2px 6px',
-                      color: '#FFFDF8',
+                      color: '#1F241B',
                       fontSize: '11px'
                     }}
                   >
                     <BotanicalPlantIcon plantId={p.plantId} plantName={p.plantName} size={16} ariaHidden />
                     <span style={{ fontWeight: 600 }}>{p.plantName}</span>
-                    <span style={{ fontSize: '9px', color: '#D5C7B7' }}>
+                    <span style={{ fontSize: '10px', color: '#4E5648', fontFamily: 'monospace' }}>
                       ({p.gridX + 1},{p.gridY + 1})
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div style={{ fontSize: '12px', color: '#79634F', fontStyle: 'italic' }}>
-                {language === 'en' ? 'No crops planted yet.' : 'Peenras pole veel aktiivseid kultuure.'}
+              <div style={{ fontSize: '12px', color: '#5F675A', fontStyle: 'italic' }}>
+                {isEn ? 'No crops planted yet.' : 'Peenras pole veel aktiivseid kultuure.'}
               </div>
             )}
           </div>
         ))}
       </div>
 
-      <h2 style={{ fontSize: '18px', color: '#4F6B45', borderBottom: '1px solid #C9BFA9', paddingBottom: '6px' }}>
-        {language === 'en' ? 'Plant Catalog' : 'Taimestik'}
+      {yearHarvests.length > 0 && (
+        <div className="printable-report-card" style={{ marginBottom: '24px' }}>
+          <h2 style={{ fontSize: '18px', color: '#2B3A26', borderBottom: '1px solid #C9BFA9', paddingBottom: '6px' }}>
+            {isEn ? `${currentYear} Harvest Summary` : `${currentYear}. aasta saagi kokkuvõte`}
+          </h2>
+          <p style={{ margin: '6px 0 0 0', fontSize: '12px', color: '#2A2E24', fontFamily: 'monospace' }}>
+            {yearHarvests.length} {isEn ? 'logged harvests' : 'saagikirjet'} · {totalHarvestKg.toFixed(2)} kg {isEn ? 'total' : 'kokku'}
+          </p>
+        </div>
+      )}
+
+      <h2 style={{ fontSize: '18px', color: '#2B3A26', borderBottom: '1px solid #C9BFA9', paddingBottom: '6px' }}>
+        {isEn ? 'Plant Catalog' : 'Taimestik'}
       </h2>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '8px' }}>
         {plants.map((plant) => (
@@ -105,7 +133,7 @@ export const PrintableGardenReport: React.FC = () => {
             <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={18} ariaHidden />
             <div>
               <div style={{ fontWeight: 700 }}>{plant.name}</div>
-              <div style={{ fontSize: '10px', color: '#5F675A' }}>{plant.family} · {plant.spacingCm}cm</div>
+              <div style={{ fontSize: '10px', color: '#4E5648', fontFamily: 'monospace' }}>{plant.family} · {plant.spacingCm}cm</div>
             </div>
           </div>
         ))}

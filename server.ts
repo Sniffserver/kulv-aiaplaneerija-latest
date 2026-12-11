@@ -13,6 +13,11 @@ import {
   PlantDiagnosisServiceError
 } from './src/server/plantDiagnosisService.ts';
 import {
+  adviseGarden,
+  gardenAdvisorRequestSchema,
+  GardenAdvisorServiceError
+} from './src/server/gardenAdvisorService.ts';
+import {
   BillingServiceError,
   checkoutInitSchema,
   createBillingService,
@@ -31,6 +36,10 @@ import type {
   PlantDiagnosisRequest,
   PlantDiagnosisResult
 } from './src/types/plantDiagnosis.ts';
+import type {
+  GardenAdvisorRequest,
+  GardenAdvisorResponse
+} from './src/types/gardenAdvisor.ts';
 import {
   buildRobotsTxt,
   buildSitemapXml,
@@ -337,6 +346,49 @@ export function createDiagnosisLimiter(trustProxyHops: number = getTrustProxyHop
   });
 }
 
+export function createAdvisorLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
+  return rateLimit({
+    windowMs: 60_000,
+    limit: 18,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req: Request) => {
+      const forwardedIp = extractForwardedForIp(req, trustProxyHops);
+      const rawIp = forwardedIp ?? req.ip ?? req.socket?.remoteAddress ?? '127.0.0.1';
+      const clientIp =
+        isIP(rawIp) !== 0
+          ? rawIp
+          : req.socket?.remoteAddress && isIP(req.socket.remoteAddress) !== 0
+            ? req.socket.remoteAddress
+            : '127.0.0.1';
+      return ipKeyGenerator(clientIp);
+    },
+    handler: (req: Request, res: Response) => {
+      const requestId =
+        typeof res.locals.requestId === 'string'
+          ? res.locals.requestId
+          : sanitizeRequestId(req.header('x-request-id'));
+      console.warn(
+        JSON.stringify({
+          timestamp: new Date().toISOString(),
+          level: 'warn',
+          type: 'rate_limit_exceeded',
+          requestId,
+          endpoint: '/api/garden-advisor'
+        })
+      );
+      if (!res.getHeader('Retry-After')) {
+        res.setHeader('Retry-After', '60');
+      }
+      res.status(429).json({
+        error: 'Too many garden advisor requests, please wait a minute and try again.',
+        code: 'RATE_LIMITED',
+        retryAfterSeconds: 60
+      });
+    }
+  });
+}
+
 export function createBillingLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
   return rateLimit({
     windowMs: 60_000,
@@ -456,8 +508,10 @@ export interface AppDependencies {
   weatherCache?: Map<string, CacheEntry>;
   weatherLimiter?: RequestHandler;
   diagnosisLimiter?: RequestHandler;
+  advisorLimiter?: RequestHandler;
   billingLimiter?: RequestHandler;
   diagnosePlant?: (input: PlantDiagnosisRequest) => Promise<PlantDiagnosisResult>;
+  adviseGarden?: (input: GardenAdvisorRequest) => Promise<GardenAdvisorResponse>;
   billingService?: BillingService;
   plantClinicQuota?: PlantClinicQuotaStore;
   now?: () => number;
@@ -470,8 +524,10 @@ export function createApp(deps: AppDependencies = {}): Express {
   const weatherCache = deps.weatherCache ?? new Map<string, CacheEntry>();
   const weatherLimiter = deps.weatherLimiter ?? createWeatherLimiter(trustProxyHops);
   const diagnosisLimiter = deps.diagnosisLimiter ?? createDiagnosisLimiter(trustProxyHops);
+  const advisorLimiter = deps.advisorLimiter ?? createAdvisorLimiter(trustProxyHops);
   const billingLimiter = deps.billingLimiter ?? createBillingLimiter(trustProxyHops);
   const diagnosePlantHandler = deps.diagnosePlant ?? diagnosePlantPhoto;
+  const adviseGardenHandler = deps.adviseGarden ?? adviseGarden;
   const getNow = deps.now ?? (() => Date.now());
   const billingService = deps.billingService ?? createBillingService({ now: getNow });
   const plantClinicQuota = deps.plantClinicQuota ?? createPlantClinicQuotaStore({ now: getNow });
@@ -938,6 +994,57 @@ export function createApp(deps: AppDependencies = {}): Express {
       );
       return res.status(502).json({
         error: 'Plant photo diagnosis failed unexpectedly. Please try again.',
+        code: 'UPSTREAM_ERROR'
+      });
+    }
+  });
+
+  app.post('/api/garden-advisor', advisorLimiter, async (req: Request, res: Response) => {
+    const requestId =
+      typeof res.locals.requestId === 'string'
+        ? res.locals.requestId
+        : sanitizeRequestId(req.header('x-request-id'));
+
+    const parsed = gardenAdvisorRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Please enter a garden question between 3 and 600 characters.',
+        code: 'INVALID_INPUT'
+      });
+    }
+
+    try {
+      const result = await adviseGardenHandler(parsed.data);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.json(result);
+    } catch (error: unknown) {
+      if (error instanceof GardenAdvisorServiceError) {
+        console.warn(
+          JSON.stringify({
+            timestamp: new Date().toISOString(),
+            level: 'warn',
+            type: 'garden_advisor_error',
+            requestId,
+            code: error.code,
+            status: error.statusCode
+          })
+        );
+        return res.status(error.statusCode).json({
+          error: error.message,
+          code: error.code
+        });
+      }
+
+      console.error(
+        JSON.stringify({
+          timestamp: new Date().toISOString(),
+          level: 'error',
+          type: 'garden_advisor_unexpected_error',
+          requestId
+        })
+      );
+      return res.status(502).json({
+        error: 'Garden advisor failed unexpectedly. Please try again.',
         code: 'UPSTREAM_ERROR'
       });
     }

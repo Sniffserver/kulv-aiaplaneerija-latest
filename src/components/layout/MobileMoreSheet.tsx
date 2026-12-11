@@ -31,6 +31,7 @@ export interface MobileMoreSheetProps {
   onClose: () => void;
   onNavigate: (screen: NavigationScreen) => void;
   onOpenPlantClinic?: () => void;
+  onOpenGardenAdvisor?: () => void;
   onOpenSoilRecipes: () => void;
   onOpenGrowTent: () => void;
   onOpenBinder: () => void;
@@ -57,6 +58,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   onClose,
   onNavigate,
   onOpenPlantClinic,
+  onOpenGardenAdvisor,
   onOpenSoilRecipes,
   onOpenGrowTent,
   onOpenBinder,
@@ -240,6 +242,31 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                     {isEn
                       ? 'Snap a leaf or pest photo for organic remedies'
                       : 'Pildista lehte või kahjurit mahedate soovituste jaoks'}
+                  </div>
+                </div>
+              </button>
+            )}
+
+            {onOpenGardenAdvisor && (
+              <button
+                type="button"
+                onClick={() => runAndClose(onOpenGardenAdvisor)}
+                data-testid="more_action_garden_advisor"
+                className="kulv-spring-press min-h-[52px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-left flex items-center gap-3 cursor-pointer"
+              >
+                <Compass
+                  size={18}
+                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                  aria-hidden="true"
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-bold">
+                    {isEn ? 'Nordic Garden Advisor' : 'Põhjamaine aianõustaja'}
+                  </div>
+                  <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
+                    {isEn
+                      ? 'Ask care, frost & companion questions for your beds'
+                      : 'Küsi hooldus-, öökülma- ja seltsilistaimede nõu'}
                   </div>
                 </div>
               </button>

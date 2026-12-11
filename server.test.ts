@@ -11,6 +11,7 @@ import {
   setupGracefulShutdown,
   type CacheEntry
 } from './server';
+import { GardenAdvisorServiceError } from './src/server/gardenAdvisorService';
 
 const weatherResponse = {
   main: {
@@ -564,5 +565,58 @@ describe('KÜLV server', () => {
     const oversizedRes = await request(app).get('/health').set('X-Request-Id', 'x'.repeat(120));
     expect(oversizedRes.status).toBe(200);
     expect(oversizedRes.headers['x-request-id']).toMatch(uuidPattern);
+  });
+
+  it('validates and serves POST /api/garden-advisor with no-store caching and structured errors', async () => {
+    const adviseGardenMock = vi.fn().mockResolvedValue({
+      summary: 'Water tomatoes at soil level in the morning.',
+      actions: [
+        {
+          title: 'Ventilate greenhouse after 09:00',
+          rationale: 'Prevents condensation and fungal leaf mold.',
+          category: 'general',
+          dueInDays: 0,
+          bedName: 'Greenhouse'
+        }
+      ],
+      cautions: ['Keep leaves dry overnight.'],
+      followUpSuggestions: ['When should I prune side shoots?'],
+      analyzedAt: '2026-05-14T08:00:00.000Z'
+    });
+
+    const app = createApp({ adviseGarden: adviseGardenMock });
+
+    const invalidRes = await request(app)
+      .post('/api/garden-advisor')
+      .send({ question: 'hi', language: 'en' });
+    expect(invalidRes.status).toBe(400);
+    expect(invalidRes.body.code).toBe('INVALID_INPUT');
+    expect(adviseGardenMock).not.toHaveBeenCalled();
+
+    const validRes = await request(app)
+      .post('/api/garden-advisor')
+      .send({
+        question: 'How should I care for greenhouse tomatoes this week?',
+        language: 'en',
+        locationName: 'Tallinn',
+        beds: [{ name: 'Greenhouse', environment: 'greenhouse', crops: ['Tomato'] }]
+      });
+    expect(validRes.status).toBe(200);
+    expect(validRes.headers['cache-control']).toBe('no-store');
+    expect(validRes.body.summary).toContain('Water tomatoes');
+    expect(adviseGardenMock).toHaveBeenCalledTimes(1);
+
+    const failingApp = createApp({
+      adviseGarden: vi
+        .fn()
+        .mockRejectedValue(
+          new GardenAdvisorServiceError('Missing GEMINI_API_KEY', 503, 'API_KEY_MISSING')
+        )
+    });
+    const missingKeyRes = await request(failingApp)
+      .post('/api/garden-advisor')
+      .send({ question: 'What can I sow in May?', language: 'en' });
+    expect(missingKeyRes.status).toBe(503);
+    expect(missingKeyRes.body.code).toBe('API_KEY_MISSING');
   });
 });

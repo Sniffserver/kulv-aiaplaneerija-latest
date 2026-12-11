@@ -78,6 +78,7 @@ export interface HomeDeepDiveWorkbenchProps {
   onOpenSoilRecipes: () => void;
   onOpenGrowTent: () => void;
   onNavigateToGarden: () => void;
+  onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
 }
 
 export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
@@ -107,7 +108,8 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
   onOpenPrintDialog,
   onOpenSoilRecipes,
   onOpenGrowTent,
-  onNavigateToGarden
+  onNavigateToGarden,
+  onAskAdvisor
 }) => {
   const isEn = language === 'en';
   const [showNordicAnalytics, setShowNordicAnalytics] = useState(false);
@@ -260,6 +262,7 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
                 onCreateFrostTask={onCreateFrostTask}
                 onUndoFrostTask={onUndoFrostTask}
                 onScrollToClimateDetails={handleScrollToClimateAnalytics}
+                onAskAdvisor={onAskAdvisor}
                 language={language}
               />
 

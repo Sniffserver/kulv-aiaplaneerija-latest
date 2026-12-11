@@ -10,7 +10,8 @@ import {
   Sprout,
   FlaskConical,
   Grid,
-  Sun
+  Sun,
+  Compass
 } from 'lucide-react';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import { YardPresetArtwork } from './YardPresetArtwork';
@@ -34,6 +35,7 @@ export interface BedInspectorProps {
   solarZoneAbbr?: string;
   onOpenBedDetail?: (bedId: string) => void;
   onOpenSoilRecipes?: (dims: { widthM: number; lengthM: number; heightM: number; label?: string }) => void;
+  onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
   onRotate?: (id: string, deg: number) => void;
   onToggleLock?: (id: string) => void;
   onDelete?: (id: string) => void;
@@ -51,6 +53,7 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
   solarZoneAbbr = 'EEST',
   onOpenBedDetail,
   onOpenSoilRecipes,
+  onAskAdvisor,
   onRotate,
   onToggleLock,
   onDelete,
@@ -367,6 +370,29 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
             }}
           >
             {language === 'en' ? 'Calculate Soil Recipe' : 'Arvuta mullasegu & retsept'}
+          </Button>
+        )}
+
+        {onAskAdvisor && entity.category === 'bed' && (
+          <Button
+            data-testid="inspector_ask_advisor_btn"
+            variant="secondary"
+            icon={<Compass size={16} />}
+            fullWidth
+            onClick={() => {
+              const cropNames = Array.from(new Set(plantings.map((p) => p.plantName))).slice(0, 5);
+              const prompt = isEn
+                ? cropNames.length > 0
+                  ? `Give practical Nordic care, companion, and watering tips for bed "${entity.name}" (${cropNames.join(', ')}).`
+                  : `What crops and companion layout work best in my "${entity.name}" (${entity.length}×${entity.width} m) bed this season?`
+                : cropNames.length > 0
+                  ? `Anna praktilisi hooldus-, seltsilistaimede ja kastmissoovitusi peenrale "${entity.name}" (${cropNames.join(', ')}).`
+                  : `Millised kultuurid ja seltsilistaimed sobivad sel hooajal kõige paremini peenrasse "${entity.name}" (${entity.length}×${entity.width} m)?`;
+              onAskAdvisor({ initialPrompt: prompt, focusBedId: entity.id });
+              onClose();
+            }}
+          >
+            {isEn ? 'Ask Garden Advisor' : 'Küsi aianõustajalt'}
           </Button>
         )}
 

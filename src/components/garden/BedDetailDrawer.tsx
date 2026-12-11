@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { GardenBed, Plant, SeasonWave } from '../../types';
 import { InteractiveGardenCanvas } from '../InteractiveGardenCanvas';
 import { YardPresetArtwork } from './YardPresetArtwork';
-import { X, Plus, Trash2, Sun, Copy } from 'lucide-react';
+import { X, Plus, Trash2, Sun, Copy, Compass } from 'lucide-react';
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1';
@@ -16,6 +16,7 @@ interface BedDetailDrawerProps {
   onOpenAddBed: () => void;
   onDuplicateBed?: (bedId: string) => void;
   onRequestDeleteBed: (bed: GardenBed) => void;
+  onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
   allPlants: Plant[];
   onPlantInCell: (bedId: string, plant: Plant, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
   onRemoveFromCell: (bedId: string, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
@@ -32,6 +33,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
   onOpenAddBed,
   onDuplicateBed,
   onRequestDeleteBed,
+  onAskAdvisor,
   allPlants,
   onPlantInCell,
   onRemoveFromCell,
@@ -39,16 +41,27 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
   language
 }) => {
   const bedChipRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const frame = window.requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', handleKey);
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        prevFocus.focus();
+      }
+    };
   }, [isOpen, onClose]);
 
   const currentBedSummary = useMemo(() => {
@@ -131,15 +144,43 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            data-testid="close_bed_drawer_btn"
-            aria-label={language === 'en' ? 'Close bed drawer' : 'Sulge peenra sahtel'}
-            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {currentBed && onAskAdvisor && (
+              <button
+                type="button"
+                data-testid="bed_drawer_ask_advisor_btn"
+                onClick={() => {
+                  const uniqueCrops = Array.from(
+                    new Set(currentBed.plantings.map((p) => p.plantName))
+                  ).slice(0, 5);
+                  const isEn = language === 'en';
+                  const prompt = isEn
+                    ? uniqueCrops.length > 0
+                      ? `Review bed "${currentBed.name}" (${uniqueCrops.join(', ')}) for Nordic care, companion spacing, and succession ideas.`
+                      : `Suggest a Nordic planting plan for bed "${currentBed.name}" (${currentBed.length}×${currentBed.width} m, ${currentBed.calculatedSunHours}h sun).`
+                    : uniqueCrops.length > 0
+                      ? `Vaata üle peenar "${currentBed.name}" (${uniqueCrops.join(', ')}) — anna soovitusi hoolduseks, seltsilistaimedeks ja järelkülviks.`
+                      : `Soovita põhjamaist istutusplaani peenrale "${currentBed.name}" (${currentBed.length}×${currentBed.width} m, ${currentBed.calculatedSunHours}h päikest).`;
+                  onAskAdvisor({ initialPrompt: prompt, focusBedId: currentBed.id });
+                }}
+                className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
+              >
+                <Compass size={15} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]" aria-hidden="true" />
+                <span className="hidden sm:inline">{language === 'en' ? 'Ask Advisor' : 'Küsi nõustajalt'}</span>
+              </button>
+            )}
+
+            <button
+              ref={closeBtnRef}
+              type="button"
+              onClick={onClose}
+              data-testid="close_bed_drawer_btn"
+              aria-label={language === 'en' ? 'Close bed drawer' : 'Sulge peenra sahtel'}
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {/* Bed Switcher Strip (supports ArrowLeft/ArrowRight/Home/End navigation) */}

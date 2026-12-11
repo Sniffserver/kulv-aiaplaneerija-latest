@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   Calendar,
+  Compass,
   Eye,
   FlaskConical,
   Focus,
@@ -48,6 +49,7 @@ export interface QuickJumpPaletteProps {
   onOpenAddBed: () => void;
   onOpenSeedPlanner: (tab: 'ledger' | 'vault') => void;
   onOpenPlantClinic: () => void;
+  onOpenGardenAdvisor?: () => void;
   onOpenSoilRecipes: () => void;
   onOpenGrowTent: () => void;
   onOpenBinder: () => void;
@@ -82,6 +84,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
   onOpenAddBed,
   onOpenSeedPlanner,
   onOpenPlantClinic,
+  onOpenGardenAdvisor,
   onOpenSoilRecipes,
   onOpenGrowTent,
   onOpenBinder,
@@ -112,6 +115,9 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     map.set('tool:shopping', () => onOpenSeedPlanner('ledger'));
     map.set('tool:vault', () => onOpenSeedPlanner('vault'));
     map.set('tool:clinic', onOpenPlantClinic);
+    if (onOpenGardenAdvisor) {
+      map.set('tool:advisor', onOpenGardenAdvisor);
+    }
     map.set('tool:soil', onOpenSoilRecipes);
     map.set('tool:grow_tent', onOpenGrowTent);
     map.set('tool:binder', onOpenBinder);
@@ -139,6 +145,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     onOpenAddBed,
     onOpenSeedPlanner,
     onOpenPlantClinic,
+    onOpenGardenAdvisor,
     onOpenSoilRecipes,
     onOpenGrowTent,
     onOpenBinder,
@@ -228,6 +235,19 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
         subtitle: isEn ? 'Upload a leaf or pest photo for organic care' : 'Tuvasta taimehaigus või kahjur fotolt',
         keywords: ['clinic', 'ai', 'disease', 'pest', 'taimekliinik', 'haigus', 'kahjur']
       },
+      ...(onOpenGardenAdvisor
+        ? [
+            {
+              id: 'tool:advisor',
+              group: 'tools' as const,
+              title: isEn ? 'Nordic Garden Advisor (AI)' : 'Põhjamaine aianõustaja (AI)',
+              subtitle: isEn
+                ? 'Seasonal care, frost & companion guidance for your beds'
+                : 'Hooaja hooldus, öökülmanõu ja seltsilistaimed sinu peenardele',
+              keywords: ['advisor', 'ai', 'help', 'frost', 'companion', 'noustaja', 'abi', 'ookulm']
+            }
+          ]
+        : []),
       {
         id: 'tool:soil',
         group: 'tools',
@@ -359,7 +379,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     });
 
     return [...baseItems, ...bedItems, ...plantItems];
-  }, [isEn, isDarkMode, comfortPrefs, beds, plants, isCloudAvailable]);
+  }, [isEn, isDarkMode, comfortPrefs, beds, plants, isCloudAvailable, onOpenGardenAdvisor]);
 
   const filteredItems = useMemo(
     () => filterAndRankQuickJumpItems(allItems, query, 16),
@@ -438,6 +458,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     if (item.id === 'tool:shopping') return <ShoppingCart size={16} aria-hidden="true" />;
     if (item.id === 'tool:vault') return <Package size={16} aria-hidden="true" />;
     if (item.id === 'tool:clinic') return <Stethoscope size={16} aria-hidden="true" />;
+    if (item.id === 'tool:advisor') return <Compass size={16} aria-hidden="true" />;
     if (item.id === 'tool:soil') return <FlaskConical size={16} aria-hidden="true" />;
     if (item.id === 'tool:grow_tent') return <LampDesk size={16} aria-hidden="true" />;
     if (item.id === 'tool:binder') return <Printer size={16} aria-hidden="true" />;

@@ -110,6 +110,9 @@ const GrowTentDialog = lazyWithRetry(() =>
 const QuickHarvestSheet = lazyWithRetry(() =>
   import('../dialogs/QuickHarvestSheet').then((m) => ({ default: m.QuickHarvestSheet }))
 );
+const GardenAdvisorDialog = lazyWithRetry(() =>
+  import('../dialogs/GardenAdvisorDialog').then((m) => ({ default: m.GardenAdvisorDialog }))
+);
 const ShareGardenModal = lazyWithRetry(() =>
   import('../garden/ShareGardenModal').then((m) => ({ default: m.ShareGardenModal }))
 );
@@ -161,6 +164,7 @@ export const AppShell: React.FC = () => {
   const {
     beds,
     plants,
+    journal,
     weather,
     addBed,
     addTask,
@@ -408,6 +412,21 @@ export const AppShell: React.FC = () => {
   }, [navigateTo]);
   const [showAddPlant, setShowAddPlant] = useState(false);
   const [showAddJournal, setShowAddJournal] = useState(false);
+  const [advisorLaunch, setAdvisorLaunch] = useState<{
+    isOpen: boolean;
+    initialPrompt?: string | null;
+    focusBedId?: string | null;
+  }>({ isOpen: false });
+  const openGardenAdvisor = useCallback(
+    (opts?: { initialPrompt?: string; focusBedId?: string }) => {
+      setAdvisorLaunch({
+        isOpen: true,
+        initialPrompt: opts?.initialPrompt ?? null,
+        focusBedId: opts?.focusBedId ?? null
+      });
+    },
+    []
+  );
   const [showGrowTent, setShowGrowTent] = useState(false);
   const [showSoilRecipes, setShowSoilRecipes] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -1083,6 +1102,7 @@ export const AppShell: React.FC = () => {
                   onOpenWateringPlanner={openWateringPlanner}
                   onOpenHealthReport={() => openBinderMode('health')}
                   onOpenPlantClinic={openPlantClinic}
+                  onAskAdvisor={openGardenAdvisor}
                   onOpenSoilRecipes={() => setShowSoilRecipes(true)}
                   onOpenGrowTent={() => setShowGrowTent(true)}
                   onOpenSettings={() => openSettingsTab('general')}
@@ -1100,6 +1120,7 @@ export const AppShell: React.FC = () => {
                   onOpenAddBed={() => setShowAddBed(true)}
                   onOpenQuickHarvest={openQuickHarvest}
                   rotationFocusRequest={rotationFocusRequest}
+                  onAskAdvisor={openGardenAdvisor}
                 />
               )}
 
@@ -1242,6 +1263,7 @@ export const AppShell: React.FC = () => {
         onClose={() => setShowMoreSheet(false)}
         onNavigate={(screen) => navigateTo(screen)}
         onOpenPlantClinic={openPlantClinic}
+        onOpenGardenAdvisor={() => openGardenAdvisor()}
         onOpenSoilRecipes={() => setShowSoilRecipes(true)}
         onOpenGrowTent={() => setShowGrowTent(true)}
         onOpenBinder={() => setShowBinderDialog(true)}
@@ -1275,6 +1297,7 @@ export const AppShell: React.FC = () => {
         onOpenAddBed={() => setShowAddBed(true)}
         onOpenSeedPlanner={(tab) => openSeedPlanner(tab)}
         onOpenPlantClinic={openPlantClinic}
+        onOpenGardenAdvisor={() => openGardenAdvisor()}
         onOpenSoilRecipes={() => setShowSoilRecipes(true)}
         onOpenGrowTent={() => setShowGrowTent(true)}
         onOpenBinder={() => setShowBinderDialog(true)}
@@ -1299,7 +1322,7 @@ export const AppShell: React.FC = () => {
 
       {/* Lazy Dialogs Boundary */}
       <ScreenErrorBoundary
-        resetKey={`${currentScreen}-${showAddBed}-${showAddTask}-${showAddPlant}-${showAddJournal}-${showSettings}-${showBinderDialog}-${showShareDialog}-${showSoilRecipes}-${showGrowTent}-${quickHarvestState.isOpen}-${Boolean(selectedPlantDetail)}`}
+        resetKey={`${currentScreen}-${showAddBed}-${showAddTask}-${showAddPlant}-${showAddJournal}-${advisorLaunch.isOpen}-${showSettings}-${showBinderDialog}-${showShareDialog}-${showSoilRecipes}-${showGrowTent}-${quickHarvestState.isOpen}-${Boolean(selectedPlantDetail)}`}
         language={isEn ? 'en' : 'et'}
       >
         <Suspense fallback={null}>
@@ -1403,6 +1426,22 @@ export const AppShell: React.FC = () => {
                 }
               );
             }}
+          />
+        )}
+
+        {advisorLaunch.isOpen && (
+          <GardenAdvisorDialog
+            isOpen={advisorLaunch.isOpen}
+            onClose={() => setAdvisorLaunch({ isOpen: false })}
+            beds={beds}
+            plants={plants}
+            journal={journal}
+            settings={settings}
+            weather={weather}
+            language={isEn ? 'en' : 'et'}
+            initialPrompt={advisorLaunch.initialPrompt}
+            focusBedId={advisorLaunch.focusBedId}
+            onAddTask={addTask}
           />
         )}
 

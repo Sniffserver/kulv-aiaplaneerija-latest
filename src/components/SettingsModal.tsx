@@ -186,6 +186,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     type: 'success' | 'error' | 'info';
     message: string;
   } | null>(null);
+  const [pendingRestore, setPendingRestore] = useState<{
+    rawJson: string;
+    fileName: string;
+    bedsCount: number;
+    journalCount: number;
+    tasksCount: number;
+    exportedAt?: string;
+  } | null>(null);
+  const [isRestoring, setIsRestoring] = useState(false);
   const [reminderPrefs, setReminderPrefs] = useState<FrostReminderPreferences>(() =>
     loadFrostReminderPrefs()
   );
@@ -209,6 +218,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   const updateReminderPrefs = (patch: Partial<FrostReminderPreferences>) => {
     setReminderPrefs((prev) => {
@@ -259,13 +269,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     if (!isOpen) return;
     setActiveTab(initialTab);
     setShowResetConfirm(false);
+    setPendingRestore(null);
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const frame = window.requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', handleKeyDown);
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        prevFocus.focus();
+      }
+    };
   }, [isOpen, initialTab, onClose]);
 
   useEffect(() => {
@@ -351,30 +372,64 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
 
     const reader = new FileReader();
-    reader.onload = async (event) => {
+    reader.onload = (event) => {
       const content = event.target?.result;
-      if (typeof content === 'string' && content.trim().length > 0) {
-        try {
-          const result = await importBackup(content);
-          setBackupStatus({ type: result.success ? 'success' : 'error', message: result.message });
-        } catch (err: unknown) {
-          const message =
-            err instanceof Error
-              ? err.message
-              : isEn
-                ? 'Backup import failed.'
-                : 'Varukoopia import ebaõnnestus.';
-          setBackupStatus({ type: 'error', message });
-        }
-      } else {
+      if (typeof content !== 'string' || content.trim().length === 0) {
+        setPendingRestore(null);
         setBackupStatus({
           type: 'error',
           message: isEn ? 'The selected backup file is empty.' : 'Valitud varukoopia fail on tühi.'
+        });
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(content) as Record<string, unknown>;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('invalid');
+        }
+        const hasRecognizedPayload =
+          Array.isArray(parsed.beds) ||
+          Array.isArray(parsed.journal) ||
+          Array.isArray(parsed.tasks) ||
+          Boolean(parsed.settings && typeof parsed.settings === 'object');
+
+        if (!hasRecognizedPayload) {
+          setPendingRestore(null);
+          setBackupStatus({
+            type: 'error',
+            message: isEn
+              ? 'This JSON file does not look like a KÜLV garden backup.'
+              : 'See JSON-fail ei sisalda KÜLV varukoopia andmeid.'
+          });
+          return;
+        }
+
+        const exportedAtRaw =
+          typeof parsed.exportedAt === 'string' ? parsed.exportedAt.slice(0, 10) : undefined;
+
+        setBackupStatus(null);
+        setPendingRestore({
+          rawJson: content,
+          fileName: file.name,
+          bedsCount: Array.isArray(parsed.beds) ? parsed.beds.length : 0,
+          journalCount: Array.isArray(parsed.journal) ? parsed.journal.length : 0,
+          tasksCount: Array.isArray(parsed.tasks) ? parsed.tasks.length : 0,
+          exportedAt: exportedAtRaw
+        });
+      } catch {
+        setPendingRestore(null);
+        setBackupStatus({
+          type: 'error',
+          message: isEn
+            ? 'Could not parse this backup file. Please choose a valid KÜLV .json backup.'
+            : 'Varukoopia faili lugemine ebaõnnestus. Palun vali kehtiv KÜLV .json fail.'
         });
       }
     };
 
     reader.onerror = () => {
+      setPendingRestore(null);
       setBackupStatus({
         type: 'error',
         message: isEn ? 'Failed to read the selected file.' : 'Faili lugemine ebaõnnestus.'
@@ -382,6 +437,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     reader.readAsText(file);
     resetInput();
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!pendingRestore || isRestoring) return;
+    setIsRestoring(true);
+    try {
+      const result = await importBackup(pendingRestore.rawJson);
+      setBackupStatus({ type: result.success ? 'success' : 'error', message: result.message });
+      if (result.success) {
+        setPendingRestore(null);
+      }
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Backup import failed.'
+            : 'Varukoopia import ebaõnnestus.';
+      setBackupStatus({ type: 'error', message });
+    } finally {
+      setIsRestoring(false);
+    }
+  };
+
+  const handleCancelRestore = () => {
+    setPendingRestore(null);
   };
 
   if (!isOpen) return null;
@@ -459,10 +540,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
 
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
               aria-label={isEn ? 'Close settings' : 'Sulge seaded'}
-              className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer shrink-0"
+              className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
             >
               <X size={20} aria-hidden="true" />
             </button>
@@ -1179,13 +1261,75 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   className="hidden"
                 />
 
+                {pendingRestore && (
+                  <div
+                    data-testid="backup_restore_preview"
+                    className="kulv-organic-enter p-3.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2.5"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                        {isEn ? 'Confirm backup restore' : 'Kinnita varukoopia taastamine'}
+                      </span>
+                      <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] truncate max-w-[220px]">
+                        {pendingRestore.fileName}
+                        {pendingRestore.exportedAt ? ` · ${pendingRestore.exportedAt}` : ''}
+                      </span>
+                    </div>
+
+                    <div className="text-xs font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-semibold">
+                      {pendingRestore.bedsCount} {isEn ? 'beds' : 'peenart'} ·{' '}
+                      {pendingRestore.journalCount} {isEn ? 'notes' : 'kirjet'} ·{' '}
+                      {pendingRestore.tasksCount} {isEn ? 'tasks' : 'tööd'}
+                    </div>
+
+                    <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+                      {isEn
+                        ? 'Restoring this snapshot will replace the current garden data on this device. Export a backup first if you want to keep your current layout.'
+                        : 'Taastamine asendab selle seadme praegused aia andmed. Kui soovid praegust seisu hoida, ekspordi enne uus varukoopia.'}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        data-testid="confirm_backup_restore_btn"
+                        disabled={isRestoring}
+                        onClick={() => {
+                          void handleConfirmRestore();
+                        }}
+                        className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] disabled:opacity-60 text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <Upload size={14} aria-hidden="true" />
+                        <span>
+                          {isRestoring
+                            ? isEn
+                              ? 'Restoring...'
+                              : 'Taastan...'
+                            : isEn
+                              ? 'Confirm restore'
+                              : 'Kinnita taastamine'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="cancel_backup_restore_btn"
+                        disabled={isRestoring}
+                        onClick={handleCancelRestore}
+                        className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        {isEn ? 'Cancel' : 'Loobu'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {backupStatus && (
                   <div
                     role="status"
                     className={`kulv-organic-enter p-2.5 rounded-xl border text-xs font-medium flex items-center gap-2 ${
                       backupStatus.type === 'success'
                         ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
-                        : 'border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)]'
+                        : 'border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)]'
                     }`}
                   >
                     {backupStatus.type === 'success' ? (
@@ -1207,9 +1351,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <span
                     className={`text-xs font-semibold ${
                       saveStatus === 'error'
-                        ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                        ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)]'
                         : saveStatus === 'degraded'
-                          ? 'text-[var(--kulv-warning-text,#7A4B00)]'
+                          ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[var(--kulv-accent,#E59B6E)]'
                           : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                     }`}
                   >
@@ -1224,7 +1368,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </p>
 
                 {saveState.lastError && (
-                  <p className="m-0 text-xs text-[var(--kulv-danger-text,#8C1D18)]">
+                  <p className="m-0 text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)]">
                     {saveState.lastError}
                   </p>
                 )}

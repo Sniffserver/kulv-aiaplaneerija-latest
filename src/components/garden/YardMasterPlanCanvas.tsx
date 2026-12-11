@@ -49,12 +49,14 @@ interface YardMasterPlanCanvasProps {
   onSelectBedDetail?: (bedId: string) => void;
   onOptimizeBedDetail?: (bedId: string) => void;
   onDropPreset?: (preset: EntityPreset, x: number, y: number) => void;
+  onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
 }
 
 export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   onSelectBedDetail,
   onOptimizeBedDetail,
-  onDropPreset
+  onDropPreset,
+  onAskAdvisor
 }) => {
   const { settings, weather, language, t, beds, plants } = useGarden();
 
@@ -1079,6 +1081,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
           setSoilDialogDims(dims);
           setShowSoilDialog(true);
         }}
+        onAskAdvisor={onAskAdvisor}
         onRotate={(id, deg) => rotateEntity(id, deg)}
         onToggleLock={(_id) => {
           if (selection.selectedEntity) toggleLayerLock(selection.selectedEntity.layerId || 'structures');

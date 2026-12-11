@@ -24,6 +24,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Compass,
   Download,
   Grid,
   History,
@@ -44,6 +45,7 @@ export interface MultiYearRotationMatrixPanelProps {
   onClearFocusedBed?: () => void;
   onOpenBedDesigner?: (bedId: string) => void;
   onOpenAddBed?: () => void;
+  onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
 }
 
 const PLANNING_YEARS = [2026, 2027, 2028, 2029];
@@ -57,7 +59,7 @@ function familyDisplayName(family: BotanicalFamilyId, isEn: boolean): string {
 const StatusDisplay: React.FC<{ status: BedRotationStatus; isEn: boolean }> = ({ status, isEn }) => {
   if (status === 'conflict') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-danger-text,#8C1D18)] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] whitespace-nowrap">
         <AlertTriangle size={14} aria-hidden="true" className="shrink-0" />
         <span>{isEn ? 'Conflict' : 'Konflikt'}</span>
       </span>
@@ -65,7 +67,7 @@ const StatusDisplay: React.FC<{ status: BedRotationStatus; isEn: boolean }> = ({
   }
   if (status === 'caution') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-warning-text,#92400E)] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-warning-text,#92400E)] dark:text-[#FBBF24] whitespace-nowrap">
         <ShieldAlert size={14} aria-hidden="true" className="shrink-0" />
         <span>{isEn ? 'Caution' : 'Ettevaatust'}</span>
       </span>
@@ -73,7 +75,7 @@ const StatusDisplay: React.FC<{ status: BedRotationStatus; isEn: boolean }> = ({
   }
   if (status === 'synergy') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-primary,#4F6B45)] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] whitespace-nowrap">
         <Sparkles size={14} aria-hidden="true" className="shrink-0" />
         <span>{isEn ? 'Nitrogen boost' : 'Lämmastikusünergia'}</span>
       </span>
@@ -88,7 +90,7 @@ const StatusDisplay: React.FC<{ status: BedRotationStatus; isEn: boolean }> = ({
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-primary,#4F6B45)] whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] whitespace-nowrap">
       <CheckCircle2 size={14} aria-hidden="true" className="shrink-0" />
       <span>{isEn ? 'Safe' : 'Tasakaalus'}</span>
     </span>
@@ -113,11 +115,11 @@ const AlertDetailList: React.FC<{ alerts: RotationConflictAlert[]; isEn: boolean
         const isWarn = alert.severity === 'warning';
         const isGood = alert.severity === 'good';
         const headingClass = isDanger
-          ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
           : isWarn
-            ? 'text-[var(--kulv-warning-text,#92400E)]'
+            ? 'text-[var(--kulv-warning-text,#92400E)] dark:text-[#FBBF24]'
             : isGood
-              ? 'text-[var(--kulv-primary,#4F6B45)]'
+              ? 'text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]'
               : 'text-[var(--kulv-text,#2A2E24)]';
 
         return (
@@ -164,7 +166,8 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
   focusedBedId,
   onClearFocusedBed,
   onOpenBedDesigner,
-  onOpenAddBed
+  onOpenAddBed,
+  onAskAdvisor
 }) => {
   const isEn = language === 'en';
   const {
@@ -223,6 +226,42 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
     () => (focusedBedId ? beds.find((b) => b.id === focusedBedId)?.name || null : null),
     [beds, focusedBedId]
   );
+
+  const waveCountByBed = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const bed of beds) {
+      const waves = new Set<string>();
+      for (const cell of bed.plantings || []) {
+        if (cell.seasonWave) waves.add(cell.seasonWave);
+      }
+      for (const slot of successionSlots) {
+        if (slot.bedId === bed.id && slot.year === selectedYear) {
+          waves.add(slot.seasonSlot);
+        }
+      }
+      counts.set(bed.id, waves.size);
+    }
+    return counts;
+  }, [beds, successionSlots, selectedYear]);
+
+  const handleAskAdvisorAboutBed = (bedAudit: BedRotationAudit) => {
+    if (!onAskAdvisor) return;
+    const activeNames = bedAudit.activeCrops
+      .map((c) => (isEn ? c.plantNameEn || c.plantName : c.plantName))
+      .slice(0, 4);
+    const conflictSummary = bedAudit.alerts
+      .filter((a) => a.severity === 'danger' || a.severity === 'warning')
+      .map((a) => (isEn ? a.titleEn : a.titleEt))
+      .slice(0, 2);
+    const prompt = isEn
+      ? conflictSummary.length > 0
+        ? `Bed "${bedAudit.bedName}" has rotation alerts (${conflictSummary.join('; ')}) with ${activeNames.join(', ') || 'current crops'} in ${selectedYear}. What should I plant in ${summary.nextYear} and how can I rebuild soil health?`
+        : `Suggest a safe ${summary.nextYear} crop rotation and succession sequence for bed "${bedAudit.bedName}" after ${activeNames.join(', ') || 'this season'} in ${selectedYear}.`
+      : conflictSummary.length > 0
+        ? `Peenral "${bedAudit.bedName}" on viljavahelduse hoiatused (${conflictSummary.join('; ')}) ${selectedYear}. a kultuuridega (${activeNames.join(', ') || 'praegused taimed'}). Mida istutada ${summary.nextYear}. aastal ja kuidas mulda turgutada?`
+        : `Soovita ohutut ${summary.nextYear}. a viljavaheldust ja järelkülvi peenrale "${bedAudit.bedName}" pärast ${selectedYear}. a taimi (${activeNames.join(', ') || 'selle hooaja taimed'}).`;
+    onAskAdvisor({ initialPrompt: prompt, focusBedId: bedAudit.bedId });
+  };
 
   const toggleBedAlerts = (bedId: string) => {
     setExpandedBedIds((prev) => ({ ...prev, [bedId]: !prev[bedId] }));
@@ -468,7 +507,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
               data-testid="rotation_kpi_conflicts"
               className={`mt-1 text-2xl font-bold font-mono tabular-nums ${
                 summary.conflictBeds > 0
-                  ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                  ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
                   : 'text-[var(--kulv-text,#2A2E24)]'
               }`}
             >
@@ -486,7 +525,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
             </div>
             <div
               data-testid="rotation_kpi_safe"
-              className="mt-1 text-2xl font-bold font-mono tabular-nums text-[var(--kulv-primary,#4F6B45)]"
+              className="mt-1 text-2xl font-bold font-mono tabular-nums text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
             >
               {summary.safeBeds + summary.synergyBeds}
             </div>
@@ -706,6 +745,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
                     const isExpanded = Boolean(expandedBedIds[bedAudit.bedId]);
                     const topRec = bedAudit.recommendations[0];
                     const alertCount = bedAudit.alerts.length;
+                    const waveCount = waveCountByBed.get(bedAudit.bedId) || 0;
 
                     return (
                       <React.Fragment key={bedAudit.bedId}>
@@ -730,6 +770,24 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
                               <span className="font-mono tabular-nums">
                                 {bedAudit.historyYearsCount} {isEn ? 'yr hist' : 'a ajalugu'}
                               </span>
+                              {waveCount > 0 && (
+                                <>
+                                  {' · '}
+                                  <span
+                                    data-testid={`rotation_waves_${bedAudit.bedId}`}
+                                    className="font-mono tabular-nums"
+                                  >
+                                    {waveCount}{' '}
+                                    {isEn
+                                      ? waveCount === 1
+                                        ? 'wave'
+                                        : 'waves'
+                                      : waveCount === 1
+                                        ? 'laine'
+                                        : 'lainet'}
+                                  </span>
+                                </>
+                              )}
                             </div>
                             <div className="mt-1.5">
                               <StatusDisplay status={bedAudit.status} isEn={isEn} />
@@ -740,7 +798,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
                                 data-testid={`rotation_toggle_alerts_${bedAudit.bedId}`}
                                 aria-expanded={isExpanded}
                                 onClick={() => toggleBedAlerts(bedAudit.bedId)}
-                                className="mt-2 min-h-[34px] px-2 -ml-2 rounded-lg bg-transparent border-none text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] inline-flex items-center gap-1 cursor-pointer hover:underline"
+                                className="mt-2 min-h-[34px] px-2 -ml-2 rounded-lg bg-transparent border-none text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center gap-1 cursor-pointer hover:underline"
                               >
                                 {isExpanded ? (
                                   <ChevronUp size={14} aria-hidden="true" />
@@ -882,10 +940,21 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
                                 <button
                                   type="button"
                                   onClick={() => onOpenBedDesigner(bedAudit.bedId)}
-                                  className="min-h-[36px] px-3 rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                                  className="min-h-[36px] px-3 rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary,#4F6B45)] dark:hover:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                                 >
                                   <Grid size={13} aria-hidden="true" />
                                   <span>{isEn ? 'Design Bed' : 'Kujunda peenar'}</span>
+                                </button>
+                              )}
+                              {onAskAdvisor && (
+                                <button
+                                  type="button"
+                                  data-testid={`rotation_ask_advisor_${bedAudit.bedId}`}
+                                  onClick={() => handleAskAdvisorAboutBed(bedAudit)}
+                                  className="min-h-[36px] px-3 rounded-lg border-none bg-transparent text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                                >
+                                  <Compass size={13} aria-hidden="true" />
+                                  <span>{isEn ? 'Ask Advisor' : 'Küsi nõustajalt'}</span>
                                 </button>
                               )}
                             </div>
@@ -952,6 +1021,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
               const isExpanded = Boolean(expandedBedIds[bedAudit.bedId]);
               const topRec = bedAudit.recommendations[0];
               const alertCount = bedAudit.alerts.length;
+              const waveCount = waveCountByBed.get(bedAudit.bedId) || 0;
 
               return (
                 <article
@@ -977,6 +1047,21 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
                         <span className="font-mono tabular-nums">
                           {bedAudit.historyYearsCount} {isEn ? 'prior yr(s)' : 'varasemat a'}
                         </span>
+                        {waveCount > 0 && (
+                          <>
+                            {' · '}
+                            <span className="font-mono tabular-nums">
+                              {waveCount}{' '}
+                              {isEn
+                                ? waveCount === 1
+                                  ? 'wave'
+                                  : 'waves'
+                                : waveCount === 1
+                                  ? 'laine'
+                                  : 'lainet'}
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
                     <StatusDisplay status={bedAudit.status} isEn={isEn} />
@@ -1129,7 +1214,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
                   )}
 
                   {/* Touch Action Row */}
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
                       type="button"
                       data-testid={`rotation_mobile_edit_history_${bedAudit.bedId}`}
@@ -1147,6 +1232,17 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
                       >
                         <Grid size={14} aria-hidden="true" />
                         <span>{isEn ? 'Design Bed' : 'Kujunda peenar'}</span>
+                      </button>
+                    )}
+                    {onAskAdvisor && (
+                      <button
+                        type="button"
+                        data-testid={`rotation_mobile_ask_advisor_${bedAudit.bedId}`}
+                        onClick={() => handleAskAdvisorAboutBed(bedAudit)}
+                        className="flex-1 min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                      >
+                        <Compass size={14} aria-hidden="true" />
+                        <span>{isEn ? 'Ask Advisor' : 'Küsi nõustajalt'}</span>
                       </button>
                     )}
                   </div>

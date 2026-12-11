@@ -13,6 +13,7 @@ import {
   ChevronUp,
   MapPin,
   ArrowDown,
+  Compass,
   X
 } from 'lucide-react';
 import { AppSettings, GardenBed, Plant, Task, WeatherInfo } from '../../types';
@@ -52,6 +53,7 @@ export interface EstonianFrostMicroclimateWidgetProps {
   }) => string;
   onUndoFrostTask: (taskId: string) => void;
   onScrollToClimateDetails?: () => void;
+  onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
   language: 'et' | 'en';
   now?: Date;
 }
@@ -74,6 +76,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
   onCreateFrostTask,
   onUndoFrostTask,
   onScrollToClimateDetails,
+  onAskAdvisor,
   language,
   now
 }) => {
@@ -756,6 +759,42 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
             <span>{isEn ? 'Calibrate Thermometer' : 'Kalibreeri termomeeter'}</span>
             {showCalibrator ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
           </button>
+
+          {onAskAdvisor && (
+            <button
+              type="button"
+              data-testid="frost_ask_advisor_btn"
+              onClick={() => {
+                const regionLabel = isEn ? advisory.region.nameEn : advisory.region.name;
+                const coldestVal =
+                  typeof advisory.simulatedColdestMinC === 'number'
+                    ? advisory.simulatedColdestMinC
+                    : typeof advisory.coldestNight?.calibratedMinC === 'number'
+                      ? advisory.coldestNight.calibratedMinC
+                      : null;
+                const minStr =
+                  coldestVal !== null
+                    ? `${coldestVal.toFixed(1)}°C`
+                    : isEn
+                      ? 'seasonal lows'
+                      : 'hooaja öökülmad';
+                const riskBeds = advisory.atRiskBeds.slice(0, 3).map((b) => b.bedName);
+                const firstBedId = advisory.atRiskBeds[0]?.bedId;
+                const prompt = isEn
+                  ? riskBeds.length > 0
+                    ? `Frost alert for ${regionLabel} (low ${minStr}): how should I protect ${riskBeds.join(', ')} tonight and tomorrow?`
+                    : `Frost outlook for ${regionLabel} (low ${minStr}): what frost-protection and planting precautions should I take this week?`
+                  : riskBeds.length > 0
+                    ? `Öökülma hoiatus (${regionLabel}, kuni ${minStr}): kuidas peaksin täna öösel ja homme kaitsma peenraid ${riskBeds.join(', ')}?`
+                    : `Öökülma väljavaade (${regionLabel}, kuni ${minStr}): milliseid kaitse- ja istutussamme peaksin sel nädalal tegema?`;
+                onAskAdvisor({ initialPrompt: prompt, focusBedId: firstBedId });
+              }}
+              className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
+            >
+              <Compass size={14} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]" aria-hidden="true" />
+              <span>{isEn ? 'Ask Advisor' : 'Küsi nõustajalt'}</span>
+            </button>
+          )}
         </div>
 
         {onScrollToClimateDetails && (

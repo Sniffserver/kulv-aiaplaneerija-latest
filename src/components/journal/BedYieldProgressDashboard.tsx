@@ -55,6 +55,8 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
   const [selectedYear, setSelectedYear] = useState<number>(defaultYear);
   const [showCompareYear, setShowCompareYear] = useState<boolean>(false);
   const [bedQuery, setBedQuery] = useState<string>('');
+  const [sortBy, setSortBy] = useState<'weight' | 'efficiency' | 'progress'>('weight');
+  const [csvNotice, setCsvNotice] = useState<string | null>(null);
 
   const report = useMemo(
     () =>
@@ -70,12 +72,29 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
 
   const filteredBeds = useMemo(() => {
     const q = bedQuery.trim().toLowerCase();
-    if (!q) return report.bedSummaries;
-    return report.bedSummaries.filter((b) => {
-      const crops = b.byPlant.map((p) => p.plantName).join(' ').toLowerCase();
-      return b.bedName.toLowerCase().includes(q) || crops.includes(q);
-    });
-  }, [report.bedSummaries, bedQuery]);
+    const matched = !q
+      ? [...report.bedSummaries]
+      : report.bedSummaries.filter((b) => {
+          const crops = b.byPlant.map((p) => p.plantName).join(' ').toLowerCase();
+          return b.bedName.toLowerCase().includes(q) || crops.includes(q);
+        });
+
+    if (sortBy === 'efficiency') {
+      matched.sort(
+        (a, b) =>
+          b.yieldPerSqmKg - a.yieldPerSqmKg ||
+          b.totalWeightKg - a.totalWeightKg ||
+          a.bedName.localeCompare(b.bedName)
+      );
+    } else if (sortBy === 'progress') {
+      matched.sort((a, b) => {
+        const aPct = a.targetProgressPct ?? -1;
+        const bPct = b.targetProgressPct ?? -1;
+        return bPct - aPct || b.totalWeightKg - a.totalWeightKg || a.bedName.localeCompare(b.bedName);
+      });
+    }
+    return matched;
+  }, [report.bedSummaries, bedQuery, sortBy]);
 
   const bedChartData = useMemo(
     () =>
@@ -101,10 +120,19 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
     [report.cumulativeSeries, isEn]
   );
 
-  const hasCompareSeries = useMemo(
-    () => report.cumulativeSeries.some((pt) => pt.compareCumulativeKg !== null && pt.compareCumulativeKg > 0),
-    [report.cumulativeSeries]
-  );
+  const compareTotalKg = useMemo(() => {
+    if (report.cumulativeSeries.length === 0) return null;
+    const lastPoint = report.cumulativeSeries[report.cumulativeSeries.length - 1];
+    return typeof lastPoint.compareCumulativeKg === 'number' && lastPoint.compareCumulativeKg > 0
+      ? lastPoint.compareCumulativeKg
+      : null;
+  }, [report.cumulativeSeries]);
+
+  const hasCompareSeries = compareTotalKg !== null;
+  const yoyDeltaKg =
+    showCompareYear && compareTotalKg !== null
+      ? Math.round((report.totalWeightKg - compareTotalKg) * 100) / 100
+      : null;
 
   const handleExportBedYieldCSV = () => {
     const csv = generateBedYieldCSV(report, language);
@@ -117,6 +145,11 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+    setCsvNotice(
+      isEn
+        ? `Exported ${report.year} bed yield report (${report.bedSummaries.length} beds).`
+        : `Eksporditud ${report.year}. aasta saagikuse tabel (${report.bedSummaries.length} peenart).`
+    );
   };
 
   return (
@@ -149,7 +182,7 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
             onClick={() => setShowCompareYear((prev) => !prev)}
             className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
               showCompareYear
-                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                 : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text-muted,#5F675A)]'
             }`}
           >
@@ -189,7 +222,7 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
             type="button"
             data-testid="yield_export_csv_btn"
             onClick={handleExportBedYieldCSV}
-            className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
+            className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
           >
             <FileSpreadsheet size={15} aria-hidden="true" />
             <span>{isEn ? 'Bed Yield CSV' : 'Peenarde CSV'}</span>
@@ -206,6 +239,24 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
           </button>
         </div>
       </div>
+
+      {csvNotice && (
+        <div
+          role="status"
+          data-testid="yield_csv_notice"
+          className="kulv-organic-enter rounded-xl border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 px-3.5 py-2 text-xs font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] flex items-center justify-between gap-2"
+        >
+          <span>{csvNotice}</span>
+          <button
+            type="button"
+            onClick={() => setCsvNotice(null)}
+            aria-label={isEn ? 'Dismiss notice' : 'Sulge teade'}
+            className="w-7 h-7 rounded-lg border-none bg-transparent text-current inline-flex items-center justify-center cursor-pointer shrink-0"
+          >
+            <X size={13} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {/* 4-Cell Season Harvest KPI Strip */}
       <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden">
@@ -224,6 +275,19 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
               {report.totalHarvests} {isEn ? 'logs' : 'korjet'}
               {report.totalPieces > 0 ? ` · ${report.totalPieces} ${isEn ? 'pcs' : 'tk'}` : ''}
             </div>
+            {yoyDeltaKg !== null && (
+              <div
+                data-testid="yield_yoy_delta"
+                className={`text-[11px] font-mono tabular-nums font-semibold mt-0.5 ${
+                  yoyDeltaKg >= 0
+                    ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                    : 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]'
+                }`}
+              >
+                {yoyDeltaKg >= 0 ? '+' : ''}
+                {yoyDeltaKg.toFixed(2)} kg {isEn ? `vs ${report.compareYear}` : `vs ${report.compareYear}`}
+              </div>
+            )}
           </div>
 
           <div className="px-3.5 py-3">
@@ -232,7 +296,7 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
             </div>
             <div
               data-testid="yield_kpi_progress_pct"
-              className="text-lg font-bold font-mono tabular-nums text-[var(--kulv-primary,#4F6B45)] mt-0.5"
+              className="text-lg font-bold font-mono tabular-nums text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] mt-0.5"
             >
               {report.targetProgressPct !== null ? `${report.targetProgressPct}%` : '—'}
             </div>
@@ -271,7 +335,7 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
                 <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] mt-1 truncate">
                   {report.topBed.bedName}
                 </div>
-                <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-accent-strong,#8F3E14)]">
+                <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]">
                   {report.topBed.yieldPerSqmKg.toFixed(2)} kg/m² · {report.topBed.totalWeightKg.toFixed(2)} kg
                 </div>
               </>
@@ -358,7 +422,11 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="m-0 text-sm font-bold font-serif-display text-[var(--kulv-text,#2A2E24)] flex items-center gap-1.5">
-                <TrendingUp size={15} className="text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />
+                <TrendingUp
+                  size={15}
+                  className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]"
+                  aria-hidden="true"
+                />
                 <span>{isEn ? `Cumulative Harvest Curve (${report.year})` : `Kumulatiivne saagikõver (${report.year})`}</span>
               </h2>
               <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
@@ -449,19 +517,36 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
       <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--kulv-border,#C9BFA9)]/80 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
-            <Award size={16} className="text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />
+            <Award
+              size={16}
+              className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]"
+              aria-hidden="true"
+            />
             <h2 className="m-0 text-sm font-bold font-serif-display text-[var(--kulv-text,#2A2E24)]">
               {isEn ? 'Per-Bed Yield Leaderboard' : 'Peenarde saagikuse tabel'}
             </h2>
           </div>
-          <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-            {filteredBeds.length} {isEn ? 'beds' : 'peenart'}
-            {report.unassignedHarvests > 0
-              ? isEn
-                ? ` · ${report.unassignedWeightKg.toFixed(2)} kg unassigned`
-                : ` · ${report.unassignedWeightKg.toFixed(2)} kg määramata peenrata`
-              : ''}
-          </span>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+              {filteredBeds.length} {isEn ? 'beds' : 'peenart'}
+              {report.unassignedHarvests > 0
+                ? isEn
+                  ? ` · ${report.unassignedWeightKg.toFixed(2)} kg unassigned`
+                  : ` · ${report.unassignedWeightKg.toFixed(2)} kg määramata peenrata`
+                : ''}
+            </span>
+            <select
+              aria-label={isEn ? 'Sort beds by' : 'Sorteeri peenrad'}
+              data-testid="yield_sort_select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'weight' | 'efficiency' | 'progress')}
+              className="min-h-[40px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+            >
+              <option value="weight">{isEn ? 'Sort: Total kg' : 'Järjesta: kogukaal (kg)'}</option>
+              <option value="efficiency">{isEn ? 'Sort: kg/m²' : 'Järjesta: saagikus (kg/m²)'}</option>
+              <option value="progress">{isEn ? 'Sort: Target %' : 'Järjesta: sihi täitumus (%)'}</option>
+            </select>
+          </div>
         </div>
 
         {filteredBeds.length === 0 ? (
@@ -504,7 +589,22 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
                     </div>
 
                     {/* Progress bar */}
-                    <div className="w-full h-2 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden">
+                    <div
+                      role="progressbar"
+                      aria-valuenow={Math.round(barPct)}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={
+                        bedSummary.targetProgressPct !== null
+                          ? isEn
+                            ? `${bedSummary.bedName} yield target progress: ${bedSummary.targetProgressPct}%`
+                            : `${bedSummary.bedName} sihtsaagi täitumus: ${bedSummary.targetProgressPct}%`
+                          : isEn
+                            ? `${bedSummary.bedName} yield target not set`
+                            : `${bedSummary.bedName} sihtsaak määramata`
+                      }
+                      className="w-full h-2 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
+                    >
                       <div
                         className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-all duration-200"
                         style={{ width: `${barPct}%` }}

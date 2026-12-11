@@ -23,12 +23,14 @@ interface GardenCanvasScreenProps {
   onOpenAddBed: () => void;
   onOpenQuickHarvest?: (bedId?: string) => void;
   rotationFocusRequest?: { bedId?: string; nonce: number } | null;
+  onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
 }
 
 export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
   onOpenAddBed,
   onOpenQuickHarvest,
-  rotationFocusRequest
+  rotationFocusRequest,
+  onAskAdvisor
 }) => {
   const {
     beds,
@@ -281,6 +283,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             onSelectBedDetail={handleOpenBedDetail}
             onOptimizeBedDetail={handleOptimizeBedDetail}
             onDropPreset={handleDropPreset}
+            onAskAdvisor={onAskAdvisor}
           />
         </div>
       )}
@@ -349,6 +352,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               onClearFocusedBed={() => setFocusedRotationBedId(null)}
               onOpenBedDesigner={handleOpenBedDetail}
               onOpenAddBed={onOpenAddBed}
+              onAskAdvisor={onAskAdvisor}
             />
           ) : (
             <Suspense
@@ -383,6 +387,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               if (clonedId) setSelectedBedId(clonedId);
             }}
             onRequestDeleteBed={(bed) => setBedToDelete(bed)}
+            onAskAdvisor={onAskAdvisor}
             allPlants={plants}
             onPlantInCell={plantInBed}
             onRemoveFromCell={removePlantFromBed}
