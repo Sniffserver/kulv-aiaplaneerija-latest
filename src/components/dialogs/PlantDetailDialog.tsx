@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Plant, SeedPacket } from '../../types';
 import {
   X,
@@ -71,6 +71,8 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
   const [activeTab, setActiveTab] = useState<EncyclopediaDomain>('cultivation');
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [showSeedSheet, setShowSeedSheet] = useState<boolean>(false);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const vaultSummary = useMemo(
     () =>
@@ -79,6 +81,23 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
         : null,
     [seedPackets, plant, selectedYear]
   );
+
+  // Capture & restore keyboard focus when dialog opens/closes
+  useEffect(() => {
+    if (!plant) return;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusTimer = window.setTimeout(() => {
+      closeButtonRef.current?.focus();
+    }, 0);
+    return () => {
+      window.clearTimeout(focusTimer);
+      const prev = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (prev && prev.isConnected) {
+        prev.focus();
+      }
+    };
+  }, [plant]);
 
   useEffect(() => {
     if (!plant) return;
@@ -192,7 +211,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                 </div>
                 {/* Quiet Botanical Metadata Line */}
                 <div className="mt-1 flex items-center gap-2 flex-wrap text-xs text-[var(--kulv-text-muted,#5F675A)]">
-                  <span className="font-semibold text-[var(--kulv-primary,#4F6B45)]">
+                  <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                     {familyInfo.nameEt} ({familyInfo.scientificName})
                   </span>
                   <span aria-hidden="true">·</span>
@@ -212,9 +231,9 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                     data-testid="plant_detail_vault_status"
                     className={`font-mono tabular-nums font-semibold ${
                       vaultSummary && vaultSummary.usablePackets > 0
-                        ? 'text-[var(--kulv-primary,#4F6B45)]'
+                        ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                         : vaultSummary && vaultSummary.expiredPackets > 0
-                          ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300'
                           : 'text-[var(--kulv-text-muted,#5F675A)]'
                     }`}
                   >
@@ -254,6 +273,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
             </div>
 
             <button
+              ref={closeButtonRef}
               type="button"
               onClick={onDismiss}
               aria-label={language === 'en' ? 'Close window' : 'Sulge aken'}
@@ -278,7 +298,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
         {/* 10-Domain Scrollable Tab Navigation */}
         <div
           role="tablist"
-          aria-label="10 valdkonda"
+          aria-label={language === 'en' ? 'Plant encyclopedia sections' : 'Taime entsüklopeedia 10 valdkonda'}
           className="flex overflow-x-auto border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] px-3 pt-1 gap-1 [scrollbar-width:none]"
         >
           {tabs.map((tab) => {
@@ -290,7 +310,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`kulv-spring-press inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs whitespace-nowrap rounded-t-md cursor-pointer border-b-0 ${
+                className={`kulv-spring-press inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] text-xs whitespace-nowrap rounded-t-md cursor-pointer border-b-0 ${
                   active
                     ? 'font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] bg-[var(--kulv-surface,#FFFDF8)] border-t-2 border-t-[var(--kulv-primary,#4F6B45)] border-x border-x-[var(--kulv-border,#C9BFA9)]'
                     : 'font-medium text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-t-2 border-t-transparent border-x-0'

@@ -512,7 +512,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                 data-testid="weekly_scope_beds_btn"
                 aria-pressed={scope === 'beds'}
                 onClick={() => setScope('beds')}
-                className={`min-h-[40px] px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
+                className={`min-h-[44px] px-3 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
                   scope === 'beds'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] shadow-sm'
                     : 'text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)]'
@@ -525,7 +525,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                 data-testid="weekly_scope_catalog_btn"
                 aria-pressed={scope === 'catalog'}
                 onClick={() => setScope('catalog')}
-                className={`min-h-[40px] px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
+                className={`min-h-[44px] px-3 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
                   scope === 'catalog'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] shadow-sm'
                     : 'text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)]'
@@ -539,10 +539,20 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
               type="button"
               data-testid="weekly_jump_today_btn"
               onClick={() => handleSelectWeek(schedule.currentWeekKey)}
-              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap transition-colors inline-flex items-center gap-1.5"
+              className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+                !activeWeek.isCurrentWeek
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
+              }`}
             >
-              <CalendarDays className="w-4 h-4 text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
-              {isEn ? 'This Week' : 'See nädal'}
+              <CalendarDays className="w-4 h-4 text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]" aria-hidden="true" />
+              {!activeWeek.isCurrentWeek
+                ? isEn
+                  ? 'Back to This Week'
+                  : 'Tagasi praegusesse nädalasse'
+                : isEn
+                  ? 'This Week'
+                  : 'See nädal'}
             </button>
 
             <button
@@ -550,7 +560,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
               data-testid="weekly_sync_all_btn"
               disabled={activeWeek.unsyncedCount === 0}
               onClick={handleSyncWeekMilestones}
-              className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold whitespace-nowrap transition-opacity inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold whitespace-nowrap cursor-pointer transition-opacity inline-flex items-center gap-1.5"
             >
               <Sparkles className="w-4 h-4" aria-hidden="true" />
               {isEn
@@ -583,7 +593,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                 data-testid={`weekly_filter_${cat.id}`}
                 aria-pressed={active}
                 onClick={() => setCategoryFilter(cat.id)}
-                className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors ${
+                className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap border cursor-pointer transition-colors ${
                   active
                     ? 'bg-[var(--kulv-text,#2A2E24)] text-[var(--kulv-bg,#F7F1E8)] border-transparent'
                     : 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
@@ -611,6 +621,15 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
             ref={scrollerRef}
             role="group"
             aria-label={isEn ? 'Season weeks' : 'Hooaja nädalad'}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                handleStepWeek(-1);
+              } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                handleStepWeek(1);
+              }
+            }}
             className="flex-1 min-w-0 flex items-stretch gap-2 overflow-x-auto py-1 scroll-smooth"
           >
             {schedule.weeks.map((w) => {
@@ -624,7 +643,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                   data-week-key={w.weekKey}
                   data-testid={`week_btn_${w.weekKey}`}
                   onClick={() => handleSelectWeek(w.weekKey)}
-                  className={`min-h-[60px] min-w-[116px] shrink-0 px-3 py-2 rounded-xl border text-left transition-colors flex flex-col justify-between ${
+                  className={`min-h-[60px] min-w-[116px] shrink-0 px-3 py-2 rounded-xl border text-left cursor-pointer transition-colors flex flex-col justify-between ${
                     isSelected
                       ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-[var(--kulv-primary,#4F6B45)]'
                       : 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -641,7 +660,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                         className={`w-3.5 h-3.5 shrink-0 ${
                           isSelected
                             ? 'text-[var(--kulv-button-text,#FFFFFF)]'
-                            : 'text-[var(--kulv-info-text,#0F556D)]'
+                            : 'text-[var(--kulv-info-text,#0F556D)] dark:text-sky-300'
                         }`}
                         aria-hidden="true"
                       />
@@ -703,7 +722,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
               type="button"
               data-testid="weekly_scheduler_undo_btn"
               onClick={handleUndo}
-              className="min-h-[40px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:bg-[var(--kulv-border,#C9BFA9)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:bg-[var(--kulv-border,#C9BFA9)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               {isEn ? 'Undo' : 'Võta tagasi'}
@@ -712,7 +731,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
               type="button"
               aria-label={isEn ? 'Dismiss notification' : 'Sulge teade'}
               onClick={() => setUndoAction(null)}
-              className="min-h-[40px] px-2.5 rounded-xl text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]"
+              className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer"
             >
               {isEn ? 'Dismiss' : 'Sulge'}
             </button>
@@ -737,7 +756,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
               </p>
             </div>
             {activeWeek.frostAlertCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-warning-text,#7A4B00)]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-warning-text,#7A4B00)] dark:text-amber-300">
                 <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 {isEn
                   ? `${activeWeek.frostAlertCount} frost caution${activeWeek.frostAlertCount === 1 ? '' : 's'}`
@@ -898,8 +917,8 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                           <span
                             className={`inline-flex items-center gap-1.5 font-semibold ${
                               item.frostRisk === 'danger'
-                                ? 'text-[var(--kulv-danger-text,#8C1D18)]'
-                                : 'text-[var(--kulv-warning-text,#7A4B00)]'
+                                ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300'
+                                : 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-amber-300'
                             }`}
                           >
                             <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -909,7 +928,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                             type="button"
                             data-testid={`task_delay_btn_${task.id}`}
                             onClick={() => handleDelayTask(task, item.suggestedDelayDate!)}
-                            className="min-h-[40px] px-3 rounded-lg border border-[var(--kulv-accent,#E08A3C)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-warning-text,#7A4B00)] font-bold whitespace-nowrap hover:opacity-90 inline-flex items-center gap-1.5"
+                            className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-accent,#E08A3C)] bg-[var(--kulv-accent-soft,#F3D8C2)] dark:bg-amber-950/50 text-[var(--kulv-warning-text,#7A4B00)] dark:text-amber-200 font-bold whitespace-nowrap hover:opacity-90 cursor-pointer inline-flex items-center gap-1.5"
                           >
                             <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                             {isEn ? 'Delay +7d' : 'Lükka +7p'}
@@ -971,7 +990,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                               type="button"
                               data-testid={`milestone_delay_add_btn_${m.milestoneKey}`}
                               onClick={() => handleAddMilestone(m, m.suggestedDelayDate!)}
-                              className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-accent,#E08A3C)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-warning-text,#7A4B00)] text-xs font-bold whitespace-nowrap hover:opacity-90 inline-flex items-center gap-1.5"
+                              className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-accent,#E08A3C)] bg-[var(--kulv-accent-soft,#F3D8C2)] dark:bg-amber-950/50 text-[var(--kulv-warning-text,#7A4B00)] dark:text-amber-200 text-xs font-bold whitespace-nowrap hover:opacity-90 cursor-pointer inline-flex items-center gap-1.5"
                             >
                               <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                               {isEn ? 'Schedule +7d' : 'Planeeri +7p'}
@@ -981,7 +1000,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                             type="button"
                             data-testid={`milestone_add_btn_${m.milestoneKey}`}
                             onClick={() => handleAddMilestone(m)}
-                            className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:bg-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-button-text,#FFFFFF)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap transition-colors inline-flex items-center gap-1.5"
+                            className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:bg-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-button-text,#FFFFFF)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap cursor-pointer transition-colors inline-flex items-center gap-1.5"
                           >
                             <Plus className="w-4 h-4" aria-hidden="true" />
                             {isEn ? 'Add to Tasks' : 'Lisa töödesse'}
@@ -993,8 +1012,8 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                         <p
                           className={`text-xs font-semibold flex items-center gap-1.5 pl-8 ${
                             m.frostRisk === 'danger'
-                              ? 'text-[var(--kulv-danger-text,#8C1D18)]'
-                              : 'text-[var(--kulv-warning-text,#7A4B00)]'
+                              ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300'
+                              : 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-amber-300'
                           }`}
                         >
                           <Snowflake className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

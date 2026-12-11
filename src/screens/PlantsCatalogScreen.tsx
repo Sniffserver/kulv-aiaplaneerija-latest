@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { Suspense, useState, useMemo, useEffect } from 'react';
 import { useGarden } from '../context/GardenContext';
 import { Plant } from '../types';
 import { PlantCard } from '../components/PlantCard';
@@ -21,8 +21,7 @@ import {
   MapPin,
   Sparkles
 } from 'lucide-react';
-import { CompanionMatrixExplorer } from '../components/plants/CompanionMatrixExplorer';
-import { NordicGuildsExplorer } from '../components/plants/NordicGuildsExplorer';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
 import { PlantingCalendar } from '../logic/plantingCalendar';
 import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateTime';
@@ -34,6 +33,24 @@ import {
 } from '../logic/seasonalActivityEngine';
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
+
+const CompanionMatrixExplorer = lazyWithRetry(() =>
+  import('../components/plants/CompanionMatrixExplorer').then((m) => ({ default: m.CompanionMatrixExplorer }))
+);
+const NordicGuildsExplorer = lazyWithRetry(() =>
+  import('../components/plants/NordicGuildsExplorer').then((m) => ({ default: m.NordicGuildsExplorer }))
+);
+
+const PlantsPanelFallback: React.FC = () => (
+  <div
+    role="status"
+    aria-busy="true"
+    className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 space-y-3 animate-pulse"
+  >
+    <div className="h-5 w-48 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]" />
+    <div className="h-28 w-full rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/70" />
+  </div>
+);
 
 interface PlantsCatalogScreenProps {
   onSelectPlant: (plant: Plant) => void;
@@ -391,9 +408,13 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
       </header>
 
       {screenMode === 'matrix' ? (
-        <CompanionMatrixExplorer plants={plants} language={language} onSelectPlant={onSelectPlant} />
+        <Suspense fallback={<PlantsPanelFallback />}>
+          <CompanionMatrixExplorer plants={plants} language={language} onSelectPlant={onSelectPlant} />
+        </Suspense>
       ) : screenMode === 'guilds' ? (
-        <NordicGuildsExplorer plants={plants} language={language} />
+        <Suspense fallback={<PlantsPanelFallback />}>
+          <NordicGuildsExplorer plants={plants} language={language} />
+        </Suspense>
       ) : (
         <>
           {/* Unified Calm Search, Sort & Filter Drawer Toolbar */}

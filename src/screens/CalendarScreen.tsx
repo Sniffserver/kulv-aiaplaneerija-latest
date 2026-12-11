@@ -1,13 +1,39 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { Suspense, useState, useMemo, useEffect } from 'react';
 import { useGarden } from '../context/GardenContext';
 import { PlantingCalendar, PlantTimeline } from '../logic/plantingCalendar';
-import { PlantDetailDialog } from '../components/dialogs/PlantDetailDialog';
-import { SeasonalSowingPrintDialog } from '../components/dialogs/SeasonalSowingPrintDialog';
-import { SeedPlannerTab, SeedTransplantShoppingPanel } from '../components/garden/bed-designer/SeedTransplantShoppingPanel';
-import { WeeklyTaskScheduler } from '../components/calendar/WeeklyTaskScheduler';
-import { WateringFeedingPanel } from '../components/calendar/WateringFeedingPanel';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
+import type { SeedPlannerTab } from '../components/garden/bed-designer/SeedTransplantShoppingPanel';
 import { SoilType } from '../logic/irrigationAdvisor';
 import { GardenBed, Plant } from '../types';
+
+const PlantDetailDialog = lazyWithRetry(() =>
+  import('../components/dialogs/PlantDetailDialog').then((m) => ({ default: m.PlantDetailDialog }))
+);
+const SeasonalSowingPrintDialog = lazyWithRetry(() =>
+  import('../components/dialogs/SeasonalSowingPrintDialog').then((m) => ({ default: m.SeasonalSowingPrintDialog }))
+);
+const SeedTransplantShoppingPanel = lazyWithRetry(() =>
+  import('../components/garden/bed-designer/SeedTransplantShoppingPanel').then((m) => ({
+    default: m.SeedTransplantShoppingPanel
+  }))
+);
+const WeeklyTaskScheduler = lazyWithRetry(() =>
+  import('../components/calendar/WeeklyTaskScheduler').then((m) => ({ default: m.WeeklyTaskScheduler }))
+);
+const WateringFeedingPanel = lazyWithRetry(() =>
+  import('../components/calendar/WateringFeedingPanel').then((m) => ({ default: m.WateringFeedingPanel }))
+);
+
+const CalendarPanelFallback: React.FC = () => (
+  <div
+    role="status"
+    aria-busy="true"
+    className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 space-y-3 animate-pulse"
+  >
+    <div className="h-5 w-52 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]" />
+    <div className="h-28 w-full rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/70" />
+  </div>
+);
 import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateTime';
 import {
   buildCropMilestones,
@@ -1239,60 +1265,66 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
 
       {/* VIEW 0: WEEKLY TASK SCHEDULER */}
       {viewMode === 'weekly' ? (
-        <WeeklyTaskScheduler
-          beds={beds}
-          allPlants={plants}
-          tasks={tasks}
-          springFrostDate={settings.springFrostDate}
-          autumnFrostDate={settings.autumnFrostDate}
-          todayIso={tallinnToday.isoDate}
-          dailyForecast={dailyForecast}
-          localNightOffsetC={microclimateProfile?.averageNightOffset ?? 0}
-          language={language}
-          onAddTask={addTask}
-          onAddTasksBatch={addTasksBatch}
-          onToggleTask={toggleTask}
-          onDeleteTask={deleteTask}
-          onRescheduleTask={rescheduleTask}
-          onRemoveTasksByIds={removeTasksByIds}
-          onCompleteTasksBatch={completeTasksBatch}
-          onDeferTasksBatch={deferTasksBatch}
-          onRestoreTasksSnapshot={restoreTasksSnapshot}
-        />
+        <Suspense fallback={<CalendarPanelFallback />}>
+          <WeeklyTaskScheduler
+            beds={beds}
+            allPlants={plants}
+            tasks={tasks}
+            springFrostDate={settings.springFrostDate}
+            autumnFrostDate={settings.autumnFrostDate}
+            todayIso={tallinnToday.isoDate}
+            dailyForecast={dailyForecast}
+            localNightOffsetC={microclimateProfile?.averageNightOffset ?? 0}
+            language={language}
+            onAddTask={addTask}
+            onAddTasksBatch={addTasksBatch}
+            onToggleTask={toggleTask}
+            onDeleteTask={deleteTask}
+            onRescheduleTask={rescheduleTask}
+            onRemoveTasksByIds={removeTasksByIds}
+            onCompleteTasksBatch={completeTasksBatch}
+            onDeferTasksBatch={deferTasksBatch}
+            onRestoreTasksSnapshot={restoreTasksSnapshot}
+          />
+        </Suspense>
       ) : viewMode === 'care' ? (
-        <WateringFeedingPanel
-          beds={beds}
-          plants={plants}
-          tasks={tasks}
-          dailyForecast={dailyForecast}
-          soilType={(settings.soilType as SoilType) || 'loam'}
-          todayIso={tallinnToday.isoDate}
-          language={language}
-          onSelectSoilType={(nextSoil) =>
-            updateSettings(
-              settings.locationName,
-              settings.lat,
-              settings.lng,
-              settings.springFrostDate,
-              settings.autumnFrostDate,
-              settings.themeMode,
-              nextSoil
-            )
-          }
-          onAddTasksBatch={addTasksBatch}
-        />
+        <Suspense fallback={<CalendarPanelFallback />}>
+          <WateringFeedingPanel
+            beds={beds}
+            plants={plants}
+            tasks={tasks}
+            dailyForecast={dailyForecast}
+            soilType={(settings.soilType as SoilType) || 'loam'}
+            todayIso={tallinnToday.isoDate}
+            language={language}
+            onSelectSoilType={(nextSoil) =>
+              updateSettings(
+                settings.locationName,
+                settings.lat,
+                settings.lng,
+                settings.springFrostDate,
+                settings.autumnFrostDate,
+                settings.themeMode,
+                nextSoil
+              )
+            }
+            onAddTasksBatch={addTasksBatch}
+          />
+        </Suspense>
       ) : viewMode === 'seeds' ? (
         <div data-testid="calendar_seed_shopping_view">
-          <SeedTransplantShoppingPanel
-            allBeds={beds}
-            allPlants={plants}
-            language={language}
-            defaultScope="yard"
-            showScopeToggle={false}
-            initialTab={seedFocusRequest?.tab || 'ledger'}
-            tabRequestNonce={seedFocusRequest?.nonce}
-            headingLevel={2}
-          />
+          <Suspense fallback={<CalendarPanelFallback />}>
+            <SeedTransplantShoppingPanel
+              allBeds={beds}
+              allPlants={plants}
+              language={language}
+              defaultScope="yard"
+              showScopeToggle={false}
+              initialTab={seedFocusRequest?.tab || 'ledger'}
+              tabRequestNonce={seedFocusRequest?.nonce}
+              headingLevel={2}
+            />
+          </Suspense>
         </div>
       ) : filteredTimelines.length === 0 ? (
         <EmptyState
@@ -1754,16 +1786,24 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
       )}
 
       {/* Plant Details Dialog */}
-      <PlantDetailDialog plant={inspectingPlant} onDismiss={() => setInspectingPlant(null)} />
+      {inspectingPlant && (
+        <Suspense fallback={null}>
+          <PlantDetailDialog plant={inspectingPlant} onDismiss={() => setInspectingPlant(null)} />
+        </Suspense>
+      )}
 
       {/* Seasonal Sowing Print & Export Dialog */}
-      <SeasonalSowingPrintDialog
-        isOpen={showPrintDialog}
-        onClose={() => setShowPrintDialog(false)}
-        plants={plants}
-        beds={beds}
-        language={language}
-      />
+      {showPrintDialog && (
+        <Suspense fallback={null}>
+          <SeasonalSowingPrintDialog
+            isOpen={showPrintDialog}
+            onClose={() => setShowPrintDialog(false)}
+            plants={plants}
+            beds={beds}
+            language={language}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

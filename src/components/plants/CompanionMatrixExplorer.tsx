@@ -12,9 +12,11 @@ import {
   BookOpen,
   ShieldCheck,
   Search,
-  HelpCircle
+  HelpCircle,
+  X
 } from 'lucide-react';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
+import { normalizeEstonianSearch } from '../../logic/quickJumpEngine';
 
 interface CompanionMatrixExplorerProps {
   plants: Plant[];
@@ -89,18 +91,22 @@ export const CompanionMatrixExplorer: React.FC<CompanionMatrixExplorerProps> = (
       list = list.filter((item) => item.recommendation.category === mechanismFilter);
     }
 
-    const q = neighborSearch.trim().toLowerCase();
+    const q = normalizeEstonianSearch(neighborSearch);
     if (q) {
       list = list.filter((item) => {
-        const nameEt = item.plant.name.toLowerCase();
-        const nameEn = (item.plant.nameEn || '').toLowerCase();
-        const sci = (item.plant.scientificName || '').toLowerCase();
-        return nameEt.includes(q) || nameEn.includes(q) || sci.includes(q);
+        const nameEt = normalizeEstonianSearch(item.plant.name);
+        const nameEn = normalizeEstonianSearch(item.plant.nameEn || '');
+        const sci = normalizeEstonianSearch(item.plant.scientificName || '');
+        const fam = normalizeEstonianSearch(item.plant.family || '');
+        return nameEt.includes(q) || nameEn.includes(q) || sci.includes(q) || fam.includes(q);
       });
     }
 
     return list;
   }, [focalProfile, verdictFilter, mechanismFilter, neighborSearch]);
+
+  const plantAObj = useMemo(() => plants.find((p) => p.id === pairAId) || null, [plants, pairAId]);
+  const plantBObj = useMemo(() => plants.find((p) => p.id === pairBId) || null, [plants, pairBId]);
 
   const handleSwapPair = () => {
     setPairAId(pairBId);
@@ -209,9 +215,9 @@ export const CompanionMatrixExplorer: React.FC<CompanionMatrixExplorerProps> = (
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
                 {pairComparison.classification === 'beneficial' ? (
-                  <CheckCircle2 size={17} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                  <CheckCircle2 size={17} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0" aria-hidden="true" />
                 ) : pairComparison.classification === 'incompatible' ? (
-                  <AlertTriangle size={17} className="text-[var(--kulv-danger-text,#8C1D18)] shrink-0" aria-hidden="true" />
+                  <AlertTriangle size={17} className="text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300 shrink-0" aria-hidden="true" />
                 ) : (
                   <MinusCircle size={17} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
                 )}
@@ -223,9 +229,9 @@ export const CompanionMatrixExplorer: React.FC<CompanionMatrixExplorerProps> = (
               <span
                 className={`text-xs font-bold ${
                   pairComparison.classification === 'beneficial'
-                    ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+                    ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                     : pairComparison.classification === 'incompatible'
-                      ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                      ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300'
                       : 'text-[var(--kulv-text-muted,#5F675A)]'
                 }`}
               >
@@ -251,9 +257,9 @@ export const CompanionMatrixExplorer: React.FC<CompanionMatrixExplorerProps> = (
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-text,#2A2E24)]">
                   {pairComparison.confidence === 'established' ? (
-                    <ShieldCheck size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                    <ShieldCheck size={13} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]" aria-hidden="true" />
                   ) : pairComparison.confidence === 'traditional' ? (
-                    <BookOpen size={13} className="text-[var(--kulv-warning-text,#7A4B00)]" aria-hidden="true" />
+                    <BookOpen size={13} className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-amber-300" aria-hidden="true" />
                   ) : (
                     <HelpCircle size={13} aria-hidden="true" />
                   )}
@@ -264,6 +270,31 @@ export const CompanionMatrixExplorer: React.FC<CompanionMatrixExplorerProps> = (
               </div>
               <span className="font-mono text-[11px]">{pairComparison.source}</span>
             </div>
+
+            {onSelectPlant && (plantAObj || plantBObj) && (
+              <div className="flex items-center gap-2 flex-wrap pt-1">
+                {plantAObj && (
+                  <button
+                    type="button"
+                    data-testid="companion_inspect_crop_a"
+                    onClick={() => onSelectPlant(plantAObj)}
+                    className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] cursor-pointer transition-colors"
+                  >
+                    {language === 'en' ? `Inspect ${getPlantLabel(plantAObj)}` : `Vaata: ${getPlantLabel(plantAObj)}`}
+                  </button>
+                )}
+                {plantBObj && plantBObj.id !== plantAObj?.id && (
+                  <button
+                    type="button"
+                    data-testid="companion_inspect_crop_b"
+                    onClick={() => onSelectPlant(plantBObj)}
+                    className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] cursor-pointer transition-colors"
+                  >
+                    {language === 'en' ? `Inspect ${getPlantLabel(plantBObj)}` : `Vaata: ${getPlantLabel(plantBObj)}`}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -371,16 +402,28 @@ export const CompanionMatrixExplorer: React.FC<CompanionMatrixExplorerProps> = (
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div className="flex items-center gap-2 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/35">
+            <div className="relative flex items-center gap-2 pl-3 pr-1 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/35">
               <Search size={15} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
               <input
                 type="text"
+                data-testid="companion_neighbor_search_input"
                 aria-label={language === 'en' ? 'Filter neighbors by name' : 'Filtreeri naabertaimi nime järgi'}
                 value={neighborSearch}
                 onChange={(e) => setNeighborSearch(e.target.value)}
                 placeholder={language === 'en' ? 'Search neighbor crop...' : 'Otsi naabertaime...'}
                 className="w-full border-none outline-none bg-transparent text-xs text-[var(--kulv-text,#2A2E24)]"
               />
+              {neighborSearch.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="companion_neighbor_search_clear"
+                  aria-label={language === 'en' ? 'Clear neighbor search' : 'Tühjenda naabrite otsing'}
+                  onClick={() => setNeighborSearch('')}
+                  className="min-w-[44px] min-h-[44px] rounded-lg inline-flex items-center justify-center bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer shrink-0"
+                >
+                  <X size={15} aria-hidden="true" />
+                </button>
+              )}
             </div>
 
             <select
@@ -433,9 +476,9 @@ export const CompanionMatrixExplorer: React.FC<CompanionMatrixExplorerProps> = (
                       <span
                         className={`text-xs font-bold ${
                           isGood
-                            ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+                            ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                             : isBad
-                              ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                              ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300'
                               : 'text-[var(--kulv-text-muted,#5F675A)]'
                         }`}
                       >
@@ -458,7 +501,7 @@ export const CompanionMatrixExplorer: React.FC<CompanionMatrixExplorerProps> = (
                           setPairAId(focalPlantId);
                           setPairBId(plant.id);
                         }}
-                        className="px-2.5 py-1.5 min-h-[36px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                        className="px-3 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer transition-colors"
                       >
                         {language === 'en' ? 'Compare' : 'Võrdle'}
                       </button>
@@ -467,7 +510,7 @@ export const CompanionMatrixExplorer: React.FC<CompanionMatrixExplorerProps> = (
                         <button
                           type="button"
                           onClick={() => onSelectPlant(plant)}
-                          className="px-2.5 py-1.5 min-h-[36px] rounded-md border border-transparent bg-transparent text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] underline cursor-pointer"
+                          className="px-3 py-1.5 min-h-[44px] rounded-lg border border-transparent bg-transparent text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] underline cursor-pointer"
                         >
                           {language === 'en' ? 'Details' : 'Info'}
                         </button>

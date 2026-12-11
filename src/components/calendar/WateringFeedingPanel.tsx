@@ -126,35 +126,46 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
     );
   };
 
+  const handleScheduleSingleBed = (bedId: string, bedName: string) => {
+    const bedItems = pendingCareTasks.filter((item) => item.bedId === bedId);
+    if (bedItems.length === 0) return;
+    onAddTasksBatch(bedItems);
+    setScheduleFeedback(
+      isEn
+        ? `Added ${bedItems.length} care ${bedItems.length === 1 ? 'task' : 'tasks'} for ${bedName}.`
+        : `Lisatud ${bedItems.length} hooldustööd peenrale ${bedName}.`
+    );
+  };
+
   const getUrgencyVisual = (level: BedCareRecommendation['wateringUrgency']) => {
     if (level === 'urgent') {
       return {
         label: isEn ? 'Deep water' : 'Sügav kastmine',
-        textClass: 'text-[var(--kulv-danger-text,#8C1D18)]',
-        surfaceClass: 'bg-[var(--kulv-accent-soft,#F3D8C2)]',
+        textClass: 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300',
+        surfaceClass: 'bg-[var(--kulv-accent-soft,#F3D8C2)] dark:bg-red-950/45',
         icon: <ShieldAlert size={15} aria-hidden="true" />
       };
     }
     if (level === 'moderate') {
       return {
         label: isEn ? 'Water soon' : 'Kasta lähiajal',
-        textClass: 'text-[var(--kulv-accent-strong,#8F3E14)]',
-        surfaceClass: 'bg-[var(--kulv-accent-soft,#F3D8C2)]',
+        textClass: 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-amber-300',
+        surfaceClass: 'bg-[var(--kulv-accent-soft,#F3D8C2)] dark:bg-amber-950/45',
         icon: <Droplets size={15} aria-hidden="true" />
       };
     }
     if (level === 'excess') {
       return {
         label: isEn ? 'Rain covers' : 'Vihm kastab',
-        textClass: 'text-[var(--kulv-primary-strong,#243D2B)]',
-        surfaceClass: 'bg-[var(--kulv-primary-soft,#E2ECE3)]',
+        textClass: 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]',
+        surfaceClass: 'bg-[var(--kulv-primary-soft,#E2ECE3)] dark:bg-emerald-950/45',
         icon: <CloudRain size={15} aria-hidden="true" />
       };
     }
     return {
       label: isEn ? 'Balanced' : 'Tasakaalus',
-      textClass: 'text-[var(--kulv-primary-strong,#243D2B)]',
-      surfaceClass: 'bg-[var(--kulv-primary-soft,#E2ECE3)]',
+      textClass: 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]',
+      surfaceClass: 'bg-[var(--kulv-primary-soft,#E2ECE3)] dark:bg-emerald-950/45',
       icon: <CheckCircle2 size={15} aria-hidden="true" />
     };
   };
@@ -438,6 +449,8 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {filteredBeds.map((bed) => {
                 const visual = getUrgencyVisual(bed.wateringUrgency);
+                const bedProposedTasks = proposedCareTasks.filter((item) => item.bedId === bed.bedId);
+                const bedPendingTasks = pendingCareTasks.filter((item) => item.bedId === bed.bedId);
                 return (
                   <article
                     key={bed.bedId}
@@ -472,7 +485,7 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="text-base font-bold tabular-nums text-[var(--kulv-text,#2A2E24)]">
+                        <div className="text-base font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]">
                           {bed.totalLiters > 0 ? `~${bed.totalLiters} L` : '0 L'}
                         </div>
                         <div className={`text-[11px] font-semibold inline-flex items-center gap-1 ${visual.textClass}`}>
@@ -486,7 +499,7 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
                       <div className="flex items-start gap-2">
                         <Droplets
                           size={14}
-                          className="text-[var(--kulv-primary,#355E3B)] mt-0.5 shrink-0"
+                          className="text-[var(--kulv-primary,#355E3B)] dark:text-[var(--kulv-primary,#A7C080)] mt-0.5 shrink-0"
                           aria-hidden="true"
                         />
                         <div className="min-w-0">
@@ -494,7 +507,7 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
                             {bed.wateringCadenceLabel}
                           </span>
                           {bed.litersPerM2 > 0 && (
-                            <span className="text-[var(--kulv-text-muted,#5F675A)] tabular-nums">
+                            <span className="text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
                               {' '}
                               · {bed.litersPerM2} L/m²
                             </span>
@@ -505,7 +518,7 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
                       <div className="flex items-start gap-2">
                         <Leaf
                           size={14}
-                          className="text-[var(--kulv-accent,#B85D19)] mt-0.5 shrink-0"
+                          className="text-[var(--kulv-accent,#B85D19)] dark:text-amber-300 mt-0.5 shrink-0"
                           aria-hidden="true"
                         />
                         <div className="min-w-0">
@@ -531,6 +544,43 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
                         </div>
                       )}
                     </div>
+
+                    {bedProposedTasks.length > 0 && (
+                      <div className="pt-2.5 mt-auto border-t border-[var(--kulv-border,#C9BFA9)]/50 flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                          {bedPendingTasks.length > 0
+                            ? isEn
+                              ? `${bedPendingTasks.length} care ${bedPendingTasks.length === 1 ? 'task' : 'tasks'} ready`
+                              : `${bedPendingTasks.length} hooldustööd ootel`
+                            : isEn
+                              ? 'Care tasks synced'
+                              : 'Hooldustööd lisatud'}
+                        </span>
+                        <button
+                          type="button"
+                          data-testid={`care_bed_schedule_btn_${bed.bedId}`}
+                          disabled={bedPendingTasks.length === 0}
+                          onClick={() => handleScheduleSingleBed(bed.bedId, bed.bedName)}
+                          className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-55 disabled:cursor-default text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                        >
+                          {bedPendingTasks.length > 0 ? (
+                            <>
+                              <ListPlus size={14} aria-hidden="true" />
+                              <span>{isEn ? 'Add to plan' : 'Lisa plaani'}</span>
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle2
+                                size={14}
+                                className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
+                                aria-hidden="true"
+                              />
+                              <span>{isEn ? 'Added' : 'Lisatud'}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
                   </article>
                 );
               })}

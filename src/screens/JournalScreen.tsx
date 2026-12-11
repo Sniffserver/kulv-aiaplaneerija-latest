@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { useGarden } from '../context/GardenContext';
 import {
   Plus,
@@ -16,11 +16,8 @@ import {
   History,
   Stethoscope
 } from 'lucide-react';
-import { JournalTimelineChart } from '../components/JournalTimelineChart';
-import { BedYieldProgressDashboard } from '../components/journal/BedYieldProgressDashboard';
-import { HarvestArchivePanel } from '../components/journal/HarvestArchivePanel';
-import { PlantClinicPanel } from '../components/journal/PlantClinicPanel';
-import { QuickHarvestSheet } from '../components/dialogs/QuickHarvestSheet';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
+import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
 import { JournalEntry } from '../types';
 import { generateHarvestCSV } from '../logic/csvExport';
 import { ConfirmDeleteDialog } from '../components/dialogs/ConfirmDeleteDialog';
@@ -29,6 +26,33 @@ import { JournalEmptyIllustration } from '../components/common/EmptyStateIllustr
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
 import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
+
+const JournalTimelineChart = lazyWithRetry(() =>
+  import('../components/JournalTimelineChart').then((m) => ({ default: m.JournalTimelineChart }))
+);
+const BedYieldProgressDashboard = lazyWithRetry(() =>
+  import('../components/journal/BedYieldProgressDashboard').then((m) => ({ default: m.BedYieldProgressDashboard }))
+);
+const HarvestArchivePanel = lazyWithRetry(() =>
+  import('../components/journal/HarvestArchivePanel').then((m) => ({ default: m.HarvestArchivePanel }))
+);
+const PlantClinicPanel = lazyWithRetry(() =>
+  import('../components/journal/PlantClinicPanel').then((m) => ({ default: m.PlantClinicPanel }))
+);
+const QuickHarvestSheet = lazyWithRetry(() =>
+  import('../components/dialogs/QuickHarvestSheet').then((m) => ({ default: m.QuickHarvestSheet }))
+);
+
+const JournalPanelFallback: React.FC = () => (
+  <div
+    role="status"
+    aria-busy="true"
+    className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 space-y-3 animate-pulse"
+  >
+    <div className="h-5 w-48 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]" />
+    <div className="h-24 w-full rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/70" />
+  </div>
+);
 
 interface JournalScreenProps {
   onOpenAddEntry: () => void;
@@ -71,10 +95,61 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
   });
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedPhotoModal, setSelectedPhotoModal] = useState<string | null>(null);
+  const [selectedPhotoModal, setSelectedPhotoModal] = useState<{ url: string; title: string } | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<JournalEntry | null>(null);
   const [showTimelineDrawer, setShowTimelineDrawer] = useState<boolean>(false);
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
+
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+  const exportToggleRef = useRef<HTMLButtonElement | null>(null);
+  const photoCloseBtnRef = useRef<HTMLButtonElement | null>(null);
+  const photoPreviousFocusRef = useRef<HTMLElement | null>(null);
+
+  // Close Export menu on outside click or Escape
+  useEffect(() => {
+    if (!showExportMenu) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setShowExportMenu(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowExportMenu(false);
+        exportToggleRef.current?.focus();
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showExportMenu]);
+
+  // Lightbox Escape key + keyboard focus capture & restoration
+  useEffect(() => {
+    if (!selectedPhotoModal) return;
+    photoPreviousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusTimer = window.setTimeout(() => {
+      photoCloseBtnRef.current?.focus();
+    }, 0);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedPhotoModal(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleKeyDown);
+      const prev = photoPreviousFocusRef.current;
+      photoPreviousFocusRef.current = null;
+      if (prev && prev.isConnected) {
+        prev.focus();
+      }
+    };
+  }, [selectedPhotoModal]);
 
   const handleOpenQuickHarvest = (bedId?: string) => {
     if (onOpenQuickHarvest) {
@@ -104,43 +179,71 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
   const getCategoryInfo = (category: JournalEntry['category']) => {
     switch (category) {
       case 'harvest':
-        return { label: isEn ? 'Harvest' : 'Saagikoristus', color: 'var(--kulv-accent-strong, #8F3E14)' };
+        return {
+          label: isEn ? 'Harvest' : 'Saagikoristus',
+          className: 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-amber-300'
+        };
       case 'problem':
         return {
           label: isEn ? 'Pests & Problems' : 'Kahjurid & probleemid',
-          color: 'var(--kulv-danger-text, #8C1D18)'
+          className: 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300'
         };
       case 'weather':
-        return { label: isEn ? 'Weather' : 'Ilmamärkmed', color: 'var(--kulv-info-text, #0F556D)' };
+        return {
+          label: isEn ? 'Weather' : 'Ilmamärkmed',
+          className: 'text-[var(--kulv-info-text,#0F556D)] dark:text-sky-300'
+        };
       default:
-        return { label: isEn ? 'Observation' : 'Vaatlus', color: 'var(--kulv-primary, #4F6B45)' };
+        return {
+          label: isEn ? 'Observation' : 'Vaatlus',
+          className: 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+        };
     }
   };
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      all: journal.length,
+      harvest: 0,
+      observation: 0,
+      problem: 0,
+      weather: 0
+    };
+    for (const entry of journal) {
+      if (entry.category in counts) {
+        counts[entry.category] += 1;
+      } else {
+        counts.observation += 1;
+      }
+    }
+    return counts;
+  }, [journal]);
+
   const filteredJournal = useMemo(() => {
+    const q = normalizeEstonianSearch(searchQuery);
     return journal
       .filter((entry) => {
         if (selectedCategory !== 'all' && entry.category !== selectedCategory) {
           return false;
         }
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase();
-          const matchTitle = entry.title.toLowerCase().includes(q);
-          const matchContent = entry.content.toLowerCase().includes(q);
-          const matchPlant = entry.plantName?.toLowerCase().includes(q);
-          return matchTitle || matchContent || matchPlant;
+        if (q) {
+          const matchTitle = normalizeEstonianSearch(entry.title).includes(q);
+          const matchContent = normalizeEstonianSearch(entry.content).includes(q);
+          const matchPlant = entry.plantName ? normalizeEstonianSearch(entry.plantName).includes(q) : false;
+          const matchBed = entry.bedName ? normalizeEstonianSearch(entry.bedName).includes(q) : false;
+          return matchTitle || matchContent || matchPlant || matchBed;
         }
         return true;
       })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [journal, selectedCategory, searchQuery]);
 
-  const categories: { id: string; label: string }[] = [
-    { id: 'all', label: isEn ? 'All Entries' : 'Kõik sissekanded' },
-    { id: 'harvest', label: isEn ? 'Harvest' : 'Saagikoristus' },
-    { id: 'observation', label: isEn ? 'Observations' : 'Vaatlused' },
-    { id: 'problem', label: isEn ? 'Problems' : 'Probleemid' },
-    { id: 'weather', label: isEn ? 'Weather' : 'Ilm' }
+  const categories: { id: string; label: string; count: number }[] = [
+    { id: 'all', label: isEn ? 'All Entries' : 'Kõik sissekanded', count: categoryCounts.all },
+    { id: 'harvest', label: isEn ? 'Harvest' : 'Saagikoristus', count: categoryCounts.harvest },
+    { id: 'observation', label: isEn ? 'Observations' : 'Vaatlused', count: categoryCounts.observation },
+    { id: 'problem', label: isEn ? 'Problems' : 'Probleemid', count: categoryCounts.problem },
+    { id: 'weather', label: isEn ? 'Weather' : 'Ilm', count: categoryCounts.weather }
   ];
 
   return (
@@ -198,12 +301,13 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
               </button>
 
               {/* Quiet Export Menu (folds Backup JSON & Harvests CSV cleanly) */}
-              <div className="relative">
+              <div ref={exportMenuRef} className="relative">
                 <button
+                  ref={exportToggleRef}
                   type="button"
                   data-testid="journal_export_menu_toggle"
                   aria-expanded={showExportMenu}
-                  aria-haspopup="true"
+                  aria-haspopup="menu"
                   onClick={() => setShowExportMenu((prev) => !prev)}
                   className="kulv-spring-press min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
                 >
@@ -228,9 +332,9 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                         exportBackup();
                         setShowExportMenu(false);
                       }}
-                      className="min-h-[40px] w-full px-3 rounded-lg bg-transparent border-0 text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-2 cursor-pointer transition-colors"
+                      className="min-h-[44px] w-full px-3 rounded-lg bg-transparent border-0 text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-2 cursor-pointer transition-colors"
                     >
-                      <Download size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                      <Download size={14} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]" aria-hidden="true" />
                       <span>{isEn ? 'Backup (JSON)' : 'Varukoopia (JSON)'}</span>
                     </button>
                     <button
@@ -241,11 +345,11 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                         exportHarvestCSV();
                         setShowExportMenu(false);
                       }}
-                      className="min-h-[40px] w-full px-3 rounded-lg bg-transparent border-0 text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-2 cursor-pointer transition-colors"
+                      className="min-h-[44px] w-full px-3 rounded-lg bg-transparent border-0 text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-2 cursor-pointer transition-colors"
                     >
                       <FileSpreadsheet
                         size={14}
-                        className="text-[var(--kulv-accent-strong,#8F3E14)]"
+                        className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-amber-300"
                         aria-hidden="true"
                       />
                       <span>{isEn ? 'Harvests (CSV)' : 'Saagikus (CSV)'}</span>
@@ -335,52 +439,58 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
       </header>
 
       {journalView === 'clinic' ? (
-        <PlantClinicPanel
-          beds={beds}
-          plants={plants}
-          journal={journal}
-          language={isEn ? 'en' : 'et'}
-          onSaveJournalEntry={(title, content, category, date, photoUrl, plantId, plantName, bedMeta) => {
-            addJournalEntry(
-              title,
-              content,
-              category,
-              date,
-              photoUrl,
-              plantId,
-              plantName,
-              null,
-              null,
-              null,
-              null,
-              bedMeta
-            );
-          }}
-          onScheduleTreatmentTask={(title, dueDate, category, meta) => {
-            addTask(title, dueDate, category, {
-              plantId: meta.plantId ?? null,
-              bedId: meta.bedId ?? null,
-              bedName: meta.bedName ?? null,
-              source: 'manual'
-            });
-          }}
-          onSwitchToJournalFeed={() => setJournalView('feed')}
-          onOpenPricing={onOpenPricing}
-        />
+        <Suspense fallback={<JournalPanelFallback />}>
+          <PlantClinicPanel
+            beds={beds}
+            plants={plants}
+            journal={journal}
+            language={isEn ? 'en' : 'et'}
+            onSaveJournalEntry={(title, content, category, date, photoUrl, plantId, plantName, bedMeta) => {
+              addJournalEntry(
+                title,
+                content,
+                category,
+                date,
+                photoUrl,
+                plantId,
+                plantName,
+                null,
+                null,
+                null,
+                null,
+                bedMeta
+              );
+            }}
+            onScheduleTreatmentTask={(title, dueDate, category, meta) => {
+              addTask(title, dueDate, category, {
+                plantId: meta.plantId ?? null,
+                bedId: meta.bedId ?? null,
+                bedName: meta.bedName ?? null,
+                source: 'manual'
+              });
+            }}
+            onSwitchToJournalFeed={() => setJournalView('feed')}
+            onOpenPricing={onOpenPricing}
+          />
+        </Suspense>
       ) : journalView === 'yield' ? (
-        <BedYieldProgressDashboard
-          beds={beds}
-          journal={journal}
-          plants={plants}
-          language={language}
-          onOpenQuickHarvest={handleOpenQuickHarvest}
-        />
+        <Suspense fallback={<JournalPanelFallback />}>
+          <BedYieldProgressDashboard
+            beds={beds}
+            journal={journal}
+            plants={plants}
+            language={language}
+            onOpenQuickHarvest={handleOpenQuickHarvest}
+          />
+        </Suspense>
       ) : journalView === 'archive' ? (
-        <HarvestArchivePanel
-          entries={journal}
-          language={isEn ? 'en' : 'et'}
-          onLogHarvest={() => handleOpenQuickHarvest()}
-        />
+        <Suspense fallback={<JournalPanelFallback />}>
+          <HarvestArchivePanel
+            entries={journal}
+            language={isEn ? 'en' : 'et'}
+            onLogHarvest={() => handleOpenQuickHarvest()}
+          />
+        </Suspense>
       ) : (
         <>
           {/* Expandable Seasonal Growth & Yield Timeline Drawer (collapsed by default so notes lead immediately) */}
@@ -395,7 +505,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
               <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
                 <BarChart3
                   size={16}
-                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
                   aria-hidden="true"
                 />
                 <span>{isEn ? 'Seasonal Growth & Harvest Chart' : 'Hooaja kasvu ja saagikuse graafik'}</span>
@@ -403,7 +513,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                   · {isEn ? 'Tap to expand timeline' : 'Klõpsa graafiku avamiseks'}
                 </span>
               </span>
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] shrink-0">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
                 <span>
                   {showTimelineDrawer
                     ? isEn
@@ -423,7 +533,9 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
 
             {showTimelineDrawer && (
               <div className="px-4 pb-4 pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/65">
-                <JournalTimelineChart entries={journal} plants={plants} />
+                <Suspense fallback={<JournalPanelFallback />}>
+                  <JournalTimelineChart entries={journal} plants={plants} />
+                </Suspense>
               </div>
             )}
           </section>
@@ -443,15 +555,17 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                 key={cat.id}
                 type="button"
                 role="tab"
+                data-testid={`journal_category_tab_${cat.id}`}
                 aria-selected={active}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer transition-colors border ${
+                className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer transition-colors border inline-flex items-center gap-1.5 ${
                   active
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
                 }`}
               >
-                {cat.label}
+                <span>{cat.label}</span>
+                <span className="font-mono text-[11px] tabular-nums opacity-80">{cat.count}</span>
               </button>
             );
           })}
@@ -466,12 +580,24 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
           />
           <input
             type="search"
+            data-testid="journal_search_input"
             aria-label={isEn ? 'Search journal entries' : 'Otsi päeviku sissekannetest'}
             value={searchQuery}
-            placeholder={isEn ? 'Search entries, plants...' : 'Otsi sissekannetest, taimedest...'}
+            placeholder={isEn ? 'Search entries, plants, beds...' : 'Otsi märkmeid, taimi, peenraid...'}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px]"
+            className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px]"
           />
+          {searchQuery.length > 0 && (
+            <button
+              type="button"
+              data-testid="journal_search_clear_btn"
+              onClick={() => setSearchQuery('')}
+              aria-label={isEn ? 'Clear journal search' : 'Tühjenda päeviku otsing'}
+              className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl inline-flex items-center justify-center bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -556,7 +682,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
 
                       {/* Unboxed Yield Readout (zero-pill discipline) */}
                       {typeof entry.yieldAmount === 'number' && entry.yieldAmount > 0 && (
-                        <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)]">
+                        <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-amber-300">
                           · +{entry.yieldAmount} {entry.yieldUnit || 'kg'} {isEn ? 'harvest' : 'saak'}
                         </span>
                       )}
@@ -564,7 +690,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
 
                     {/* Quiet Metadata Line */}
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] mt-1">
-                      <span className="font-semibold" style={{ color: cat.color }}>
+                      <span className={`font-semibold ${cat.className}`}>
                         {cat.label}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -631,7 +757,8 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                   <div className="mt-2">
                     <button
                       type="button"
-                      onClick={() => setSelectedPhotoModal(entry.photoUrl!)}
+                      data-testid={`journal_photo_btn_${entry.id}`}
+                      onClick={() => setSelectedPhotoModal({ url: entry.photoUrl!, title: entry.title })}
                       className="group relative inline-block aspect-[4/3] h-36 sm:h-40 overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] cursor-pointer p-0"
                       title={isEn ? 'Click to enlarge' : 'Klõpsa suurendamiseks'}
                       aria-label={isEn ? `Enlarge photo: ${entry.title}` : `Suurenda fotot: ${entry.title}`}
@@ -663,7 +790,8 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Suurendatud foto"
+          data-testid="journal_photo_lightbox"
+          aria-label={isEn ? `Enlarged photo: ${selectedPhotoModal.title}` : `Suurendatud foto: ${selectedPhotoModal.title}`}
           onClick={() => setSelectedPhotoModal(null)}
           className="fixed inset-0 z-[1100] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-xs animate-in fade-in duration-200 cursor-zoom-out"
         >
@@ -672,16 +800,18 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <button
+              ref={photoCloseBtnRef}
               type="button"
+              data-testid="journal_photo_lightbox_close"
               onClick={() => setSelectedPhotoModal(null)}
-              aria-label="Sule foto vaade"
-              className="absolute top-3 right-3 z-10 p-2 rounded-full bg-black/60 text-white hover:bg-black/80 transition-colors cursor-pointer"
+              aria-label={isEn ? 'Close photo view' : 'Sule foto vaade'}
+              className="absolute top-3 right-3 z-10 min-w-[44px] min-h-[44px] rounded-full bg-black/70 text-white hover:bg-black/90 inline-flex items-center justify-center transition-colors cursor-pointer"
             >
-              <X size={18} />
+              <X size={20} aria-hidden="true" />
             </button>
             <img
-              src={selectedPhotoModal}
-              alt="Suurendatud foto"
+              src={selectedPhotoModal.url}
+              alt={selectedPhotoModal.title}
               referrerPolicy="no-referrer"
               className="max-w-[90vw] max-h-[80vh] object-contain rounded-2xl"
             />
@@ -692,9 +822,14 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
       {/* In-app accessible delete confirmation modal (eliminates window.confirm) */}
       <ConfirmDeleteDialog
         isOpen={!!entryToDelete}
-        title="Kustuta sissekanne"
-        message={`Kas oled kindel, et soovid päeviku sissekande "${entryToDelete?.title || ''}" kustutada? Seda tegevust ei saa tagasi võtta.`}
-        confirmLabel="Kustuta sissekanne"
+        title={isEn ? 'Delete journal entry' : 'Kustuta sissekanne'}
+        message={
+          isEn
+            ? `Are you sure you want to delete "${entryToDelete?.title || ''}"? This action cannot be undone.`
+            : `Kas oled kindel, et soovid päeviku sissekande "${entryToDelete?.title || ''}" kustutada? Seda tegevust ei saa tagasi võtta.`
+        }
+        confirmLabel={isEn ? 'Delete entry' : 'Kustuta sissekanne'}
+        cancelLabel={isEn ? 'Cancel' : 'Tühista'}
         onConfirm={() => {
           if (entryToDelete) {
             deleteJournalEntry(entryToDelete.id);
@@ -705,36 +840,38 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
       />
 
       {!onOpenQuickHarvest && localHarvestSheet.isOpen && (
-        <QuickHarvestSheet
-          isOpen={localHarvestSheet.isOpen}
-          onClose={() => setLocalHarvestSheet({ isOpen: false, bedId: null })}
-          beds={beds}
-          plants={plants}
-          initialBedId={localHarvestSheet.bedId}
-          timezone={weather?.timezone}
-          language={language}
-          onSaveHarvest={(entry) => {
-            addJournalEntry(
-              entry.title,
-              entry.content,
-              'harvest',
-              entry.date,
-              null,
-              entry.plantId || null,
-              entry.plantName || null,
-              entry.yieldAmount ?? null,
-              entry.yieldUnit || 'kg',
-              null,
-              null,
-              {
-                bedId: entry.bedId || null,
-                bedName: entry.bedName || null,
-                harvestWeightKg: entry.harvestWeightKg ?? null,
-                harvestQuality: entry.harvestQuality || null
-              }
-            );
-          }}
-        />
+        <Suspense fallback={null}>
+          <QuickHarvestSheet
+            isOpen={localHarvestSheet.isOpen}
+            onClose={() => setLocalHarvestSheet({ isOpen: false, bedId: null })}
+            beds={beds}
+            plants={plants}
+            initialBedId={localHarvestSheet.bedId}
+            timezone={weather?.timezone}
+            language={language}
+            onSaveHarvest={(entry) => {
+              addJournalEntry(
+                entry.title,
+                entry.content,
+                'harvest',
+                entry.date,
+                null,
+                entry.plantId || null,
+                entry.plantName || null,
+                entry.yieldAmount ?? null,
+                entry.yieldUnit || 'kg',
+                null,
+                null,
+                {
+                  bedId: entry.bedId || null,
+                  bedName: entry.bedName || null,
+                  harvestWeightKg: entry.harvestWeightKg ?? null,
+                  harvestQuality: entry.harvestQuality || null
+                }
+              );
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );

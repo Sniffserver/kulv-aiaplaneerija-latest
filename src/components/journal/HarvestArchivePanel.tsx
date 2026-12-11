@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Scale, Sprout, TrendingUp, Calendar } from 'lucide-react';
 import type { JournalEntry } from '../../types';
 import {
@@ -25,6 +25,17 @@ export const HarvestArchivePanel: React.FC<HarvestArchivePanelProps> = ({
   const [compareYear, setCompareYear] = useState<number>(
     () => availableYears[1] ?? (availableYears[0] ?? new Date().getFullYear()) - 1
   );
+
+  // Keep selectedYear & compareYear valid when harvest entries change across seasons
+  useEffect(() => {
+    if (availableYears.length === 0) return;
+    if (!availableYears.includes(selectedYear)) {
+      setSelectedYear(availableYears[0]);
+    }
+    if (!availableYears.includes(compareYear)) {
+      setCompareYear(availableYears[1] ?? availableYears[0]);
+    }
+  }, [availableYears, selectedYear, compareYear]);
 
   const summary = useMemo(
     () => calculateCropYieldComparison(entries, selectedYear, compareYear, language),
@@ -81,7 +92,7 @@ export const HarvestArchivePanel: React.FC<HarvestArchivePanelProps> = ({
               data-testid="harvest_archive_year_select"
               value={selectedYear}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
-              className="min-h-[42px] px-2.5 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-mono font-bold tabular-nums text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+              className="min-h-[44px] px-2.5 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-mono font-bold tabular-nums text-[var(--kulv-text,#2A2E24)] cursor-pointer"
             >
               {availableYears.map((y) => (
                 <option key={y} value={y}>
@@ -98,7 +109,7 @@ export const HarvestArchivePanel: React.FC<HarvestArchivePanelProps> = ({
               data-testid="harvest_archive_compare_select"
               value={compareYear}
               onChange={(e) => setCompareYear(Number(e.target.value))}
-              className="min-h-[42px] px-2.5 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-mono font-bold tabular-nums text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+              className="min-h-[44px] px-2.5 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-mono font-bold tabular-nums text-[var(--kulv-text,#2A2E24)] cursor-pointer"
             >
               {availableYears.map((y) => (
                 <option key={y} value={y}>
@@ -144,9 +155,9 @@ export const HarvestArchivePanel: React.FC<HarvestArchivePanelProps> = ({
           <span
             className={`text-xl font-bold font-mono tabular-nums ${
               totalDeltaPct !== null && totalDeltaPct > 0
-                ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+                ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                 : totalDeltaPct !== null && totalDeltaPct < 0
-                  ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                  ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300'
                   : 'text-[var(--kulv-text,#2A2E24)]'
             }`}
           >
@@ -246,9 +257,9 @@ export const HarvestArchivePanel: React.FC<HarvestArchivePanelProps> = ({
                   <td
                     className={`py-2.5 pl-3 text-right font-mono tabular-nums text-xs font-bold ${
                       row.diffPercentage !== null && row.diffPercentage > 0
-                        ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+                        ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                         : row.diffPercentage !== null && row.diffPercentage < 0
-                          ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300'
                           : 'text-[var(--kulv-text-muted,#5F675A)]'
                     }`}
                   >
