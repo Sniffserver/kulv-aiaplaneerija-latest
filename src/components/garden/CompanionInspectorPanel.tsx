@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GardenEntity, Plant } from '../../types';
 import {
   CompanionEngine,
@@ -31,6 +31,13 @@ interface CompanionInspectorPanelProps {
   onOptimizeBed?: (bedId: string) => void;
 }
 
+const FILTER_TABS = [
+  { id: 'all', et: 'Kõik', en: 'All' },
+  { id: 'beneficial', et: 'Soodsad', en: 'Beneficial' },
+  { id: 'incompatible', et: 'Konfliktid', en: 'Conflicts' },
+  { id: 'uncertain', et: 'Rahvatarkus', en: 'Traditional' }
+] as const;
+
 export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = ({
   selectedEntity,
   allEntities,
@@ -43,6 +50,18 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
   onOptimizeBed
 }) => {
   const [showLegend, setShowLegend] = useState(false);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   const activePlantings = useMemo(() => {
     return selectedEntity?.bedData?.plantings || [];
@@ -59,12 +78,7 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
     return allCross.filter((int) => int.bedAId === selectedEntity.id || int.bedBId === selectedEntity.id);
   }, [selectedEntity, allEntities, allPlants, language]);
 
-  const displayedPairings: Array<{
-    rec: CompanionRecommendation;
-    isCrossBed?: boolean;
-    neighborBedName?: string;
-    neighborBedId?: string;
-  }> = useMemo(() => {
+  const allPairings = useMemo(() => {
     const list: Array<{
       rec: CompanionRecommendation;
       isCrossBed?: boolean;
@@ -90,15 +104,43 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
         });
       }
     }
+    return list;
+  }, [bedHarmony, nearbyInteractions, selectedEntity]);
 
-    return list.filter(({ rec }) => {
+  const filterCounts = useMemo(
+    () => ({
+      all: allPairings.length,
+      beneficial: allPairings.filter(({ rec }) => rec.classification === 'beneficial').length,
+      incompatible: allPairings.filter(({ rec }) => rec.classification === 'incompatible').length,
+      uncertain: allPairings.filter(
+        ({ rec }) => rec.confidence === 'insufficient' || rec.confidence === 'traditional'
+      ).length
+    }),
+    [allPairings]
+  );
+
+  const displayedPairings = useMemo(() => {
+    return allPairings.filter(({ rec }) => {
       if (filter === 'all') return true;
       if (filter === 'beneficial') return rec.classification === 'beneficial';
       if (filter === 'incompatible') return rec.classification === 'incompatible';
       if (filter === 'uncertain') return rec.confidence === 'insufficient' || rec.confidence === 'traditional';
       return true;
     });
-  }, [bedHarmony, nearbyInteractions, selectedEntity, filter]);
+  }, [allPairings, filter]);
+
+  const handleFilterTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % FILTER_TABS.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + FILTER_TABS.length) % FILTER_TABS.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = FILTER_TABS.length - 1;
+    if (nextIdx !== null) {
+      e.preventDefault();
+      onFilterChange(FILTER_TABS[nextIdx].id);
+      tabRefs.current[nextIdx]?.focus();
+    }
+  };
 
   const isBedEntity = selectedEntity && (selectedEntity.category === 'bed' || Boolean(selectedEntity.bedData));
 
@@ -160,7 +202,7 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
 
           <div className="flex flex-col gap-1.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
             <div>
-              <strong className="text-[var(--kulv-primary-strong,#243D2B)]">
+              <strong className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
                 {language === 'en' ? 'Beneficial (+): ' : 'Soodne (+): '}
               </strong>
               {language === 'en'
@@ -168,7 +210,7 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                 : 'Kahjuripeletus, tolmeldajate ligimeelitamine või erinevad juurekihid.'}
             </div>
             <div>
-              <strong className="text-[var(--kulv-danger-text,#8C1D18)]">
+              <strong className="text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
                 {language === 'en' ? 'Conflict (!): ' : 'Konflikt (!): '}
               </strong>
               {language === 'en'
@@ -193,31 +235,33 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
         aria-label={language === 'en' ? 'Filter companion relationships' : 'Filtreeri kaaslastaimede seoseid'}
         className="flex items-center gap-1.5 my-2.5 overflow-x-auto pb-1"
       >
-        {(
-          [
-            { id: 'all', et: 'Kõik', en: 'All' },
-            { id: 'beneficial', et: 'Soodsad', en: 'Beneficial' },
-            { id: 'incompatible', et: 'Konfliktid', en: 'Conflicts' },
-            { id: 'uncertain', et: 'Rahvatarkus', en: 'Traditional' }
-          ] as const
-        ).map((tab) => {
+        {FILTER_TABS.map((tab, idx) => {
           const active = filter === tab.id;
+          const count = filterCounts[tab.id];
           return (
             <button
               key={tab.id}
+              ref={(el) => {
+                tabRefs.current[idx] = el;
+              }}
               type="button"
               role="tab"
               aria-selected={active}
+              data-testid={`companion_filter_tab_${tab.id}`}
               onClick={() => onFilterChange(tab.id)}
-              className={`px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer border ${
+              onKeyDown={(e) => handleFilterTabKeyDown(e, idx)}
+              className={`px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer border inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                 active
                   ? tab.id === 'incompatible'
-                    ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] border-[var(--kulv-danger,#B85C33)]'
+                    ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] border-[var(--kulv-danger,#B85C33)]'
                     : 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-[var(--kulv-primary,#4F6B45)]'
                   : 'bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)]'
               }`}
             >
-              {language === 'en' ? tab.en : tab.et}
+              <span>{language === 'en' ? tab.en : tab.et}</span>
+              {selectedEntity && (
+                <span className="font-mono tabular-nums text-[11px] opacity-80">{count}</span>
+              )}
             </button>
           );
         })}
@@ -233,10 +277,10 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                 <span
                   className={`font-extrabold text-xs font-mono tabular-nums ${
                     bedHarmony.harmonyPercentage >= 80
-                      ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+                      ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
                       : bedHarmony.harmonyPercentage >= 50
-                        ? 'text-[var(--kulv-warning-text,#7A4B00)]'
-                        : 'text-[var(--kulv-danger-text,#8C1D18)]'
+                        ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+                        : 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
                   }`}
                 >
                   {bedHarmony.harmonyPercentage}% · +{bedHarmony.positivePairs} / -{bedHarmony.negativePairs}
@@ -329,9 +373,9 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                     <div className="flex items-center justify-between gap-2">
                       <div className="font-bold text-xs flex items-center gap-1.5 min-w-0">
                         {isBad ? (
-                          <AlertTriangle size={14} className="text-[var(--kulv-danger-text,#8C1D18)] shrink-0" aria-hidden="true" />
+                          <AlertTriangle size={14} className="text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] shrink-0" aria-hidden="true" />
                         ) : isGood ? (
-                          <CheckCircle2 size={14} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                          <CheckCircle2 size={14} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0" aria-hidden="true" />
                         ) : (
                           <MinusCircle size={14} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
                         )}
@@ -343,9 +387,9 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                       <span
                         className={`text-[11px] font-bold whitespace-nowrap ${
                           isBad
-                            ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                            ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
                             : isGood
-                              ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+                              ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
                               : 'text-[var(--kulv-text-muted,#5F675A)]'
                         }`}
                       >
@@ -364,7 +408,7 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                     </div>
 
                     {isCrossBed && neighborBedName && (
-                      <div className="flex items-center gap-1 text-[11px] text-[var(--kulv-accent-strong,#8F3E14)] font-semibold flex-wrap">
+                      <div className="flex items-center gap-1 text-[11px] text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#E59B6E] font-semibold flex-wrap">
                         <Compass size={12} aria-hidden="true" />
                         <span>
                           {language === 'en'
@@ -375,7 +419,7 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                           <button
                             type="button"
                             onClick={() => onSelectEntity(neighborBedId)}
-                            className="underline ml-1 bg-transparent border-none text-inherit cursor-pointer p-1"
+                            className="underline min-h-[44px] px-2 inline-flex items-center bg-transparent border-none text-inherit cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
                           >
                             {language === 'en' ? 'view' : 'vaata'}
                           </button>
@@ -389,15 +433,17 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                       <span className="inline-flex items-center gap-1 font-semibold">
                         {rec.confidence === 'established' ? (
                           <>
-                            <ShieldCheck size={12} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
-                            <span className="text-[var(--kulv-primary-strong,#243D2B)]">
+                            <ShieldCheck size={12} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080]" aria-hidden="true" />
+                            <span className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
                               {language === 'en' ? 'Established Science' : 'Teaduslikult kinnitatud'}
                             </span>
                           </>
                         ) : rec.confidence === 'traditional' ? (
                           <>
-                            <BookOpen size={12} className="text-[var(--kulv-warning-text,#7A4B00)]" aria-hidden="true" />
-                            <span>{language === 'en' ? 'Traditional Lore' : 'Rahvatarkus'}</span>
+                            <BookOpen size={12} className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]" aria-hidden="true" />
+                            <span className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]">
+                              {language === 'en' ? 'Traditional Lore' : 'Rahvatarkus'}
+                            </span>
                           </>
                         ) : (
                           <>

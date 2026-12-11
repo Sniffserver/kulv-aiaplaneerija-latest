@@ -851,7 +851,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <button
             type="button"
             onClick={() => setFeedbackToast(null)}
-            className="min-h-[36px] px-2.5 rounded-lg text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-0 cursor-pointer shrink-0"
+            className="min-h-[44px] px-3 rounded-lg text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-0 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
           >
             {isEn ? 'Dismiss' : 'Sulge'}
           </button>
@@ -881,16 +881,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           role="region"
           data-testid="home_frost_reminder_banner"
           aria-label={isEn ? 'Upcoming frost reminder' : 'Öökülma meelespea'}
-          className="p-3.5 px-4 rounded-xl border border-[var(--kulv-info,#2B6CB0)]/45 bg-[var(--kulv-info-bg,#E0F2FE)]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+          className="p-3.5 px-4 rounded-xl border border-[var(--kulv-info,#2B6CB0)]/45 bg-[var(--kulv-info-bg,#E0F2FE)]/70 dark:bg-[#17283A]/75 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
         >
           <div className="flex items-start sm:items-center gap-2.5 min-w-0">
             <Snowflake
               size={16}
-              className="text-[var(--kulv-info-text,#1E3A8A)] shrink-0 mt-0.5 sm:mt-0"
+              className="text-[var(--kulv-info-text,#1E3A8A)] dark:text-[#93C5FD] shrink-0 mt-0.5 sm:mt-0"
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <span className="font-bold text-[var(--kulv-info-text,#1E3A8A)]">
+              <span className="font-bold text-[var(--kulv-info-text,#1E3A8A)] dark:text-[#BFDBFE]">
                 {isEn
                   ? `Frost caution: ${upcomingFrostAlert.lowestTempC}°C forecast`
                   : `Öökülma hoiatus: prognoosis kuni ${upcomingFrostAlert.lowestTempC}°C`}
@@ -906,7 +906,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               type="button"
               data-testid="home_frost_add_task_btn"
               onClick={handleAddFrostTaskFromBanner}
-              className="min-h-[40px] px-3 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] font-bold cursor-pointer whitespace-nowrap transition-colors"
+              className="min-h-[44px] px-3.5 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] font-bold cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
             >
               {isEn ? 'Add protection task' : 'Lisa kaitseülesanne'}
             </button>
@@ -914,7 +914,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               type="button"
               data-testid="home_frost_ics_btn"
               onClick={handleExportFrostAlertIcs}
-              className="min-h-[40px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap transition-colors"
+              className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
             >
               {isEn ? 'Calendar (.ics)' : 'Kalender (.ics)'}
             </button>
@@ -922,7 +922,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               type="button"
               data-testid="home_frost_snooze_btn"
               onClick={handleSnoozeFrostToday}
-              className="min-h-[40px] px-2.5 rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] font-semibold cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-3 rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] font-semibold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
             >
               {isEn ? 'Snooze today' : 'Lükka edasi'}
             </button>
@@ -941,11 +941,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <div className="flex items-start sm:items-center gap-2.5 min-w-0">
             <AlertTriangle
               size={16}
-              className="text-[var(--kulv-danger-text,#8C1D18)] shrink-0 mt-0.5 sm:mt-0"
+              className="text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] shrink-0 mt-0.5 sm:mt-0"
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <span className="font-bold text-[var(--kulv-danger-text,#8C1D18)]">
+              <span className="font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
                 {isEn
                   ? `${conflictBeds.length} bed${conflictBeds.length === 1 ? '' : 's'} with crop rotation conflict`
                   : `${conflictBeds.length} peenral viljavahelduse konflikt`}
@@ -966,7 +966,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onClick={() =>
               onOpenRotation ? onOpenRotation(conflictBeds[0]?.bedId) : onNavigateToGarden()
             }
-            className="min-h-[40px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+            className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
           >
             <span>{isEn ? 'Review rotation' : 'Ava viljavaheldus'}</span>
             <ArrowRight size={13} aria-hidden="true" />
@@ -1111,7 +1111,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 type="button"
                 data-testid="home_move_earlier_today_btn"
                 onClick={handleMoveEarlierTasksToToday}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors"
+                className="min-h-[44px] px-3.5 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
               >
                 {isEn ? 'Move all to today' : 'Tõsta kõik tänaseks'}
               </button>
@@ -1627,7 +1627,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 {conflictBeds.length > 0 && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums font-semibold text-[var(--kulv-danger-text,#8C1D18)]">
+                    <span className="font-mono tabular-nums font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
                       {conflictBeds.length} {isEn ? 'rotation alerts' : 'viljavahelduse konflikti'}
                     </span>
                   </>

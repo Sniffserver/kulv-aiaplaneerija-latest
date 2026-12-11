@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Download, Smartphone, X } from 'lucide-react';
 import { pwaLifecycle, PwaLifecycleState } from '../../lib/pwa/registerSw';
 
@@ -15,6 +15,7 @@ export const PwaInstallButton: React.FC<PwaInstallButtonProps> = ({
 }) => {
   const [state, setState] = useState<PwaLifecycleState>(() => pwaLifecycle.getState());
   const [showIosGuide, setShowIosGuide] = useState(false);
+  const iosCloseBtnRef = useRef<HTMLButtonElement>(null);
   const isEn = language === 'en';
 
   useEffect(() => {
@@ -23,6 +24,10 @@ export const PwaInstallButton: React.FC<PwaInstallButtonProps> = ({
 
   useEffect(() => {
     if (!showIosGuide) return;
+    const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const frame = window.requestAnimationFrame(() => {
+      iosCloseBtnRef.current?.focus();
+    });
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -30,7 +35,11 @@ export const PwaInstallButton: React.FC<PwaInstallButtonProps> = ({
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', handleKeyDown);
+      prevFocus?.focus?.();
+    };
   }, [showIosGuide]);
 
   if (state.isStandalone) {
@@ -152,11 +161,12 @@ export const PwaInstallButton: React.FC<PwaInstallButtonProps> = ({
                   {isEn ? 'Install on iPhone / iPad' : 'Paigalda iPhone’i / iPadi'}
                 </h3>
                 <button
+                  ref={iosCloseBtnRef}
                   type="button"
                   data-testid="pwa_ios_guide_close_btn"
                   onClick={() => setShowIosGuide(false)}
                   aria-label={isEn ? 'Close install guide' : 'Sulge paigalduse juhis'}
-                  className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors"
+                  className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
                 >
                   <X size={18} aria-hidden="true" />
                 </button>
@@ -185,7 +195,7 @@ export const PwaInstallButton: React.FC<PwaInstallButtonProps> = ({
                 type="button"
                 data-testid="pwa_ios_guide_done_btn"
                 onClick={() => setShowIosGuide(false)}
-                className="kulv-spring-press w-full min-h-[44px] rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold cursor-pointer transition-colors"
+                className="kulv-spring-press w-full min-h-[44px] rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
               >
                 {isEn ? 'Got it' : 'Selge'}
               </button>

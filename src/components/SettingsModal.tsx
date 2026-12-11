@@ -219,6 +219,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const tabBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const updateReminderPrefs = (patch: Partial<FrostReminderPreferences>) => {
     setReminderPrefs((prev) => {
@@ -558,17 +559,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             aria-label={isEn ? 'Settings sections' : 'Seadete jaotised'}
             className="grid grid-cols-3 gap-1 p-1 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]"
           >
-            {tabs.map((tab) => {
+            {tabs.map((tab, idx) => {
               const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    tabBtnRefs.current[idx] = el;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={active}
                   data-testid={`settings_tab_${tab.id}`}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`kulv-spring-press min-h-[40px] px-2.5 py-1.5 rounded-lg border-none text-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                  onKeyDown={(e) => {
+                    let nextIdx: number | null = null;
+                    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+                    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+                    else if (e.key === 'Home') nextIdx = 0;
+                    else if (e.key === 'End') nextIdx = tabs.length - 1;
+                    if (nextIdx !== null) {
+                      e.preventDefault();
+                      setActiveTab(tabs[nextIdx].id);
+                      tabBtnRefs.current[nextIdx]?.focus();
+                    }
+                  }}
+                  className={`kulv-spring-press min-h-[44px] px-2.5 py-1.5 rounded-lg border-none text-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                     active
                       ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold shadow-xs'
                       : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'

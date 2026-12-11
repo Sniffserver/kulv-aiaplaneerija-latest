@@ -1,6 +1,7 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { BLOG_ARTICLES, BlogArticle, BlogCategory } from '../data/blogArticles';
 import { useGarden } from '../context/GardenContext';
+import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
 import {
   BookOpen,
   Clock,
@@ -108,6 +109,9 @@ export const BlogScreen: React.FC = () => {
   const [activeArticle, setActiveArticle] = useState<BlogArticle | null>(null);
   const [readingMode, setReadingMode] = useState<ReadingMode>('full');
   const [scrollProgress, setScrollProgress] = useState<number>(0);
+  const backButtonRef = useRef<HTMLButtonElement>(null);
+  const lastOpenedArticleIdRef = useRef<string | null>(null);
+  const cardButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const categories: { id: FilterCategory; labelEt: string; labelEn: string; testId: string }[] = [
     { id: 'all', labelEt: 'Kõik teemad', labelEn: 'All Topics', testId: 'blog_filter_all' },
@@ -119,7 +123,18 @@ export const BlogScreen: React.FC = () => {
     { id: 'ipm', labelEt: 'Taimekaitse & IPM', labelEn: 'Plant Health & IPM', testId: 'blog_filter_ipm' }
   ];
 
+  const handleCloseArticle = useCallback(() => {
+    const returnId = lastOpenedArticleIdRef.current;
+    setActiveArticle(null);
+    if (returnId) {
+      window.requestAnimationFrame(() => {
+        cardButtonRefs.current[returnId]?.focus();
+      });
+    }
+  }, []);
+
   const handleOpenArticle = useCallback((article: BlogArticle) => {
+    lastOpenedArticleIdRef.current = article.id;
     setActiveArticle(article);
     setScrollProgress(0);
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
@@ -130,9 +145,14 @@ export const BlogScreen: React.FC = () => {
   useEffect(() => {
     if (!activeArticle) return;
 
+    const frame = window.requestAnimationFrame(() => {
+      backButtonRef.current?.focus();
+    });
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setActiveArticle(null);
+        e.preventDefault();
+        handleCloseArticle();
       }
     };
 
@@ -150,18 +170,35 @@ export const BlogScreen: React.FC = () => {
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
+      window.cancelAnimationFrame(frame);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('scroll', handleScroll);
     };
-  }, [activeArticle]);
+  }, [activeArticle, handleCloseArticle]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<FilterCategory, number> = {
+      all: BLOG_ARTICLES.length,
+      folk_wisdom: 0,
+      companion: 0,
+      crop_rotation: 0,
+      soil_health: 0,
+      climate: 0,
+      ipm: 0
+    };
+    for (const article of BLOG_ARTICLES) {
+      counts[article.category] = (counts[article.category] || 0) + 1;
+    }
+    return counts;
+  }, []);
 
   const filteredArticles = useMemo(() => {
+    const normalizedQuery = normalizeEstonianSearch(searchQuery);
     return BLOG_ARTICLES.filter((article) => {
       if (selectedCategory !== 'all' && article.category !== selectedCategory) {
         return false;
       }
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
+      if (normalizedQuery) {
         const haystack = [
           article.titleEt,
           article.titleEn,
@@ -173,7 +210,7 @@ export const BlogScreen: React.FC = () => {
           ...article.tipsAndTricksEt,
           ...article.tipsAndTricksEn
         ];
-        return haystack.some((entry) => entry.toLowerCase().includes(query));
+        return haystack.some((entry) => normalizeEstonianSearch(entry).includes(normalizedQuery));
       }
       return true;
     });
@@ -209,10 +246,11 @@ export const BlogScreen: React.FC = () => {
           {/* Top Action & ADHD Reading Mode Toggle */}
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <button
+              ref={backButtonRef}
               type="button"
               data-testid="blog_back_btn"
-              onClick={() => setActiveArticle(null)}
-              className="kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface,#FFFDF8)] cursor-pointer text-xs font-semibold"
+              onClick={handleCloseArticle}
+              className="kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface,#FFFDF8)] cursor-pointer text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
             >
               <ChevronLeft size={16} aria-hidden="true" />
               <span>{language === 'en' ? 'Back to all articles' : 'Tagasi artiklite juurde'}</span>
@@ -228,7 +266,7 @@ export const BlogScreen: React.FC = () => {
                 data-testid="blog_mode_full"
                 aria-pressed={readingMode === 'full'}
                 onClick={() => setReadingMode('full')}
-                className={`kulv-spring-press min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none ${
+                className={`kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                   readingMode === 'full'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -242,7 +280,7 @@ export const BlogScreen: React.FC = () => {
                 data-testid="blog_mode_skim"
                 aria-pressed={readingMode === 'skim'}
                 onClick={() => setReadingMode('skim')}
-                className={`kulv-spring-press min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none ${
+                className={`kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                   readingMode === 'skim'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -260,13 +298,13 @@ export const BlogScreen: React.FC = () => {
               {isFolk ? (
                 <span
                   data-testid="article_folk_label"
-                  className="inline-flex items-center gap-1 font-bold text-[var(--kulv-warning-text,#7A4B00)]"
+                  className="inline-flex items-center gap-1 font-bold text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]"
                 >
                   <Feather size={13} aria-hidden="true" />
                   <span>{language === 'en' ? 'Folk Wisdom' : 'Rahvatarkus'}</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
+                <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
                   <ShieldCheck size={13} aria-hidden="true" />
                   <span>{language === 'en' ? activeArticle.categoryLabelEn : activeArticle.categoryLabelEt}</span>
                 </span>
@@ -306,16 +344,16 @@ export const BlogScreen: React.FC = () => {
           {/* Attribution Strip (Simple Rahvatarkus label without scientific commentary) */}
           <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60">
             {isFolk ? (
-              <Feather size={20} className="text-[var(--kulv-warning-text,#7A4B00)] shrink-0" aria-hidden="true" />
+              <Feather size={20} className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24] shrink-0" aria-hidden="true" />
             ) : (
-              <ShieldCheck size={20} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              <ShieldCheck size={20} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0" aria-hidden="true" />
             )}
             <div className="min-w-0">
               <div
                 className={`text-xs font-bold ${
                   isFolk
-                    ? 'text-[var(--kulv-warning-text,#7A4B00)]'
-                    : 'text-[var(--kulv-primary-strong,#243D2B)]'
+                    ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+                    : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
                 }`}
               >
                 {isFolk
@@ -337,7 +375,7 @@ export const BlogScreen: React.FC = () => {
             className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)]/45 p-4 sm:p-5 flex flex-col gap-3"
           >
             <div className="flex items-center gap-2">
-              <Sparkles size={16} className="text-[var(--kulv-primary-strong,#243D2B)] shrink-0" aria-hidden="true" />
+              <Sparkles size={16} className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] shrink-0" aria-hidden="true" />
               <h2
                 id="blog-takeaways-heading"
                 className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]"
@@ -348,7 +386,7 @@ export const BlogScreen: React.FC = () => {
             <ol className="m-0 p-0 list-none flex flex-col gap-2.5">
               {takeaways.map((point, idx) => (
                 <li key={idx} className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--kulv-text,#2A2E24)]">
-                  <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] pt-0.5 shrink-0">
+                  <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] pt-0.5 shrink-0">
                     0{idx + 1}.
                   </span>
                   <span>{point}</span>
@@ -363,7 +401,7 @@ export const BlogScreen: React.FC = () => {
               {sections.map((section, idx) => (
                 <section key={idx} className="flex flex-col gap-2">
                   <h2 className="font-serif-display m-0 text-lg sm:text-xl font-bold text-[var(--kulv-text,#2A2E24)] flex items-baseline gap-2">
-                    <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+                    <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
                       0{idx + 1}
                     </span>
                     <span>{section.heading}</span>
@@ -393,7 +431,7 @@ export const BlogScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setReadingMode('full')}
-                  className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] underline bg-transparent border-none cursor-pointer p-1 min-h-[36px]"
+                  className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] underline bg-transparent border-none cursor-pointer px-2 min-h-[44px] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
                 >
                   {language === 'en' ? 'Expand full text' : 'Ava täisartikkel'}
                 </button>
@@ -404,7 +442,7 @@ export const BlogScreen: React.FC = () => {
                     key={idx}
                     className="flex items-center gap-2 text-sm font-medium text-[var(--kulv-text,#2A2E24)]"
                   >
-                    <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+                    <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
                       0{idx + 1}.
                     </span>
                     <span>{section.heading}</span>
@@ -533,7 +571,7 @@ export const BlogScreen: React.FC = () => {
                 data-testid={cat.testId}
                 aria-pressed={isSelected}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl text-xs cursor-pointer border whitespace-nowrap shrink-0 ${
+                className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl text-xs cursor-pointer border whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                   isSelected
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -541,13 +579,16 @@ export const BlogScreen: React.FC = () => {
               >
                 {isFolk && <Feather size={13} aria-hidden="true" />}
                 <span>{language === 'en' ? cat.labelEn : cat.labelEt}</span>
+                <span className="font-mono tabular-nums text-[11px] opacity-80">
+                  {categoryCounts[cat.id]}
+                </span>
               </button>
             );
           })}
         </div>
 
         {/* Search Input */}
-        <div className="inline-flex items-center gap-2 bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] rounded-xl px-3 py-1.5 min-h-[44px] w-full md:w-[300px] shrink-0">
+        <div className="inline-flex items-center gap-1.5 bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] rounded-xl pl-3 pr-1 min-h-[44px] w-full md:w-[300px] shrink-0 focus-within:border-[var(--kulv-primary,#4F6B45)]">
           <Search size={16} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
           <input
             type="text"
@@ -556,14 +597,15 @@ export const BlogScreen: React.FC = () => {
             placeholder={language === 'en' ? 'Search articles, tips, folk lore...' : 'Otsi artiklit, nippi, rahvatarkust...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="border-none bg-transparent text-sm text-[var(--kulv-text,#2A2E24)] outline-none w-full min-w-0"
+            className="border-none bg-transparent min-h-[40px] text-sm text-[var(--kulv-text,#2A2E24)] outline-none w-full min-w-0"
           />
           {searchQuery && (
             <button
               type="button"
+              data-testid="blog_search_clear_btn"
               onClick={() => setSearchQuery('')}
               aria-label={language === 'en' ? 'Clear search' : 'Tühjenda otsing'}
-              className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
             >
               <X size={14} aria-hidden="true" />
             </button>
@@ -585,7 +627,7 @@ export const BlogScreen: React.FC = () => {
               setSelectedCategory('all');
               setSearchQuery('');
             }}
-            className="min-h-[44px] px-4 py-2 rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-bold cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
           >
             {language === 'en' ? 'Show all articles' : 'Näita kõiki artikleid'}
           </button>
@@ -598,10 +640,13 @@ export const BlogScreen: React.FC = () => {
             return (
               <button
                 key={article.id}
+                ref={(el) => {
+                  cardButtonRefs.current[article.id] = el;
+                }}
                 type="button"
                 data-testid={`blog_card_${article.id}`}
                 onClick={() => handleOpenArticle(article)}
-                className="kulv-spring-card group rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden flex flex-col justify-between text-left w-full cursor-pointer shadow-sm hover:border-[var(--kulv-primary,#4F6B45)] p-0"
+                className="kulv-spring-card group rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden flex flex-col justify-between text-left w-full cursor-pointer shadow-sm hover:border-[var(--kulv-primary,#4F6B45)] p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
               >
                 <div className="w-full flex flex-col">
                   {/* Framed 4:3 Botanical Cover */}
@@ -620,13 +665,13 @@ export const BlogScreen: React.FC = () => {
                       {isFolk ? (
                         <span
                           data-testid={`blog_folk_badge_${article.id}`}
-                          className="inline-flex items-center gap-1 font-bold text-[var(--kulv-warning-text,#7A4B00)]"
+                          className="inline-flex items-center gap-1 font-bold text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]"
                         >
                           <Feather size={12} aria-hidden="true" />
                           <span>{language === 'en' ? 'Folk Wisdom' : 'Rahvatarkus'}</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
+                        <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
                           <ShieldCheck size={12} aria-hidden="true" />
                           <span>{language === 'en' ? article.categoryLabelEn : article.categoryLabelEt}</span>
                         </span>
@@ -659,7 +704,7 @@ export const BlogScreen: React.FC = () => {
                     <span className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
                       {article.publishedDate}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)]">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
                       <span>{language === 'en' ? 'Read article' : 'Loe edasi'}</span>
                       <ArrowRight size={14} aria-hidden="true" />
                     </span>

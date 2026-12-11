@@ -31,8 +31,9 @@ import {
   buildEstonianStoreBaskets,
   computeRecommendedStarterSupplies
 } from '../../../logic/estonianStoreShoppingEngine';
-import { EstonianStoreBasketsView } from './EstonianStoreBasketsView';
 import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
+import { normalizeEstonianSearch } from '../../../logic/quickJumpEngine';
+import { lazyWithRetry } from '../../../lib/lazyWithRetry';
 import {
   Archive,
   CalendarClock,
@@ -48,8 +49,15 @@ import {
   ShoppingCart,
   Sprout,
   Store,
-  Trash2
+  Trash2,
+  X
 } from 'lucide-react';
+
+const EstonianStoreBasketsView = lazyWithRetry(() =>
+  import('./EstonianStoreBasketsView').then((m) => ({
+    default: m.EstonianStoreBasketsView
+  }))
+);
 
 export type SeedPlannerTab = 'ledger' | 'vault' | 'schedule';
 
@@ -200,27 +208,45 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
     return reconciled.items.filter((row) => row.plannedBuyUnits > 0);
   }, [reconciled.items, onlyNeedToBuy]);
 
-  const filteredVaultPackets = useMemo(() => {
-    const q = vaultQuery.trim().toLowerCase();
-    return packets
-      .map((packet) => ({
+  const evaluatedVaultPackets = useMemo(
+    () =>
+      packets.map((packet) => ({
         packet,
         viability: evaluatePacketViability(packet, selectedYear)
-      }))
-      .filter(({ packet, viability }) => {
-        if (vaultViabilityFilter !== 'all' && viability.status !== vaultViabilityFilter) {
-          return false;
-        }
-        if (!q) return true;
-        return (
-          packet.cropName.toLowerCase().includes(q) ||
-          (packet.cropNameEn && packet.cropNameEn.toLowerCase().includes(q)) ||
-          packet.variety.toLowerCase().includes(q) ||
-          (packet.brand && packet.brand.toLowerCase().includes(q)) ||
-          (packet.storageLocation && packet.storageLocation.toLowerCase().includes(q))
-        );
-      });
-  }, [packets, vaultQuery, vaultViabilityFilter, selectedYear]);
+      })),
+    [packets, selectedYear]
+  );
+
+  const vaultStatusCounts = useMemo(
+    () => ({
+      all: evaluatedVaultPackets.length,
+      fresh: evaluatedVaultPackets.filter(({ viability }) => viability.status === 'fresh').length,
+      expiring_soon: evaluatedVaultPackets.filter(
+        ({ viability }) => viability.status === 'expiring_soon'
+      ).length,
+      expired: evaluatedVaultPackets.filter(({ viability }) => viability.status === 'expired').length
+    }),
+    [evaluatedVaultPackets]
+  );
+
+  const filteredVaultPackets = useMemo(() => {
+    const q = normalizeEstonianSearch(vaultQuery);
+    return evaluatedVaultPackets.filter(({ packet, viability }) => {
+      if (vaultViabilityFilter !== 'all' && viability.status !== vaultViabilityFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const fields = [
+        packet.cropName,
+        packet.cropNameEn || '',
+        packet.variety,
+        packet.brand || '',
+        packet.storageLocation || '',
+        packet.notes || ''
+      ];
+      return fields.some((field) => normalizeEstonianSearch(field).includes(q));
+    });
+  }, [evaluatedVaultPackets, vaultQuery, vaultViabilityFilter]);
 
   const checkedSeedRows = useMemo(
     () => reconciled.items.filter((row) => row.checked && row.plannedBuyUnits > 0),
@@ -815,17 +841,26 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
           </div>
 
           {ledgerViewMode === 'stores' ? (
-            <EstonianStoreBasketsView
-              plan={storePlan}
-              year={selectedYear}
-              language={language}
-              preferredStore={preferredEstonianStore}
-              onChangePreferredStore={setPreferredEstonianStore}
-              onToggleCropCheck={toggleShoppingCheck}
-              onToggleCustomCheck={toggleCustomItem}
-              recommendedSupplies={recommendedSupplies}
-              onAddRecommendedSupplies={handleAddRecommendedSupplies}
-            />
+            <React.Suspense
+              fallback={
+                <div
+                  aria-hidden="true"
+                  className="p-4 min-h-[160px] animate-pulse motion-reduce:animate-none"
+                />
+              }
+            >
+              <EstonianStoreBasketsView
+                plan={storePlan}
+                year={selectedYear}
+                language={language}
+                preferredStore={preferredEstonianStore}
+                onChangePreferredStore={setPreferredEstonianStore}
+                onToggleCropCheck={toggleShoppingCheck}
+                onToggleCustomCheck={toggleCustomItem}
+                recommendedSupplies={recommendedSupplies}
+                onAddRecommendedSupplies={handleAddRecommendedSupplies}
+              />
+            </React.Suspense>
           ) : visibleShoppingItems.length === 0 ? (
             <div
               data-testid="seed_shopping_empty_state"
@@ -1250,18 +1285,21 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                   data-testid={`vault_filter_${f.id}`}
                   aria-pressed={vaultViabilityFilter === f.id}
                   onClick={() => setVaultViabilityFilter(f.id)}
-                  className={`min-h-[40px] sm:min-h-[36px] px-2.5 py-1.5 rounded-md text-xs font-semibold border cursor-pointer whitespace-nowrap transition-colors ${
+                  className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                     vaultViabilityFilter === f.id
                       ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                       : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
                   }`}
                 >
-                  {isEn ? f.en : f.et}
+                  <span>{isEn ? f.en : f.et}</span>
+                  <span className="font-mono tabular-nums text-[11px] opacity-80">
+                    {vaultStatusCounts[f.id]}
+                  </span>
                 </button>
               ))}
             </div>
 
-            <div className="flex items-center gap-2 min-h-[44px] sm:min-h-[38px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex-1 sm:flex-none sm:w-64 min-w-0">
+            <div className="flex items-center gap-1.5 min-h-[44px] pl-3 pr-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex-1 sm:flex-none sm:w-64 min-w-0 focus-within:border-[var(--kulv-primary,#4F6B45)]">
               <Search size={14} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
               <input
                 type="text"
@@ -1270,8 +1308,19 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                 value={vaultQuery}
                 onChange={(e) => setVaultQuery(e.target.value)}
                 placeholder={isEn ? 'Search crop, variety, brand...' : 'Otsi kultuuri, sorti, tootjat...'}
-                className="w-full min-w-0 border-none bg-transparent text-xs text-[var(--kulv-text,#2A2E24)] outline-none"
+                className="w-full min-w-0 min-h-[40px] border-none bg-transparent text-xs text-[var(--kulv-text,#2A2E24)] outline-none"
               />
+              {vaultQuery.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="vault_search_clear_btn"
+                  onClick={() => setVaultQuery('')}
+                  aria-label={isEn ? 'Clear seed vault search' : 'Tühjenda seemnevaru otsing'}
+                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -1630,16 +1679,18 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
       )}
 
       {/* Slide-over Seed Packet Editor Sheet */}
-      <SeedPacketEditorSheet
-        isOpen={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        allPlants={allPlants}
-        referenceYear={selectedYear}
-        language={language}
-        editingPacket={editingPacket}
-        initialPlant={prefillPlant}
-        onSave={handleSavePacket}
-      />
+      {sheetOpen && (
+        <SeedPacketEditorSheet
+          isOpen={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          allPlants={allPlants}
+          referenceYear={selectedYear}
+          language={language}
+          editingPacket={editingPacket}
+          initialPlant={prefillPlant}
+          onSave={handleSavePacket}
+        />
+      )}
     </section>
   );
 };

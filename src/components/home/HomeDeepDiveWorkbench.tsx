@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -13,9 +13,6 @@ import {
   Sun,
   Wrench
 } from 'lucide-react';
-import { WeatherWidget } from '../WeatherWidget';
-import { NordicClimatePanel } from './NordicClimatePanel';
-import { EstonianFrostMicroclimateWidget } from './EstonianFrostMicroclimateWidget';
 import { BotanicalImage } from '../common/BotanicalImage';
 import { KULV_ILLUSTRATIONS } from '../../data/kulvIllustrations';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
@@ -32,6 +29,17 @@ import type {
 
 const WeatherChart = lazyWithRetry(() =>
   import('../WeatherChart').then((m) => ({ default: m.WeatherChart }))
+);
+const WeatherWidget = lazyWithRetry(() =>
+  import('../WeatherWidget').then((m) => ({ default: m.WeatherWidget }))
+);
+const NordicClimatePanel = lazyWithRetry(() =>
+  import('./NordicClimatePanel').then((m) => ({ default: m.NordicClimatePanel }))
+);
+const EstonianFrostMicroclimateWidget = lazyWithRetry(() =>
+  import('./EstonianFrostMicroclimateWidget').then((m) => ({
+    default: m.EstonianFrostMicroclimateWidget
+  }))
 );
 
 export type HomeDeepDiveTab = 'climate' | 'journal' | 'tools';
@@ -113,6 +121,7 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
 }) => {
   const isEn = language === 'en';
   const [showNordicAnalytics, setShowNordicAnalytics] = useState(false);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const tabs: { id: HomeDeepDiveTab; label: string; detail: string; icon: React.ReactNode }[] = [
     {
@@ -134,6 +143,19 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
       icon: <Wrench size={14} aria-hidden="true" />
     }
   ];
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = tabs.length - 1;
+    if (nextIdx !== null) {
+      e.preventDefault();
+      onSelectTab(tabs[nextIdx].id);
+      tabRefs.current[nextIdx]?.focus();
+    }
+  };
 
   const handleScrollToClimateAnalytics = () => {
     setShowNordicAnalytics(true);
@@ -180,11 +202,14 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
             aria-label={isEn ? 'Detailed home panels' : 'Kodu detailvaated'}
             className="kulv-segmented-control flex-wrap sm:flex-nowrap"
           >
-            {tabs.map((tab) => {
+            {tabs.map((tab, idx) => {
               const selected = isExpanded && activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
                   type="button"
                   role="tab"
                   id={`home-tab-${tab.id}`}
@@ -192,7 +217,8 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
                   aria-controls={`home-panel-${tab.id}`}
                   data-testid={`home_deep_dive_tab_${tab.id}`}
                   onClick={() => onSelectTab(tab.id)}
-                  className={`kulv-segmented-control__item min-h-[40px] ${
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  className={`kulv-segmented-control__item min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                     selected ? 'kulv-segmented-control__item--active' : ''
                   }`}
                 >
@@ -246,33 +272,51 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
               aria-labelledby="home-tab-climate"
               className="flex flex-col gap-5"
             >
-              <EstonianFrostMicroclimateWidget
-                regionId={regionId}
-                onChangeRegion={onChangeRegion}
-                weather={weather}
-                isWeatherLoading={isWeatherLoading}
-                onRefreshWeather={onRefreshWeather}
-                beds={beds}
-                plants={plants}
-                tasks={tasks}
-                settings={settings}
-                microclimateProfile={microclimateProfile}
-                onAddMicroclimateSample={onAddMicroclimateSample}
-                onRemoveMicroclimateSample={onRemoveMicroclimateSample}
-                onCreateFrostTask={onCreateFrostTask}
-                onUndoFrostTask={onUndoFrostTask}
-                onScrollToClimateDetails={handleScrollToClimateAnalytics}
-                onAskAdvisor={onAskAdvisor}
-                language={language}
-              />
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <WeatherWidget
+              <React.Suspense
+                fallback={
+                  <div
+                    aria-hidden="true"
+                    className="min-h-[220px] rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-4 animate-pulse motion-reduce:animate-none"
+                  />
+                }
+              >
+                <EstonianFrostMicroclimateWidget
+                  regionId={regionId}
+                  onChangeRegion={onChangeRegion}
                   weather={weather}
-                  isLoading={isWeatherLoading}
-                  onRefresh={() => onRefreshWeather(true)}
+                  isWeatherLoading={isWeatherLoading}
+                  onRefreshWeather={onRefreshWeather}
+                  beds={beds}
+                  plants={plants}
+                  tasks={tasks}
+                  settings={settings}
+                  microclimateProfile={microclimateProfile}
+                  onAddMicroclimateSample={onAddMicroclimateSample}
+                  onRemoveMicroclimateSample={onRemoveMicroclimateSample}
+                  onCreateFrostTask={onCreateFrostTask}
+                  onUndoFrostTask={onUndoFrostTask}
+                  onScrollToClimateDetails={handleScrollToClimateAnalytics}
+                  onAskAdvisor={onAskAdvisor}
                   language={language}
                 />
+              </React.Suspense>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <React.Suspense
+                  fallback={
+                    <div
+                      aria-hidden="true"
+                      className="min-h-[300px] rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-4 animate-pulse motion-reduce:animate-none"
+                    />
+                  }
+                >
+                  <WeatherWidget
+                    weather={weather}
+                    isLoading={isWeatherLoading}
+                    onRefresh={() => onRefreshWeather(true)}
+                    language={language}
+                  />
+                </React.Suspense>
                 <React.Suspense
                   fallback={
                     <div
@@ -337,14 +381,23 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
                     id="nordic-climate-section"
                     className="p-4 border-t border-[var(--kulv-border,#C9BFA9)]"
                   >
-                    <NordicClimatePanel
-                      settings={settings}
-                      weather={weather}
-                      microclimateProfile={microclimateProfile}
-                      onAddMicroclimateSample={onAddMicroclimateSample}
-                      onRemoveMicroclimateSample={onRemoveMicroclimateSample}
-                      language={language}
-                    />
+                    <React.Suspense
+                      fallback={
+                        <div
+                          aria-hidden="true"
+                          className="min-h-[180px] rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/45 animate-pulse motion-reduce:animate-none"
+                        />
+                      }
+                    >
+                      <NordicClimatePanel
+                        settings={settings}
+                        weather={weather}
+                        microclimateProfile={microclimateProfile}
+                        onAddMicroclimateSample={onAddMicroclimateSample}
+                        onRemoveMicroclimateSample={onRemoveMicroclimateSample}
+                        language={language}
+                      />
+                    </React.Suspense>
                   </div>
                 )}
               </div>

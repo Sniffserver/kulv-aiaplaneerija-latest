@@ -386,9 +386,19 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     [allItems, query]
   );
 
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
   useEffect(() => {
     setActiveIndex(0);
   }, [query, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const activeEl = optionRefs.current[activeIndex];
+    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  }, [activeIndex, isOpen, filteredItems.length]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -437,6 +447,16 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
       if (filteredItems.length > 0) {
         setActiveIndex((prev) => (prev - 1 + filteredItems.length) % filteredItems.length);
       }
+      return;
+    }
+    if (event.key === 'Home' && filteredItems.length > 0) {
+      event.preventDefault();
+      setActiveIndex(0);
+      return;
+    }
+    if (event.key === 'End' && filteredItems.length > 0) {
+      event.preventDefault();
+      setActiveIndex(filteredItems.length - 1);
       return;
     }
     if (event.key === 'Enter' && filteredItems[activeIndex]) {
@@ -497,15 +517,23 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
         </h2>
 
         {/* Archival Vellum Search Input Header */}
-        <div className="kulv-herbarium-surface px-4 py-3 border-b border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2.5">
+        <div className="kulv-herbarium-surface px-4 py-3 border-b border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2">
           <Search
             size={18}
-            className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+            className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
             aria-hidden="true"
           />
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="quick-jump-listbox"
+            aria-activedescendant={
+              filteredItems[activeIndex]
+                ? `quick-jump-option-${filteredItems[activeIndex].id.replace(/[:\s]/g, '_')}`
+                : undefined
+            }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             data-testid="quick_jump_input"
@@ -519,14 +547,28 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
                 ? 'Jump to any view, tool, plant, bed, or Calm Focus...'
                 : 'Hüppa vaatesse, tööriista, taime, peenrasse või fookusrežiimi...'
             }
-            className="flex-1 min-w-0 min-h-[40px] bg-transparent border-0 text-sm text-[var(--kulv-text,#2A2E24)] placeholder:text-[var(--kulv-text-muted,#5F675A)] focus:outline-none"
+            className="flex-1 min-w-0 min-h-[44px] bg-transparent border-0 text-sm text-[var(--kulv-text,#2A2E24)] placeholder:text-[var(--kulv-text-muted,#5F675A)] focus:outline-none"
           />
+          {query.length > 0 && (
+            <button
+              type="button"
+              data-testid="quick_jump_clear_btn"
+              onClick={() => {
+                setQuery('');
+                inputRef.current?.focus();
+              }}
+              aria-label={isEn ? 'Clear search' : 'Tühjenda otsing'}
+              className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border-0 bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
             data-testid="quick_jump_close_btn"
             aria-label={isEn ? 'Close Quick Jump' : 'Sulge kiirhüpe'}
-            className="kulv-spring-press min-w-[40px] min-h-[40px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0"
+            className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -534,6 +576,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
 
         {/* Ranked Results */}
         <div
+          id="quick-jump-listbox"
           ref={listRef}
           role="listbox"
           aria-label={isEn ? 'Quick jump destinations' : 'Kiirhüppe tulemused'}
@@ -551,6 +594,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
               lastGroup = item.group;
               const isSelected = idx === activeIndex;
               const groupLabel = isEn ? GROUP_LABELS[item.group].en : GROUP_LABELS[item.group].et;
+              const safeId = item.id.replace(/[:\s]/g, '_');
 
               return (
                 <React.Fragment key={item.id}>
@@ -560,20 +604,24 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
                     </div>
                   )}
                   <button
+                    ref={(el) => {
+                      optionRefs.current[idx] = el;
+                    }}
+                    id={`quick-jump-option-${safeId}`}
                     type="button"
                     role="option"
                     aria-selected={isSelected}
-                    data-testid={`quick_jump_item_${item.id.replace(/[:\s]/g, '_')}`}
+                    data-testid={`quick_jump_item_${safeId}`}
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => executeItem(item)}
-                    className={`kulv-spring-press w-full min-h-[46px] px-3 py-2 rounded-xl border-0 text-left flex items-center justify-between gap-3 cursor-pointer ${
+                    className={`kulv-spring-press w-full min-h-[46px] px-3 py-2 rounded-xl border-0 text-left flex items-center justify-between gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                       isSelected
                         ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                         : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/70'
                     }`}
                   >
                     <span className="flex items-center gap-3 min-w-0">
-                      <span className="text-[var(--kulv-primary,#4F6B45)] shrink-0">
+                      <span className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
                         {renderIcon(item)}
                       </span>
                       <span className="min-w-0">

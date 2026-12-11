@@ -9,12 +9,22 @@ import { useYardStore, useYardTemporal } from '../../stores/yardStore';
 import { CadastralPlotSearchDialog } from '../dialogs/CadastralPlotSearchDialog';
 import { GardenBinderPrintDialog } from '../dialogs/GardenBinderPrintDialog';
 import { CanvasMinimap } from './CanvasMinimap';
-import { CompanionOverlayLayer } from './CompanionOverlayLayer';
-import { CompanionConnectionTooltip } from './CompanionConnectionOverlay';
-import { CompanionInspectorPanel } from './CompanionInspectorPanel';
-import { CompanionLegend } from './CompanionLegend';
 import { CompanionConnectionEdge } from '../../logic/companionConnectionEngine';
 import { SunHeatmapOverlayLayer, SunHeatmapLegend } from './SunHeatmapOverlayLayer';
+import { lazyWithRetry } from '../../lib/lazyWithRetry';
+
+const CompanionOverlayLayer = lazyWithRetry(() =>
+  import('./CompanionOverlayLayer').then((m) => ({ default: m.CompanionOverlayLayer }))
+);
+const CompanionConnectionTooltip = lazyWithRetry(() =>
+  import('./CompanionConnectionOverlay').then((m) => ({ default: m.CompanionConnectionTooltip }))
+);
+const CompanionInspectorPanel = lazyWithRetry(() =>
+  import('./CompanionInspectorPanel').then((m) => ({ default: m.CompanionInspectorPanel }))
+);
+const CompanionLegend = lazyWithRetry(() =>
+  import('./CompanionLegend').then((m) => ({ default: m.CompanionLegend }))
+);
 import { YardPlanToolbar } from './YardPlanToolbar';
 import { BedInspector } from './BedInspector';
 import { YardShortcutsModal, YardPresetsModal, YardPresetToast } from './YardPlanModals';
@@ -856,20 +866,22 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
 
               {/* Layer 6: Companion Intelligence Overlay */}
               {showCompanionOverlay && (
-                <CompanionOverlayLayer
-                  entities={activeEntities}
-                  beds={beds}
-                  selectedEntityId={selection.selectedEntityId}
-                  hoveredEntityId={selection.hoveredEntityId}
-                  zoom={camera.zoom}
-                  allPlants={plants || []}
-                  language={language}
-                  filter={companionFilter}
-                  hoveredSpeciesEdgeId={hoveredSpeciesEdge?.id ?? null}
-                  onHoverSpeciesEdge={setHoveredSpeciesEdge}
-                  onSelectEntity={selection.setSelectedEntityId}
-                  onOpenBedDetail={onSelectBedDetail}
-                />
+                <React.Suspense fallback={null}>
+                  <CompanionOverlayLayer
+                    entities={activeEntities}
+                    beds={beds}
+                    selectedEntityId={selection.selectedEntityId}
+                    hoveredEntityId={selection.hoveredEntityId}
+                    zoom={camera.zoom}
+                    allPlants={plants || []}
+                    language={language}
+                    filter={companionFilter}
+                    hoveredSpeciesEdgeId={hoveredSpeciesEdge?.id ?? null}
+                    onHoverSpeciesEdge={setHoveredSpeciesEdge}
+                    onSelectEntity={selection.setSelectedEntityId}
+                    onOpenBedDetail={onSelectBedDetail}
+                  />
+                </React.Suspense>
               )}
 
               {/* Layer 7: Interactive Drawing Preview, Vertex Editing, Snap Guidelines & Cadastral Snap Line */}
@@ -915,23 +927,25 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
 
           {/* Concise floating tooltip for hovered species connection curve */}
           {showCompanionOverlay && hoveredSpeciesEdge && (
-            <CompanionConnectionTooltip
-              edge={hoveredSpeciesEdge}
-              anchorXRatio={
-                (hoveredSpeciesEdge.midX + camera.panOffset.x) /
-                Math.max(1, camera.canvasDimensions.width)
-              }
-              anchorYRatio={
-                (hoveredSpeciesEdge.midY + camera.panOffset.y) /
-                Math.max(1, camera.canvasDimensions.height)
-              }
-              language={language}
-            />
+            <React.Suspense fallback={null}>
+              <CompanionConnectionTooltip
+                edge={hoveredSpeciesEdge}
+                anchorXRatio={
+                  (hoveredSpeciesEdge.midX + camera.panOffset.x) /
+                  Math.max(1, camera.canvasDimensions.width)
+                }
+                anchorYRatio={
+                  (hoveredSpeciesEdge.midY + camera.panOffset.y) /
+                  Math.max(1, camera.canvasDimensions.height)
+                }
+                language={language}
+              />
+            </React.Suspense>
           )}
 
           {/* Contextual Companion Intelligence Inspector & Legend */}
           {showCompanionOverlay && (
-            <>
+            <React.Suspense fallback={null}>
               <CompanionInspectorPanel
                 selectedEntity={selection.selectedEntity}
                 allEntities={activeEntities}
@@ -951,7 +965,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                 }}
               />
               <CompanionLegend language={language} visible={showCompanionOverlay} />
-            </>
+            </React.Suspense>
           )}
 
           {/* Scale Bar, Cadastral Badge, Empty Yard Overlay & Mobile Touch Dock */}

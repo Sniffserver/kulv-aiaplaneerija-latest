@@ -389,15 +389,42 @@ export const SeedPacketEditorSheet: React.FC<SeedPacketEditorSheetProps> = ({
           </div>
         </div>
 
-        {/* Viability preview line (unboxed metadata) */}
-        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-bg,#FAF6ED)]/60 text-xs">
-          <div className="flex items-center gap-1.5 font-semibold text-[var(--kulv-text,#2A2E24)]">
-            <Sprout size={14} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-            <span>{isEn ? previewViability.labelEn : previewViability.labelEt}</span>
+        {/* Viability preview & contextual germination guidance (unboxed metadata) */}
+        <div
+          data-testid="seed_packet_viability_preview"
+          className="flex flex-col gap-1.5 px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-bg,#FAF6ED)]/60 text-xs"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div
+              className={`flex items-center gap-1.5 font-semibold ${
+                previewViability.status === 'expired'
+                  ? 'text-red-700 dark:text-red-300'
+                  : previewViability.status === 'expiring_soon'
+                    ? 'text-amber-700 dark:text-amber-300'
+                    : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+              }`}
+            >
+              <Sprout size={14} className="shrink-0" aria-hidden="true" />
+              <span>{isEn ? previewViability.labelEn : previewViability.labelEt}</span>
+            </div>
+            <span className="font-mono tabular-nums font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+              ~{previewViability.estimatedGerminationPct}% {isEn ? 'est. germ.' : 'idanevus'}
+            </span>
           </div>
-          <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-            ~{previewViability.estimatedGerminationPct}% {isEn ? 'est. germ.' : 'idanevus'}
-          </span>
+          {(previewViability.status === 'expiring_soon' || previewViability.status === 'expired') && (
+            <p
+              data-testid="seed_packet_germination_tip"
+              className="m-0 pt-1.5 border-t border-[var(--kulv-border,#C9BFA9)]/50 text-[11px] leading-relaxed text-[var(--kulv-text-muted,#5F675A)]"
+            >
+              {previewViability.status === 'expired'
+                ? isEn
+                  ? 'Tip: Run a 10-seed damp paper-towel germination test for 4–7 days before sowing, or sow 2× denser.'
+                  : 'Nipp: Tee enne külvi 10 seemnega niiske paberrätiku idanevustest (4–7 p) või külva 2× tihedamalt.'
+                : isEn
+                  ? 'Tip: Best sown this season — consider adding +20% germination buffer or testing 10 seeds on damp paper.'
+                  : 'Nipp: Kasuta sel hooajal — külva ~20% tihedamalt või tee kiire niiske paberi idanevustest.'}
+            </p>
+          )}
         </div>
 
         {/* Brand & Storage location */}
