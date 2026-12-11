@@ -596,10 +596,10 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
         onToggleTrash={() => setShowTrashDrawer((prev) => !prev)}
         showSunHeatmap={showSunHeatmap}
         onToggleSunHeatmap={() => {
-          setShowSunHeatmap((prev) => {
-            if (prev) selection.setHoveredHeatmapCell(null);
-            return !prev;
-          });
+          if (showSunHeatmap) {
+            selection.setHoveredHeatmapCell(null);
+          }
+          setShowSunHeatmap(!showSunHeatmap);
         }}
         showCompanionOverlay={showCompanionOverlay}
         onToggleCompanionOverlay={() => setShowCompanionOverlay((prev) => !prev)}

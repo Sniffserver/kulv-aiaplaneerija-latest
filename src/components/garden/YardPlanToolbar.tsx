@@ -261,7 +261,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
                   onKeyDown={(e) => handleToolModeKeyDown(e, 'polygon')}
                   data-testid="tool_polygon_btn"
                   aria-pressed={toolMode === 'polygon'}
-                  title={isEn ? 'Draw custom polygon bed (P)' : 'Vabakujuline polügoon-peenar (P)'}
+                  title={isEn ? 'Draw custom bed shape (P)' : 'Joonista vabakujuline peenar (P)'}
                   className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
                     toolMode === 'polygon'
                       ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold'
@@ -281,7 +281,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
                   onKeyDown={(e) => handleToolModeKeyDown(e, 'polyline')}
                   data-testid="tool_polyline_btn"
                   aria-pressed={toolMode === 'polyline'}
-                  title={isEn ? 'Draw path or linear hedge' : 'Aiarada / jooneline hekk'}
+                  title={isEn ? 'Draw path or linear hedge' : 'Aiarada või hekk'}
                   className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
                     toolMode === 'polyline'
                       ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold'
@@ -303,7 +303,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
                 title={
                   isEn
                     ? 'Drag corners or click edge midpoints to reshape selected bed'
-                    : 'Lohista nurki või lisa külgedele tipupunkte valitud peenra kuju muutmiseks'
+                    : 'Lohista nurki või lisa küljele punkt valitud peenra kuju muutmiseks'
                 }
                 className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
                   isEditingShape
@@ -400,8 +400,8 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               aria-pressed={showSunHeatmap}
               title={
                 isEn
-                  ? 'Show cumulative seasonal sun-exposure heatmap across the yard'
-                  : 'Kuva krundi hooajaline päikesevalguse soojuskaart'
+                  ? 'Show seasonal sun-exposure map across the yard'
+                  : 'Näita krundi hooajalist päikesekaarti'
               }
               className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
                 showSunHeatmap
@@ -421,11 +421,11 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               title={
                 showCompanionOverlay
                   ? isEn
-                    ? 'Hide Companion Intelligence Overlay'
-                    : 'Peida kaaslastaimede kiht'
+                    ? 'Hide companion plants layer'
+                    : 'Peida seltsilistaimede kiht'
                   : isEn
-                    ? 'Show Companion Intelligence'
-                    : 'Kaaslastaimede sünergia ja seosed'
+                    ? 'Show companion plants & good neighbors'
+                    : 'Näita seltsilistaimi ja häid naabreid'
               }
               className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
                 showCompanionOverlay
@@ -561,7 +561,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
             title={
               isEn
                 ? 'Open and print full garden binder'
-                : 'Ava ja trüki aia täisköide (krundipass, peenrad, seltsilised ja kalender)'
+                : 'Ava ja prindi aiamapp (plaan, peenrad, seltsilistaimed ja kalender)'
             }
             aria-label={t('action_binder')}
             className={`${btnSubtle} bg-[var(--kulv-surface,#FFFDF8)]`}

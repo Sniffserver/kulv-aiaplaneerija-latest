@@ -41,6 +41,7 @@ import {
   Search
 } from 'lucide-react';
 import { QuickJumpPalette } from './QuickJumpPalette';
+import { ComfortQuickPopover } from './ComfortQuickPopover';
 import {
   applyComfortPreferencesToDOM,
   COMFORT_PREFS_EVENT,
@@ -527,7 +528,7 @@ export const AppShell: React.FC = () => {
         };
       case 'calendar':
         return {
-          label: isEn ? 'Print Binder' : 'Prindi vihik',
+          label: isEn ? 'Print Binder' : 'Prindi aiamapp',
           icon: <Printer size={16} aria-hidden="true" />,
           onClick: () => setShowBinderDialog(true)
         };
@@ -735,6 +736,11 @@ export const AppShell: React.FC = () => {
             gap: '8px'
           }}
         >
+          <ComfortQuickPopover
+            language={isEn ? 'en' : 'et'}
+            comfortPrefs={comfortPrefs}
+            onToggle={handleToggleComfortPref}
+          />
           {isCloudAvailable && (
             <button
               type="button"
@@ -812,7 +818,7 @@ export const AppShell: React.FC = () => {
                 className="min-h-[30px] px-1.5 py-1 rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <ShieldCheck size={12} aria-hidden="true" />
-                <span>{isEn ? 'GDPR & Terms' : 'GDPR & info'}</span>
+                <span>{isEn ? 'Privacy & Terms' : 'Privaatsus'}</span>
               </button>
             </div>
           </div>
@@ -1035,8 +1041,8 @@ export const AppShell: React.FC = () => {
               type="button"
               onClick={() => setShowBinderDialog(true)}
               data-testid="action_print_binder"
-              title={isEn ? 'Print Garden Binder' : 'Prindi aia kaust & välipass'}
-              aria-label={isEn ? 'Print Garden Binder' : 'Prindi aia kaust'}
+              title={isEn ? 'Print Garden Binder' : 'Prindi aiamapp'}
+              aria-label={isEn ? 'Print Garden Binder' : 'Prindi aiamapp'}
               className="kulv-desktop-only-inline-flex touch-target kulv-topbar-icon-btn"
               style={{ color: 'var(--kulv-primary, #4F6B45)' }}
             >
@@ -1059,8 +1065,8 @@ export const AppShell: React.FC = () => {
               type="button"
               onClick={() => openSettingsTab('general')}
               data-testid="action_settings"
-              title={t('settings_title')}
-              aria-label={t('settings_title')}
+              title={t('action_settings')}
+              aria-label={t('action_settings')}
               className="kulv-desktop-only-inline-flex touch-target kulv-topbar-icon-btn"
               style={{ color: 'var(--kulv-text-muted, #5F675A)' }}
             >
@@ -1271,6 +1277,8 @@ export const AppShell: React.FC = () => {
         onOpenLanding={() => openPublicView('landing')}
         onOpenLegal={() => setLegalModalTab('privacy')}
         onOpenQuickJump={() => setShowQuickJump(true)}
+        comfortPrefs={comfortPrefs}
+        onToggleComfort={handleToggleComfortPref}
         planTier={entitlements.tier}
         cloudAccountLabel={cloudAccountLabel}
       />

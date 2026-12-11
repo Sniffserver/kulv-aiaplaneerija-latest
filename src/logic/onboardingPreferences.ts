@@ -115,30 +115,30 @@ export function computeOnboardingMilestones(params: {
     {
       id: 'location',
       completed: locationConfigured,
-      titleEt: 'Määra aia asukoht ja öökülma kuupäevad',
-      titleEn: 'Confirm garden location & frost dates',
-      descriptionEt: 'Päikese liikumine, öökülmaoht ja külviajad kohanduvad sinu piirkonnaga.',
-      descriptionEn: 'Aligns solar timing, frost windows, and sowing dates with your coordinates.',
+      titleEt: 'Kontrolli oma aia asukohta',
+      titleEn: 'Confirm your garden location',
+      descriptionEt: 'Nii arvutab KÜLV sinu kodukoha öökülmad ja sobivad külviajad.',
+      descriptionEn: 'Sets your local frost dates and sowing windows automatically.',
       actionEt: 'Ava seaded',
       actionEn: 'Open Settings'
     },
     {
       id: 'bed',
       completed: hasGardenBed,
-      titleEt: 'Planeeri esimene peenar aiajoonisel',
+      titleEt: 'Vaata või lisa esimene peenar',
       titleEn: 'Plan your first garden bed',
-      descriptionEt: 'Lisa peenar, vali ruudustiku- või vabapaigutus ning vaata vahekaugusi.',
-      descriptionEn: 'Add a bed, pick grid or free placement, and inspect plant spacing.',
-      actionEt: 'Ava aiajoonis',
+      descriptionEt: 'Paiguta peenar aiaplaanile ja vali sinna sobivad taimed.',
+      descriptionEn: 'Place a bed on your yard map and pick what grows there.',
+      actionEt: 'Ava aiaplaan',
       actionEn: 'Open Garden'
     },
     {
       id: 'activity',
       completed: hasActivity,
-      titleEt: 'Lisa esimene külvitöö või päevikumärge',
-      titleEn: 'Log your first sowing task or field note',
-      descriptionEt: 'Hoia hooaja meelespead, idanemise tähelepanekud ja saak ühes kohas.',
-      descriptionEn: 'Keep seasonal reminders, sprout observations, and harvests in one notebook.',
+      titleEt: 'Lisa esimene aiatöö või märge',
+      titleEn: 'Add your first task or note',
+      descriptionEt: 'Pane kirja üks väike samm — näiteks külv, kastmine või esimene tärkamine.',
+      descriptionEn: 'Record one small step — like sowing, watering, or your first sprout.',
       actionEt: 'Lisa ülesanne',
       actionEn: 'Add Task'
     }

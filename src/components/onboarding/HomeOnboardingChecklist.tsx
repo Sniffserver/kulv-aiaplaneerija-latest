@@ -65,11 +65,11 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
             <span>
               {tourCompleted
                 ? isEn
-                  ? 'Replay 3-step tour'
-                  : 'Vaata 3-sammulist tuuri uuesti'
+                  ? 'Replay quick tour'
+                  : 'Vaata kiirtutvustust uuesti'
                 : isEn
-                  ? 'Take 3-step tour'
-                  : '3-sammuline tutvustus'}
+                  ? 'Take quick tour'
+                  : 'Kiirtutvustus (3 sammu)'}
             </span>
           </button>
 

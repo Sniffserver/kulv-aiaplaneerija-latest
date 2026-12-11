@@ -102,7 +102,7 @@ describe('Round 3 — Tabbed Settings, Dark Mode Toggle & Mobile Ergonomics', ()
       />
     );
 
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
 

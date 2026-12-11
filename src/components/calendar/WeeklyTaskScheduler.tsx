@@ -32,6 +32,7 @@ import {
 } from '../../logic/taskBatchEngine';
 import { addCalendarDays } from '../../logic/dateTime';
 import { TaskBulkActionBar } from '../tasks/TaskBulkActionBar';
+import { formatEtCount } from '../../i18n/estonianGrammar';
 
 export interface WeeklyTaskSchedulerProps {
   beds: GardenBed[];
@@ -495,8 +496,8 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
             </h2>
             <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-0.5 font-mono tabular-nums">
               {isEn
-                ? `Season ${schedule.year} · ${schedule.plantedCropCount} bed crop${schedule.plantedCropCount === 1 ? '' : 's'} · ${schedule.allMilestones.length} seasonal milestones`
-                : `Hooaeg ${schedule.year} · ${schedule.plantedCropCount} peenrakultuuri · ${schedule.allMilestones.length} hooaja verstaposti`}
+                ? `Season ${schedule.year} · ${schedule.plantedCropCount} bed crop${schedule.plantedCropCount === 1 ? '' : 's'} · ${schedule.allMilestones.length} seasonal sowing steps`
+                : `Hooaeg ${schedule.year} · ${formatEtCount(schedule.plantedCropCount, 'peenrataim', 'peenrataime')} · ${formatEtCount(schedule.allMilestones.length, 'hooaja külvisamm', 'hooaja külvisammu')}`}
             </p>
           </div>
 
@@ -504,7 +505,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
             {/* Scope Segmented Toggle */}
             <div
               role="group"
-              aria-label={isEn ? 'Milestone source scope' : 'Verstapostide ulatus'}
+              aria-label={isEn ? 'Sowing steps source scope' : 'Külvisammude ulatus'}
               className="inline-flex items-center p-1 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)]"
             >
               <button
@@ -685,7 +686,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                     {w.totalCount > 0
                       ? isEn
                         ? `${w.totalCount} item${w.totalCount === 1 ? '' : 's'}`
-                        : `${w.totalCount} tegevust`
+                        : formatEtCount(w.totalCount, 'tegevus', 'tegevust')
                       : '—'}
                   </div>
                 </button>
@@ -751,8 +752,8 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
               </h3>
               <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-0.5 font-mono tabular-nums">
                 {isEn
-                  ? `${activeWeek.pendingTaskCount} open task${activeWeek.pendingTaskCount === 1 ? '' : 's'} · ${activeWeek.completedCount} done · ${activeWeek.unsyncedCount} crop milestone${activeWeek.unsyncedCount === 1 ? '' : 's'} ready`
-                  : `${activeWeek.pendingTaskCount} avatud tööd · ${activeWeek.completedCount} tehtud · ${activeWeek.unsyncedCount} verstaposti ootel`}
+                  ? `${activeWeek.pendingTaskCount} open task${activeWeek.pendingTaskCount === 1 ? '' : 's'} · ${activeWeek.completedCount} done · ${activeWeek.unsyncedCount} sowing step${activeWeek.unsyncedCount === 1 ? '' : 's'} ready`
+                  : `${formatEtCount(activeWeek.pendingTaskCount, 'avatud töö', 'avatud tööd')} · ${activeWeek.completedCount} tehtud · ${formatEtCount(activeWeek.unsyncedCount, 'külvisamm', 'külvisammu')} ootel`}
               </p>
             </div>
             {activeWeek.frostAlertCount > 0 && (
@@ -760,7 +761,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                 <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 {isEn
                   ? `${activeWeek.frostAlertCount} frost caution${activeWeek.frostAlertCount === 1 ? '' : 's'}`
-                  : `${activeWeek.frostAlertCount} öökülma hoiatust`}
+                  : formatEtCount(activeWeek.frostAlertCount, 'öökülma hoiatus', 'öökülma hoiatust')}
               </span>
             )}
           </div>
@@ -951,7 +952,7 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
           {/* Unsynced Crop Milestones due this week */}
           <div className="space-y-2.5">
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
-              {isEn ? 'Crop Planting Milestones Ready to Sync' : 'Kultuuride nädalased verstapostid'}
+              {isEn ? 'Sowing & Planting Steps Ready to Add' : 'Selle nädala külvi- ja istutussammud'}
             </h4>
 
             {filteredUnsyncedMilestones.length > 0 ? (
@@ -1029,11 +1030,11 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                 <p className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
                   {scope === 'beds' && schedule.plantedCropCount === 0
                     ? isEn
-                      ? 'No crops are placed in your garden beds yet. Switch to Full Catalog to preview seasonal milestones.'
-                      : 'Peenardesse pole veel kultuure paigutatud. Lülitu kogu kataloogile, et näha hooaja verstaposte.'
+                      ? 'No crops are placed in your garden beds yet. Switch to Full Catalog to preview seasonal sowing steps.'
+                      : 'Peenardesse pole veel taimi istutatud. Lülitu kogu kataloogile, et näha hooaja külvisamme.'
                     : isEn
-                      ? 'All crop milestones for this week are synced or none fall in this window.'
-                      : 'Kõik selle nädala verstapostid on lisatud või selles nädalas verstaposte pole.'}
+                      ? 'All sowing steps for this week are added, or none fall in this window.'
+                      : 'Kõik selle nädala külvisammud on lisatud või selles nädalas neid pole.'}
                 </p>
                 {nextMilestoneWeekKey !== activeWeek.weekKey && (
                   <button
@@ -1168,8 +1169,8 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                         </p>
                         <p className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
                           {isEn
-                            ? `${w.pendingTaskCount} task${w.pendingTaskCount === 1 ? '' : 's'} · ${w.unsyncedCount} milestone${w.unsyncedCount === 1 ? '' : 's'}`
-                            : `${w.pendingTaskCount} tööd · ${w.unsyncedCount} verstaposti`}
+                            ? `${w.pendingTaskCount} task${w.pendingTaskCount === 1 ? '' : 's'} · ${w.unsyncedCount} sowing step${w.unsyncedCount === 1 ? '' : 's'}`
+                            : `${formatEtCount(w.pendingTaskCount, 'töö', 'tööd')} · ${formatEtCount(w.unsyncedCount, 'külvisamm', 'külvisammu')}`}
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -1188,8 +1189,8 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
             ) : (
               <p className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn
-                  ? 'No upcoming milestones scheduled yet.'
-                  : 'Tulevasi verstaposte pole veel planeeritud.'}
+                  ? 'No upcoming sowing steps scheduled yet.'
+                  : 'Tulevasi külvisamme pole veel planeeritud.'}
               </p>
             )}
           </div>

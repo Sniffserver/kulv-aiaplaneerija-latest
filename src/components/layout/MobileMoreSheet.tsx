@@ -16,10 +16,14 @@ import {
   Sparkles,
   Tag,
   Search,
+  Focus,
+  Type,
+  Wind,
   X
 } from 'lucide-react';
 import { NavigationScreen } from './AppShell';
 import { PwaInstallButton } from '../pwa/PwaInstallButton';
+import type { ComfortPreferences } from '../../logic/comfortPreferences';
 
 export interface MobileMoreSheetProps {
   isOpen: boolean;
@@ -43,6 +47,8 @@ export interface MobileMoreSheetProps {
   onOpenLanding?: () => void;
   onOpenLegal?: () => void;
   onOpenQuickJump?: () => void;
+  comfortPrefs?: ComfortPreferences;
+  onToggleComfort?: (key: 'calmFocusMode' | 'easyReadMode' | 'reducedMotion') => void;
   planTier?: 'free' | 'pro';
   cloudAccountLabel?: string | null;
 }
@@ -69,6 +75,8 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   onOpenLanding,
   onOpenLegal,
   onOpenQuickJump,
+  comfortPrefs,
+  onToggleComfort,
   planTier = 'free',
   cloudAccountLabel
 }) => {
@@ -187,6 +195,61 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
               </div>
             </div>
           </button>
+        )}
+
+        {comfortPrefs && onToggleComfort && (
+          <div className="flex flex-col gap-2" data-testid="more_comfort_section">
+            <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] px-1">
+              {isEn ? 'Focus & Comfort' : 'Fookus ja mugavus'}
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={comfortPrefs.calmFocusMode}
+                data-testid="more_toggle_calm_focus"
+                onClick={() => onToggleComfort('calmFocusMode')}
+                className={`kulv-spring-press min-h-[48px] px-2.5 py-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
+                  comfortPrefs.calmFocusMode
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                <Focus size={15} aria-hidden="true" />
+                <span className="truncate max-w-full">{isEn ? 'Calm Focus' : 'Fookus'}</span>
+              </button>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={comfortPrefs.easyReadMode}
+                data-testid="more_toggle_easy_read"
+                onClick={() => onToggleComfort('easyReadMode')}
+                className={`kulv-spring-press min-h-[48px] px-2.5 py-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
+                  comfortPrefs.easyReadMode
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                <Type size={15} aria-hidden="true" />
+                <span className="truncate max-w-full">{isEn ? 'Easy-Read' : 'Suurem kiri'}</span>
+              </button>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={comfortPrefs.reducedMotion}
+                data-testid="more_toggle_reduced_motion"
+                onClick={() => onToggleComfort('reducedMotion')}
+                className={`kulv-spring-press min-h-[48px] px-2.5 py-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
+                  comfortPrefs.reducedMotion
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                <Wind size={15} aria-hidden="true" />
+                <span className="truncate max-w-full">{isEn ? 'Still Mode' : 'Rahulik'}</span>
+              </button>
+            </div>
+          </div>
         )}
 
         {/* Section 1: Secondary Screens */}
@@ -328,7 +391,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                 className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
                 aria-hidden="true"
               />
-              <span className="truncate">{isEn ? 'Print Binder' : 'Prindi aiavihik'}</span>
+              <span className="truncate">{isEn ? 'Print Binder' : 'Prindi aiamapp'}</span>
             </button>
 
             <button
@@ -342,7 +405,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                 className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
                 aria-hidden="true"
               />
-              <span className="truncate">{isEn ? '3-Step Tour' : '3-sammuline tuur'}</span>
+              <span className="truncate">{isEn ? '3-Step Tour' : 'Kiirtutvustus'}</span>
             </button>
           </div>
         </div>
@@ -420,7 +483,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                   className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
                 >
                   <ShieldCheck size={15} aria-hidden="true" className="shrink-0" />
-                  <span className="truncate">{isEn ? 'GDPR & Legal' : 'Privaatsus ja GDPR'}</span>
+                  <span className="truncate">{isEn ? 'Privacy & Terms' : 'Privaatsus ja tingimused'}</span>
                 </button>
               )}
             </div>

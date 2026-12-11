@@ -155,7 +155,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
     { id: 'all', labelEt: 'Kõik', labelEn: 'All' },
     { id: 'veg', labelEt: 'Köögivili', labelEn: 'Vegetables' },
     { id: 'herb', labelEt: 'Ürdid', labelEn: 'Herbs' },
-    { id: 'berry', labelEt: 'Marjad & Puuviljad', labelEn: 'Berries & Fruits' },
+    { id: 'berry', labelEt: 'Marjad ja puuviljad', labelEn: 'Berries & Fruits' },
     { id: 'nordic', labelEt: 'Põhjamaised sordid', labelEn: 'Nordic Varieties' }
   ];
 
@@ -318,16 +318,16 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   data-testid="plants_catalog_title"
                   className="font-serif-display text-balance m-0 text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)]"
                 >
-                  {language === 'en' ? 'Plant Encyclopedia & Cultivars' : 'Taimede entsüklopeedia & sordid'}
+                  {language === 'en' ? 'Plant Encyclopedia & Cultivars' : 'Taimed ja sordid'}
                 </h1>
                 <span className="font-mono text-xs font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                  · {plants.length} {language === 'en' ? 'species' : 'liiki'}
+                  · {plants.length} {language === 'en' ? 'species' : 'taime'}
                 </span>
               </div>
               <p className="mt-1 mb-0 text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] max-w-2xl leading-relaxed">
                 {language === 'en'
                   ? 'Nordic climate cultivars, Estonian heirloom varieties, frost requirements, and companion synergies.'
-                  : 'Eesti ja Põhjamaade kliimasse aretatud pärandsordid, idanemis- ja saagiajad ning sobivad naabrid.'}
+                  : 'Eesti ja Põhjamaade kliimasse sobivad sordid, külvi- ja saagiajad ning head naabrid.'}
               </p>
             </div>
 
@@ -359,7 +359,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   }`}
                 >
                   <BookOpen size={15} aria-hidden="true" />
-                  <span>{language === 'en' ? 'Encyclopedia' : 'Entsüklopeedia'}</span>
+                  <span>{language === 'en' ? 'Encyclopedia' : 'Taimekogu'}</span>
                 </button>
 
                 <button
@@ -373,7 +373,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   }`}
                 >
                   <GitCompareArrows size={15} aria-hidden="true" />
-                  <span>{language === 'en' ? 'Companion Matrix' : 'Kaaslastaimede maatriks'}</span>
+                  <span>{language === 'en' ? 'Companion Matrix' : 'Seltsilistaimed'}</span>
                 </button>
 
                 <button
@@ -387,7 +387,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   }`}
                 >
                   <Layers size={15} aria-hidden="true" />
-                  <span>{language === 'en' ? 'Nordic Guilds' : 'Põhjamaised kooslused'}</span>
+                  <span>{language === 'en' ? 'Nordic Guilds' : 'Taimekooslused'}</span>
                 </button>
               </div>
             </div>

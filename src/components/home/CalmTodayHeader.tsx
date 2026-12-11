@@ -52,8 +52,8 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
     }
     if (completedTaskCount === 0) {
       return isEn
-        ? 'One calm step at a time — start with the first highlighted task below.'
-        : 'Üks rahulik samm korraga — alusta allpool esimesest esile tõstetud tööst.';
+        ? 'One calm step at a time — start with the first task below.'
+        : 'Üks rahulik samm korraga — alusta esimesest tööst.';
     }
     return isEn
       ? `Steady rhythm — ${activeTaskCount} ${activeTaskCount === 1 ? 'task' : 'tasks'} left at your own pace.`
@@ -67,10 +67,10 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
     : activeTaskCount > 0
       ? isEn
         ? `You have ${activeTaskCount} open ${activeTaskCount === 1 ? 'task' : 'tasks'} waiting gently in Today's Focus.`
-        : `Tänases fookuses ootab sind rahulikult ${activeTaskCount} ${activeTaskCount === 1 ? 'aiatöö' : 'aiatööd'}.`
+        : `Tänases fookuses ootab sind ${activeTaskCount} ${activeTaskCount === 1 ? 'aiatöö' : 'aiatööd'}.`
       : isEn
         ? 'Your garden checklist is clear. Check the beds or log a field note anytime.'
-        : 'Tänane nimekiri on klaar. Vaata peenraid või pane kirja aiavaatlus.';
+        : 'Tänane nimekiri on tühi. Vaata peenraid või pane kirja uus aiavaatlus.';
 
   return (
     <header
@@ -127,7 +127,7 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
                     onClick={onOpenClimateDrawer}
                     className="text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] hover:underline cursor-pointer bg-transparent border-0 p-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
-                    {isEn ? 'Frost caution' : 'Öökülma tähelepanek'}
+                    {isEn ? 'Frost caution' : 'Öökülmaoht'}
                   </button>
                 </>
               )}

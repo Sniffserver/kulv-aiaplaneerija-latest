@@ -494,12 +494,12 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               >
                 {language === 'en'
                   ? 'Nordic Sowing Calendar & 7-Day Forecast'
-                  : 'Põhjamaine külvikalender & 7p ilmaprognoos'}
+                  : 'Põhjamaine külvikalender ja 7 päeva ilm'}
               </h1>
               <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0 max-w-2xl leading-relaxed">
                 {language === 'en'
                   ? `Frost-adjusted sowing schedule (last spring frost ${settings.springFrostDate}) with live 7-day frost radar.`
-                  : `Külvikalender koos kevadise öökülmapiiri (${settings.springFrostDate}) ja reaalajas 7-päevase öökülmaradariga.`}
+                  : `Külviajad kevadise öökülmapiiri (${settings.springFrostDate}) ja 7 päeva öökülmaradari järgi.`}
               </p>
             </div>
 
@@ -511,7 +511,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 className="kulv-spring-press min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
               >
                 <Printer size={15} aria-hidden="true" />
-                <span>{language === 'en' ? 'Print Schedule & CSV' : 'Külvikava print & CSV'}</span>
+                <span>{language === 'en' ? 'Print Schedule & CSV' : 'Prindi külvikava või CSV'}</span>
               </button>
             </div>
 
@@ -532,7 +532,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 }`}
               >
                 <CalendarRange size={15} aria-hidden="true" />
-                <span>{language === 'en' ? 'Gantt Timeline' : 'Gantt ajatelg'}</span>
+                <span>{language === 'en' ? 'Year Timeline' : 'Aastaplaan'}</span>
               </button>
               <button
                 type="button"
@@ -545,7 +545,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 }`}
               >
                 <ListChecks size={15} aria-hidden="true" />
-                <span>{language === 'en' ? 'Weekly Tasks' : 'Nädala tööd'}</span>
+                <span>{language === 'en' ? 'Weekly Tasks' : 'Nädalakava'}</span>
               </button>
               <button
                 type="button"
@@ -558,7 +558,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 }`}
               >
                 <Droplets size={15} aria-hidden="true" />
-                <span>{language === 'en' ? 'Water & Feed' : 'Kastmine & väetamine'}</span>
+                <span>{language === 'en' ? 'Water & Feed' : 'Kastmine'}</span>
               </button>
               <button
                 type="button"
@@ -571,7 +571,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 }`}
               >
                 <LayoutGrid size={15} aria-hidden="true" />
-                <span>{language === 'en' ? 'Cards' : 'Kaardid'}</span>
+                <span>{language === 'en' ? 'Plant Cards' : 'Taimed'}</span>
               </button>
               <button
                 type="button"
@@ -584,9 +584,34 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 }`}
               >
                 <Sprout size={15} aria-hidden="true" />
-                <span>{language === 'en' ? 'Seed Vault & Shopping' : 'Seemnevaru & ost'}</span>
+                <span>{language === 'en' ? 'Seed Vault & Shopping' : 'Seemned ja ostud'}</span>
               </button>
             </div>
+
+            <p
+              data-testid="calendar_mode_helper"
+              className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed"
+            >
+              {viewMode === 'gantt'
+                ? isEn
+                  ? 'See every crop’s indoor start, outdoor sowing, and harvest windows across the whole year.'
+                  : 'Näed ühe pilguga kogu aasta ettekülvi-, istutus- ja saagiaegu.'
+                : viewMode === 'weekly'
+                  ? isEn
+                    ? 'Focus on one week at a time and turn sowing steps into doable tasks.'
+                    : 'Keskendu ühele nädalale korraga ja lisa külvisammud oma tööde hulka.'
+                  : viewMode === 'care'
+                    ? isEn
+                      ? 'Check which beds need water or feeding based on recent rain.'
+                      : 'Vaata hiljutise vihma põhjal, millised peenrad vajavad kastmist või väetamist.'
+                    : viewMode === 'cards'
+                      ? isEn
+                        ? 'Browse calm crop cards with exact sowing and transplant dates.'
+                        : 'Sirvi taimekaarte koos täpsete külvi- ja istutuskuupäevadega.'
+                      : isEn
+                        ? 'Check your seed packets and build a simple shopping list for missing varieties.'
+                        : 'Kontrolli oma seemnevaru ja kogu puuduvad sordid ostunimekirja.'}
+            </p>
           </div>
 
           {!comfortPrefs.calmFocusMode && (
@@ -635,7 +660,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 <span>
                   {isEn
                     ? '7-Day Weather Forecast & Frost Radar'
-                    : '7-päevane ilmaprognoos & öökülma radar'}
+                    : '7 päeva ilmaprognoos ja öökülmaradar'}
                 </span>
                 <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)] font-normal">
                   ·
@@ -744,10 +769,10 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 {showForecastDetails
                   ? isEn
                     ? 'Hide 7-day forecast'
-                    : 'Peida 7p prognoos'
+                    : 'Peida 7 päeva prognoos'
                   : isEn
                     ? '7-day forecast & GDD'
-                    : '7p prognoos & soojussumma'}
+                    : '7 päeva prognoos ja soojussumma'}
               </span>
               {showForecastDetails ? (
                 <ChevronUp size={15} aria-hidden="true" />

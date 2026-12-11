@@ -166,16 +166,16 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
         id: 'screen:garden',
         group: 'screens',
         title: isEn ? 'Garden Map & Beds' : 'Aiaplaan ja peenrad',
-        subtitle: isEn ? 'Interactive bed layout & crop rotation' : 'Peenarde paigutus ja viljavaheldus',
-        keywords: ['garden', 'beds', 'map', 'aed', 'peenrad', 'aiaplaan', 'viljavaheldus'],
+        subtitle: isEn ? 'Bed layout, sun map & crop rotation' : 'Peenarde paigutus, päikesekaart ja külvikord',
+        keywords: ['garden', 'beds', 'map', 'aed', 'peenrad', 'aiaplaan', 'kulvikord', 'viljavaheldus', 'polugoon'],
         shortcut: 'Alt+2'
       },
       {
         id: 'screen:plants',
         group: 'screens',
         title: isEn ? 'Plant Catalog' : 'Taimekataloog',
-        subtitle: isEn ? 'Nordic crops, companions & spacing' : 'Põhjamaised taimed, naabrid ja vahekaugused',
-        keywords: ['plants', 'catalog', 'taimed', 'kataloog', 'naabertaimed'],
+        subtitle: isEn ? 'Nordic crops, companions & spacing' : 'Põhjamaised taimed, seltsilistaimed ja vahekaugused',
+        keywords: ['plants', 'catalog', 'taimed', 'kataloog', 'naabertaimed', 'seltsilistaimed'],
         shortcut: 'Alt+3'
       },
       {
@@ -253,9 +253,9 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
       {
         id: 'tool:binder',
         group: 'tools',
-        title: isEn ? 'Print Garden Binder & Labels' : 'Prindi aia kaust ja sildid',
+        title: isEn ? 'Print Garden Binder & Labels' : 'Prindi aiamapp ja sildid',
         subtitle: isEn ? 'A4 seasonal workbook & plant markers' : 'A4 töövihik ja peenrasildid',
-        keywords: ['print', 'pdf', 'binder', 'prindi', 'kaust', 'sildid']
+        keywords: ['print', 'pdf', 'binder', 'prindi', 'aiamapp', 'kaust', 'aiavihik', 'sildid']
       },
       {
         id: 'tool:add_bed',
@@ -301,11 +301,11 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
       {
         id: 'comfort:easy_read',
         group: 'comfort',
-        title: isEn ? 'Toggle Easy Read Typography' : 'Lülita mugav lugemisvaade (suurem kiri)',
+        title: isEn ? 'Toggle Easy-Read Typography' : 'Lülita lihtne lugemisvaade (suurem kiri)',
         subtitle: isEn
           ? 'Larger comfortable text and airy line spacing'
           : 'Suurem kiri ja õhulisem reavahe kogu rakenduses',
-        keywords: ['easy', 'read', 'font', 'size', 'adhd', 'dyslexia', 'mugav', 'kiri', 'suurem'],
+        keywords: ['easy', 'read', 'font', 'size', 'adhd', 'dyslexia', 'mugav', 'lihtne', 'kiri', 'suurem', 'lugemisvaade'],
         activeLabel: comfortPrefs.easyReadMode
           ? isEn
             ? 'On'

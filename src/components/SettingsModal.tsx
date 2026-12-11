@@ -82,9 +82,9 @@ export const PALETTE_OPTIONS: {
 }[] = [
   {
     id: 'meadow',
-    name: 'Päevakas aed',
+    name: 'Päikeseline aed',
     nameEn: 'Meadow Garden',
-    description: 'Soe kreem paber, pehme rohe ja päikeseline oranž',
+    description: 'Soe kreemikas paber, pehme roheline ja päikeseline oranž',
     descriptionEn: 'Warm linen paper, gentle sage green, and sunlit amber'
   },
   {
@@ -105,7 +105,7 @@ export const PALETTE_OPTIONS: {
     id: 'catppuccin',
     name: 'Catppuccin',
     nameEn: 'Catppuccin',
-    description: 'Pehmed pastelsed toonid (Latte & Mocha)',
+    description: 'Pehmed pastelsed toonid (Latte ja Mocha)',
     descriptionEn: 'Soft pastel contrast in Latte light and Mocha dark'
   }
 ];
@@ -214,7 +214,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   }, []);
 
   const toggleComfortSetting = (key: 'calmFocusMode' | 'easyReadMode' | 'reducedMotion') => {
-    setComfortPrefs((prev) => updateComfortPreferences({ [key]: !prev[key] }));
+    const current = loadComfortPreferences();
+    const next = updateComfortPreferences({ [key]: !current[key] });
+    setComfortPrefs(next);
   };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -222,11 +224,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const tabBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const updateReminderPrefs = (patch: Partial<FrostReminderPreferences>) => {
-    setReminderPrefs((prev) => {
-      const next = { ...prev, ...patch };
-      saveFrostReminderPrefs(next);
-      return next;
-    });
+    const current = loadFrostReminderPrefs();
+    const next = { ...current, ...patch };
+    saveFrostReminderPrefs(next);
+    setReminderPrefs(next);
   };
 
   const handleToggleBrowserNotifications = async () => {
@@ -805,8 +806,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <p className="m-0 mt-1 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                     {isEn
-                      ? 'Simple mode stays calm and focused. Enable to unlock cadastral search, polygon tools, and infrastructure.'
-                      : 'Tavarežiim hoiab vaate rahulikuna. Lülita sisse katastriotsingu, polügoonide ja taristu avamiseks.'}
+                      ? 'Simple mode stays calm and focused. Enable to unlock parcel lookup, custom bed shapes, and yard structures.'
+                      : 'Tavarežiim hoiab vaate rahulikuna. Lülita sisse krundiotsingu, vabakujuliste peenarde ja hoonete avamiseks.'}
                   </p>
                 </div>
                 <button
@@ -839,12 +840,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   <div className="min-w-[180px] flex-1">
                     <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
-                      {isEn ? 'Onboarding & 3-Step Tour' : 'Alustamine ja 3-sammuline tuur'}
+                      {isEn ? 'Onboarding & Quick Tour' : 'Alustamine ja kiirtutvustus'}
                     </div>
                     <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                       {isEn
-                        ? 'Revisit the botanical tour or restore the Home checklist.'
-                        : 'Vaata uuesti 3-sammulist tutvustust või too Avalehe meelespea tagasi.'}
+                        ? 'Revisit the 3-step tour or restore the Home checklist.'
+                        : 'Vaata uuesti 3-sammulist kiirtutvustust või too avalehe meelespea tagasi.'}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -858,7 +859,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }}
                         className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold cursor-pointer whitespace-nowrap hover:bg-[var(--kulv-primary-soft,#E2ECE3)]"
                       >
-                        {isEn ? 'Start 3-Step Tour' : 'Ava 3-sammuline tuur'}
+                        {isEn ? 'Start Quick Tour' : 'Ava kiirtutvustus'}
                       </button>
                     )}
                     {onboardingChecklistDismissed && onRestoreChecklist && (
@@ -886,8 +887,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <section className="flex flex-col gap-2">
                 <div className="text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
                   {isEn
-                    ? 'Nordic agroclimatic zone (auto frost dates)'
-                    : 'Agrokliima tsoon (automaatsed öökülmad ja GDD)'}
+                    ? 'Nordic climate zone (auto frost dates)'
+                    : 'Eesti kliimapiirkond (öökülmad ja soojussumma)'}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {Object.values(NORDIC_REGIONAL_FROST_DATA).map((zone) => {

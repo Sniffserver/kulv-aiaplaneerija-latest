@@ -25,44 +25,44 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: 'nordic-climate',
     icon: <Sun size={22} aria-hidden="true" />,
-    eyebrowEt: 'Samm 1 / 3 · Põhjamaine kliima',
-    eyebrowEn: 'Step 1 of 3 · Nordic climate',
-    titleEt: 'Tallinna vööndiaeg, öökülm ja mikrokliima',
-    titleEn: 'Tallinn solar time, frost & microclimate',
+    eyebrowEt: 'Samm 1 / 3 · Ilm ja öökülm',
+    eyebrowEn: 'Step 1 of 3 · Weather & frost',
+    titleEt: 'Sinu aia öökülmaoht ja päikese liikumine',
+    titleEn: 'Local frost alerts & Nordic daylight',
     bodyEt:
-      'Avalehel näed eraldi mõõdetud kalibreeringut, ilmaprognoosi ja pikaajalist kliimanormi. Päikese liikumine ja valgete ööde valguskaardid arvestavad Eesti suve- ja talveaega.',
+      'Avaleht näitab lihtsalt, kas öökülma on karta ja mida tasub täna teha. Päikese liikumine ja valguse kaart arvestavad Eesti aega.',
     bodyEn:
-      'Your Home view clearly separates measured calibration offsets, 7-day weather forecasts, and historical frost normals. Solar paths and White Nights heatmaps follow true Tallinn civil time.',
-    tipEt: 'Vihje: Kalibreeri oma aia või kasvuhoone öine temperatuurinihe otse Avalehe kliimapaneelis.',
-    tipEn: 'Tip: Log night temperature readings in the Home climate panel to calibrate your garden microclimate.'
+      'Your Home view clearly shows frost risk and what needs attention today. Sun paths and light maps follow local Nordic daylight hours.',
+    tipEt: 'Vihje: Kui sinu aias on öösiti külmem või soojem kui ilmateates, saad selle Avalehe kliimapaneelis paari sekundiga paika panna.',
+    tipEn: 'Tip: If your garden runs cooler or warmer at night than the forecast, adjust your offset in the Home climate panel.'
   },
   {
     id: 'yard-bed-designer',
     icon: <Grid size={22} aria-hidden="true" />,
-    eyebrowEt: 'Samm 2 / 3 · Aia- ja peenraplaneerija',
-    eyebrowEn: 'Step 2 of 3 · Yard & bed designer',
-    titleEt: 'Lihtne igapäevavaade või täiustatud krunditööriistad',
-    titleEn: 'Calm simple mode or pro yard tools',
+    eyebrowEt: 'Samm 2 / 3 · Aed ja peenrad',
+    eyebrowEn: 'Step 2 of 3 · Garden & beds',
+    titleEt: 'Paiguta peenrad ja head naabrid rahulikult',
+    titleEn: 'Arrange beds and good neighbors calmly',
     bodyEt:
-      'Tavarežiim hoiab Aia vaate rahuliku ja keskendub peenardele, istutusvahedele, seltsilistaimedele ja päikesele. Kui vajad polügoonide joonistamist, katastriotsingut või hoonekihte, lülita Seadetes sisse Täiustatud režiim.',
+      'Tavavaade hoiab ekraani puhtana ja keskendub peenardele, istutusvahedele ning seltsilistaimedele. Kui vajad vabakujulisi peenraid või krundiotsingut, lülita Seadetes sisse Täiustatud režiim.',
     bodyEn:
-      'Simple mode keeps the Garden view focused on beds, spacing, companions, and sun exposure. Whenever you need custom polygon drawing, cadastral parcel search, or building layers, enable Advanced mode in Settings.',
-    tipEt: 'Vihje: Igas peenras saad lülitada ruudustiku- ja vabapaigutuse vahel ning proovida selgitatavat automaatpaigutust.',
-    tipEn: 'Tip: Inside any bed, switch between Grid and Free placement or run explainable auto-arrangement.'
+      'Simple mode keeps the map calm and focuses on beds, spacing, and companion plants. Whenever you want custom bed shapes or parcel lookup, switch on Advanced mode in Settings.',
+    tipEt: 'Vihje: Klõpsa plaanil suvalisel peenral, et istutada taimi või lasta äpil sobiv paigutus välja pakkuda.',
+    tipEn: 'Tip: Click any bed on the map to plant crops or let KÜLV suggest a companion-friendly layout.'
   },
   {
     id: 'calendar-journal',
     icon: <Calendar size={22} aria-hidden="true" />,
-    eyebrowEt: 'Samm 3 / 3 · Külvikalender ja päevik',
-    eyebrowEn: 'Step 3 of 3 · Calendar & field journal',
-    titleEt: 'Külviajad, külvikord ja saagipäevik',
-    titleEn: 'Sowing windows, rotation & harvest log',
+    eyebrowEt: 'Samm 3 / 3 · Kalender ja päevik',
+    eyebrowEn: 'Step 3 of 3 · Calendar & journal',
+    titleEt: 'Õiged külviajad, külvikord ja saagipäevik',
+    titleEn: 'Sowing times, rotation & harvest log',
     bodyEt:
-      'Kalender arvutab ettekasvatuse ja avamaakülvi aknad sinu öökülmakuupäevade ja soojussumma (GDD) põhjal. Päevikus saad salvestada tähelepanekud ja saagikogused — kõik töötab ka võrguühenduseta ning soovi korral sünkroonib pilve.',
+      'Kalender arvutab ettekasvatuse ja õue külvamise ajad sinu piirkonna öökülmade järgi. Märgi vaatlused ja saak päevikusse — kõik töötab ka ilma internetita.',
     bodyEn:
-      'The Calendar computes indoor start and outdoor sowing dates from your frost dates and Growing Degree Days. Log field notes and harvests in the Journal — everything works offline and can optionally sync across devices.',
-    tipEt: 'Vihje: Kasuta klaviatuuril Alt+1 kuni Alt+6 vaadete kiireks vahetamiseks.',
-    tipEn: 'Tip: Press Alt+1 through Alt+6 on desktop to jump directly between screens.'
+      'The Calendar calculates indoor start and outdoor sowing dates from your local frost window. Save notes and harvests in your Journal — everything works offline too.',
+    tipEt: 'Vihje: Kiirmenüü avad igal ajal klahvidega Ctrl+K (või Cmd+K) ning rahuliku fookuse saad sisse lülitada külgribalt.',
+    tipEn: 'Tip: Press Ctrl+K (or Cmd+K) anytime to jump anywhere, or toggle Calm Focus right from the sidebar.'
   }
 ];
 

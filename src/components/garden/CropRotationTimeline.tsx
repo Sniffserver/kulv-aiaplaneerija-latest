@@ -128,11 +128,9 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
   }, [selectedYear, setSelectedYear]);
 
   const handleAddNextYear = () => {
-    setAvailableYears((prev) => {
-      const nextYear = Math.max(...prev) + 1;
-      setSelectedYear(nextYear);
-      return [...prev, nextYear];
-    });
+    const nextYear = Math.max(...availableYears) + 1;
+    setAvailableYears([...availableYears, nextYear]);
+    setSelectedYear(nextYear);
   };
 
   // Calculate pixel percentages on timeline

@@ -1630,14 +1630,18 @@ html[data-reduced-motion='true'] .kulv-backdrop-enter {
   transform: none !important;
 }
 
-/* Easy Read Mode: gentle 8% typography scale & airy line-height without breaking layouts */
+/* Easy Read Mode: gentle 8% typography scale, airy line-height & calm reading width */
 html[data-easy-read='true'] {
   font-size: 108%;
 }
 
 html[data-easy-read='true'] body {
   line-height: 1.65;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.012em;
+}
+
+html[data-easy-read='true'] p {
+  line-height: 1.68;
 }
 
 @media print {

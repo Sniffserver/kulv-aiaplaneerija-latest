@@ -10,7 +10,8 @@ import { PrintableGardenReport } from '../components/garden/PrintableGardenRepor
 import { GardenBedTrackerPanel } from '../components/garden/GardenBedTrackerPanel';
 import { MultiYearRotationMatrixPanel } from '../components/garden/MultiYearRotationMatrixPanel';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
-import { Map, Grid, ArrowLeft, Calendar, Printer, ClipboardList } from 'lucide-react';
+import { Map, Grid, ArrowLeft, Calendar, Printer, ClipboardList, X } from 'lucide-react';
+import { formatEtCount } from '../i18n/estonianGrammar';
 
 const BedDetailDrawer = lazyWithRetry(() =>
   import('../components/garden/BedDetailDrawer').then((m) => ({ default: m.BedDetailDrawer }))
@@ -59,6 +60,22 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
   const [isBedDrawerOpen, setIsBedDrawerOpen] = useState(false);
   const [selectedBedId, setSelectedBedId] = useState<string>(() => beds[0]?.id || '');
   const [bedToDelete, setBedToDelete] = useState<GardenBed | null>(null);
+  const [isQuickstartHintDismissed, setIsQuickstartHintDismissed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('kulv_garden_quickstart_hint_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleDismissQuickstartHint = () => {
+    setIsQuickstartHintDismissed(true);
+    try {
+      window.localStorage.setItem('kulv_garden_quickstart_hint_dismissed', '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   useEffect(() => {
     if (!rotationFocusRequest) return;
@@ -133,28 +150,28 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                   : plannerMode === 'timeline'
                     ? isEn
                       ? 'Crop Rotation & Bed History'
-                      : 'Viljavaheldus ja peenarde ajalugu'
+                      : 'Külvikord ja peenarde ajalugu'
                     : isEn
                       ? '2D Yard Master Plan'
-                      : '2D Aiakrundiplaan'}
+                      : '2D aiaplaan'}
               </h1>
               <span className="font-mono text-xs font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                · {beds.length} {isEn ? (beds.length === 1 ? 'bed' : 'beds') : beds.length === 1 ? 'peenar' : 'peenart'} ·{' '}
-                {totalPlantedCount} {isEn ? 'plantings' : 'taime'}
+                · {isEn ? `${beds.length} ${beds.length === 1 ? 'bed' : 'beds'}` : formatEtCount(beds.length, 'peenar', 'peenart')} ·{' '}
+                {isEn ? `${totalPlantedCount} ${totalPlantedCount === 1 ? 'planting' : 'plantings'}` : formatEtCount(totalPlantedCount, 'taim', 'taime')}
               </span>
             </div>
             <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0">
               {plannerMode === 'tracker'
                 ? isEn
                   ? 'Review active beds, coverage, and seasonal yields at a glance.'
-                  : 'Vaata aktiivseid peenraid, täituvust ja hooaja saagikust ühes rahulikus vaates.'
+                  : 'Vaata peenraid, täituvust ja hooaja saaki ühes rahulikus vaates.'
                 : plannerMode === 'timeline'
                   ? isEn
                     ? 'Keep soil healthy with multi-year crop family rotation and succession planning.'
-                    : 'Hoia muld elujõuline mitmeaastase viljavahelduse ja järjestikülvidega.'
+                    : 'Hoia muld terve mitmeaastase külvikorra ja järelkülvidega.'
                   : isEn
-                    ? `Arrange beds, paths, and greenhouse zones on your ${yardPlan.widthM}m × ${yardPlan.lengthM}m plot.`
-                    : `Paiguta peenrad, teerajad ja kasvuhoone oma ${yardPlan.widthM}m × ${yardPlan.lengthM}m krundil.`}
+                    ? `Arrange beds, paths, and greenhouse zones on your ${yardPlan.widthM} m × ${yardPlan.lengthM} m plot.`
+                    : `Paiguta peenrad, teerajad ja kasvuhoone oma ${yardPlan.widthM} m × ${yardPlan.lengthM} m krundile.`}
             </p>
           </div>
 
@@ -166,7 +183,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                 className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press"
               >
                 <ArrowLeft size={14} aria-hidden="true" />
-                <span>{isEn ? 'Back to Yard Plan' : 'Tagasi krundiplaanile'}</span>
+                <span>{isEn ? 'Back to Yard Plan' : 'Tagasi aiaplaanile'}</span>
               </button>
             )}
 
@@ -200,7 +217,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press"
             >
               <Printer size={15} aria-hidden="true" />
-              <span>{isEn ? 'Print Report' : 'Trüki raport'}</span>
+              <span>{isEn ? 'Print Report' : 'Prindi kokkuvõte'}</span>
             </button>
           </div>
         </div>
@@ -225,8 +242,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             <Map size={15} aria-hidden="true" />
             <span>
               {isEn
-                ? `2D Layout (${yardPlan.widthM}m × ${yardPlan.lengthM}m)`
-                : `2D Plaan (${yardPlan.widthM}m × ${yardPlan.lengthM}m)`}
+                ? `2D Layout (${yardPlan.widthM} m × ${yardPlan.lengthM} m)`
+                : `2D plaan (${yardPlan.widthM} m × ${yardPlan.lengthM} m)`}
             </span>
           </button>
 
@@ -243,7 +260,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
           >
             <ClipboardList size={15} aria-hidden="true" />
             <span>
-              {isEn ? `Beds & Tracker (${beds.length})` : `Peenrad & Ülevaade (${beds.length})`}
+              {isEn ? `Beds & Tracker (${beds.length})` : `Peenrad ja ülevaade (${beds.length})`}
             </span>
           </button>
 
@@ -259,7 +276,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             }`}
           >
             <Calendar size={15} aria-hidden="true" />
-            <span>{isEn ? 'Crop Rotation & Timeline' : 'Külvikord & Ajajoon'}</span>
+            <span>{isEn ? 'Crop Rotation & Timeline' : 'Külvikord ja ajajoon'}</span>
           </button>
         </div>
       </header>
@@ -267,6 +284,31 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
       {/* MODE 1: YARD MASTER PLAN (Authoritative 2D Metric Canvas) */}
       {plannerMode === 'yard' && (
         <div className="flex flex-col gap-3.5 kulv-organic-enter">
+          {!isQuickstartHintDismissed && (
+            <div
+              data-testid="garden_quickstart_hint"
+              className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs text-[var(--kulv-text-muted,#5F675A)]"
+            >
+              <p className="m-0 leading-relaxed">
+                <strong className="text-[var(--kulv-text,#2A2E24)] font-semibold">
+                  {isEn ? 'Quick start:' : 'Kiire algus:'}
+                </strong>{' '}
+                {isEn
+                  ? '1. Pick a bed or item above · 2. Click any bed on the map to plant.'
+                  : '1. Lisa peenar või objekt ribalt · 2. Klõpsa peenral taimede istutamiseks.'}
+              </p>
+              <button
+                type="button"
+                data-testid="garden_quickstart_hint_dismiss"
+                onClick={handleDismissQuickstartHint}
+                aria-label={isEn ? 'Dismiss quick start tip' : 'Peida kiirvihje'}
+                className="min-w-[44px] min-h-[44px] -my-1.5 -mr-1.5 rounded-lg bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              >
+                <X size={15} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
           <YardObjectDock
             onAddPreset={handleAddPreset}
             onDragStartPreset={(e, preset) => {
@@ -309,7 +351,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div
               role="tablist"
-              aria-label={language === 'en' ? 'Crop rotation workspace view' : 'Viljavahelduse töövaade'}
+              aria-label={language === 'en' ? 'Crop rotation workspace view' : 'Külvikorra töövaade'}
               className="inline-flex items-center p-1 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)]"
             >
               <button
@@ -324,7 +366,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
                 }`}
               >
-                {language === 'en' ? 'Rotation Matrix & Conflicts' : 'Viljavahelduse maatriks'}
+                {language === 'en' ? 'Rotation Matrix & Conflicts' : 'Külvikorra tabel'}
               </button>
               <button
                 type="button"
@@ -338,7 +380,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
                 }`}
               >
-                {language === 'en' ? 'Seasonal Succession Gantt' : 'Hooaja järjestikülvi ajajoon'}
+                {language === 'en' ? 'Seasonal Succession Gantt' : 'Hooaja järelkülvide ajajoon'}
               </button>
             </div>
           </div>

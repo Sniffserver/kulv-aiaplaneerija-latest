@@ -185,7 +185,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
         };
       case 'problem':
         return {
-          label: isEn ? 'Pests & Problems' : 'Kahjurid & probleemid',
+          label: isEn ? 'Pests & Problems' : 'Kahjurid ja probleemid',
           className: 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300'
         };
       case 'weather':
@@ -266,16 +266,23 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                   data-testid="journal_screen_title"
                   className="font-serif-display text-balance text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] m-0"
                 >
-                  {isEn ? 'Garden Journal & Harvest Timeline' : 'Aiapäevik ja saagikuse ajatelg'}
+                  {isEn ? 'Garden Journal & Harvest Timeline' : 'Aiapäevik ja saagi ülevaade'}
                 </h1>
                 <span className="font-mono text-xs font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                  · {journal.length} {isEn ? (journal.length === 1 ? 'note' : 'notes') : 'sissekannet'}
+                  · {journal.length}{' '}
+                  {isEn
+                    ? journal.length === 1
+                      ? 'note'
+                      : 'notes'
+                    : journal.length === 1
+                      ? 'sissekanne'
+                      : 'sissekannet'}
                 </span>
               </div>
               <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0 max-w-2xl leading-relaxed">
                 {isEn
                   ? 'Track crop growth progress, logged harvest yields, and seasonal garden observations.'
-                  : 'Visualiseeri taimede kasvuprogressi, korjatud saaki kilogrammides ja fenoloogilisi vaatlusi.'}
+                  : 'Jälgi taimede kasvu, korjatud saaki kilogrammides ja oma aia tähelepanekuid.'}
               </p>
             </div>
 

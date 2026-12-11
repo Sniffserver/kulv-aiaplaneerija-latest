@@ -124,7 +124,7 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
   const tabs: { id: HomeDeepDiveTab; label: string; detail: string; icon: React.ReactNode }[] = [
     {
       id: 'climate',
-      label: isEn ? 'Frost & Climate' : 'Öökülm & kliima',
+      label: isEn ? 'Frost & Climate' : 'Öökülm ja kliima',
       detail: `${weather.temperature}°C`,
       icon: <Snowflake size={14} aria-hidden="true" />
     },
@@ -136,8 +136,8 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
     },
     {
       id: 'tools',
-      label: isEn ? 'Tools & Print' : 'Tööriistad & trükk',
-      detail: '5',
+      label: isEn ? 'Tools & Print' : 'Tööriistad ja trükk',
+      detail: '4',
       icon: <Wrench size={14} aria-hidden="true" />
     }
   ];
@@ -189,7 +189,7 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
                   : 'Detailvaade avatud — sulge igal ajal rahulikuma vaate jaoks.'
                 : isEn
                   ? 'Tucked away to keep Today calm. Pick a tab whenever you need details.'
-                  : 'Peidetud rahuliku vaate hoidmiseks. Vali sakk, kui vajad süvavaadet.'}
+                  : 'Peidetud rahuliku vaate hoidmiseks. Vali vaade, kui soovid lähemalt uurida.'}
             </p>
           </div>
         </div>
@@ -345,17 +345,17 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
                     <div className="min-w-0">
                       <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
                         {isEn
-                          ? 'Nordic Deep Analytics (Solar, GDD & Microclimate Calibration)'
-                          : 'Põhjamaine süvaanalüüs (päike, GDD ja mikrokliima kalibreerimine)'}
+                          ? 'Nordic Climate Details (Solar, GDD & Microclimate)'
+                          : 'Põhjamaine kliimavaade (päike, soojussumma ja mikrokliima)'}
                       </div>
                       <div className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
                         {showNordicAnalytics
                           ? isEn
-                            ? 'Click to fold advanced climate instruments'
-                            : 'Klõpsa täpsemate kliimanäidikute peitmiseks'
+                            ? 'Click to fold advanced climate details'
+                            : 'Klõpsa täpsemate kliimanäitajate peitmiseks'
                           : isEn
-                            ? 'Optional advanced thermal sums, solar angles & greenhouse telemetry'
-                            : 'Valikuline soojussummade, päikesenurga ja kasvuhoone süvavaade'}
+                            ? 'Optional thermal sums, solar angles & greenhouse microclimate'
+                            : 'Soojussumma, päikese kõrgus ja sinu aia mikrokliima'}
                       </div>
                     </div>
                   </div>
@@ -525,12 +525,12 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
                 />
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
-                    {isEn ? 'Garden Binder Sheet' : 'Prindi aiavihik'}
+                    {isEn ? 'Garden Binder' : 'Prindi aiamapp'}
                   </div>
                   <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
                     {isEn
-                      ? 'Printable layout & seasonal field pass'
-                      : 'Prinditav peenraplaan ja hooaja välipass'}
+                      ? 'Printable layout & seasonal field sheet'
+                      : 'Prinditav peenraplaan, sildid ja hooaja kokkuvõte'}
                   </div>
                 </div>
               </button>
@@ -598,7 +598,7 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
                   <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
                     {isEn
                       ? 'Multi-year family rotation & bed placement'
-                      : 'Mitmeaastane viljavaheldus ja peenarde haldus'}
+                      : 'Mitmeaastane külvikord ja peenarde paigutus'}
                   </div>
                 </div>
               </button>

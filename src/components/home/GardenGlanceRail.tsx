@@ -316,7 +316,7 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
                 className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] shrink-0"
                 aria-hidden="true"
               />
-              <span className="truncate">{isEn ? 'Frost & Climate' : 'Öökülm & kliima'}</span>
+              <span className="truncate">{isEn ? 'Frost & Climate' : 'Öökülm ja kliima'}</span>
             </button>
 
             <button
