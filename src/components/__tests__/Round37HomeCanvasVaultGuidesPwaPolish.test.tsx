@@ -94,7 +94,6 @@ describe('Round 37 — Home/Quick-Jump, 2D Canvas Overlays, Seed Vault, Guides, 
         onOpenSeedPlanner={vi.fn()}
         onOpenPlantClinic={vi.fn()}
         onOpenSoilRecipes={vi.fn()}
-        onOpenGrowTent={vi.fn()}
         onOpenBinder={vi.fn()}
         onOpenShareGarden={vi.fn()}
         onOpenSettings={vi.fn()}

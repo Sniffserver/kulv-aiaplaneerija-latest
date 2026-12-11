@@ -41,7 +41,6 @@ import { PlantIcon } from '../icons/PlantIcon';
 import {
   RaisedBedIcon,
   GreenhouseIcon,
-  GrowTentIcon,
   ContainerIcon,
   SoilIcon,
   CompostIcon,
@@ -125,7 +124,6 @@ describe('Design System - SVG Icons', () => {
         <PotatoIcon />
         <RaisedBedIcon size={20} />
         <GreenhouseIcon />
-        <GrowTentIcon />
         <ContainerIcon />
         <SoilIcon />
         <CompostIcon />

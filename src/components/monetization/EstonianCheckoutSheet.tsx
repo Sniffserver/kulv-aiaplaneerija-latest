@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -36,6 +36,9 @@ export interface EstonianCheckoutSheetProps {
   onOpenLegal: (tab: 'privacy' | 'terms' | 'cookies' | 'contact') => void;
 }
 
+const FOCUS_RING_CLASS =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--kulv-surface,#FFFDF8)]';
+
 export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
   isOpen,
   initialPlanId,
@@ -62,6 +65,11 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
   const [checkoutError, setCheckoutError] = useState<{ code: string; message: string } | null>(null);
   const [redirectInfo, setRedirectInfo] = useState<{ paymentUrl: string; merchantReference: string } | null>(null);
 
+  const previousActiveRef = useRef<HTMLElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const monthlyRadioRef = useRef<HTMLButtonElement>(null);
+  const annualRadioRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (isOpen) {
       setPlanId(initialPlanId);
@@ -81,11 +89,19 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    previousActiveRef.current = document.activeElement as HTMLElement | null;
+    const rafId = window.requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', handleKey);
+      previousActiveRef.current?.focus?.();
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -123,6 +139,25 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
         setAppliedQuote(null);
       } finally {
         setValidatingCode(false);
+      }
+    }
+  };
+
+  const handlePlanRadioKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (
+      e.key === 'ArrowRight' ||
+      e.key === 'ArrowLeft' ||
+      e.key === 'ArrowUp' ||
+      e.key === 'ArrowDown'
+    ) {
+      e.preventDefault();
+      const nextPlan: PaidBillingPlanId =
+        planId === 'pro_monthly' ? 'pro_annual' : 'pro_monthly';
+      void handlePlanSwitch(nextPlan);
+      if (nextPlan === 'pro_monthly') {
+        monthlyRadioRef.current?.focus();
+      } else {
+        annualRadioRef.current?.focus();
       }
     }
   };
@@ -267,11 +302,12 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
               </p>
             </div>
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
               data-testid="checkout_close_btn"
               aria-label={isEn ? 'Close checkout' : 'Sulge makseaken'}
-              className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/80 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+              className={`kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/80 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors ${FOCUS_RING_CLASS}`}
             >
               <X size={18} aria-hidden="true" />
             </button>
@@ -287,14 +323,17 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
             aria-label={isEn ? 'Billing cycle' : 'Arveldusperiood'}
           >
             <button
+              ref={monthlyRadioRef}
               type="button"
               role="radio"
               aria-checked={planId === 'pro_monthly'}
+              tabIndex={planId === 'pro_monthly' ? 0 : -1}
               data-testid="checkout_select_monthly"
               onClick={() => handlePlanSwitch('pro_monthly')}
-              className={`kulv-spring-press min-h-[64px] p-3 rounded-xl border text-left cursor-pointer transition-colors ${
+              onKeyDown={handlePlanRadioKeyDown}
+              className={`kulv-spring-press min-h-[64px] p-3 rounded-xl border text-left cursor-pointer transition-colors ${FOCUS_RING_CLASS} ${
                 planId === 'pro_monthly'
-                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
               }`}
             >
@@ -306,20 +345,23 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
             </button>
 
             <button
+              ref={annualRadioRef}
               type="button"
               role="radio"
               aria-checked={planId === 'pro_annual'}
+              tabIndex={planId === 'pro_annual' ? 0 : -1}
               data-testid="checkout_select_annual"
               onClick={() => handlePlanSwitch('pro_annual')}
-              className={`kulv-spring-press min-h-[64px] p-3 rounded-xl border text-left cursor-pointer transition-colors ${
+              onKeyDown={handlePlanRadioKeyDown}
+              className={`kulv-spring-press min-h-[64px] p-3 rounded-xl border text-left cursor-pointer transition-colors ${FOCUS_RING_CLASS} ${
                 planId === 'pro_annual'
-                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
               }`}
             >
               <div className="flex items-center justify-between gap-1 text-xs font-semibold">
                 <span>{isEn ? 'Annual Pass' : 'Aastapass'}</span>
-                <span className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold font-mono tabular-nums">
+                <span className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#E59B6E] font-bold font-mono tabular-nums">
                   -50%
                 </span>
               </div>
@@ -351,13 +393,13 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                 value={referralInput}
                 onChange={(e) => setReferralInput(e.target.value)}
                 placeholder={isEn ? 'e.g. MAAKODU20 or KEVAD2026' : 'nt MAAKODU20 või KEVAD2026'}
-                className="flex-1 min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono text-[var(--kulv-text,#2A2E24)] uppercase"
+                className={`flex-1 min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono text-[var(--kulv-text,#2A2E24)] uppercase ${FOCUS_RING_CLASS}`}
               />
               <button
                 type="submit"
                 disabled={validatingCode}
                 data-testid="checkout_apply_referral_btn"
-                className="kulv-spring-press min-h-[44px] px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors"
+                className={`kulv-spring-press min-h-[44px] px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS}`}
               >
                 {validatingCode
                   ? isEn
@@ -371,7 +413,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
             {appliedQuote?.valid && (
               <div
                 data-testid="checkout_referral_success"
-                className="kulv-organic-enter flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
+                className="kulv-organic-enter flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]"
               >
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
@@ -381,7 +423,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   type="button"
                   data-testid="checkout_clear_referral_btn"
                   onClick={handleClearReferral}
-                  className="kulv-spring-press min-h-[32px] px-2 py-1 rounded-lg bg-transparent border border-[var(--kulv-border,#C9BFA9)] text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors"
+                  className={`kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl bg-transparent border border-[var(--kulv-border,#C9BFA9)] text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS}`}
                 >
                   {isEn ? 'Remove code' : 'Eemalda kood'}
                 </button>
@@ -391,7 +433,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
               <p
                 role="alert"
                 data-testid="checkout_referral_error"
-                className="kulv-organic-enter m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)] inline-flex items-center gap-1.5"
+                className="kulv-organic-enter m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] inline-flex items-center gap-1.5"
               >
                 <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
                 <span>{referralError}</span>
@@ -424,7 +466,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                 value={customerEmail}
                 onChange={(e) => setCustomerEmail(e.target.value)}
                 placeholder="nimi@naide.ee"
-                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+                className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
               />
             </div>
 
@@ -448,11 +490,11 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                       data-testid={`checkout_bank_${method.id}`}
                       aria-pressed={selected}
                       onClick={() => setPaymentMethod(method.id)}
-                      className={`kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                      className={`kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${FOCUS_RING_CLASS} ${
                         method.kind === 'card' ? 'col-span-2 sm:col-span-3' : ''
                       } ${
                         selected
-                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
                           : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
                       }`}
                     >
@@ -487,7 +529,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                 </span>
               </div>
               {effectiveDiscountCents > 0 && (
-                <div className="flex items-center justify-between text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-semibold">
+                <div className="flex items-center justify-between text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] font-semibold">
                   <span>
                     {isEn ? `Referral (${appliedQuote?.code})` : `Sooduskood (${appliedQuote?.code})`}
                   </span>
@@ -522,14 +564,14 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   data-testid="checkout_accept_terms"
                   checked={acceptedTerms}
                   onChange={(e) => setAcceptedTerms(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] shrink-0"
+                  className={`mt-0.5 w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] shrink-0 rounded ${FOCUS_RING_CLASS}`}
                 />
                 <span>
                   {isEn ? 'I agree to the ' : 'Nõustun KÜLV '}
                   <button
                     type="button"
                     onClick={() => onOpenLegal('terms')}
-                    className="underline font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] bg-transparent border-none p-0 cursor-pointer"
+                    className={`underline font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] bg-transparent border-none p-0 cursor-pointer rounded ${FOCUS_RING_CLASS}`}
                   >
                     {isEn ? 'Terms of Service' : 'kasutustingimustega'}
                   </button>
@@ -537,7 +579,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenLegal('privacy')}
-                    className="underline font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] bg-transparent border-none p-0 cursor-pointer"
+                    className={`underline font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] bg-transparent border-none p-0 cursor-pointer rounded ${FOCUS_RING_CLASS}`}
                   >
                     {isEn ? 'GDPR Privacy Policy' : 'privaatsuspoliitikaga'}
                   </button>
@@ -551,7 +593,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   data-testid="checkout_accept_withdrawal"
                   checked={acceptedWithdrawalWaiver}
                   onChange={(e) => setAcceptedWithdrawalWaiver(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] shrink-0"
+                  className={`mt-0.5 w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] shrink-0 rounded ${FOCUS_RING_CLASS}`}
                 />
                 <span>
                   {isEn
@@ -566,7 +608,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                 <div
                   role="alert"
                   data-testid="checkout_error_banner"
-                  className="rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 p-3.5 text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)] flex items-start gap-2.5"
+                  className="rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 p-3.5 text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] flex items-start gap-2.5"
                 >
                   <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
                   <span className="leading-relaxed font-medium">{checkoutError.message}</span>
@@ -581,7 +623,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
               <div
                 role="status"
                 data-testid="checkout_ready_banner"
-                className="kulv-organic-enter rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] p-3.5 text-xs text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] flex flex-col gap-2"
+                className="kulv-organic-enter rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] p-3.5 text-xs text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] flex flex-col gap-2"
               >
                 <div className="flex items-center gap-2 font-bold">
                   <CheckCircle2 size={16} aria-hidden="true" />
@@ -596,7 +638,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="checkout_external_payment_link"
-                  className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] font-bold inline-flex items-center justify-center gap-2 no-underline transition-colors"
+                  className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] font-bold inline-flex items-center justify-center gap-2 no-underline transition-colors ${FOCUS_RING_CLASS}`}
                 >
                   <span>{isEn ? 'Continue to Bank Payment' : 'Suundu panka maksma'}</span>
                   <ExternalLink size={14} aria-hidden="true" />
@@ -628,7 +670,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
             form="estonian-checkout-form"
             disabled={submitting}
             data-testid="checkout_submit_btn"
-            className="kulv-spring-press flex-1 sm:flex-none min-h-[48px] px-5 py-3 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60 whitespace-nowrap"
+            className={`kulv-spring-press flex-1 sm:flex-none min-h-[48px] px-5 py-3 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60 whitespace-nowrap ${FOCUS_RING_CLASS}`}
           >
             {submitting ? (
               <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />

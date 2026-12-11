@@ -23,17 +23,6 @@ export function GreenhouseIcon(props: IconProps) {
   );
 }
 
-export function GrowTentIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <rect x="5" y="4" width="14" height="17" rx="2" />
-      <path d="M5 8h14" />
-      <path d="M12 12v5" />
-      <path d="M9 15c1-2 5-2 6 0" />
-    </IconBase>
-  );
-}
-
 export function ContainerIcon(props: IconProps) {
   return (
     <IconBase {...props}>

@@ -84,7 +84,6 @@ export interface HomeDeepDiveWorkbenchProps {
   onOpenBinderDialog: () => void;
   onOpenPrintDialog: () => void;
   onOpenSoilRecipes: () => void;
-  onOpenGrowTent: () => void;
   onNavigateToGarden: () => void;
   onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
 }
@@ -115,7 +114,6 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
   onOpenBinderDialog,
   onOpenPrintDialog,
   onOpenSoilRecipes,
-  onOpenGrowTent,
   onNavigateToGarden,
   onAskAdvisor
 }) => {
@@ -601,28 +599,6 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
                     {isEn
                       ? 'Multi-year family rotation & bed placement'
                       : 'Mitmeaastane viljavaheldus ja peenarde haldus'}
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenGrowTent}
-                className="min-h-[68px] p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-left flex items-start gap-3 cursor-pointer transition-colors"
-              >
-                <Sun
-                  size={18}
-                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
-                    {isEn ? 'Indoor Seedling Lights' : 'Ettekasvatus ja valgus'}
-                  </div>
-                  <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
-                    {isEn
-                      ? 'Seedling tray & grow light planning helper'
-                      : 'Külvikastide ja taimelampide planeerija'}
                   </div>
                 </div>
               </button>

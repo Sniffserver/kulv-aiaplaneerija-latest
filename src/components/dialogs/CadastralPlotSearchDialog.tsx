@@ -1,20 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useYardStore } from '../../stores/yardStore';
 import { Point2D } from '../../types';
-import {
-  MapPin,
-  Search,
-  Check,
-  X,
-  Compass,
-  Maximize2,
-  Sparkles,
-  Info,
-  Layers,
-  ArrowRight,
-  ShieldCheck,
-  RotateCcw
-} from 'lucide-react';
+import { normalizeEstonianSearch } from '../../logic/quickJumpEngine';
+import { MapPin, Search, Check, X, Sparkles, ShieldCheck, RotateCcw } from 'lucide-react';
 
 export interface CadastralParcelRecord {
   cadastralCode: string;
@@ -46,7 +34,8 @@ export const ESTONIAN_CADASTRAL_PRESETS: CadastralParcelRecord[] = [
       { x: 26, y: 49 },
       { x: 0, y: 49 }
     ],
-    description: 'Avar männimetsaga piirnev elamukrunt Kohilas, sobiv viljapuuaia ja kasvuhoone rajamiseks.'
+    description:
+      'Avar männimetsaga piirnev elamukrunt Kohilas, sobiv viljapuuaia ja kasvuhoone rajamiseks.'
   },
   {
     cadastralCode: '72701:005:0420',
@@ -134,7 +123,8 @@ export const ESTONIAN_CADASTRAL_PRESETS: CadastralParcelRecord[] = [
       { x: 8, y: 55 },
       { x: 0, y: 45 }
     ],
-    description: 'Suurem Saaremaa talu- või linnamaja krunt paekivise aluspõhja ja leebe rannakliimaga.'
+    description:
+      'Suurem Saaremaa talu- või linnamaja krunt paekivise aluspõhja ja leebe rannakliimaga.'
   }
 ];
 
@@ -149,6 +139,7 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
   onClose,
   language = 'et'
 }) => {
+  const isEn = language === 'en';
   const plan = useYardStore((s) => s.plan);
   const applyCadastralPlot = useYardStore((s) => s.applyCadastralPlot);
   const clearCadastralPlot = useYardStore((s) => s.clearCadastralPlot);
@@ -156,24 +147,60 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
   const setPanOffset = useYardStore((s) => s.setPanOffset);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedParcel, setSelectedParcel] = useState<CadastralParcelRecord>(ESTONIAN_CADASTRAL_PRESETS[0]);
+  const [selectedParcel, setSelectedParcel] = useState<CadastralParcelRecord>(
+    ESTONIAN_CADASTRAL_PRESETS[0]
+  );
   const [customWidth, setCustomWidth] = useState<number>(30);
   const [customLength, setCustomLength] = useState<number>(40);
   const [isCustomMode, setIsCustomMode] = useState<boolean>(false);
   const [customShape, setCustomShape] = useState<'rect' | 'lShape' | 'trapezoid'>('rect');
   const [hasAppliedSuccess, setHasAppliedSuccess] = useState<boolean>(false);
 
-  // Filter presets based on user search (cadastral code, address, municipality)
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousActiveRef = useRef<HTMLElement | null>(null);
+  const tabOfficialRef = useRef<HTMLButtonElement>(null);
+  const tabCustomRef = useRef<HTMLButtonElement>(null);
+  const applyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    previousActiveRef.current = document.activeElement as HTMLElement | null;
+    const frame = window.requestAnimationFrame(() => {
+      if (!isCustomMode && searchInputRef.current) {
+        searchInputRef.current.focus();
+      } else {
+        closeBtnRef.current?.focus();
+      }
+    });
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', handleKeyDown);
+      if (applyTimerRef.current !== null) {
+        window.clearTimeout(applyTimerRef.current);
+        applyTimerRef.current = null;
+      }
+      if (previousActiveRef.current && typeof previousActiveRef.current.focus === 'function') {
+        previousActiveRef.current.focus();
+      }
+    };
+  }, [isOpen, onClose]);
+
+  // Diacritic-insensitive Estonian search across cadastral code, address, municipality, county
   const filteredPresets = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeEstonianSearch(searchQuery);
     if (!q) return ESTONIAN_CADASTRAL_PRESETS;
-    return ESTONIAN_CADASTRAL_PRESETS.filter(
-      (p) =>
-        p.cadastralCode.toLowerCase().includes(q) ||
-        p.address.toLowerCase().includes(q) ||
-        p.municipality.toLowerCase().includes(q) ||
-        p.county.toLowerCase().includes(q)
-    );
+    return ESTONIAN_CADASTRAL_PRESETS.filter((p) => {
+      const fields = [p.cadastralCode, p.address, p.municipality, p.county];
+      return fields.some((field) => normalizeEstonianSearch(field).includes(q));
+    });
   }, [searchQuery]);
 
   // Compute active preview geometry
@@ -199,7 +226,6 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
           { x: 0, y: l }
         ];
       } else {
-        // Trapezoid
         poly = [
           { x: Math.round(w * 0.15), y: 0 },
           { x: Math.round(w * 0.85), y: 0 },
@@ -208,18 +234,20 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
         ];
       }
       return {
-        cadastralCode: 'Käsitsi sisestatud krunt',
-        address: 'Määratud piiridega krunt',
-        areaM2: Math.round(w * l * (customShape === 'lShape' ? 0.75 : customShape === 'trapezoid' ? 0.85 : 1)),
+        cadastralCode: isEn ? 'Custom land parcel' : 'Käsitsi sisestatud krunt',
+        address: isEn ? 'Custom defined boundaries' : 'Määratud piiridega krunt',
+        areaM2: Math.round(
+          w * l * (customShape === 'lShape' ? 0.75 : customShape === 'trapezoid' ? 0.85 : 1)
+        ),
         widthM: w,
         lengthM: l,
-        targetUse: 'Elamumaa / Aed',
+        targetUse: isEn ? 'Residential / Garden' : 'Elamumaa / Aed',
         polygon: poly,
-        description: `${w}m × ${l}m kohandatud krundipiir`
+        description: `${w}m × ${l}m`
       };
     }
     return selectedParcel;
-  }, [isCustomMode, selectedParcel, customWidth, customLength, customShape]);
+  }, [isCustomMode, selectedParcel, customWidth, customLength, customShape, isEn]);
 
   if (!isOpen) return null;
 
@@ -234,11 +262,10 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
       name: isCustomMode ? plan.name : `Krunt · ${previewData.address}`
     });
 
-    // Auto-fit canvas view
     setZoom(18);
     setPanOffset({ x: 30, y: 30 });
     setHasAppliedSuccess(true);
-    setTimeout(() => {
+    applyTimerRef.current = window.setTimeout(() => {
       setHasAppliedSuccess(false);
       onClose();
     }, 900);
@@ -247,6 +274,23 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
   const handleClear = () => {
     clearCadastralPlot();
     onClose();
+  };
+
+  const handleModeTabKeyDown = (e: React.KeyboardEvent, currentlyCustom: boolean) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const nextCustom = !currentlyCustom;
+      setIsCustomMode(nextCustom);
+      (nextCustom ? tabCustomRef : tabOfficialRef).current?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setIsCustomMode(false);
+      tabOfficialRef.current?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setIsCustomMode(true);
+      tabCustomRef.current?.focus();
+    }
   };
 
   // Preview SVG scaling calculations
@@ -260,90 +304,45 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
     .map((p) => `${offsetX + p.x * scale},${offsetY + p.y * scale}`)
     .join(' ');
 
+  const shapeLabels: Record<'rect' | 'lShape' | 'trapezoid', { et: string; en: string }> = {
+    rect: { et: 'Ristkülik', en: 'Rectangle' },
+    lShape: { et: 'L-kujuline', en: 'L-Shape' },
+    trapezoid: { et: 'Kaldus / Trapets', en: 'Trapezoid' }
+  };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="cadastral_dialog_title"
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(25, 30, 24, 0.65)',
-        backdropFilter: 'blur(4px)',
-        zIndex: 9999,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px'
-      }}
+      data-testid="cadastral_plot_dialog"
+      className="kulv-backdrop-enter fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-[3px] p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        style={{
-          width: '100%',
-          maxWidth: '780px',
-          maxHeight: '90vh',
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          border: '1px solid var(--kulv-border, #C9BFA9)',
-          borderRadius: '16px',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: '0 12px 40px rgba(0,0,0,0.18)',
-          overflow: 'hidden'
-        }}
+        onClick={(e) => e.stopPropagation()}
+        className="kulv-modal-enter w-full sm:max-w-[780px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#252A22)] shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div
-          style={{
-            padding: '18px 24px',
-            borderBottom: '1px solid var(--kulv-border, #C9BFA9)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="kulv-herbarium-surface px-5 sm:px-6 py-4 border-b border-[var(--kulv-border,#C9BFA9)] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
             <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '8px',
-                backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: 'var(--kulv-button-text, #FFFFFF)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
+              aria-hidden="true"
+              className="w-10 h-10 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] flex items-center justify-center shrink-0"
             >
               <MapPin size={20} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2
                 id="cadastral_dialog_title"
-                className="font-serif-display"
-                style={{
-                  margin: 0,
-                  fontSize: '19px',
-                  fontWeight: 700,
-                  color: 'var(--kulv-text, #252A22)'
-                }}
+                className="font-serif-display m-0 text-lg sm:text-xl font-bold text-[var(--kulv-text,#252A22)] truncate"
               >
-                {language === 'en' ? 'Find Your Land Parcel (Cadastre)' : 'Leia oma krunt (Maakataster)'}
+                {isEn ? 'Find Your Land Parcel (Cadastre)' : 'Leia oma krunt (Maakataster)'}
               </h2>
-              <p
-                style={{
-                  margin: '2px 0 0 0',
-                  fontSize: '12px',
-                  color: 'var(--kulv-text-muted, #5F675A)'
-                }}
-              >
-                {language === 'en'
+              <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
+                {isEn
                   ? 'Official Estonian cadastral boundary polygon, parcel area and coordinates'
                   : 'Maa- ja Ruumiameti ametlikud katastritunnused, piirid ja pindalad'}
               </p>
@@ -351,235 +350,166 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
           </div>
 
           <button
+            ref={closeBtnRef}
+            type="button"
             onClick={onClose}
-            aria-label="Sulge aken"
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--kulv-text-muted, #5F675A)',
-              padding: '6px',
-              borderRadius: '6px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
+            data-testid="cadastral_close_btn"
+            aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
+            className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#252A22)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
-            <X size={20} />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
         {/* Content Body */}
-        <div
-          style={{
-            padding: '20px 24px',
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '18px'
-          }}
-        >
-          {/* Mode Tabs: Official Cadastre vs Custom Dimensions */}
+        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 flex flex-col gap-4">
+          {/* Mode Tabs */}
           <div
-            style={{
-              display: 'flex',
-              gap: '6px',
-              backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-              padding: '3px',
-              borderRadius: '8px',
-              width: 'fit-content'
-            }}
+            role="tablist"
+            aria-label={isEn ? 'Parcel input mode' : 'Krundi sisestusviis'}
+            className="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] self-start"
           >
             <button
+              ref={tabOfficialRef}
+              type="button"
+              role="tab"
+              aria-selected={!isCustomMode}
+              tabIndex={!isCustomMode ? 0 : -1}
               onClick={() => setIsCustomMode(false)}
+              onKeyDown={(e) => handleModeTabKeyDown(e, false)}
               data-testid="cadastral_tab_official"
-              style={{
-                padding: '6px 14px',
-                borderRadius: '6px',
-                border: 'none',
-                backgroundColor: !isCustomMode ? 'var(--kulv-surface, #FFFDF8)' : 'transparent',
-                color: !isCustomMode ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text, #252A22)',
-                fontWeight: !isCustomMode ? 700 : 500,
-                fontSize: '13px',
-                cursor: 'pointer'
-              }}
+              className={`min-h-[44px] px-3.5 py-2 rounded-lg border-none text-xs sm:text-sm cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                !isCustomMode
+                  ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] font-bold shadow-xs'
+                  : 'bg-transparent text-[var(--kulv-text,#252A22)] font-medium'
+              }`}
             >
-              {language === 'en' ? 'Estonian Cadastre Search' : 'Katastriüksuste otsing'}
+              {isEn ? 'Estonian Cadastre Search' : 'Katastriüksuste otsing'}
             </button>
             <button
+              ref={tabCustomRef}
+              type="button"
+              role="tab"
+              aria-selected={isCustomMode}
+              tabIndex={isCustomMode ? 0 : -1}
               onClick={() => setIsCustomMode(true)}
+              onKeyDown={(e) => handleModeTabKeyDown(e, true)}
               data-testid="cadastral_tab_custom"
-              style={{
-                padding: '6px 14px',
-                borderRadius: '6px',
-                border: 'none',
-                backgroundColor: isCustomMode ? 'var(--kulv-surface, #FFFDF8)' : 'transparent',
-                color: isCustomMode ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text, #252A22)',
-                fontWeight: isCustomMode ? 700 : 500,
-                fontSize: '13px',
-                cursor: 'pointer'
-              }}
+              className={`min-h-[44px] px-3.5 py-2 rounded-lg border-none text-xs sm:text-sm cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                isCustomMode
+                  ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] font-bold shadow-xs'
+                  : 'bg-transparent text-[var(--kulv-text,#252A22)] font-medium'
+              }`}
             >
-              {language === 'en' ? 'Custom Boundary' : 'Käsitsi krundipiirid'}
+              {isEn ? 'Custom Boundary' : 'Käsitsi krundipiirid'}
             </button>
           </div>
 
           {!isCustomMode ? (
             <>
               {/* Search Field */}
-              <div style={{ position: 'relative' }}>
+              <div className="relative flex items-center">
                 <Search
                   size={18}
-                  style={{
-                    position: 'absolute',
-                    left: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: 'var(--kulv-text-muted, #5F675A)'
-                  }}
+                  aria-hidden="true"
+                  className="absolute left-3 text-[var(--kulv-text-muted,#5F675A)] pointer-events-none"
                 />
                 <input
+                  ref={searchInputRef}
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label={
+                    isEn ? 'Search cadastral parcels' : 'Otsi katastriüksust koodi või aadressi järgi'
+                  }
                   placeholder={
-                    language === 'en'
+                    isEn
                       ? 'Search by cadastral code (e.g. 79501:027:0011) or address...'
                       : 'Sisesta katastritunnus (nt 79501:027:0011) või aadress...'
                   }
                   data-testid="cadastral_search_input"
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px 10px 38px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                    fontSize: '14px',
-                    color: 'var(--kulv-text, #252A22)',
-                    outline: 'none',
-                    boxSizing: 'border-box'
-                  }}
+                  className="w-full min-h-[44px] pl-10 pr-12 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#252A22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 />
+                {searchQuery.length > 0 && (
+                  <button
+                    type="button"
+                    data-testid="cadastral_search_clear_btn"
+                    onClick={() => {
+                      setSearchQuery('');
+                      searchInputRef.current?.focus();
+                    }}
+                    aria-label={isEn ? 'Clear search' : 'Tühjenda otsing'}
+                    className="kulv-spring-press absolute right-0.5 min-w-[44px] min-h-[44px] rounded-xl border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#252A22)] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
-              {/* Main Grid: Left Preset List, Right Preview */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'minmax(280px, 1.2fr) minmax(260px, 1fr)',
-                  gap: '16px'
-                }}
-              >
-                {/* Presets List */}
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '8px',
-                    maxHeight: '320px',
-                    overflowY: 'auto',
-                    paddingRight: '4px'
-                  }}
-                >
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-text-muted, #5F675A)' }}>
-                    {language === 'en' ? 'OFFICIAL CADASTRAL UNITS' : 'EESTI KATASTRIÜKSUSED'}
+              {/* Responsive Grid: Presets + Polygon Preview */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div className="md:col-span-7 flex flex-col gap-2 max-h-[320px] overflow-y-auto pr-1">
+                  <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] tabular-nums">
+                    {isEn
+                      ? `Official Estonian parcels (${filteredPresets.length})`
+                      : `Eesti katastriüksused (${filteredPresets.length})`}
                   </div>
 
                   {filteredPresets.map((parcel) => {
                     const isSelected = selectedParcel.cadastralCode === parcel.cadastralCode;
                     return (
-                      <div
+                      <button
                         key={parcel.cadastralCode}
+                        type="button"
+                        aria-pressed={isSelected}
                         onClick={() => setSelectedParcel(parcel)}
                         data-testid={`cadastral_preset_${parcel.cadastralCode.replace(/:/g, '_')}`}
-                        style={{
-                          padding: '10px 12px',
-                          borderRadius: '8px',
-                          border: isSelected
-                            ? '1.5px solid var(--kulv-primary, #4F6B45)'
-                            : '1px solid var(--kulv-border, #C9BFA9)',
-                          backgroundColor: isSelected ? 'rgba(79, 107, 69, 0.08)' : 'var(--kulv-surface, #FFFDF8)',
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease'
-                        }}
+                        className={`w-full text-left px-3.5 py-2.5 rounded-xl border cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                          isSelected
+                            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/65'
+                            : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                        }`}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                        <div className="flex items-baseline justify-between gap-2">
                           <span
-                            className="font-mono"
-                            style={{
-                              fontSize: '12px',
-                              fontWeight: 700,
-                              color: isSelected ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text, #252A22)'
-                            }}
+                            className={`font-mono tabular-nums text-xs font-bold ${
+                              isSelected
+                                ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+                                : 'text-[var(--kulv-text,#252A22)]'
+                            }`}
                           >
                             {parcel.cadastralCode}
                           </span>
-                          <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--kulv-text-muted, #5F675A)' }}>
+                          <span className="font-mono tabular-nums text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                             {parcel.areaM2.toLocaleString('et-EE')} m²
                           </span>
                         </div>
-                        <div
-                          style={{
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            marginTop: '2px',
-                            color: 'var(--kulv-text, #252A22)'
-                          }}
-                        >
+                        <div className="text-xs sm:text-sm font-semibold mt-0.5 text-[var(--kulv-text,#252A22)]">
                           {parcel.address}
                         </div>
-                        <div style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)', marginTop: '2px' }}>
+                        <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5 tabular-nums">
                           {parcel.municipality} · {parcel.widthM}m × {parcel.lengthM}m
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
 
                   {filteredPresets.length === 0 && (
-                    <div
-                      style={{
-                        padding: '24px 16px',
-                        textAlign: 'center',
-                        color: 'var(--kulv-text-muted, #5F675A)',
-                        fontSize: '13px'
-                      }}
-                    >
-                      {language === 'en'
-                        ? 'No direct matches found. Try searching by town or switch to custom boundary.'
+                    <div className="py-6 px-4 text-center text-xs sm:text-sm text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn
+                        ? 'No direct matches found. Try searching by town or switch to Custom Boundary.'
                         : 'Otsingule vastet ei leitud. Proovi teist märksõna või koosta krundipiir käsitsi.'}
                     </div>
                   )}
                 </div>
 
                 {/* Right: SVG Cadastral Polygon Preview */}
-                <div
-                  style={{
-                    backgroundColor: 'var(--kulv-workspace, #FAF6ED)',
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    borderRadius: '12px',
-                    padding: '16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '12px'
-                  }}
-                >
-                  <div
-                    style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-                  >
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--kulv-text-muted, #5F675A)' }}>
-                      {language === 'en' ? 'PARCEL POLYGON PREVIEW' : 'KRUNDI GEOMEETRIA EELVAADE'}
+                <div className="md:col-span-5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-workspace,#FAF6ED)] dark:bg-[var(--kulv-bg,#1A221B)] p-4 flex flex-col items-center gap-3">
+                  <div className="w-full flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? 'Parcel polygon preview' : 'Krundi geomeetria'}
                     </span>
-                    <span
-                      style={{
-                        fontSize: '10px',
-                        fontWeight: 700,
-                        backgroundColor: 'rgba(79, 107, 69, 0.12)',
-                        color: 'var(--kulv-primary, #4F6B45)',
-                        padding: '2px 6px',
-                        borderRadius: '4px'
-                      }}
-                    >
+                    <span className="font-mono text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
                       Maa-amet WFS
                     </span>
                   </div>
@@ -587,21 +517,26 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
                   <svg
                     width={svgBoxSize}
                     height={svgBoxSize}
-                    style={{
-                      backgroundColor: '#EDF2E8',
-                      borderRadius: '8px',
-                      border: '1px solid #C9BFA9'
-                    }}
+                    role="img"
+                    aria-label={
+                      isEn
+                        ? `Parcel boundary preview ${previewData.widthM} by ${previewData.lengthM} metres`
+                        : `Krundipiiri eelvaade ${previewData.widthM} korda ${previewData.lengthM} meetrit`
+                    }
+                    className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[#EDF2E8] max-w-full h-auto"
                   >
-                    {/* Grid lines */}
                     <defs>
                       <pattern id="previewGrid" width="20" height="20" patternUnits="userSpaceOnUse">
-                        <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(110, 127, 101, 0.15)" strokeWidth="0.8" />
+                        <path
+                          d="M 20 0 L 0 0 0 20"
+                          fill="none"
+                          stroke="rgba(110, 127, 101, 0.15)"
+                          strokeWidth="0.8"
+                        />
                       </pattern>
                     </defs>
                     <rect width="100%" height="100%" fill="url(#previewGrid)" />
 
-                    {/* Cadastral Polygon */}
                     <polygon
                       points={polygonSvgPoints}
                       fill="rgba(79, 107, 69, 0.22)"
@@ -610,7 +545,6 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
                       strokeDasharray="4 2"
                     />
 
-                    {/* Vertices */}
                     {previewData.polygon.map((p, idx) => (
                       <circle
                         key={idx}
@@ -623,7 +557,6 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
                       />
                     ))}
 
-                    {/* Compass North Arrow */}
                     <g transform="translate(20, 20)">
                       <circle r={10} fill="#FFFDF8" stroke="#C9BFA9" strokeWidth={1} />
                       <line x1={0} y1={7} x2={0} y2={-7} stroke="#B4233A" strokeWidth={1.5} />
@@ -635,28 +568,27 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
                   </svg>
 
                   {/* Parcel Details */}
-                  <div
-                    style={{ width: '100%', fontSize: '12px', display: 'flex', flexDirection: 'column', gap: '4px' }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>
-                        {language === 'en' ? 'Official Area:' : 'Katastripindala:'}
+                  <div className="w-full text-xs flex flex-col gap-1">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                        {isEn ? 'Official area:' : 'Katastripindala:'}
                       </span>
-                      <strong style={{ color: 'var(--kulv-text, #252A22)' }}>
-                        {previewData.areaM2.toLocaleString('et-EE')} m² ({(previewData.areaM2 / 10000).toFixed(3)} ha)
+                      <strong className="font-mono tabular-nums text-[var(--kulv-text,#252A22)]">
+                        {previewData.areaM2.toLocaleString('et-EE')} m² (
+                        {(previewData.areaM2 / 10000).toFixed(3)} ha)
                       </strong>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>
-                        {language === 'en' ? 'Bounding box:' : 'Krundi mõõdud:'}
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                        {isEn ? 'Bounding box:' : 'Krundi mõõdud:'}
                       </span>
-                      <span>
+                      <span className="font-mono tabular-nums">
                         {previewData.widthM} m × {previewData.lengthM} m
                       </span>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: 'var(--kulv-text-muted, #5F675A)' }}>
-                        {language === 'en' ? 'Purpose:' : 'Sihtotstarve:'}
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                        {isEn ? 'Purpose:' : 'Sihtotstarve:'}
                       </span>
                       <span>{previewData.targetUse}</span>
                     </div>
@@ -666,113 +598,97 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
             </>
           ) : (
             /* Custom Geometry Builder */
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '20px'
-              }}
-            >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="flex flex-col gap-4">
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-text-muted, #5F675A)' }}>
-                    {language === 'en' ? 'Shape Preset' : 'Krundi kuju tüüp'}
-                  </label>
-                  <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
-                    {(['rect', 'lShape', 'trapezoid'] as const).map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => setCustomShape(s)}
-                        style={{
-                          flex: 1,
-                          padding: '8px',
-                          borderRadius: '6px',
-                          border:
-                            customShape === s
-                              ? '1.5px solid var(--kulv-primary, #4F6B45)'
-                              : '1px solid var(--kulv-border, #C9BFA9)',
-                          backgroundColor:
-                            customShape === s ? 'rgba(79, 107, 69, 0.1)' : 'var(--kulv-surface, #FFFDF8)',
-                          fontSize: '12px',
-                          fontWeight: customShape === s ? 700 : 500,
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {s === 'rect' ? 'Ristkülik' : s === 'lShape' ? 'L-kujuline' : 'Kaldus/Trapets'}
-                      </button>
-                    ))}
+                  <span className="block text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] mb-2">
+                    {isEn ? 'Shape preset' : 'Krundi kuju tüüp'}
+                  </span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(['rect', 'lShape', 'trapezoid'] as const).map((s) => {
+                      const active = customShape === s;
+                      return (
+                        <button
+                          key={s}
+                          type="button"
+                          aria-pressed={active}
+                          data-testid={`cadastral_custom_shape_${s}`}
+                          onClick={() => setCustomShape(s)}
+                          className={`kulv-spring-press min-h-[44px] px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                            active
+                              ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] font-bold'
+                              : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#252A22)] font-medium'
+                          }`}
+                        >
+                          {isEn ? shapeLabels[s].en : shapeLabels[s].et}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
                 <div>
-                  <div
-                    style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '4px' }}
-                  >
-                    <span style={{ fontWeight: 600 }}>{language === 'en' ? 'Width (m):' : 'Krundi laius:'}</span>
-                    <strong>{customWidth} m</strong>
+                  <div className="flex justify-between text-xs sm:text-sm mb-1.5">
+                    <label
+                      htmlFor="cadastral-custom-width"
+                      className="font-semibold text-[var(--kulv-text,#252A22)]"
+                    >
+                      {isEn ? 'Parcel width (m):' : 'Krundi laius (m):'}
+                    </label>
+                    <strong className="font-mono tabular-nums">{customWidth} m</strong>
                   </div>
                   <input
+                    id="cadastral-custom-width"
                     type="range"
                     min="10"
                     max="150"
                     value={customWidth}
                     onChange={(e) => setCustomWidth(Number(e.target.value))}
-                    style={{ width: '100%', accentColor: 'var(--kulv-primary, #4F6B45)' }}
+                    className="w-full accent-[var(--kulv-primary,#4F6B45)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   />
                 </div>
 
                 <div>
-                  <div
-                    style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '4px' }}
-                  >
-                    <span style={{ fontWeight: 600 }}>{language === 'en' ? 'Length (m):' : 'Krundi pikkus:'}</span>
-                    <strong>{customLength} m</strong>
+                  <div className="flex justify-between text-xs sm:text-sm mb-1.5">
+                    <label
+                      htmlFor="cadastral-custom-length"
+                      className="font-semibold text-[var(--kulv-text,#252A22)]"
+                    >
+                      {isEn ? 'Parcel length (m):' : 'Krundi pikkus (m):'}
+                    </label>
+                    <strong className="font-mono tabular-nums">{customLength} m</strong>
                   </div>
                   <input
+                    id="cadastral-custom-length"
                     type="range"
                     min="10"
                     max="150"
                     value={customLength}
                     onChange={(e) => setCustomLength(Number(e.target.value))}
-                    style={{ width: '100%', accentColor: 'var(--kulv-primary, #4F6B45)' }}
+                    className="w-full accent-[var(--kulv-primary,#4F6B45)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   />
                 </div>
 
-                <div
-                  style={{
-                    backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                    padding: '12px',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                    color: 'var(--kulv-text, #252A22)'
-                  }}
-                >
-                  📐 Arvestuslik pindala: <strong>{previewData.areaM2.toLocaleString('et-EE')} m²</strong>
+                <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] px-3.5 py-2.5 text-xs text-[var(--kulv-text,#252A22)] flex items-center justify-between gap-2">
+                  <span>{isEn ? 'Estimated area:' : 'Arvestuslik pindala:'}</span>
+                  <strong className="font-mono tabular-nums">
+                    {previewData.areaM2.toLocaleString('et-EE')} m²
+                  </strong>
                 </div>
               </div>
 
               {/* Custom Preview */}
-              <div
-                style={{
-                  backgroundColor: 'var(--kulv-workspace, #FAF6ED)',
-                  border: '1px solid var(--kulv-border, #C9BFA9)',
-                  borderRadius: '12px',
-                  padding: '16px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '12px'
-                }}
-              >
+              <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-workspace,#FAF6ED)] dark:bg-[var(--kulv-bg,#1A221B)] p-4 flex flex-col items-center justify-center gap-3">
                 <svg
                   width={svgBoxSize}
                   height={svgBoxSize}
-                  style={{
-                    backgroundColor: '#EDF2E8',
-                    borderRadius: '8px',
-                    border: '1px solid #C9BFA9'
-                  }}
+                  role="img"
+                  aria-label={
+                    isEn
+                      ? `Custom boundary ${customWidth} by ${customLength} metres`
+                      : `Kohandatud krundipiir ${customWidth} korda ${customLength} meetrit`
+                  }
+                  className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[#EDF2E8] max-w-full h-auto"
                 >
                   <polygon
                     points={polygonSvgPoints}
@@ -793,117 +709,70 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
                     />
                   ))}
                 </svg>
-                <div style={{ fontSize: '12px', color: 'var(--kulv-text-muted, #5F675A)' }}>
-                  {customWidth}m × {customLength}m piirjoon
+                <div className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                  {customWidth} m × {customLength} m {isEn ? 'outline' : 'piirjoon'}
                 </div>
               </div>
             </div>
           )}
 
-          {/* Integration Advisory Banner */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              backgroundColor: 'rgba(79, 107, 69, 0.08)',
-              border: '1px solid rgba(79, 107, 69, 0.2)',
-              borderRadius: '8px',
-              padding: '10px 14px',
-              fontSize: '12px',
-              color: 'var(--kulv-text, #252A22)'
-            }}
-          >
-            <ShieldCheck size={18} color="var(--kulv-primary, #4F6B45)" style={{ flexShrink: 0 }} />
+          {/* Advisory Banner */}
+          <div className="flex items-start gap-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/35 bg-[var(--kulv-primary-soft,#E2ECE3)]/45 px-3.5 py-2.5 text-xs text-[var(--kulv-text,#252A22)] leading-relaxed">
+            <ShieldCheck
+              size={18}
+              aria-hidden="true"
+              className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] shrink-0 mt-0.5"
+            />
             <span>
-              {language === 'en'
-                ? 'Applying this parcel updates the master canvas metric dimensions and projects official boundary limits so your garden beds and structures fit perfectly.'
+              {isEn
+                ? 'Applying this parcel updates the master canvas metric dimensions and projects official boundary limits so your garden beds and structures fit accurately.'
                 : 'Krundi rakendamine seab aiaplaani mõõtkava ja kuvab ametliku krundipiiri, tagades et peenrad, puud ja ehitised asuvad õigel alal.'}
             </span>
           </div>
         </div>
 
         {/* Footer Actions */}
-        <div
-          style={{
-            padding: '14px 24px',
-            borderTop: '1px solid var(--kulv-border, #C9BFA9)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)'
-          }}
-        >
+        <div className="px-5 sm:px-6 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           {plan.boundaryPolygon ? (
             <button
+              type="button"
               onClick={handleClear}
               data-testid="cadastral_clear_btn"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 14px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'transparent',
-                color: 'var(--kulv-danger, #B4233A)',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
+              className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
-              <RotateCcw size={15} />
-              <span>{language === 'en' ? 'Reset to Default Yard' : 'Eemalda krundipiir'}</span>
+              <RotateCcw size={15} aria-hidden="true" />
+              <span>{isEn ? 'Reset to default yard' : 'Eemalda krundipiir'}</span>
             </button>
           ) : (
             <div />
           )}
 
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div className="flex items-center gap-2.5 ml-auto">
             <button
+              type="button"
               onClick={onClose}
-              style={{
-                padding: '8px 16px',
-                borderRadius: '8px',
-                border: '1px solid var(--kulv-border, #C9BFA9)',
-                backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-                color: 'var(--kulv-text, #252A22)',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
+              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#252A22)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
-              {language === 'en' ? 'Cancel' : 'Loobu'}
+              {isEn ? 'Cancel' : 'Loobu'}
             </button>
 
             <button
+              type="button"
               onClick={handleApplyToPlan}
               data-testid="cadastral_apply_btn"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '8px 20px',
-                borderRadius: '8px',
-                border: 'none',
-                backgroundColor: hasAppliedSuccess ? 'var(--kulv-success, #2E7D32)' : 'var(--kulv-primary, #4F6B45)',
-                color: 'var(--kulv-button-text, #FFFFFF)',
-                fontSize: '13px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
-                transition: 'all 0.15s ease'
-              }}
+              className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               {hasAppliedSuccess ? (
                 <>
-                  <Check size={16} />
-                  <span>{language === 'en' ? 'Applied!' : 'Krunt rakendatud!'}</span>
+                  <Check size={16} aria-hidden="true" />
+                  <span>{isEn ? 'Applied!' : 'Krunt rakendatud!'}</span>
                 </>
               ) : (
                 <>
-                  <Sparkles size={16} />
-                  <span>{language === 'en' ? 'Apply Parcel to Garden Plan' : 'Rakenda krunt aiaplaanile'}</span>
+                  <Sparkles size={16} aria-hidden="true" />
+                  <span>
+                    {isEn ? 'Apply parcel to garden plan' : 'Rakenda krunt aiaplaanile'}
+                  </span>
                 </>
               )}
             </button>

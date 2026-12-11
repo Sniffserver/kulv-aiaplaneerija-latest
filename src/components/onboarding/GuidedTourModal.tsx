@@ -75,15 +75,22 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
   const [stepIndex, setStepIndex] = useState(0);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousActiveRef = useRef<HTMLElement | null>(null);
   const isEn = language === 'en';
 
   useEffect(() => {
     if (!isOpen) return;
+    previousActiveRef.current = document.activeElement as HTMLElement | null;
     setStepIndex(0);
     const frame = window.requestAnimationFrame(() => {
       closeBtnRef.current?.focus();
     });
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      if (previousActiveRef.current && typeof previousActiveRef.current.focus === 'function') {
+        previousActiveRef.current.focus();
+      }
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -98,6 +105,26 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
         setStepIndex((prev) => Math.max(prev - 1, 0));
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        setStepIndex(0);
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        setStepIndex(TOUR_STEPS.length - 1);
+      } else if (event.key === 'Tab' && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -161,7 +188,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
               onClick={onClose}
               data-testid="guided_tour_close_btn"
               aria-label={isEn ? 'Close guided tour' : 'Sulge tutvustus'}
-              className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+              className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <X size={18} aria-hidden="true" />
             </button>
@@ -200,7 +227,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
                   aria-selected={active}
                   aria-label={isEn ? `Go to step ${idx + 1}` : `Mine sammule ${idx + 1}`}
                   onClick={() => setStepIndex(idx)}
-                  className="kulv-spring-press min-w-[44px] min-h-[44px] inline-flex items-center justify-center bg-transparent border-none cursor-pointer p-0"
+                  className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl inline-flex items-center justify-center bg-transparent border-none cursor-pointer p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <span
                     aria-hidden="true"
@@ -222,7 +249,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
               onClick={() => setStepIndex((prev) => Math.max(prev - 1, 0))}
               disabled={isFirst}
               data-testid="guided_tour_prev_btn"
-              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
+              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <ArrowLeft size={15} aria-hidden="true" />
               <span>{isEn ? 'Back' : 'Tagasi'}</span>
@@ -233,7 +260,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
                 type="button"
                 onClick={() => setStepIndex((prev) => Math.min(prev + 1, TOUR_STEPS.length - 1))}
                 data-testid="guided_tour_next_btn"
-                className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <span>{isEn ? 'Next' : 'Edasi'}</span>
                 <ArrowRight size={15} aria-hidden="true" />
@@ -243,7 +270,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
                 type="button"
                 onClick={onComplete}
                 data-testid="guided_tour_finish_btn"
-                className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <Check size={15} aria-hidden="true" />
                 <span>{isEn ? 'Start planning' : 'Alusta planeerimist'}</span>

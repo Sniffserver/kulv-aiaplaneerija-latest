@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Share2 } from 'lucide-react';
 import { getSeoPreviewDescriptor } from '../../lib/seoMetadata';
 import {
@@ -11,6 +11,9 @@ export interface SocialSharePreviewCardProps {
   sharePath?: string;
 }
 
+const FOCUS_RING_CLASS =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--kulv-surface,#FFFDF8)]';
+
 export const SocialSharePreviewCard: React.FC<SocialSharePreviewCardProps> = ({
   language,
   sharePath = '/'
@@ -19,6 +22,15 @@ export const SocialSharePreviewCard: React.FC<SocialSharePreviewCardProps> = ({
   const [copied, setCopied] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const [shareStatus, setShareStatus] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const statusTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      if (statusTimerRef.current !== null) window.clearTimeout(statusTimerRef.current);
+    };
+  }, []);
 
   const descriptor = getSeoPreviewDescriptor('landing', language);
   const origin =
@@ -36,7 +48,11 @@ export const SocialSharePreviewCard: React.FC<SocialSharePreviewCardProps> = ({
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareUrl);
         setCopied(true);
-        window.setTimeout(() => setCopied(false), 2000);
+        setShareStatus(isEn ? 'Link copied to clipboard' : 'Link kopeeritud lõikelauale');
+        if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+        if (statusTimerRef.current !== null) window.clearTimeout(statusTimerRef.current);
+        copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
+        statusTimerRef.current = window.setTimeout(() => setShareStatus(null), 2500);
       }
     } catch {
       // Ignore clipboard failures
@@ -55,7 +71,8 @@ export const SocialSharePreviewCard: React.FC<SocialSharePreviewCardProps> = ({
         url: shareUrl
       });
       setShareStatus(isEn ? 'Share sheet opened' : 'Jagamisaken avatud');
-      window.setTimeout(() => setShareStatus(null), 2500);
+      if (statusTimerRef.current !== null) window.clearTimeout(statusTimerRef.current);
+      statusTimerRef.current = window.setTimeout(() => setShareStatus(null), 2500);
     } catch {
       // User dismissed native share sheet
     }
@@ -129,7 +146,7 @@ export const SocialSharePreviewCard: React.FC<SocialSharePreviewCardProps> = ({
               type="button"
               data-testid="social_share_native_btn"
               onClick={() => void handleNativeShare()}
-              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS}`}
             >
               <Share2 size={14} aria-hidden="true" />
               <span>{isEn ? 'Share KÜLV' : 'Jaga KÜLV-i'}</span>
@@ -139,12 +156,12 @@ export const SocialSharePreviewCard: React.FC<SocialSharePreviewCardProps> = ({
               type="button"
               data-testid="social_share_copy_link_btn"
               onClick={() => void handleCopyUrl()}
-              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS}`}
             >
               {copied ? (
                 <Check
                   size={14}
-                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080]"
                   aria-hidden="true"
                 />
               ) : (
@@ -161,15 +178,16 @@ export const SocialSharePreviewCard: React.FC<SocialSharePreviewCardProps> = ({
               </span>
             </button>
 
-            {shareStatus && (
-              <span
-                role="status"
-                aria-live="polite"
-                className="kulv-organic-enter text-xs font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
-              >
-                {shareStatus}
-              </span>
-            )}
+            <span
+              role="status"
+              aria-live="polite"
+              data-testid="social_share_status"
+              className={`text-xs font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] ${
+                shareStatus ? 'kulv-organic-enter' : 'sr-only'
+              }`}
+            >
+              {shareStatus ?? ''}
+            </span>
           </div>
         </div>
       </div>

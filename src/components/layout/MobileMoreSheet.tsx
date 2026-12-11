@@ -3,7 +3,6 @@ import {
   BookOpen,
   Newspaper,
   FlaskConical,
-  LampDesk,
   Printer,
   Compass,
   Globe,
@@ -33,7 +32,6 @@ export interface MobileMoreSheetProps {
   onOpenPlantClinic?: () => void;
   onOpenGardenAdvisor?: () => void;
   onOpenSoilRecipes: () => void;
-  onOpenGrowTent: () => void;
   onOpenBinder: () => void;
   onOpenTour: () => void;
   onOpenShareGarden?: () => void;
@@ -60,7 +58,6 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   onOpenPlantClinic,
   onOpenGardenAdvisor,
   onOpenSoilRecipes,
-  onOpenGrowTent,
   onOpenBinder,
   onOpenTour,
   onOpenShareGarden,
@@ -318,20 +315,6 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                 aria-hidden="true"
               />
               <span className="truncate">{isEn ? 'Soil Recipes' : 'Mullaretseptid'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => runAndClose(onOpenGrowTent)}
-              data-testid="more_action_grow_tent"
-              className="kulv-spring-press min-h-[48px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold flex items-center gap-2 cursor-pointer"
-            >
-              <LampDesk
-                size={16}
-                className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] shrink-0"
-                aria-hidden="true"
-              />
-              <span className="truncate">{isEn ? 'Grow Tent' : 'Ettekasvatus'}</span>
             </button>
 
             <button

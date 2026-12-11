@@ -25,7 +25,6 @@ export const TRANSLATIONS: TranslationDict = {
 
   // Top Actions
   action_soil_recipes: { et: 'Mullaretseptid ja leotised', en: 'Soil Recipes & Teas' },
-  action_grow_tent: { et: 'Ettekasvatus & Telk', en: 'Grow Tent & Seedlings' },
   action_settings: { et: 'Seaded', en: 'Settings' },
 
   // Garden Views & Toolbar

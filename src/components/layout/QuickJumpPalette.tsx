@@ -9,7 +9,6 @@ import {
   Focus,
   Grid,
   Home,
-  LampDesk,
   Moon,
   Newspaper,
   Package,
@@ -51,7 +50,6 @@ export interface QuickJumpPaletteProps {
   onOpenPlantClinic: () => void;
   onOpenGardenAdvisor?: () => void;
   onOpenSoilRecipes: () => void;
-  onOpenGrowTent: () => void;
   onOpenBinder: () => void;
   onOpenShareGarden: () => void;
   onOpenSettings: () => void;
@@ -86,7 +84,6 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
   onOpenPlantClinic,
   onOpenGardenAdvisor,
   onOpenSoilRecipes,
-  onOpenGrowTent,
   onOpenBinder,
   onOpenShareGarden,
   onOpenSettings,
@@ -119,7 +116,6 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
       map.set('tool:advisor', onOpenGardenAdvisor);
     }
     map.set('tool:soil', onOpenSoilRecipes);
-    map.set('tool:grow_tent', onOpenGrowTent);
     map.set('tool:binder', onOpenBinder);
     map.set('tool:share', onOpenShareGarden);
     map.set('tool:settings', onOpenSettings);
@@ -147,7 +143,6 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     onOpenPlantClinic,
     onOpenGardenAdvisor,
     onOpenSoilRecipes,
-    onOpenGrowTent,
     onOpenBinder,
     onOpenShareGarden,
     onOpenSettings,
@@ -254,13 +249,6 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
         title: isEn ? 'Soil Recipes' : 'Mullaretseptid',
         subtitle: isEn ? 'Custom potting & raised bed soil mixes' : 'Istutus- ja kõrgpeenra mullasegud',
         keywords: ['soil', 'compost', 'muld', 'mullaretseptid', 'kompost']
-      },
-      {
-        id: 'tool:grow_tent',
-        group: 'tools',
-        title: isEn ? 'Indoor Grow Lights & Seedlings' : 'Ettekasvatus ja taimelamp',
-        subtitle: isEn ? 'Indoor light hours & seedling care' : 'Taimelambi tunnid ja istikute hooldus',
-        keywords: ['grow', 'tent', 'lamp', 'ettekasvatus', 'taimelamp', 'istikud']
       },
       {
         id: 'tool:binder',
@@ -480,7 +468,6 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     if (item.id === 'tool:clinic') return <Stethoscope size={16} aria-hidden="true" />;
     if (item.id === 'tool:advisor') return <Compass size={16} aria-hidden="true" />;
     if (item.id === 'tool:soil') return <FlaskConical size={16} aria-hidden="true" />;
-    if (item.id === 'tool:grow_tent') return <LampDesk size={16} aria-hidden="true" />;
     if (item.id === 'tool:binder') return <Printer size={16} aria-hidden="true" />;
     if (item.id === 'tool:share') return <Share2 size={16} aria-hidden="true" />;
     if (item.id === 'tool:settings') return <Settings size={16} aria-hidden="true" />;

@@ -59,7 +59,7 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
             type="button"
             onClick={onStartTour}
             data-testid="onboarding_start_tour_btn"
-            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             <Compass size={15} aria-hidden="true" />
             <span>
@@ -78,7 +78,7 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
             onClick={onDismiss}
             data-testid="onboarding_dismiss_btn"
             aria-label={isEn ? 'Dismiss getting started checklist' : 'Sulge alustamise meelespea'}
-            className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors"
+            className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -93,6 +93,11 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
           aria-valuemin={0}
           aria-valuemax={progress.totalCount}
           aria-valuenow={progress.completedCount}
+          aria-valuetext={
+            isEn
+              ? `${progress.completedCount} of ${progress.totalCount} steps complete (${pct}%)`
+              : `${progress.completedCount} / ${progress.totalCount} sammu tehtud (${pct}%)`
+          }
           className="w-full h-1.5 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
         >
           <div
@@ -128,6 +133,11 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] leading-snug">
                       {title}
+                      {milestone.completed && (
+                        <span className="sr-only">
+                          {isEn ? ' (completed)' : ' (tehtud)'}
+                        </span>
+                      )}
                     </div>
                     <p className="m-0 mt-1 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                       {description}
@@ -139,7 +149,7 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
                   type="button"
                   onClick={() => onAction(milestone.id)}
                   data-testid={`onboarding_action_${milestone.id}`}
-                  className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                  className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] text-xs font-bold flex items-center justify-between gap-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <span className="truncate">
                     {milestone.completed

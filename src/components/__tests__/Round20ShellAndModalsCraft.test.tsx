@@ -143,7 +143,6 @@ describe('Round 20 — Navigation Shell, Modals & Quick-Add Sheets Craft Polish'
         onNavigate={vi.fn()}
         onOpenPlantClinic={vi.fn()}
         onOpenSoilRecipes={vi.fn()}
-        onOpenGrowTent={vi.fn()}
         onOpenBinder={vi.fn()}
         onOpenTour={vi.fn()}
         onOpenShareGarden={vi.fn()}
@@ -198,7 +197,6 @@ describe('Round 20 — Navigation Shell, Modals & Quick-Add Sheets Craft Polish'
         onOpenSeedPlanner={vi.fn()}
         onOpenPlantClinic={vi.fn()}
         onOpenSoilRecipes={vi.fn()}
-        onOpenGrowTent={vi.fn()}
         onOpenBinder={vi.fn()}
         onOpenShareGarden={vi.fn()}
         onOpenSettings={vi.fn()}

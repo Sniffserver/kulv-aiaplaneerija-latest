@@ -71,7 +71,6 @@ describe('Round 3 — Tabbed Settings, Dark Mode Toggle & Mobile Ergonomics', ()
         onClose={vi.fn()}
         onNavigate={vi.fn()}
         onOpenSoilRecipes={vi.fn()}
-        onOpenGrowTent={vi.fn()}
         onOpenBinder={vi.fn()}
         onOpenTour={vi.fn()}
         onToggleLanguage={vi.fn()}

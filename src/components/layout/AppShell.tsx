@@ -104,9 +104,6 @@ const GardenBinderPrintDialog = lazyWithRetry(() =>
 const SoilRecipesDialog = lazyWithRetry(() =>
   import('../dialogs/SoilRecipesDialog').then((m) => ({ default: m.SoilRecipesDialog }))
 );
-const GrowTentDialog = lazyWithRetry(() =>
-  import('../dialogs/GrowTentDialog').then((m) => ({ default: m.GrowTentDialog }))
-);
 const QuickHarvestSheet = lazyWithRetry(() =>
   import('../dialogs/QuickHarvestSheet').then((m) => ({ default: m.QuickHarvestSheet }))
 );
@@ -427,7 +424,6 @@ export const AppShell: React.FC = () => {
     },
     []
   );
-  const [showGrowTent, setShowGrowTent] = useState(false);
   const [showSoilRecipes, setShowSoilRecipes] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabId>('general');
@@ -1104,7 +1100,6 @@ export const AppShell: React.FC = () => {
                   onOpenPlantClinic={openPlantClinic}
                   onAskAdvisor={openGardenAdvisor}
                   onOpenSoilRecipes={() => setShowSoilRecipes(true)}
-                  onOpenGrowTent={() => setShowGrowTent(true)}
                   onOpenSettings={() => openSettingsTab('general')}
                   onStartTour={() => setShowGuidedTour(true)}
                   onboardingDismissed={onboardingPrefs.checklistDismissed}
@@ -1265,7 +1260,6 @@ export const AppShell: React.FC = () => {
         onOpenPlantClinic={openPlantClinic}
         onOpenGardenAdvisor={() => openGardenAdvisor()}
         onOpenSoilRecipes={() => setShowSoilRecipes(true)}
-        onOpenGrowTent={() => setShowGrowTent(true)}
         onOpenBinder={() => setShowBinderDialog(true)}
         onOpenTour={() => setShowGuidedTour(true)}
         onOpenShareGarden={isCloudAvailable ? () => setShowShareDialog(true) : undefined}
@@ -1299,7 +1293,6 @@ export const AppShell: React.FC = () => {
         onOpenPlantClinic={openPlantClinic}
         onOpenGardenAdvisor={() => openGardenAdvisor()}
         onOpenSoilRecipes={() => setShowSoilRecipes(true)}
-        onOpenGrowTent={() => setShowGrowTent(true)}
         onOpenBinder={() => setShowBinderDialog(true)}
         onOpenShareGarden={() => setShowShareDialog(true)}
         onOpenSettings={() => openSettingsTab('general')}
@@ -1322,7 +1315,7 @@ export const AppShell: React.FC = () => {
 
       {/* Lazy Dialogs Boundary */}
       <ScreenErrorBoundary
-        resetKey={`${currentScreen}-${showAddBed}-${showAddTask}-${showAddPlant}-${showAddJournal}-${advisorLaunch.isOpen}-${showSettings}-${showBinderDialog}-${showShareDialog}-${showSoilRecipes}-${showGrowTent}-${quickHarvestState.isOpen}-${Boolean(selectedPlantDetail)}`}
+        resetKey={`${currentScreen}-${showAddBed}-${showAddTask}-${showAddPlant}-${showAddJournal}-${advisorLaunch.isOpen}-${showSettings}-${showBinderDialog}-${showShareDialog}-${showSoilRecipes}-${quickHarvestState.isOpen}-${Boolean(selectedPlantDetail)}`}
         language={isEn ? 'en' : 'et'}
       >
         <Suspense fallback={null}>
@@ -1445,9 +1438,6 @@ export const AppShell: React.FC = () => {
           />
         )}
 
-        {showGrowTent && (
-          <GrowTentDialog isOpen={showGrowTent} onDismiss={() => setShowGrowTent(false)} />
-        )}
         {showSoilRecipes && (
           <SoilRecipesDialog
             isOpen={showSoilRecipes}

@@ -113,7 +113,6 @@ interface HomeScreenProps {
   onOpenPlantClinic?: () => void;
   onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
   onOpenSoilRecipes: () => void;
-  onOpenGrowTent: () => void;
   onOpenSettings?: () => void;
   onStartTour?: () => void;
   onboardingDismissed?: boolean;
@@ -136,7 +135,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenPlantClinic,
   onAskAdvisor,
   onOpenSoilRecipes,
-  onOpenGrowTent,
   onOpenSettings,
   onStartTour,
   onboardingDismissed,
@@ -1707,7 +1705,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         }}
         onOpenPrintDialog={() => setShowPrintDialog(true)}
         onOpenSoilRecipes={onOpenSoilRecipes}
-        onOpenGrowTent={onOpenGrowTent}
         onNavigateToGarden={onNavigateToGarden}
         onAskAdvisor={onAskAdvisor}
       />

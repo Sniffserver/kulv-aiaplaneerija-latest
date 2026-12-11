@@ -158,7 +158,6 @@ describe('Phase 6 — UX Modernization', () => {
         onClose={onClose}
         onNavigate={onNavigate}
         onOpenSoilRecipes={vi.fn()}
-        onOpenGrowTent={vi.fn()}
         onOpenBinder={vi.fn()}
         onOpenTour={onOpenTour}
         onToggleLanguage={vi.fn()}

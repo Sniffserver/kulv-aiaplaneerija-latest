@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useGarden } from '../../context/GardenContext';
 import { BotanicalPlantIcon, BOTANICAL_ICON_PRESETS } from '../icons/BotanicalPlantIcon';
@@ -17,6 +17,9 @@ interface AddPlantDialogProps {
   ) => void;
 }
 
+const FOCUS_RING_CLASS =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--kulv-surface,#FFFDF8)]';
+
 export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismiss, onConfirm }) => {
   const { language } = useGarden();
   const isEn = language === 'en';
@@ -26,19 +29,38 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
   const [icon, setIcon] = useState('🌱');
   const [daysStr, setDaysStr] = useState('60');
   const [spacingStr, setSpacingStr] = useState('25');
-  const [depthStr] = useState('1.5');
+  const [depthStr, setDepthStr] = useState('1.5');
   const [description, setDescription] = useState('');
+
+  const previousActiveRef = useRef<HTMLElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    previousActiveRef.current = document.activeElement as HTMLElement | null;
+    setFamily((prev) => {
+      if (!prev.trim() || prev === 'Köögivili' || prev === 'Vegetable') {
+        return isEn ? 'Vegetable' : 'Köögivili';
+      }
+      return prev;
+    });
+
+    const rafId = window.requestAnimationFrame(() => {
+      nameInputRef.current?.focus();
+    });
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onDismiss();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onDismiss]);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', handleKeyDown);
+      previousActiveRef.current?.focus?.();
+    };
+  }, [isOpen, onDismiss, isEn]);
 
   if (!isOpen) return null;
 
@@ -50,7 +72,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
     if (name.trim()) {
       const days = parseInt(daysStr, 10) || 60;
       const spacing = parseInt(spacingStr, 10) || 25;
-      const depth = parseFloat(depthStr) || 1.5;
+      const depth = Math.max(0.2, parseFloat(depthStr.replace(',', '.')) || 1.5);
       onConfirm(name.trim(), family, icon, days, spacing, depth, description);
       setName('');
       setDescription('');
@@ -87,7 +109,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
               type="button"
               onClick={onDismiss}
               aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
-              className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer"
+              className={`kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer ${FOCUS_RING_CLASS}`}
             >
               <X size={20} aria-hidden="true" />
             </button>
@@ -100,13 +122,14 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
               {isEn ? 'Plant name' : 'Taime nimetus'}
             </span>
             <input
+              ref={nameInputRef}
               type="text"
               value={name}
               placeholder={isEn ? 'e.g. Sweet bell pepper' : 'nt. Magus paprika'}
               onChange={(e) => setName(e.target.value)}
               data-testid="add_custom_plant_name_input"
               required
-              className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+              className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
             />
           </label>
 
@@ -119,7 +142,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
                 type="text"
                 value={family}
                 onChange={(e) => setFamily(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
               />
             </label>
             <div className="w-24 flex flex-col gap-1.5">
@@ -146,7 +169,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
             <div
               role="group"
               aria-label={isEn ? 'Botanical symbol choices' : 'Botaanilise sümboli valikud'}
-              className="grid grid-cols-7 gap-1.5"
+              className="grid grid-cols-5 sm:grid-cols-7 gap-1.5"
             >
               {BOTANICAL_ICON_PRESETS.map((preset) => {
                 const isSelected = icon === preset.icon;
@@ -160,7 +183,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
                     title={label}
                     aria-pressed={isSelected}
                     onClick={() => setIcon(preset.icon)}
-                    className={`kulv-spring-press min-w-[40px] min-h-[40px] rounded-xl border inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                    className={`kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border inline-flex items-center justify-center cursor-pointer transition-colors ${FOCUS_RING_CLASS} ${
                       isSelected
                         ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] ring-1 ring-[var(--kulv-primary,#4F6B45)]'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -173,16 +196,17 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
                 {isEn ? 'Days to harvest' : 'Saagini (päeva)'}
               </span>
               <input
                 type="number"
+                min="1"
                 value={daysStr}
                 onChange={(e) => setDaysStr(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -191,9 +215,25 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
               </span>
               <input
                 type="number"
+                min="1"
                 value={spacingStr}
                 onChange={(e) => setSpacingStr(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Sowing depth (cm)' : 'Külvisügavus (cm)'}
+              </span>
+              <input
+                type="number"
+                step="0.1"
+                min="0.1"
+                max="15"
+                value={depthStr}
+                onChange={(e) => setDepthStr(e.target.value)}
+                data-testid="add_custom_plant_depth_input"
+                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
               />
             </label>
           </div>
@@ -211,7 +251,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
                   : 'nt. Kasta regulaarselt, vajab päikeselist kasvukohta'
               }
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+              className={`w-full px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
             />
           </label>
         </form>
@@ -220,7 +260,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
           <button
             type="button"
             onClick={onDismiss}
-            className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap"
+            className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS}`}
           >
             {isEn ? 'Cancel' : 'Loobu'}
           </button>
@@ -228,7 +268,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
             type="submit"
             form="add-plant-form"
             data-testid="confirm_add_custom_plant_btn"
-            className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
+            className={`kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS}`}
           >
             {isEn ? 'Save plant' : 'Salvesta taim'}
           </button>

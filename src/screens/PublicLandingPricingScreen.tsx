@@ -68,6 +68,9 @@ const FEATURE_FAQ_ITEMS = [
   }
 ];
 
+const FOCUS_RING_CLASS =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--kulv-bg,#F7F1E8)]';
+
 export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProps> = ({
   language,
   isDarkMode,
@@ -127,7 +130,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           <a
             href="#landing"
-            className="font-serif-display text-xl font-bold tracking-tight text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] no-underline whitespace-nowrap shrink-0"
+            className={`font-serif-display text-xl font-bold tracking-tight text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] no-underline whitespace-nowrap shrink-0 rounded-md px-1 ${FOCUS_RING_CLASS}`}
           >
             KÜLV
           </a>
@@ -138,25 +141,25 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
           >
             <a
               href="#kulv-capabilities"
-              className="hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0"
+              className={`hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0 rounded-md px-1 py-1 ${FOCUS_RING_CLASS}`}
             >
               {isEn ? 'Capabilities' : 'Võimalused'}
             </a>
             <a
               href="#kulv-pricing-section"
-              className="hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0"
+              className={`hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0 rounded-md px-1 py-1 ${FOCUS_RING_CLASS}`}
             >
               {isEn ? 'Pricing' : 'Hinnakiri'}
             </a>
             <a
               href="#kulv-estonia-partners"
-              className="hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0"
+              className={`hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0 rounded-md px-1 py-1 ${FOCUS_RING_CLASS}`}
             >
               {isEn ? 'Seed Partners' : 'Seemnepoed'}
             </a>
             <a
               href="#kulv-faq"
-              className="hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0"
+              className={`hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0 rounded-md px-1 py-1 ${FOCUS_RING_CLASS}`}
             >
               {isEn ? 'FAQ' : 'KKK'}
             </a>
@@ -167,7 +170,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               type="button"
               data-testid="landing_header_open_app_btn"
               onClick={onEnterApp}
-              className="kulv-spring-press min-h-[40px] px-4 py-2 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+              className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 ${FOCUS_RING_CLASS}`}
             >
               {isEn ? 'Open Planner' : 'Ava planeerija'}
             </button>
@@ -209,7 +212,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                   type="button"
                   data-testid="landing_hero_start_free_btn"
                   onClick={onEnterApp}
-                  className="kulv-spring-press min-h-[48px] px-6 py-3 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                  className={`kulv-spring-press min-h-[48px] px-6 py-3 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS}`}
                 >
                   <span>{isEn ? 'Start Free Garden Plan' : 'Alusta tasuta planeerimist'}</span>
                   <ArrowRight size={16} aria-hidden="true" />
@@ -217,7 +220,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
 
                 <a
                   href="#kulv-pricing-section"
-                  className="min-h-[44px] px-2 inline-flex items-center text-sm font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline underline-offset-4 no-underline whitespace-nowrap"
+                  className={`min-h-[44px] px-2 inline-flex items-center text-sm font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] hover:underline underline-offset-4 no-underline whitespace-nowrap rounded-lg ${FOCUS_RING_CLASS}`}
                 >
                   {isEn ? 'See Pro pricing (€4.90/mo)' : 'Vaata KÜLV Pro hinnakirja'}
                 </a>
@@ -406,7 +409,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 data-testid="pricing_toggle_monthly"
                 aria-pressed={billingCycle === 'monthly'}
                 onClick={() => setBillingCycle('monthly')}
-                className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold border-none cursor-pointer whitespace-nowrap transition-colors ${
+                className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold border-none cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS} ${
                   billingCycle === 'monthly'
                     ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xs'
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
@@ -419,7 +422,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 data-testid="pricing_toggle_annual"
                 aria-pressed={billingCycle === 'annual'}
                 onClick={() => setBillingCycle('annual')}
-                className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold border-none cursor-pointer whitespace-nowrap transition-colors ${
+                className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold border-none cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS} ${
                   billingCycle === 'annual'
                     ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xs'
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
@@ -499,7 +502,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 type="button"
                 data-testid="pricing_free_cta_btn"
                 onClick={onEnterApp}
-                className="kulv-spring-press min-h-[48px] w-full px-5 py-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] text-sm font-bold cursor-pointer"
+                className={`kulv-spring-press min-h-[48px] w-full px-5 py-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] text-sm font-bold cursor-pointer ${FOCUS_RING_CLASS}`}
               >
                 {isEn ? 'Start Free' : 'Alusta tasuta'}
               </button>
@@ -583,7 +586,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 type="button"
                 data-testid="pricing_pro_cta_btn"
                 onClick={() => setCheckoutSelection({ planId: activePaidPlanId })}
-                className="kulv-spring-press min-h-[48px] w-full px-5 py-3 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className={`kulv-spring-press min-h-[48px] w-full px-5 py-3 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${FOCUS_RING_CLASS}`}
               >
                 <span>
                   {isEn ? 'Choose KÜLV Pro (Estonian Bank Links)' : 'Vali KÜLV Pro (Eesti pangalingid)'}
@@ -630,7 +633,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     value={seedSearchCrop}
                     onChange={(e) => setSeedSearchCrop(e.target.value)}
                     placeholder={isEn ? 'Try: Tomat, Kurk, Till...' : 'Proovi: Tomat, Kurk, Till...'}
-                    className="min-h-[44px] w-full pl-3.5 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+                    className={`min-h-[44px] w-full pl-3.5 pr-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
                   />
                   {seedSearchCrop.length > 0 && (
                     <button
@@ -638,7 +641,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                       data-testid="landing_partner_crop_clear_btn"
                       onClick={() => setSeedSearchCrop('')}
                       aria-label={isEn ? 'Clear crop search' : 'Tühjenda seemneotsing'}
-                      className="kulv-spring-press absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer"
+                      className={`kulv-spring-press absolute right-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer ${FOCUS_RING_CLASS}`}
                     >
                       <X size={15} aria-hidden="true" />
                     </button>
@@ -649,9 +652,9 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     key={preset}
                     type="button"
                     onClick={() => setSeedSearchCrop(preset)}
-                    className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                    className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${FOCUS_RING_CLASS} ${
                       seedSearchCrop === preset
-                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
                     }`}
                   >
@@ -709,9 +712,9 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                         referralCode: partner.code
                       })
                     }
-                    className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs flex items-center justify-between gap-2 cursor-pointer text-left transition-colors"
+                    className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs flex items-center justify-between gap-2 cursor-pointer text-left transition-colors ${FOCUS_RING_CLASS}`}
                   >
-                    <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                    <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
                       {partner.code}
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-[var(--kulv-text-muted,#5F675A)]">
@@ -724,7 +727,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               <button
                 type="button"
                 onClick={() => setCheckoutSelection({ planId: 'pro_annual' })}
-                className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] cursor-pointer self-start transition-colors"
+                className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] cursor-pointer self-start transition-colors ${FOCUS_RING_CLASS}`}
               >
                 {isEn ? 'Redeem code in checkout' : 'Kasuta koodi kassas'}
               </button>
@@ -754,9 +757,9 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     aria-controls={panelId}
                     data-testid={`landing_faq_trigger_${item.id}`}
                     onClick={() => setOpenFaqId(isOpen ? '' : item.id)}
-                    className={`w-full min-h-[44px] text-left bg-transparent border-none p-0 flex items-center justify-between gap-4 cursor-pointer transition-colors ${
+                    className={`w-full min-h-[44px] text-left bg-transparent border-none p-0 rounded-lg flex items-center justify-between gap-4 cursor-pointer transition-colors ${FOCUS_RING_CLASS} ${
                       isOpen
-                        ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                        ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
                         : 'text-[var(--kulv-text,#2A2E24)]'
                     }`}
                   >
@@ -818,7 +821,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 type="button"
                 data-testid="footer_legal_privacy_btn"
                 onClick={() => onOpenLegal('privacy')}
-                className="min-h-[44px] inline-flex items-center bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer whitespace-nowrap"
+                className={`min-h-[44px] inline-flex items-center bg-transparent border-none p-0 rounded text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS}`}
               >
                 {isEn ? 'Privacy Policy (GDPR)' : 'Privaatsuspoliitika (GDPR)'}
               </button>
@@ -826,7 +829,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 type="button"
                 data-testid="footer_legal_terms_btn"
                 onClick={() => onOpenLegal('terms')}
-                className="min-h-[44px] inline-flex items-center bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer whitespace-nowrap"
+                className={`min-h-[44px] inline-flex items-center bg-transparent border-none p-0 rounded text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS}`}
               >
                 {isEn ? 'Terms & 14-Day Return' : 'Kasutustingimused ja taganemine'}
               </button>
@@ -834,7 +837,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 type="button"
                 data-testid="footer_legal_cookies_btn"
                 onClick={() => onOpenLegal('cookies')}
-                className="min-h-[44px] inline-flex items-center bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer whitespace-nowrap"
+                className={`min-h-[44px] inline-flex items-center bg-transparent border-none p-0 rounded text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS}`}
               >
                 {isEn ? 'Cookies & Storage' : 'Küpsised ja salvestus'}
               </button>
@@ -842,7 +845,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 type="button"
                 data-testid="footer_legal_contact_btn"
                 onClick={() => onOpenLegal('contact')}
-                className="min-h-[44px] inline-flex items-center bg-transparent border-none p-0 text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer whitespace-nowrap"
+                className={`min-h-[44px] inline-flex items-center bg-transparent border-none p-0 rounded text-inherit hover:text-[var(--kulv-text,#2A2E24)] hover:underline cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS}`}
               >
                 {isEn ? 'Company & Contact' : 'Kontakt ja ettevõte'}
               </button>
@@ -853,7 +856,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 type="button"
                 data-testid="landing_footer_language_btn"
                 onClick={onToggleLanguage}
-                className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS}`}
               >
                 <Globe size={14} aria-hidden="true" />
                 <span>{language === 'et' ? 'ET → EN' : 'EN → ET'}</span>
@@ -863,7 +866,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 data-testid="landing_footer_theme_btn"
                 onClick={onToggleDarkMode}
                 aria-pressed={isDarkMode}
-                className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS}`}
               >
                 {isDarkMode ? (
                   <Sun size={14} aria-hidden="true" />

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ArrowRight, CheckCircle2, Sparkles, X } from 'lucide-react';
 import { GardenBed } from '../../types';
 import { useGarden } from '../../context/GardenContext';
@@ -31,6 +31,9 @@ const SHAPE_OPTIONS: Array<{ id: BedShapePresetId; labelEt: string; labelEn: str
   { id: 'keyhole', labelEt: 'Võtmeauk', labelEn: 'Keyhole' }
 ];
 
+const FOCUS_RING_CLASS =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--kulv-surface,#FFFDF8)]';
+
 export const AddBedDialog: React.FC<AddBedDialogProps> = ({
   isOpen,
   onDismiss,
@@ -55,21 +58,60 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
   const [coverType, setCoverType] = useState<'none' | 'greenhouse' | 'fleece' | 'coldFrame'>('none');
   const [notes, setNotes] = useState('');
 
+  const previousActiveRef = useRef<HTMLElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (!isOpen) return;
+    previousActiveRef.current = document.activeElement as HTMLElement | null;
+    setName((prev) => {
+      if (!prev.trim() || /^(Bed|Peenar)\s+\d+$/i.test(prev.trim())) {
+        return isEn ? `Bed ${effectiveBedCount + 1}` : `Peenar ${effectiveBedCount + 1}`;
+      }
+      return prev;
+    });
+
+    const rafId = window.requestAnimationFrame(() => {
+      if (bedAllowance.allowed && nameInputRef.current) {
+        nameInputRef.current.focus();
+      } else {
+        closeBtnRef.current?.focus();
+      }
+    });
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onDismiss();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onDismiss]);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', handleKeyDown);
+      previousActiveRef.current?.focus?.();
+    };
+  }, [isOpen, onDismiss, isEn, effectiveBedCount, bedAllowance.allowed]);
 
   if (!isOpen) return null;
 
   const activePreset =
     BED_QUICK_PRESETS.find((p) => p.id === selectedPresetId) || BED_QUICK_PRESETS[0];
+
+  const parsedWidth = Math.max(0.3, parseFloat(widthStr) || 1.2);
+  const parsedLength = Math.max(0.3, parseFloat(lengthStr) || 2.4);
+  const approxArea =
+    shapePreset === 'circle'
+      ? Math.PI * Math.pow(Math.min(parsedWidth, parsedLength) / 2, 2)
+      : shapePreset === 'square'
+        ? Math.pow(Math.min(parsedWidth, parsedLength), 2)
+        : shapePreset === 'l-shape'
+          ? parsedWidth * parsedLength * 0.72
+          : shapePreset === 'u-shape'
+            ? parsedWidth * parsedLength * 0.68
+            : shapePreset === 'keyhole'
+              ? Math.PI * Math.pow(Math.min(parsedWidth, parsedLength) / 2, 2) * 0.85
+              : parsedWidth * parsedLength;
 
   const handleSelectPreset = (presetId: string) => {
     const preset = BED_QUICK_PRESETS.find((p) => p.id === presetId);
@@ -143,10 +185,11 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
               </p>
             </div>
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onDismiss}
               aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
-              className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0"
+              className={`kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-transparent bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0 ${FOCUS_RING_CLASS}`}
             >
               <X size={20} aria-hidden="true" />
             </button>
@@ -162,7 +205,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
               <div className="rounded-xl border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-bg,#F7F1E8)] p-4 flex items-start gap-3">
                 <Sparkles
                   size={20}
-                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
                 <div className="space-y-1">
@@ -184,7 +227,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   <span className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
                     KÜLV Pro
                   </span>
-                  <span className="text-xs font-mono tabular-nums font-semibold text-[var(--kulv-primary,#4F6B45)]">
+                  <span className="text-xs font-mono tabular-nums font-semibold text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080]">
                     {isEn ? '€4.90/mo · €29/year' : '4,90 € / kuu · 29 € / aasta'}
                   </span>
                 </div>
@@ -192,7 +235,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   <li className="flex items-start gap-2">
                     <CheckCircle2
                       size={15}
-                      className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                      className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
                     <span>
@@ -204,7 +247,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   <li className="flex items-start gap-2">
                     <CheckCircle2
                       size={15}
-                      className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                      className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
                     <span>
@@ -216,7 +259,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   <li className="flex items-start gap-2">
                     <CheckCircle2
                       size={15}
-                      className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                      className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
                     <span>
@@ -233,7 +276,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
               <button
                 type="button"
                 onClick={onDismiss}
-                className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS}`}
               >
                 {isEn ? 'Stay on Free' : 'Jää tasuta paketile'}
               </button>
@@ -244,7 +287,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   onDismiss();
                   onOpenPricing?.();
                 }}
-                className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className={`kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS}`}
               >
                 <span>
                   {isEn ? 'Unlock unlimited beds — KÜLV Pro' : 'Ava piiramatu arv peenraid — KÜLV Pro'}
@@ -265,12 +308,13 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   {isEn ? 'Bed name' : 'Peenra nimetus'}
                 </span>
                 <input
+                  ref={nameInputRef}
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   data-testid="add_bed_name_input"
                   required
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
                 />
               </label>
 
@@ -289,7 +333,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                         aria-pressed={isSelected}
                         data-testid={`add_bed_preset_${preset.id}`}
                         onClick={() => handleSelectPreset(preset.id)}
-                        className={`kulv-spring-press min-h-[52px] px-3 py-2 rounded-xl border text-left flex flex-col gap-0.5 cursor-pointer ${
+                        className={`kulv-spring-press min-h-[52px] px-3 py-2 rounded-xl border text-left flex flex-col gap-0.5 cursor-pointer ${FOCUS_RING_CLASS} ${
                           isSelected
                             ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                             : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -328,7 +372,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                         aria-pressed={active}
                         data-testid={`add_bed_shape_${opt.id}`}
                         onClick={() => setShapePreset(opt.id)}
-                        className={`kulv-spring-press min-h-[40px] px-3 py-1.5 rounded-xl border text-xs cursor-pointer whitespace-nowrap ${
+                        className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border text-xs cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS} ${
                           active
                             ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                             : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -341,37 +385,48 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-                    {isEn ? 'Width (m)' : 'Laius (m)'}
+              <div className="flex flex-col gap-2">
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                      {isEn ? 'Width (m)' : 'Laius (m)'}
+                    </span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0.3"
+                      max="10"
+                      value={widthStr}
+                      onChange={(e) => setWidthStr(e.target.value)}
+                      required
+                      className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                      {isEn ? 'Length (m)' : 'Pikkus (m)'}
+                    </span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0.5"
+                      max="20"
+                      value={lengthStr}
+                      onChange={(e) => setLengthStr(e.target.value)}
+                      required
+                      className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                    />
+                  </label>
+                </div>
+                <div
+                  data-testid="add_bed_area_preview"
+                  className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-[var(--kulv-border,#C9BFA9)]/70 text-xs text-[var(--kulv-text-muted,#5F675A)]"
+                >
+                  <span>{isEn ? 'Estimated planting area' : 'Hinnanguline kasvupind'}</span>
+                  <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080]">
+                    ~{approxArea.toFixed(1)} m²
                   </span>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0.3"
-                    max="10"
-                    value={widthStr}
-                    onChange={(e) => setWidthStr(e.target.value)}
-                    required
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-                    {isEn ? 'Length (m)' : 'Pikkus (m)'}
-                  </span>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0.5"
-                    max="20"
-                    value={lengthStr}
-                    onChange={(e) => setLengthStr(e.target.value)}
-                    required
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
-                  />
-                </label>
+                </div>
               </div>
 
               <label className="flex flex-col gap-1.5">
@@ -385,7 +440,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                     isEn ? 'e.g. Compost blend, organic fertilizer' : 'nt. Kompostimuld, orgaaniline väetis'
                   }
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
                 />
               </label>
             </form>
@@ -394,7 +449,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
               <button
                 type="button"
                 onClick={onDismiss}
-                className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS}`}
               >
                 {isEn ? 'Cancel' : 'Loobu'}
               </button>
@@ -402,7 +457,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                 type="submit"
                 form="add-bed-form"
                 data-testid="confirm_add_bed_btn"
-                className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                className={`kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS}`}
               >
                 {isEn ? 'Add bed' : 'Lisa peenar'}
               </button>

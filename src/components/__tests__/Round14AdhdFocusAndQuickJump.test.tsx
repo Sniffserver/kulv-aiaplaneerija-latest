@@ -242,7 +242,6 @@ describe('Round 14: ADHD-Friendly Focus Flow, Quick Jump & Sensory Comfort', () 
         onOpenSeedPlanner={onOpenSeedPlanner}
         onOpenPlantClinic={vi.fn()}
         onOpenSoilRecipes={vi.fn()}
-        onOpenGrowTent={vi.fn()}
         onOpenBinder={vi.fn()}
         onOpenShareGarden={vi.fn()}
         onOpenSettings={vi.fn()}

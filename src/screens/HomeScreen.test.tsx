@@ -126,7 +126,6 @@ describe('HomeScreen Component', () => {
         onOpenAddTask={() => {}}
         onOpenAddJournal={() => {}}
         onOpenSoilRecipes={() => {}}
-        onOpenGrowTent={() => {}}
       />
     );
 
@@ -153,7 +152,6 @@ describe('HomeScreen Component', () => {
         onOpenAddTask={() => {}}
         onOpenAddJournal={() => {}}
         onOpenSoilRecipes={() => {}}
-        onOpenGrowTent={() => {}}
       />
     );
 
@@ -175,7 +173,6 @@ describe('HomeScreen Component', () => {
         onOpenAddTask={() => {}}
         onOpenAddJournal={() => {}}
         onOpenSoilRecipes={() => {}}
-        onOpenGrowTent={() => {}}
       />
     );
 
@@ -200,7 +197,6 @@ describe('HomeScreen Component', () => {
         onOpenAddTask={() => {}}
         onOpenAddJournal={() => {}}
         onOpenSoilRecipes={() => {}}
-        onOpenGrowTent={() => {}}
       />
     );
 
@@ -230,7 +226,6 @@ describe('HomeScreen Component', () => {
         onOpenAddTask={() => {}}
         onOpenAddJournal={() => {}}
         onOpenSoilRecipes={() => {}}
-        onOpenGrowTent={() => {}}
       />
     );
 
