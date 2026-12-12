@@ -257,7 +257,7 @@ describe('Round 38 — Grow Tent Removal & Dialogs / Onboarding / Creation / Lan
     expect(onConfirmPlant).toHaveBeenCalledWith(
       'Must rõigas',
       expect.any(String),
-      '🌱',
+      'logo:sprout',
       60,
       25,
       2.5,

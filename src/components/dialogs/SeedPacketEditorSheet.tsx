@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useState } from 'react';
 import { Minus, Plus, Sprout } from 'lucide-react';
 import { Plant, SeedPacket } from '../../types';
 import { Sheet } from '../ui/Sheet';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import {
   evaluatePacketViability,
   getDefaultSeedLongevityYears
@@ -234,22 +235,33 @@ export const SeedPacketEditorSheet: React.FC<SeedPacketEditorSheetProps> = ({
           >
             {isEn ? 'Link to KÜLV Plant (recommended)' : 'Seo KÜLV taimega (soovitatav)'}
           </label>
-          <select
-            id={`${baseId}-catalog`}
-            data-testid="seed_packet_plant_select"
-            value={selectedPlantId}
-            onChange={(e) => handleSelectCatalogPlant(e.target.value)}
-            className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
-          >
-            <option value="">
-              {isEn ? '— Custom / unlisted crop —' : '— Kohandatud / muu kultuur —'}
-            </option>
-            {sortedPlants.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.icon} {isEn && p.nameEn ? p.nameEn : p.name}
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 inline-flex items-center justify-center shrink-0" aria-hidden="true">
+              <BotanicalPlantIcon
+                plantId={selectedPlantId}
+                plantName={cropName}
+                plantIcon={plantIcon}
+                size={28}
+                ariaHidden
+              />
+            </div>
+            <select
+              id={`${baseId}-catalog`}
+              data-testid="seed_packet_plant_select"
+              value={selectedPlantId}
+              onChange={(e) => handleSelectCatalogPlant(e.target.value)}
+              className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+            >
+              <option value="">
+                {isEn ? '— Custom / unlisted crop —' : '— Kohandatud / muu kultuur —'}
               </option>
-            ))}
-          </select>
+              {sortedPlants.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {isEn && p.nameEn ? p.nameEn : p.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {/* Crop name & Variety */}

@@ -7,6 +7,7 @@ import {
   KULV_ILLUSTRATIONS,
   KULV_ILLUSTRATION_DARK_LIFT_CLASS
 } from '../../data/kulvIllustrations';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 
 interface AddJournalDialogProps {
   isOpen: boolean;
@@ -266,24 +267,35 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
               <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
                 {isEn ? 'Linked plant' : 'Seotud taim'}
               </span>
-              <select
-                value={selectedPlantId}
-                onChange={(e) => {
-                  setSelectedPlantId(e.target.value);
-                  const p = plantOptions.find((opt) => opt.id === e.target.value);
-                  if (p && !title) {
-                    setTitle(isEn ? `${p.name} observation` : `${p.name} vaatlus`);
-                  }
-                }}
-                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
-              >
-                <option value="">{isEn ? '-- General / Unlinked --' : '-- Üldine / Seostamata --'}</option>
-                {plantOptions.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.icon} {p.name}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-2">
+                <span className="w-8 h-8 inline-flex items-center justify-center shrink-0" aria-hidden="true">
+                  <BotanicalPlantIcon
+                    plantId={selectedPlantId}
+                    plantName={plantOptions.find((opt) => opt.id === selectedPlantId)?.name || ''}
+                    plantIcon={plantOptions.find((opt) => opt.id === selectedPlantId)?.icon}
+                    size={26}
+                    ariaHidden
+                  />
+                </span>
+                <select
+                  value={selectedPlantId}
+                  onChange={(e) => {
+                    setSelectedPlantId(e.target.value);
+                    const p = plantOptions.find((opt) => opt.id === e.target.value);
+                    if (p && !title) {
+                      setTitle(isEn ? `${p.name} observation` : `${p.name} vaatlus`);
+                    }
+                  }}
+                  className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                >
+                  <option value="">{isEn ? '-- General / Unlinked --' : '-- Üldine / Seostamata --'}</option>
+                  {plantOptions.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </label>
           </div>
 

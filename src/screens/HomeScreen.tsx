@@ -13,6 +13,7 @@ import { QuickTaskCaptureBar } from '../components/home/QuickTaskCaptureBar';
 import { OneStepFocusCard } from '../components/home/OneStepFocusCard';
 import { HomeOnboardingChecklist } from '../components/onboarding/HomeOnboardingChecklist';
 import { BotanicalImage } from '../components/common/BotanicalImage';
+import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
 import { KULV_ILLUSTRATIONS } from '../data/kulvIllustrations';
 import { ESTONIAN_REGIONS } from '../logic/estonianFrostEngine';
 import type { EstonianRegionId } from '../types/rotation';
@@ -790,8 +791,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         hasLiveSchedule: true,
         upcomingSowings: chosen.map((item) => ({
           id: item.id,
+          plantId: item.plantId,
           name: isEn ? item.plantNameEn : item.plantName,
-          icon: item.plantIcon || '🌱',
+          icon: item.plantIcon || 'logo:sprout',
           date: isEn ? item.actionDate.labelEn : item.actionDate.labelEt,
           detail: `${formatActionLabel(item.actionType)} · ${item.bedName}`
         }))
@@ -802,8 +804,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       hasLiveSchedule: false,
       upcomingSowings: plants.slice(0, 3).map((p) => ({
         id: p.id,
+        plantId: p.id,
         name: isEn && p.nameEn ? p.nameEn : p.name,
-        icon: p.icon || '🌱',
+        icon: p.icon || 'logo:sprout',
         date: p.optimalSowDateStart || '04-15',
         detail: p.family
       }))
@@ -1406,10 +1409,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   className="p-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2.5"
                 >
                   <span
-                    className="text-lg w-8 h-8 rounded-lg bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] flex items-center justify-center shrink-0"
+                    className="w-8 h-8 flex items-center justify-center shrink-0"
                     aria-hidden="true"
                   >
-                    {item.icon}
+                    <BotanicalPlantIcon
+                      plantId={item.plantId}
+                      plantName={item.name}
+                      plantIcon={item.icon}
+                      size={28}
+                      ariaHidden
+                    />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">

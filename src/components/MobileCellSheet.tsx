@@ -322,7 +322,13 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                                 : 'text-[var(--kulv-text-muted,#5F675A)]'
                           }`}
                         >
-                          <span aria-hidden="true">{rel.neighborIcon}</span>
+                          <BotanicalPlantIcon
+                            plantId={rel.neighborPlantId}
+                            plantName={rel.neighborName}
+                            plantIcon={rel.neighborIcon}
+                            size={16}
+                            ariaHidden
+                          />
                           <span>{rel.reason}</span>
                         </div>
                       ))}

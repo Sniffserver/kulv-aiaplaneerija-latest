@@ -448,30 +448,41 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
               </div>
             )}
 
-            <select
-              aria-label={isEn ? 'Choose crop from catalog' : 'Vali taim kataloogist'}
-              data-testid="quick_harvest_plant_select"
-              value={selectedPlantId}
-              onChange={(e) => setSelectedPlantId(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
-            >
-              {bedCrops.length > 0 && (
-                <optgroup label={isEn ? 'In this bed' : 'Selles peenras'}>
-                  {bedCrops.map((p) => (
+            <div className="flex items-center gap-2">
+              <span className="w-8 h-8 inline-flex items-center justify-center shrink-0" aria-hidden="true">
+                <BotanicalPlantIcon
+                  plantId={selectedPlantId}
+                  plantName={plants.find((p) => p.id === selectedPlantId)?.name || ''}
+                  plantIcon={plants.find((p) => p.id === selectedPlantId)?.icon}
+                  size={26}
+                  ariaHidden
+                />
+              </span>
+              <select
+                aria-label={isEn ? 'Choose crop from catalog' : 'Vali taim kataloogist'}
+                data-testid="quick_harvest_plant_select"
+                value={selectedPlantId}
+                onChange={(e) => setSelectedPlantId(e.target.value)}
+                className="flex-1 min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+              >
+                {bedCrops.length > 0 && (
+                  <optgroup label={isEn ? 'In this bed' : 'Selles peenras'}>
+                    {bedCrops.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {isEn && p.nameEn ? p.nameEn : p.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label={isEn ? 'All catalog crops' : 'Kõik taimed'}>
+                  {(bedCrops.length > 0 ? otherCrops : plants).map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.icon} {isEn && p.nameEn ? p.nameEn : p.name}
+                      {isEn && p.nameEn ? p.nameEn : p.name}
                     </option>
                   ))}
                 </optgroup>
-              )}
-              <optgroup label={isEn ? 'All catalog crops' : 'Kõik taimed'}>
-                {(bedCrops.length > 0 ? otherCrops : plants).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.icon} {isEn && p.nameEn ? p.nameEn : p.name}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
+              </select>
+            </div>
           </div>
 
           {/* 3. Quantity, Unit Segment & Fast Steppers */}

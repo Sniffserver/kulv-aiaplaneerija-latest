@@ -12,6 +12,7 @@ import { buildBedGeometrySvgPath } from '../../logic/bedGeometryEngine';
 import { SeedActionType } from '../../logic/seedTransplantShoppingEngine';
 import { BedHarvestSummary, calculateBedHarvestSummary } from '../../logic/harvestAnalytics';
 import { BedRotationAudit, buildYardRotationAudit } from '../../logic/yardRotationAuditEngine';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import {
   AlertTriangle,
   CalendarClock,
@@ -435,13 +436,25 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                           <span>{waveShort(w)}</span>
                           <span className="font-mono tabular-nums">{waveData.cellCount}</span>
                         </div>
-                        <div className="mt-0.5 truncate text-[11px]">
+                        <div className="mt-1 flex items-center gap-1 min-h-[18px]">
                           {hasCrops ? (
-                            <span aria-label={(isEn ? waveData.cropNamesEn : waveData.cropNamesEt).join(', ')}>
-                              {waveData.cropIcons.slice(0, 3).join(' ')}
+                            <span
+                              role="img"
+                              className="inline-flex items-center gap-1"
+                              aria-label={(isEn ? waveData.cropNamesEn : waveData.cropNamesEt).join(', ')}
+                            >
+                              {waveData.cropNamesEt.slice(0, 3).map((cropNameEt, idx) => (
+                                <BotanicalPlantIcon
+                                  key={`${w}-${cropNameEt}-${idx}`}
+                                  plantName={cropNameEt}
+                                  plantIcon={waveData.cropIcons[idx]}
+                                  size={16}
+                                  ariaHidden
+                                />
+                              ))}
                             </span>
                           ) : (
-                            <span>{isEn ? 'Open' : 'Vaba'}</span>
+                            <span className="truncate text-[11px]">{isEn ? 'Open' : 'Vaba'}</span>
                           )}
                         </div>
                       </div>

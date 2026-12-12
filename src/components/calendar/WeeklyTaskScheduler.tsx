@@ -33,6 +33,7 @@ import {
 import { addCalendarDays } from '../../logic/dateTime';
 import { TaskBulkActionBar } from '../tasks/TaskBulkActionBar';
 import { formatEtCount } from '../../i18n/estonianGrammar';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 
 export interface WeeklyTaskSchedulerProps {
   beds: GardenBed[];
@@ -971,8 +972,14 @@ export const WeeklyTaskScheduler: React.FC<WeeklyTaskSchedulerProps> = ({
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div className="flex items-start gap-2.5 min-w-0">
-                          <span className="text-xl leading-none pt-0.5 shrink-0" aria-hidden="true">
-                            {m.plantIcon}
+                          <span className="pt-0.5 shrink-0 inline-flex items-center justify-center" aria-hidden="true">
+                            <BotanicalPlantIcon
+                              plantId={m.plantId}
+                              plantName={m.titleEt}
+                              plantIcon={m.plantIcon}
+                              size={24}
+                              ariaHidden
+                            />
                           </span>
                           <div className="min-w-0">
                             <p className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] leading-snug break-words">

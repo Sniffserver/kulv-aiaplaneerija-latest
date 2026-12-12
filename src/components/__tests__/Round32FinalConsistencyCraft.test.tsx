@@ -46,8 +46,8 @@ describe('Round 32 — Final Visual Consistency Craft (Botanical Icons, Weather,
     expect(preview.querySelector('svg')).toBeTruthy();
     expect(container.textContent).not.toMatch(/[🌱🍅🥒🥕🧅🧄🥬🌿🍓🌸🌻🥔🫑🎃]/);
 
-    // Select Tomato botanical preset and fill name
-    fireEvent.click(screen.getByTestId('plant_icon_option_tomato'));
+    // Select Tomato botanical logo and fill name
+    fireEvent.click(screen.getByTestId('plant_icon_option_tomat'));
     fireEvent.change(screen.getByTestId('add_custom_plant_name_input'), {
       target: { value: 'Kollane kirsstomat' }
     });
@@ -56,7 +56,7 @@ describe('Round 32 — Final Visual Consistency Craft (Botanical Icons, Weather,
     expect(onConfirm).toHaveBeenCalledTimes(1);
     const [name, , savedIcon] = onConfirm.mock.calls[0];
     expect(name).toBe('Kollane kirsstomat');
-    expect(savedIcon).toBe('🍅');
+    expect(savedIcon).toBe('logo:tomat');
 
     const results = await axe(container);
     expect(results.violations).toEqual([]);

@@ -292,7 +292,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                     : 'bg-[var(--kulv-surface-muted,#EFE6D4)]/70 border border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)]'
                 }`}
               >
-                <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={26} ariaHidden />
+                <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} plantIcon={plant.icon} size={28} ariaHidden />
                 <span className="text-[11px] font-bold mt-0.5 text-center max-w-[78px] truncate text-[var(--kulv-text,#2A2E24)]">
                   {plant.name}
                 </span>
@@ -339,7 +339,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                   onClick={() => onSelectPlant(gp)}
                   className="inline-flex items-center gap-1 px-2.5 min-h-[36px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-primary-soft,#E2ECE3)]/75 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--kulv-primary-soft,#E2ECE3)] transition-colors kulv-spring-press"
                 >
-                  <BotanicalPlantIcon plantId={gp.id} plantName={gp.name} size={13} ariaHidden />
+                  <BotanicalPlantIcon plantId={gp.id} plantName={gp.name} plantIcon={gp.icon} size={15} ariaHidden />
                   <span>{gp.name}</span>
                 </button>
               ))}

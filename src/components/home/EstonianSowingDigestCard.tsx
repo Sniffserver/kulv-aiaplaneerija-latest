@@ -11,6 +11,7 @@ import {
   Snowflake,
   Sprout
 } from 'lucide-react';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import type {
   DailyForecastItem,
   GardenBed,
@@ -666,15 +667,21 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
                 className="px-4 py-3 flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-3"
               >
                 <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <div className="w-9 h-9 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] flex items-center justify-center shrink-0 text-base">
+                  <div className="w-9 h-9 flex items-center justify-center shrink-0">
                     {isFrost ? (
                       <Snowflake
-                        size={16}
+                        size={18}
                         className="text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]"
                         aria-hidden="true"
                       />
                     ) : (
-                      <span aria-hidden="true">{item.icon}</span>
+                      <BotanicalPlantIcon
+                        plantId={item.plantId || ''}
+                        plantName={item.titleEt}
+                        plantIcon={item.icon}
+                        size={28}
+                        ariaHidden
+                      />
                     )}
                   </div>
 

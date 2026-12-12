@@ -3,6 +3,7 @@ import { GardenBed, HarvestQuality, JournalEntry, Plant } from '../../../types';
 import { calculateBedHarvestSummary } from '../../../logic/harvestAnalytics';
 import { getTodayInTimeZone } from '../../../logic/dateTime';
 import { Scale, PlusCircle, Award, Info } from 'lucide-react';
+import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 
 interface BedHarvestPanelProps {
   bed: GardenBed;
@@ -139,18 +140,29 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
           {/* Crop selector */}
           <label className="flex flex-col gap-1 text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)]">
             <span>{language === 'en' ? 'Crop' : 'Kultuur'}</span>
-            <select
-              data-testid="harvest_plant_select"
-              value={plantId}
-              onChange={(e) => setPlantId(e.target.value)}
-              className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[38px]"
-            >
-              {bedPlantOptions.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.icon} {p.name}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-2">
+              <span className="w-7 h-7 inline-flex items-center justify-center shrink-0" aria-hidden="true">
+                <BotanicalPlantIcon
+                  plantId={plantId}
+                  plantName={bedPlantOptions.find((p) => p.id === plantId)?.name || ''}
+                  plantIcon={bedPlantOptions.find((p) => p.id === plantId)?.icon}
+                  size={24}
+                  ariaHidden
+                />
+              </span>
+              <select
+                data-testid="harvest_plant_select"
+                value={plantId}
+                onChange={(e) => setPlantId(e.target.value)}
+                className="flex-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[38px]"
+              >
+                {bedPlantOptions.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </label>
 
           {/* Date */}

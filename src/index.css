@@ -78,6 +78,36 @@
   --kulv-duration-press: 160ms;
   --kulv-duration-spring: 280ms;
   --kulv-duration-reveal: 320ms;
+  /* Warm earthy flat botanical logo tokens (Light) */
+  --kulv-bot-leaf: #527349;
+  --kulv-bot-leaf-deep: #365032;
+  --kulv-bot-leaf-bright: #75985B;
+  --kulv-bot-sage: #94AB82;
+  --kulv-bot-sage-pale: #C4D4B4;
+  --kulv-bot-blue-green: #587A6F;
+  --kulv-bot-stem: #425B3A;
+  --kulv-bot-soil: #8C6D50;
+  --kulv-bot-soil-deep: #614934;
+  --kulv-bot-soil-light: #B69674;
+  --kulv-bot-terra: #D8773A;
+  --kulv-bot-terra-deep: #AD5425;
+  --kulv-bot-ochre: #DFAA3E;
+  --kulv-bot-ochre-light: #F2CE74;
+  --kulv-bot-amber: #C9892A;
+  --kulv-bot-berry: #C44C3C;
+  --kulv-bot-berry-deep: #913026;
+  --kulv-bot-rose: #D27772;
+  --kulv-bot-plum: #7E4863;
+  --kulv-bot-plum-deep: #562C44;
+  --kulv-bot-plum-light: #A7728D;
+  --kulv-bot-indigo: #4B5B7D;
+  --kulv-bot-indigo-deep: #313D58;
+  --kulv-bot-lavender: #8C79A7;
+  --kulv-bot-sky: #6B8CB1;
+  --kulv-bot-cream: #EBDCC2;
+  --kulv-bot-cream-warm: #DEC9A7;
+  --kulv-bot-ivory: #F6ECD9;
+  --kulv-bot-ink: #2D3C28;
 }
 
 .dark {
@@ -123,6 +153,36 @@
   --kulv-badge-glow-success: 0 0 12px rgba(167, 192, 128, 0.45);
   --kulv-badge-glow-warning: 0 0 12px rgba(229, 189, 112, 0.45);
   --kulv-badge-glow-danger: 0 0 12px rgba(242, 166, 166, 0.45);
+  /* Warm earthy flat botanical logo tokens (Dark — lifted luminance for pine/charcoal surfaces) */
+  --kulv-bot-leaf: #7EA46C;
+  --kulv-bot-leaf-deep: #55764C;
+  --kulv-bot-leaf-bright: #9EC084;
+  --kulv-bot-sage: #B4C8A2;
+  --kulv-bot-sage-pale: #D8E4CB;
+  --kulv-bot-blue-green: #7CA598;
+  --kulv-bot-stem: #6E9161;
+  --kulv-bot-soil: #B2906F;
+  --kulv-bot-soil-deep: #85684D;
+  --kulv-bot-soil-light: #D1B493;
+  --kulv-bot-terra: #EA9357;
+  --kulv-bot-terra-deep: #C46F38;
+  --kulv-bot-ochre: #F0C05B;
+  --kulv-bot-ochre-light: #F9DE93;
+  --kulv-bot-amber: #DDA041;
+  --kulv-bot-berry: #DF6C5C;
+  --kulv-bot-berry-deep: #B44B3E;
+  --kulv-bot-rose: #E59894;
+  --kulv-bot-plum: #A96F8C;
+  --kulv-bot-plum-deep: #7B4B64;
+  --kulv-bot-plum-light: #C897B0;
+  --kulv-bot-indigo: #7488B2;
+  --kulv-bot-indigo-deep: #52638A;
+  --kulv-bot-lavender: #B19ECA;
+  --kulv-bot-sky: #8EB2D9;
+  --kulv-bot-cream: #EDE0C8;
+  --kulv-bot-cream-warm: #DBC7A7;
+  --kulv-bot-ivory: #FAF4E6;
+  --kulv-bot-ink: #1C261A;
 }
 
 /* Gruvbox: warm paper in light mode; earthy charcoal in dark mode. */
@@ -1149,14 +1209,21 @@
   outline-offset: 2px;
 }
 
+.kulv-botanical-logo {
+  filter: drop-shadow(0 0.5px 0.75px rgba(45, 60, 40, 0.2));
+}
+
+.dark .kulv-botanical-logo {
+  filter: drop-shadow(0 0.75px 1.25px rgba(0, 0, 0, 0.42));
+}
+
 .kulv-plant-card__icon {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background: var(--kulv-bg, #f7f1e8);
-  border: 1px solid color-mix(in srgb, var(--kulv-border, #c9bfa9) 75%, transparent);
+  background: transparent;
+  border: none;
   color: var(--kulv-primary-strong, #243d2b);
   font-size: 1.35rem;
   flex-shrink: 0;

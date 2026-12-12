@@ -182,10 +182,11 @@ describe('Design System - SVG Icons', () => {
     const fallbackHtml = renderToString(<PlantIcon plantKey="unknown_plant_123" size={20} />);
 
     expect(chiliHtml).toContain('width="28"');
+    expect(chiliHtml).toContain('data-plant-logo="tsilli"');
     expect(estonianHtml).toContain('width="24"');
+    expect(estonianHtml).toContain('data-plant-logo="korvits"');
     expect(fallbackHtml).toContain('width="20"');
-    // fallback resolves to CarrotIcon which has path M14.5 9.5 6 18
-    expect(fallbackHtml).toContain('M14.5 9.5 6 18');
+    expect(fallbackHtml).toContain('data-plant-logo="sprout"');
   });
 });
 
