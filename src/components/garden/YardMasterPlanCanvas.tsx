@@ -2,16 +2,27 @@ import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react'
 import { Sprout, RotateCw, Copy, Trash2, Compass, Pentagon } from 'lucide-react';
 import { YardPlan, GardenEntity, Point2D } from '../../types';
 import { SolarEngine } from '../../logic/solarEngine';
-import { SoilRecipesDialog } from '../dialogs/SoilRecipesDialog';
 import { useGarden } from '../../context/GardenContext';
 import { EntityPreset, YardPlanPreset } from '../../data/gardenEntityPresets';
 import { useYardStore, useYardTemporal } from '../../stores/yardStore';
-import { CadastralPlotSearchDialog } from '../dialogs/CadastralPlotSearchDialog';
-import { GardenBinderPrintDialog } from '../dialogs/GardenBinderPrintDialog';
 import { CanvasMinimap } from './CanvasMinimap';
 import { CompanionConnectionEdge } from '../../logic/companionConnectionEngine';
 import { SunHeatmapOverlayLayer, SunHeatmapLegend } from './SunHeatmapOverlayLayer';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
+
+const SoilRecipesDialog = lazyWithRetry(() =>
+  import('../dialogs/SoilRecipesDialog').then((m) => ({ default: m.SoilRecipesDialog }))
+);
+const CadastralPlotSearchDialog = lazyWithRetry(() =>
+  import('../dialogs/CadastralPlotSearchDialog').then((m) => ({
+    default: m.CadastralPlotSearchDialog
+  }))
+);
+const GardenBinderPrintDialog = lazyWithRetry(() =>
+  import('../dialogs/GardenBinderPrintDialog').then((m) => ({
+    default: m.GardenBinderPrintDialog
+  }))
+);
 
 const CompanionOverlayLayer = lazyWithRetry(() =>
   import('./CompanionOverlayLayer').then((m) => ({ default: m.CompanionOverlayLayer }))
@@ -579,6 +590,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
         onZoomIn={camera.zoomIn}
         onZoomOut={camera.zoomOut}
         onFitView={camera.fitView}
+        zoomPercentage={camera.zoomPercentage}
         snapToGrid={snapToGrid}
         onToggleSnap={() => setSnapToGrid((s) => !s)}
         toolMode={toolMode}
@@ -1060,26 +1072,34 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
 
       <YardPresetToast message={presetToast} />
 
-      <SoilRecipesDialog
-        isOpen={showSoilDialog}
-        onDismiss={() => {
-          setShowSoilDialog(false);
-          setSoilDialogDims(undefined);
-        }}
-        initialBedDimensions={soilDialogDims}
-      />
+      <React.Suspense fallback={null}>
+        {showSoilDialog && (
+          <SoilRecipesDialog
+            isOpen={showSoilDialog}
+            onDismiss={() => {
+              setShowSoilDialog(false);
+              setSoilDialogDims(undefined);
+            }}
+            initialBedDimensions={soilDialogDims}
+          />
+        )}
 
-      <CadastralPlotSearchDialog
-        isOpen={showCadastralDialog}
-        onClose={() => setShowCadastralDialog(false)}
-        language={language}
-      />
+        {showCadastralDialog && (
+          <CadastralPlotSearchDialog
+            isOpen={showCadastralDialog}
+            onClose={() => setShowCadastralDialog(false)}
+            language={language}
+          />
+        )}
 
-      <GardenBinderPrintDialog
-        isOpen={showBinderDialog}
-        onClose={() => setShowBinderDialog(false)}
-        language={language}
-      />
+        {showBinderDialog && (
+          <GardenBinderPrintDialog
+            isOpen={showBinderDialog}
+            onClose={() => setShowBinderDialog(false)}
+            language={language}
+          />
+        )}
+      </React.Suspense>
 
       <BedInspector
         isOpen={Boolean(selection.selectedEntity)}

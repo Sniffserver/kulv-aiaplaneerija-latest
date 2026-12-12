@@ -20,6 +20,21 @@ const CACHE_NAMES = {
 };
 
 let swWeatherCooldownUntil = 0;
+const NAVIGATION_NETWORK_TIMEOUT_MS = 3500;
+const WEATHER_NETWORK_TIMEOUT_MS = 5000;
+
+async function fetchWithTimeout(request, timeoutMs) {
+  if (typeof AbortController === 'undefined') {
+    return fetch(request);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(request, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function parseSwRetryAfterMs(headerValue) {
   const fallbackMs = 60 * 1000;
@@ -249,7 +264,7 @@ self.addEventListener('fetch', (event) => {
         }
 
         try {
-          const response = await fetch(event.request);
+          const response = await fetchWithTimeout(event.request, WEATHER_NETWORK_TIMEOUT_MS);
           if (response && response.status === 200) {
             swWeatherCooldownUntil = 0;
             const clone = response.clone();
@@ -329,7 +344,7 @@ self.addEventListener('fetch', (event) => {
       event.respondWith(
         (async () => {
           try {
-            const response = await fetch(event.request);
+            const response = await fetchWithTimeout(event.request, NAVIGATION_NETWORK_TIMEOUT_MS);
             if (response && response.status === 200) {
               const cache = await caches.open(CACHE_NAMES.APP_SHELL);
               await Promise.all([

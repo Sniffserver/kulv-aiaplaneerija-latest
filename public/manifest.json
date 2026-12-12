@@ -6,11 +6,42 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#F7F1E8",
   "theme_color": "#F7F1E8",
   "lang": "et",
   "categories": ["lifestyle", "productivity", "utilities"],
+  "shortcuts": [
+    {
+      "name": "Tänased aiatööd",
+      "short_name": "Kodu",
+      "description": "Ava KÜLV avavaade, ilm ja tänased aiatööd",
+      "url": "/#home",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Aiaplaan ja peenrad",
+      "short_name": "Aiaplaan",
+      "description": "Ava 2D aiaplaan ja peenarde kujundaja",
+      "url": "/#garden",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Külvikalender",
+      "short_name": "Kalender",
+      "description": "Vaata Eesti piirkondlikke külviaknaid ja seemnevaru",
+      "url": "/#calendar",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Aiapäevik ja saak",
+      "short_name": "Päevik",
+      "description": "Lisa saagi- või aiapäeviku kanne",
+      "url": "/#journal",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "/icon.svg",

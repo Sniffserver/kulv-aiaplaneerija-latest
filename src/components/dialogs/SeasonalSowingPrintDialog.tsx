@@ -117,12 +117,17 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
     >
       {/* Print-specific stylesheet */}
       <style>{`
+        @page {
+          margin: 12mm;
+        }
         @media print {
           body * {
             visibility: hidden !important;
           }
           #seasonal-sowing-printable, #seasonal-sowing-printable * {
             visibility: visible !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
           #seasonal-sowing-printable {
             position: absolute !important;
@@ -130,8 +135,8 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
             top: 0 !important;
             width: 100% !important;
             background: #FFFFFF !important;
-            color: #000000 !important;
-            padding: 20px !important;
+            color: #1A1E18 !important;
+            padding: 16px !important;
             margin: 0 !important;
             box-shadow: none !important;
             border: none !important;
@@ -146,14 +151,18 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
             width: 100%;
             border-collapse: collapse;
           }
+          thead {
+            display: table-header-group;
+          }
           tr {
+            break-inside: avoid;
             page-break-inside: avoid;
             page-break-after: auto;
           }
           th, td {
-            border: 1px solid #CCCCCC !important;
+            border: 1px solid #CFC7B8 !important;
             padding: 6px 8px !important;
-            font-size: 10pt !important;
+            font-size: 9.5pt !important;
           }
         }
       `}</style>

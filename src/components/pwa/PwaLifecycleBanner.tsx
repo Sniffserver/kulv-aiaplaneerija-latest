@@ -23,7 +23,7 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
         role="status"
         aria-live="polite"
         data-testid="pwa_update_banner"
-        className="kulv-organic-enter kulv-herbarium-surface flex flex-wrap items-center justify-between gap-2.5 px-4 py-1.5 border-b border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
+        className="kulv-no-print kulv-organic-enter kulv-herbarium-surface flex flex-wrap items-center justify-between gap-2.5 px-4 py-1.5 border-b border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
       >
         <div className="flex items-center gap-2 font-medium min-w-0">
           <RefreshCw
@@ -82,15 +82,15 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
         role="status"
         aria-live="polite"
         data-testid="pwa_offline_banner"
-        className="kulv-organic-enter flex items-center justify-between gap-2.5 px-4 py-2 border-b border-[var(--kulv-warning,#B8761B)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/65 text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
+        className="kulv-no-print kulv-organic-enter flex items-center justify-between gap-2 px-3.5 sm:px-4 py-1.5 border-b border-[var(--kulv-warning,#B8761B)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/65 text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
       >
-        <div className="flex items-center gap-2 font-medium">
+        <div className="flex items-center gap-2 font-medium min-w-0">
           <WifiOff
             size={15}
             className="shrink-0 text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]"
             aria-hidden="true"
           />
-          <span>
+          <span className="leading-snug">
             {isEn
               ? 'Offline mode — garden data and recent weather remain safely cached on this device.'
               : 'Võrguühenduseta režiim — aia andmed ja viimane ilmaprognoos on turvaliselt seadmes.'}
@@ -106,7 +106,7 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
         role="region"
         aria-label={isEn ? 'Install application' : 'Paigalda rakendus'}
         data-testid="pwa_install_banner"
-        className="kulv-organic-enter kulv-herbarium-surface flex flex-wrap items-center justify-between gap-2.5 px-4 py-1.5 border-b border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
+        className="kulv-no-print kulv-organic-enter kulv-herbarium-surface flex flex-wrap items-center justify-between gap-2.5 px-4 py-1.5 border-b border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
       >
         <div className="flex items-center gap-2 min-w-0">
           <Download
@@ -150,7 +150,7 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
         role="region"
         aria-label={isEn ? 'Install on iOS' : 'Paigalda iOS-is'}
         data-testid="pwa_ios_install_banner"
-        className="kulv-organic-enter kulv-herbarium-surface flex flex-col gap-1.5 px-4 py-1.5 border-b border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
+        className="kulv-no-print kulv-organic-enter kulv-herbarium-surface flex flex-col gap-1.5 px-4 py-1.5 border-b border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm"
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 min-w-0">

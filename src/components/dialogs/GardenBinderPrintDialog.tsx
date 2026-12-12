@@ -231,6 +231,8 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
           }
           #garden_binder_printable, #garden_binder_printable * {
             visibility: visible !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
           #garden_binder_printable {
             position: absolute !important;
@@ -239,17 +241,26 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
             width: 100% !important;
             margin: 0 !important;
             padding: 0 !important;
-            background: white !important;
-            color: #1a1a1a !important;
+            background: #ffffff !important;
+            color: #1a1e18 !important;
+            box-shadow: none !important;
           }
           .binder-page {
             page-break-after: always !important;
             break-after: page !important;
             min-height: 98vh !important;
-            padding: 20mm 16mm !important;
+            padding: 18mm 14mm !important;
             box-sizing: border-box !important;
+            background: #ffffff !important;
           }
-          .print-avoid-break {
+          .binder-page:last-child {
+            page-break-after: auto !important;
+            break-after: auto !important;
+          }
+          thead {
+            display: table-header-group !important;
+          }
+          .print-avoid-break, tr {
             break-inside: avoid !important;
             page-break-inside: avoid !important;
           }

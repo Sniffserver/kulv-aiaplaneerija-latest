@@ -10,7 +10,6 @@ import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import { ScreenErrorBoundary } from '../common/ScreenErrorBoundary';
 import { PwaLifecycleBanner } from '../pwa/PwaLifecycleBanner';
 import { MobileMoreSheet } from './MobileMoreSheet';
-import { GuidedTourModal } from '../onboarding/GuidedTourModal';
 import {
   dismissOnboardingChecklist,
   loadOnboardingPrefs,
@@ -40,7 +39,6 @@ import {
   Tag,
   Search
 } from 'lucide-react';
-import { QuickJumpPalette } from './QuickJumpPalette';
 import { ComfortQuickPopover } from './ComfortQuickPopover';
 import {
   applyComfortPreferencesToDOM,
@@ -56,12 +54,8 @@ import {
   markLandingSeen,
   shouldShowFirstVisitLanding
 } from '../../lib/entitlements';
-import {
-  EstonianLegalCenterModal,
-  type LegalTabId
-} from '../legal/EstonianLegalCenterModal';
+import type { LegalTabId } from '../legal/EstonianLegalCenterModal';
 import { PrivacyStorageNoticeBar } from '../legal/PrivacyStorageNoticeBar';
-import { CheckoutReturnBanner } from '../monetization/CheckoutReturnBanner';
 
 // Lazy-loaded secondary screens with automatic retry on transient module load errors
 const GardenCanvasScreen = lazyWithRetry(() =>
@@ -122,6 +116,47 @@ const PublicLandingPricingScreen = lazyWithRetry(() =>
     default: m.PublicLandingPricingScreen
   }))
 );
+const QuickJumpPalette = lazyWithRetry(() =>
+  import('./QuickJumpPalette').then((m) => ({ default: m.QuickJumpPalette }))
+);
+const GuidedTourModal = lazyWithRetry(() =>
+  import('../onboarding/GuidedTourModal').then((m) => ({ default: m.GuidedTourModal }))
+);
+const EstonianLegalCenterModal = lazyWithRetry(() =>
+  import('../legal/EstonianLegalCenterModal').then((m) => ({
+    default: m.EstonianLegalCenterModal
+  }))
+);
+const CheckoutReturnBanner = lazyWithRetry(() =>
+  import('../monetization/CheckoutReturnBanner').then((m) => ({
+    default: m.CheckoutReturnBanner
+  }))
+);
+
+const SCREEN_PREFETCHERS: Partial<Record<NavigationScreen, () => Promise<unknown>>> = {
+  garden: () => import('../../screens/GardenCanvasScreen'),
+  plants: () => import('../../screens/PlantsCatalogScreen'),
+  calendar: () => import('../../screens/CalendarScreen'),
+  journal: () => import('../../screens/JournalScreen'),
+  blog: () => import('../../screens/BlogScreen')
+};
+
+const prefetchedScreens = new Set<NavigationScreen>();
+
+function prefetchScreenChunk(screen: NavigationScreen): void {
+  if (prefetchedScreens.has(screen)) return;
+  if (typeof navigator !== 'undefined') {
+    if (navigator.onLine === false) return;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+  }
+  const loader = SCREEN_PREFETCHERS[screen];
+  if (!loader) return;
+  prefetchedScreens.add(screen);
+  void loader().catch(() => {
+    prefetchedScreens.delete(screen);
+  });
+}
 
 function parseCheckoutReturnRef(hash: string): string | null {
   if (!hash.startsWith('#checkout-return')) return null;
@@ -255,6 +290,21 @@ export const AppShell: React.FC = () => {
     const seoKey = legalModalTab ? 'legal' : publicView ? publicView : currentScreen;
     syncSeoMetadata(seoKey, isEn ? 'en' : 'et');
   }, [legalModalTab, publicView, currentScreen, isEn]);
+
+  useEffect(() => {
+    if (import.meta.env.MODE === 'test' || typeof window === 'undefined') return;
+    const warmScreens = () => {
+      (['garden', 'plants', 'calendar', 'journal'] as NavigationScreen[]).forEach((s) => {
+        if (s !== currentScreen) prefetchScreenChunk(s);
+      });
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warmScreens, { timeout: 3500 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warmScreens, 1800);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -640,13 +690,15 @@ export const AppShell: React.FC = () => {
             language={isEn ? 'en' : 'et'}
             onOpenLegal={(tab) => setLegalModalTab(tab)}
           />
-          <EstonianLegalCenterModal
-            isOpen={legalModalTab !== null}
-            activeTab={legalModalTab ?? 'privacy'}
-            language={isEn ? 'en' : 'et'}
-            onSelectTab={(tab) => setLegalModalTab(tab)}
-            onClose={() => setLegalModalTab(null)}
-          />
+          {legalModalTab !== null && (
+            <EstonianLegalCenterModal
+              isOpen={true}
+              activeTab={legalModalTab}
+              language={isEn ? 'en' : 'et'}
+              onSelectTab={(tab) => setLegalModalTab(tab)}
+              onClose={() => setLegalModalTab(null)}
+            />
+          )}
         </Suspense>
       </ScreenErrorBoundary>
     );
@@ -712,6 +764,8 @@ export const AppShell: React.FC = () => {
                 }}
                 type="button"
                 onClick={() => navigateTo(tab.id)}
+                onMouseEnter={() => prefetchScreenChunk(tab.id)}
+                onFocus={() => prefetchScreenChunk(tab.id)}
                 onKeyDown={(e) => handleDesktopNavKeyDown(e, idx)}
                 data-testid={`desktop_nav_item_${tab.id}`}
                 title={`${tab.label} (Alt+${idx + 1})`}
@@ -1003,7 +1057,7 @@ export const AppShell: React.FC = () => {
               data-testid="action_quick_jump"
               title={isEn ? 'Quick Jump & Search (Ctrl+K)' : 'Kiirhüpe ja otsing (Ctrl+K)'}
               aria-label={isEn ? 'Quick Jump and Search' : 'Kiirhüpe ja otsing'}
-              className="kulv-spring-press min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="kulv-spring-press min-h-[44px] min-w-[44px] px-2.5 sm:px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <Search size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">{isEn ? 'Quick Jump' : 'Kiirhüpe'}</span>
@@ -1153,12 +1207,14 @@ export const AppShell: React.FC = () => {
             </Suspense>
           </ScreenErrorBoundary>
           {checkoutReturnRef && (
-            <CheckoutReturnBanner
-              merchantReference={checkoutReturnRef}
-              language={isEn ? 'en' : 'et'}
-              onDismiss={() => setCheckoutReturnRef(null)}
-              onPlanVerified={() => setEntitlementsTick((n) => n + 1)}
-            />
+            <Suspense fallback={null}>
+              <CheckoutReturnBanner
+                merchantReference={checkoutReturnRef}
+                language={isEn ? 'en' : 'et'}
+                onDismiss={() => setCheckoutReturnRef(null)}
+                onPlanVerified={() => setEntitlementsTick((n) => n + 1)}
+              />
+            </Suspense>
           )}
         </main>
 
@@ -1254,79 +1310,81 @@ export const AppShell: React.FC = () => {
         </nav>
       </div>
 
-      {/* Mobile More Bottom Sheet */}
-      <MobileMoreSheet
-        isOpen={showMoreSheet}
-        currentScreen={currentScreen}
-        language={isEn ? 'en' : 'et'}
-        advancedMode={Boolean(settings.advancedMode)}
-        isDarkMode={isDarkMode}
-        onClose={() => setShowMoreSheet(false)}
-        onNavigate={(screen) => navigateTo(screen)}
-        onOpenPlantClinic={openPlantClinic}
-        onOpenGardenAdvisor={() => openGardenAdvisor()}
-        onOpenSoilRecipes={() => setShowSoilRecipes(true)}
-        onOpenBinder={() => setShowBinderDialog(true)}
-        onOpenTour={() => setShowGuidedTour(true)}
-        onOpenShareGarden={isCloudAvailable ? () => setShowShareDialog(true) : undefined}
-        onToggleLanguage={() => setLanguage(language === 'et' ? 'en' : 'et')}
-        onToggleDarkMode={toggleDarkMode}
-        onOpenSettings={() => openSettingsTab('general')}
-        onOpenCloudSync={isCloudAvailable ? () => openSettingsTab('data') : undefined}
-        onOpenPricing={() => openPublicView('pricing')}
-        onOpenLanding={() => openPublicView('landing')}
-        onOpenLegal={() => setLegalModalTab('privacy')}
-        onOpenQuickJump={() => setShowQuickJump(true)}
-        comfortPrefs={comfortPrefs}
-        onToggleComfort={handleToggleComfortPref}
-        planTier={entitlements.tier}
-        cloudAccountLabel={cloudAccountLabel}
-      />
-
-      {/* Global Quick Jump Command Palette (Cmd/Ctrl+K) */}
-      <QuickJumpPalette
-        isOpen={showQuickJump}
-        language={isEn ? 'en' : 'et'}
-        isDarkMode={isDarkMode}
-        comfortPrefs={comfortPrefs}
-        beds={beds}
-        plants={plants}
-        isCloudAvailable={isCloudAvailable}
-        onClose={() => setShowQuickJump(false)}
-        onNavigate={navigateTo}
-        onSelectPlant={(plant) => setSelectedPlantDetail(plant)}
-        onOpenAddTask={() => setShowAddTask(true)}
-        onOpenAddBed={() => setShowAddBed(true)}
-        onOpenSeedPlanner={(tab) => openSeedPlanner(tab)}
-        onOpenPlantClinic={openPlantClinic}
-        onOpenGardenAdvisor={() => openGardenAdvisor()}
-        onOpenSoilRecipes={() => setShowSoilRecipes(true)}
-        onOpenBinder={() => setShowBinderDialog(true)}
-        onOpenShareGarden={() => setShowShareDialog(true)}
-        onOpenSettings={() => openSettingsTab('general')}
-        onToggleDarkMode={toggleDarkMode}
-        onToggleCalmFocus={() => handleToggleComfortPref('calmFocusMode')}
-        onToggleEasyRead={() => handleToggleComfortPref('easyReadMode')}
-        onToggleReducedMotion={() => handleToggleComfortPref('reducedMotion')}
-      />
-
-      {/* Optional 3-Step Guided Botanical Tour Modal */}
-      <GuidedTourModal
-        isOpen={showGuidedTour}
-        language={isEn ? 'en' : 'et'}
-        onClose={() => setShowGuidedTour(false)}
-        onComplete={() => {
-          setOnboardingPrefs((prev) => markGuidedTourCompleted(prev));
-          setShowGuidedTour(false);
-        }}
-      />
-
-      {/* Lazy Dialogs Boundary */}
+      {/* Lazy Dialogs, Sheets & Overlays Boundary */}
       <ScreenErrorBoundary
-        resetKey={`${currentScreen}-${showAddBed}-${showAddTask}-${showAddPlant}-${showAddJournal}-${advisorLaunch.isOpen}-${showSettings}-${showBinderDialog}-${showShareDialog}-${showSoilRecipes}-${quickHarvestState.isOpen}-${Boolean(selectedPlantDetail)}`}
+        resetKey={`${currentScreen}-${showMoreSheet}-${showQuickJump}-${showGuidedTour}-${legalModalTab ?? 'none'}-${showAddBed}-${showAddTask}-${showAddPlant}-${showAddJournal}-${advisorLaunch.isOpen}-${showSettings}-${showBinderDialog}-${showShareDialog}-${showSoilRecipes}-${quickHarvestState.isOpen}-${Boolean(selectedPlantDetail)}`}
         language={isEn ? 'en' : 'et'}
       >
         <Suspense fallback={null}>
+        {showMoreSheet && (
+          <MobileMoreSheet
+            isOpen={showMoreSheet}
+            currentScreen={currentScreen}
+            language={isEn ? 'en' : 'et'}
+            advancedMode={Boolean(settings.advancedMode)}
+            isDarkMode={isDarkMode}
+            onClose={() => setShowMoreSheet(false)}
+            onNavigate={(screen) => navigateTo(screen)}
+            onOpenPlantClinic={openPlantClinic}
+            onOpenGardenAdvisor={() => openGardenAdvisor()}
+            onOpenSoilRecipes={() => setShowSoilRecipes(true)}
+            onOpenBinder={() => setShowBinderDialog(true)}
+            onOpenTour={() => setShowGuidedTour(true)}
+            onOpenShareGarden={isCloudAvailable ? () => setShowShareDialog(true) : undefined}
+            onToggleLanguage={() => setLanguage(language === 'et' ? 'en' : 'et')}
+            onToggleDarkMode={toggleDarkMode}
+            onOpenSettings={() => openSettingsTab('general')}
+            onOpenCloudSync={isCloudAvailable ? () => openSettingsTab('data') : undefined}
+            onOpenPricing={() => openPublicView('pricing')}
+            onOpenLanding={() => openPublicView('landing')}
+            onOpenLegal={() => setLegalModalTab('privacy')}
+            onOpenQuickJump={() => setShowQuickJump(true)}
+            comfortPrefs={comfortPrefs}
+            onToggleComfort={handleToggleComfortPref}
+            planTier={entitlements.tier}
+            cloudAccountLabel={cloudAccountLabel}
+          />
+        )}
+
+        {showQuickJump && (
+          <QuickJumpPalette
+            isOpen={showQuickJump}
+            language={isEn ? 'en' : 'et'}
+            isDarkMode={isDarkMode}
+            comfortPrefs={comfortPrefs}
+            beds={beds}
+            plants={plants}
+            isCloudAvailable={isCloudAvailable}
+            onClose={() => setShowQuickJump(false)}
+            onNavigate={navigateTo}
+            onSelectPlant={(plant) => setSelectedPlantDetail(plant)}
+            onOpenAddTask={() => setShowAddTask(true)}
+            onOpenAddBed={() => setShowAddBed(true)}
+            onOpenSeedPlanner={(tab) => openSeedPlanner(tab)}
+            onOpenPlantClinic={openPlantClinic}
+            onOpenGardenAdvisor={() => openGardenAdvisor()}
+            onOpenSoilRecipes={() => setShowSoilRecipes(true)}
+            onOpenBinder={() => setShowBinderDialog(true)}
+            onOpenShareGarden={() => setShowShareDialog(true)}
+            onOpenSettings={() => openSettingsTab('general')}
+            onToggleDarkMode={toggleDarkMode}
+            onToggleCalmFocus={() => handleToggleComfortPref('calmFocusMode')}
+            onToggleEasyRead={() => handleToggleComfortPref('easyReadMode')}
+            onToggleReducedMotion={() => handleToggleComfortPref('reducedMotion')}
+          />
+        )}
+
+        {showGuidedTour && (
+          <GuidedTourModal
+            isOpen={showGuidedTour}
+            language={isEn ? 'en' : 'et'}
+            onClose={() => setShowGuidedTour(false)}
+            onComplete={() => {
+              setOnboardingPrefs((prev) => markGuidedTourCompleted(prev));
+              setShowGuidedTour(false);
+            }}
+          />
+        )}
         {showAddBed && (
           <AddBedDialog
             isOpen={showAddBed}
@@ -1499,16 +1557,17 @@ export const AppShell: React.FC = () => {
             onSaveSettings={handleSaveSettings}
           />
         )}
+        {legalModalTab !== null && (
+          <EstonianLegalCenterModal
+            isOpen={true}
+            activeTab={legalModalTab}
+            language={isEn ? 'en' : 'et'}
+            onSelectTab={(tab) => setLegalModalTab(tab)}
+            onClose={() => setLegalModalTab(null)}
+          />
+        )}
         </Suspense>
       </ScreenErrorBoundary>
-
-      <EstonianLegalCenterModal
-        isOpen={legalModalTab !== null}
-        activeTab={legalModalTab ?? 'privacy'}
-        language={isEn ? 'en' : 'et'}
-        onSelectTab={(tab) => setLegalModalTab(tab)}
-        onClose={() => setLegalModalTab(null)}
-      />
     </div>
   );
 };

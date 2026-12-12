@@ -4,6 +4,7 @@ import { InteractiveGardenCanvas } from '../InteractiveGardenCanvas';
 import { YardPresetArtwork } from './YardPresetArtwork';
 import { X, Plus, Trash2, Sun, Copy, Compass } from 'lucide-react';
 import { formatEtDecimal } from '../../i18n/estonianGrammar';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1';
@@ -80,6 +81,17 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
       : `${formatEtDecimal(currentBed.length)} × ${formatEtDecimal(currentBed.width)} m · ${plantedCount}/${totalSlots} pesa · ${currentBed.calculatedSunHours}h päikest`;
   }, [currentBed, language]);
 
+  const uniqueBedCrops = useMemo(() => {
+    if (!currentBed) return [];
+    const seen = new Map<string, { plantId: string; plantName: string }>();
+    for (const p of currentBed.plantings) {
+      if (!seen.has(p.plantId)) {
+        seen.set(p.plantId, { plantId: p.plantId, plantName: p.plantName });
+      }
+    }
+    return Array.from(seen.values());
+  }, [currentBed]);
+
   const handleBedChipKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentId: string) => {
     if (beds.length <= 1) return;
     const idx = beds.findIndex((b) => b.id === currentId);
@@ -146,6 +158,29 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {uniqueBedCrops.length > 0 && (
+              <div
+                data-testid="bed_drawer_crop_preview"
+                role="img"
+                aria-label={uniqueBedCrops.map((c) => c.plantName).join(', ')}
+                className="hidden md:inline-flex items-center gap-1 pr-1"
+              >
+                {uniqueBedCrops.slice(0, 4).map((crop) => (
+                  <BotanicalPlantIcon
+                    key={crop.plantId}
+                    plantId={crop.plantId}
+                    plantName={crop.plantName}
+                    size={20}
+                    ariaHidden
+                  />
+                ))}
+                {uniqueBedCrops.length > 4 && (
+                  <span className="text-[11px] font-mono tabular-nums font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                    +{uniqueBedCrops.length - 4}
+                  </span>
+                )}
+              </div>
+            )}
             {currentBed && onAskAdvisor && (
               <button
                 type="button"
@@ -189,7 +224,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
           <div
             role="group"
             aria-label={language === 'en' ? 'Switch garden bed' : 'Vali peenar'}
-            className="flex items-center gap-1.5 flex-1 overflow-x-auto py-0.5"
+            className="flex items-center gap-1.5 flex-1 overflow-x-auto overscroll-x-contain py-0.5"
           >
             {beds.map((bed) => {
               const isSelected = bed.id === currentBed?.id;

@@ -45,6 +45,7 @@ interface YardPlanToolbarProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onFitView: () => void;
+  zoomPercentage?: number;
   snapToGrid: boolean;
   onToggleSnap: () => void;
   toolMode: 'select' | 'polygon' | 'polyline';
@@ -89,6 +90,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
   onZoomIn,
   onZoomOut,
   onFitView,
+  zoomPercentage,
   snapToGrid,
   onToggleSnap,
   toolMode,
@@ -333,12 +335,26 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
             <button
               type="button"
               onClick={onFitView}
-              title={t('action_fit_view')}
+              title={
+                zoomPercentage !== undefined
+                  ? `${t('action_fit_view')} (${zoomPercentage}%)`
+                  : t('action_fit_view')
+              }
               aria-label={t('action_fit_view')}
               className={btnNeutral}
             >
               <Maximize2 size={14} aria-hidden="true" />
-              <span>{t('action_fit_view')}</span>
+              {zoomPercentage !== undefined && (
+                <span
+                  data-testid="toolbar_zoom_readout"
+                  className="font-mono tabular-nums text-[11px] font-bold"
+                >
+                  {zoomPercentage}%
+                </span>
+              )}
+              <span className={zoomPercentage !== undefined ? 'hidden sm:inline' : undefined}>
+                {t('action_fit_view')}
+              </span>
             </button>
             <button
               type="button"
@@ -514,6 +530,14 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
           >
             <Magnet size={15} aria-hidden="true" />
             <span>{t('action_snap')}</span>
+            {snapToGrid && (
+              <span
+                data-testid="toolbar_snap_increment"
+                className="font-mono tabular-nums text-[11px] opacity-80"
+              >
+                · {isEn ? '0.5 m' : '0,5 m'}
+              </span>
+            )}
           </button>
 
           <button

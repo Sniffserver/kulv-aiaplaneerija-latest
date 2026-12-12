@@ -111,5 +111,13 @@ const isTestEnv =
   (typeof process !== 'undefined' && process.env?.NODE_ENV === 'test');
 
 if (typeof window !== 'undefined' && !isTestEnv && isCloudSyncAvailable) {
-  void testConnection();
+  const scheduleCheck = () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    void testConnection();
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(scheduleCheck, { timeout: 3500 });
+  } else {
+    window.setTimeout(scheduleCheck, 1500);
+  }
 }

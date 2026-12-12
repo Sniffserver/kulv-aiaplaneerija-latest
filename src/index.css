@@ -708,7 +708,7 @@
   border-right: 1px solid var(--kulv-border, #c9bfa9);
   justify-content: space-around;
   align-items: center;
-  height: calc(58px + env(safe-area-inset-bottom, 0px));
+  height: calc(54px + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   z-index: 100;
   box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
@@ -825,6 +825,14 @@
   transform: scale(0.975);
 }
 
+@media (max-width: 420px) {
+  .kulv-contextual-cta {
+    padding: 8px 11px;
+    font-size: 0.79rem;
+    gap: 5px;
+  }
+}
+
 /* Phase 6 Onboarding Checklist Grid */
 .kulv-onboarding-grid {
   display: grid;
@@ -848,12 +856,14 @@
   gap: 8px;
 }
 
-/* Main scrollable view area with responsive bottom clearance */
+/* Main scrollable view area with responsive bottom clearance & zero horizontal bounce */
 .app-main-content {
   flex: 1;
+  max-width: 100%;
+  overflow-x: clip;
   overflow-y: auto;
   background-color: var(--kulv-bg, #faf6ed);
-  padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {
@@ -1712,15 +1722,97 @@ html[data-easy-read='true'] p {
 }
 
 @media print {
+  :root,
+  html,
+  html.dark,
+  html[data-palette],
   body {
+    color-scheme: light !important;
     background: #ffffff !important;
-    color: #111111 !important;
+    color: #1a1e18 !important;
+    --kulv-bg: #ffffff;
+    --kulv-surface: #ffffff;
+    --kulv-surface-muted: #f6f2ea;
+    --kulv-workspace: #ffffff;
+    --kulv-text: #1a1e18;
+    --kulv-text-muted: #4b5246;
+    --kulv-text-subtle: #646b5e;
+    --kulv-border: #cfc7b8;
+    --kulv-primary: #3e5637;
+    --kulv-primary-hover: #2d4228;
+    --kulv-primary-strong: #243d2b;
+    --kulv-primary-soft: #e6efe7;
+    --kulv-accent: #c26d3d;
+    --kulv-accent-strong: #8f3e14;
+    --kulv-accent-soft: #f5e2d3;
+    --kulv-warning: #9c6314;
+    --kulv-warning-text: #7a4b00;
+    --kulv-danger: #9d3c23;
+    --kulv-danger-text: #8c1d18;
+    --kulv-info-bg: #e7f2f6;
+    --kulv-info-text: #0f556d;
+    /* Crisp botanical illustration print palette */
+    --kulv-bot-leaf: #527349;
+    --kulv-bot-leaf-deep: #365032;
+    --kulv-bot-leaf-bright: #75985b;
+    --kulv-bot-sage: #94ab82;
+    --kulv-bot-sage-pale: #c4d4b4;
+    --kulv-bot-blue-green: #587a6f;
+    --kulv-bot-stem: #425b3a;
+    --kulv-bot-soil: #8c6d50;
+    --kulv-bot-soil-deep: #614934;
+    --kulv-bot-soil-light: #b69674;
+    --kulv-bot-terra: #d8773a;
+    --kulv-bot-terra-deep: #ad5425;
+    --kulv-bot-ochre: #dfaa3e;
+    --kulv-bot-ochre-light: #f2ce74;
+    --kulv-bot-amber: #c9892a;
+    --kulv-bot-berry: #c44c3c;
+    --kulv-bot-berry-deep: #913026;
+    --kulv-bot-rose: #d27772;
+    --kulv-bot-plum: #7e4863;
+    --kulv-bot-plum-deep: #562c44;
+    --kulv-bot-plum-light: #a7728d;
+    --kulv-bot-indigo: #4b5b7d;
+    --kulv-bot-indigo-deep: #313d58;
+    --kulv-bot-lavender: #8c79a7;
+    --kulv-bot-sky: #6b8cb1;
+    --kulv-bot-cream: #ebdcc2;
+    --kulv-bot-cream-warm: #dec9a7;
+    --kulv-bot-ivory: #f6ecd9;
+    --kulv-bot-ink: #2d3c28;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   .app-header,
   .bottom-nav-bar,
-  .kulv-no-print {
+  .kulv-no-print,
+  .no-print {
     display: none !important;
+  }
+
+  .kulv-botanical-logo,
+  #garden_binder_printable,
+  #seasonal-sowing-printable,
+  .printable-report,
+  [data-testid='shared_garden_viewer'] {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  tr,
+  .print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   .kulv-print-overlay {
