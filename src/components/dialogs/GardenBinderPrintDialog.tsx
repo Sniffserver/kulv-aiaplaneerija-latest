@@ -293,7 +293,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                       : 'Seemnete, peenarde ja saagi välitabel'
                     : isEn
                       ? 'Printable Garden Binder & Map'
-                      : 'Trükitav aia täisköide ja plaan'}
+                      : 'Prinditav aiamapp ja plaan'}
             </h2>
           </div>
 
@@ -301,7 +301,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
             {/* Segmented Mode Switcher: Binder vs Bed Labels vs Health Report */}
             <div
               role="tablist"
-              aria-label={isEn ? 'Print layout mode' : 'Trükirežiim'}
+              aria-label={isEn ? 'Print layout mode' : 'Prindirežiim'}
               onKeyDown={handlePrintModeKeyDown}
               className="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-x-auto max-w-full"
             >
@@ -324,7 +324,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                 }`}
               >
                 <FileText size={14} aria-hidden="true" />
-                <span>{isEn ? 'Garden Map & Binder' : 'Aiaplaan ja köide'}</span>
+                <span>{isEn ? 'Garden Map & Binder' : 'Aiaplaan ja mapp'}</span>
               </button>
               <button
                 ref={(el) => {
@@ -416,7 +416,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
               className="min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
             >
               <Printer size={16} aria-hidden="true" />
-              <span>{isEn ? 'Print / Save PDF' : 'Trüki / Salvesta PDF'}</span>
+              <span>{isEn ? 'Print / Save PDF' : 'Prindi / Salvesta PDF'}</span>
             </button>
 
             <button
@@ -424,7 +424,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
               type="button"
               onClick={onClose}
               data-testid="binder_close_btn"
-              aria-label={isEn ? 'Close print studio' : 'Sulge trükiaken'}
+              aria-label={isEn ? 'Close print studio' : 'Sulge prindiaken'}
               className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
             >
               <X size={20} aria-hidden="true" />
@@ -1210,7 +1210,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                   color: '#1C2419'
                 }}
               >
-                {plan.name || 'Minu aia krundiplaan ja viljavahelduse köide'}
+                {plan.name || 'Minu aia krundiplaan ja aiamapp'}
               </h1>
               <div style={{ fontSize: '13px', color: '#555C4F', marginTop: '6px' }}>
                 Dokument koostatud: <strong>{printDate}</strong> · Piirkond:{' '}
@@ -1528,7 +1528,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                 className="font-serif-display"
                 style={{ margin: 0, fontSize: '22px', fontWeight: 700, color: '#1C2419' }}
               >
-                Seltsilistaimede maatriks ja viljavahelduse reeglid
+                Seltsilistaimede tabel ja külvikorra reeglid
               </h2>
             </div>
 
@@ -1596,7 +1596,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
               }}
             >
               <strong style={{ display: 'block', marginBottom: '4px', color: '#2B3A26' }}>
-                4-aastase viljavahelduse kuldreeglid:
+                4-aastase külvikorra põhireeglid:
               </strong>
               <span>
                 1. Ära istuta maavitsalisi (tomat, kartul, paprika) samale peenrale varem kui 3-4 aasta pärast. <br />
@@ -1701,13 +1701,13 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                   color: '#4F6B45'
                 }}
               >
-                LISA 4 · VÄLIPASS & PÄEVIK
+                LISA 4 · VÄLIPASS JA PÄEVIK
               </div>
               <h2
                 className="font-serif-display"
                 style={{ margin: 0, fontSize: '22px', fontWeight: 700, color: '#1C2419' }}
               >
-                4-aastane viljavahelduse välipass ja vaatlused ({selectedYear || 2026}–{(selectedYear || 2026) + 3})
+                4-aastane külvikorra välipass ja vaatlused ({selectedYear || 2026}–{(selectedYear || 2026) + 3})
               </h2>
               <div style={{ fontSize: '12px', color: '#555C4F', marginTop: '4px' }}>
                 Kanna siia käsitsi tegelikud külvid, komposti lisamised ja saagivaatlused aias töötamisel.

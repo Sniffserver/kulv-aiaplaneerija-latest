@@ -622,7 +622,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         >
           <Sprout size={14} className="shrink-0" aria-hidden="true" />
           <span className="sm:hidden">{language === 'en' ? '3. Season' : '3. Hooaeg'}</span>
-          <span className="hidden sm:inline">{language === 'en' ? '3. Season & Advice' : '3. Hooaeg & nõu'}</span>
+          <span className="hidden sm:inline">{language === 'en' ? '3. Season & Advice' : '3. Hooaeg ja nõu'}</span>
         </button>
       </div>
 
@@ -835,7 +835,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               }`}
             >
               <GitBranch size={13} aria-hidden="true" />
-              <span>{language === 'en' ? 'Companion Links' : 'Kaaslasjooned'}</span>
+              <span>{language === 'en' ? 'Companion Links' : 'Naabrijooned'}</span>
             </button>
 
             {/* Companion Heatmap Toggle */}
@@ -895,12 +895,12 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           <div className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-3 flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
-                {language === 'en' ? 'Companion Planting Harmony Breakdown' : 'Kaaslastaimede harmoonia analüüs'} (
+                {language === 'en' ? 'Companion Planting Harmony Breakdown' : 'Seltsilistaimede koosmõju'} (
                 {bedHarmony.harmonyPercentage}%)
               </span>
               <button
                 type="button"
-                aria-label={language === 'en' ? 'Close harmony breakdown' : 'Sulge harmoonia analüüs'}
+                aria-label={language === 'en' ? 'Close harmony breakdown' : 'Sulge koosmõju vaade'}
                 onClick={() => setShowHarmonyDrawer(false)}
                 className="w-9 h-9 flex items-center justify-center border-none bg-transparent cursor-pointer text-[var(--kulv-text-muted,#5F675A)]"
               >
@@ -920,7 +920,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                     }`}
                   >
                     <strong>
-                      {c.plantA} &amp; {c.plantB}:
+                      {c.plantA} + {c.plantB}:
                     </strong>{' '}
                     {c.message}
                   </div>
@@ -959,6 +959,36 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               </button>
             );
           })}
+        </div>
+
+        {/* Calm 1-Line ADHD Orientation Strip for Active Mode / Tool */}
+        <div
+          data-testid="bed_designer_step_helper"
+          className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] pt-1.5 border-t border-[var(--kulv-border,#C9BFA9)]/45 leading-relaxed"
+        >
+          {designerMode === 'construction'
+            ? language === 'en'
+              ? 'Adjust bed height, soil layers, and season-extension profile.'
+              : 'Kohanda peenra kõrgust, mullakihte ja kattevalikuid.'
+            : activeTab === 'geometry'
+              ? language === 'en'
+                ? 'Choose a bed shape, set dimensions, or mark inner walkways.'
+                : 'Vali peenra kuju, määra mõõdud või märgi sisemised käigurajad.'
+              : activeTab === 'arrange'
+                ? language === 'en'
+                  ? 'Pick a companion mix, compare the Before/After preview, then apply in one tap.'
+                  : 'Vali sobiv kooslus, võrdle eelvaadet ja rakenda ühe klõpsuga.'
+                : activeTab === 'agronomy'
+                  ? language === 'en'
+                    ? 'Review companion pairs, crop rotation alerts, and next succession ideas.'
+                    : 'Vaata seltsilistaimede sobivust, külvikorra hoiatusi ja järelkülvi ideid.'
+                  : activeTab === 'harvest'
+                    ? language === 'en'
+                      ? 'Log harvested yields from this bed and track seasonal totals.'
+                      : 'Märgi siit peenrast korjatud saak ja jälgi hooaja koguseid.'
+                    : language === 'en'
+                      ? '1. Pick a plant below · 2. Tap an open soil slot · 3. Tap a planted slot to care or harvest.'
+                      : '1. Vali alt taim · 2. Puuduta vaba mullapesa · 3. Istutatud pesa avab kastmise ja saagi.'}
         </div>
       </div>
 

@@ -77,7 +77,7 @@ const StatusDisplay: React.FC<{ status: BedRotationStatus; isEn: boolean }> = ({
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] whitespace-nowrap">
         <Sparkles size={14} aria-hidden="true" className="shrink-0" />
-        <span>{isEn ? 'Nitrogen boost' : 'Lämmastikusünergia'}</span>
+        <span>{isEn ? 'Nitrogen boost' : 'Lämmastiku tugi'}</span>
       </span>
     );
   }
@@ -92,7 +92,7 @@ const StatusDisplay: React.FC<{ status: BedRotationStatus; isEn: boolean }> = ({
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] whitespace-nowrap">
       <CheckCircle2 size={14} aria-hidden="true" className="shrink-0" />
-      <span>{isEn ? 'Safe' : 'Tasakaalus'}</span>
+      <span>{isEn ? 'Safe' : 'Korras'}</span>
     </span>
   );
 };
@@ -103,7 +103,7 @@ const AlertDetailList: React.FC<{ alerts: RotationConflictAlert[]; isEn: boolean
       <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
         {isEn
           ? 'No botanical rotation conflicts detected for this season.'
-          : 'Sellel hooajal viljavahelduse konflikte ei tuvastatud.'}
+          : 'Sellel hooajal külvikorra konflikte ei ole.'}
       </p>
     );
   }
@@ -258,8 +258,8 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
         ? `Bed "${bedAudit.bedName}" has rotation alerts (${conflictSummary.join('; ')}) with ${activeNames.join(', ') || 'current crops'} in ${selectedYear}. What should I plant in ${summary.nextYear} and how can I rebuild soil health?`
         : `Suggest a safe ${summary.nextYear} crop rotation and succession sequence for bed "${bedAudit.bedName}" after ${activeNames.join(', ') || 'this season'} in ${selectedYear}.`
       : conflictSummary.length > 0
-        ? `Peenral "${bedAudit.bedName}" on viljavahelduse hoiatused (${conflictSummary.join('; ')}) ${selectedYear}. a kultuuridega (${activeNames.join(', ') || 'praegused taimed'}). Mida istutada ${summary.nextYear}. aastal ja kuidas mulda turgutada?`
-        : `Soovita ohutut ${summary.nextYear}. a viljavaheldust ja järelkülvi peenrale "${bedAudit.bedName}" pärast ${selectedYear}. a taimi (${activeNames.join(', ') || 'selle hooaja taimed'}).`;
+        ? `Peenral "${bedAudit.bedName}" on külvikorra hoiatused (${conflictSummary.join('; ')}) ${selectedYear}. a taimedega (${activeNames.join(', ') || 'praegused taimed'}). Mida istutada ${summary.nextYear}. aastal ja kuidas mulda turgutada?`
+        : `Soovita ohutut ${summary.nextYear}. a külvikorda ja järelkülvi peenrale "${bedAudit.bedName}" pärast ${selectedYear}. a taimi (${activeNames.join(', ') || 'selle hooaja taimed'}).`;
     onAskAdvisor({ initialPrompt: prompt, focusBedId: bedAudit.bedId });
   };
 
@@ -290,7 +290,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
     setStatusNotice(
       isEn
         ? 'Restored previous rotation plan and year selection.'
-        : 'Eelmine viljavaheldusplaan ja aasta valik taastati.'
+        : 'Eelmine külvikorra plaan ja aasta valik taastati.'
     );
   };
 
@@ -340,7 +340,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
       harvestDate: plant.optimalHarvestDate || '08-25',
       daysToMaturity: plant.daysToMaturity || 75,
       protectionType: bedAudit.isGreenhouse ? 'greenhouse' : 'none',
-      notes: isEn ? 'Scheduled from Rotation Matrix suggestion' : 'Lisatud viljavahelduse soovitusest'
+      notes: isEn ? 'Scheduled from Rotation Matrix suggestion' : 'Lisatud külvikorra soovitusest'
     });
 
     const displayName = isEn ? plant.nameEn || plant.name : plant.name;
@@ -404,18 +404,18 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
     { id: 'caution', labelEt: 'Ettevaatust', labelEn: 'Caution', count: summary.cautionBeds },
     {
       id: 'safe',
-      labelEt: 'Tasakaalus',
+      labelEt: 'Korras',
       labelEn: 'Safe',
       count: summary.safeBeds + summary.synergyBeds
     },
-    { id: 'no_history', labelEt: 'Ajalooga tühi', labelEn: 'No history', count: summary.noHistoryBeds }
+    { id: 'no_history', labelEt: 'Ajalugu puudub', labelEn: 'No history', count: summary.noHistoryBeds }
   ];
 
   const pastYears = [selectedYear - 3, selectedYear - 2, selectedYear - 1];
 
   return (
     <section
-      aria-label={isEn ? 'Multi-year crop rotation matrix' : 'Mitmeaastase viljavahelduse maatriks'}
+      aria-label={isEn ? 'Multi-year crop rotation matrix' : 'Mitmeaastane külvikorra maatriks'}
       data-testid="rotation_matrix_panel"
       className="flex flex-col gap-4"
     >
@@ -424,12 +424,20 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="min-w-0">
             <h2 className="m-0 text-xl sm:text-2xl font-bold font-serif-display text-[var(--kulv-text,#2A2E24)]">
-              {isEn ? 'Multi-Year Crop Rotation & Bed History' : 'Mitmeaastane viljavaheldus ja peenarde ajalugu'}
+              {isEn ? 'Multi-Year Crop Rotation & Bed History' : 'Mitmeaastane külvikord ja peenarde ajalugu'}
             </h2>
             <p className="m-0 mt-1 text-xs sm:text-sm text-[var(--kulv-text-muted,#5F675A)]">
               {isEn
                 ? 'Automatically audits live yard-plan plantings against multi-year bed history and recommends safe next-season families.'
-                : 'Kontrollib automaatselt krundiplaani aktiivseid taimi varasemate aastate vastu ja soovitab järgmise hooaja ohutuid sugukondi.'}
+                : 'Võrdleb automaatselt krundiplaani taimi varasemate aastatega ja soovitab järgmiseks hooajaks ohutud taimerühmad.'}
+            </p>
+            <p
+              data-testid="rotation_matrix_step_helper"
+              className="m-0 mt-1.5 text-[11px] font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
+            >
+              {isEn
+                ? '1. Pick a year · 2. Check alerts or edit bed history · 3. Plan next season in one click.'
+                : '1. Vali aasta · 2. Kontrolli hoiatusi ja muuda ajalugu · 3. Planeeri järgmine hooaeg ühe klõpsuga.'}
             </p>
           </div>
 
@@ -521,7 +529,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
 
           <div className="p-3.5">
             <div className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
-              {isEn ? 'Safe & boosted beds' : 'Tasakaalus peenrad'}
+              {isEn ? 'Safe & boosted beds' : 'Korras peenrad'}
             </div>
             <div
               data-testid="rotation_kpi_safe"
@@ -530,7 +538,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
               {summary.safeBeds + summary.synergyBeds}
             </div>
             <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
-              {summary.synergyBeds} {isEn ? 'with legume boost' : 'lämmastikusünergiaga'}
+              {summary.synergyBeds} {isEn ? 'with legume boost' : 'lämmastiku toega'}
             </div>
           </div>
 
@@ -564,7 +572,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
           <div
             role="group"
-            aria-label={isEn ? 'Filter beds by rotation status' : 'Filtreeri peenraid viljavahelduse oleku järgi'}
+            aria-label={isEn ? 'Filter beds by rotation status' : 'Filtreeri peenraid külvikorra oleku järgi'}
             className="flex items-center gap-1.5 flex-wrap"
           >
             {filterButtons.map((btn) => {
@@ -576,7 +584,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
                   data-testid={`rotation_filter_${btn.id}`}
                   aria-pressed={active}
                   onClick={() => setStatusFilter(btn.id)}
-                  className={`min-h-[40px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors border ${
+                  className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors border ${
                     active
                       ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-[var(--kulv-primary,#4F6B45)]'
                       : 'bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -601,15 +609,15 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
               onChange={(e) => setSearchQuery(e.target.value)}
               data-testid="rotation_search_input"
               aria-label={isEn ? 'Search beds or crops' : 'Otsi peenraid või taimi'}
-              placeholder={isEn ? 'Search bed, crop, family...' : 'Otsi peenart, taime, sugukonda...'}
-              className="w-full min-h-[42px] pl-9 pr-8 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)]"
+              placeholder={isEn ? 'Search bed, crop, family...' : 'Otsi peenart, taime või rühma...'}
+              className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label={isEn ? 'Clear search' : 'Tühjenda otsing'}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] flex items-center justify-center bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] cursor-pointer"
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] cursor-pointer"
               >
                 <X size={14} aria-hidden="true" />
               </button>
@@ -978,7 +986,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
                                   <h3 className="m-0 mb-2 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
                                     {isEn
                                       ? `Ranked ${summary.nextYear} Rotation Options`
-                                      : `${summary.nextYear}. a parimad viljavahelduse valikud`}
+                                      : `${summary.nextYear}. a parimad külvikorra valikud`}
                                   </h3>
                                   <ul className="m-0 p-0 list-none divide-y divide-[var(--kulv-border,#C9BFA9)]/60">
                                     {bedAudit.recommendations.map((rec) => (

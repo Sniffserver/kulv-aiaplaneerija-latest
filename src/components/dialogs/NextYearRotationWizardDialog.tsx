@@ -127,12 +127,12 @@ export const NextYearRotationWizardDialog: React.FC<NextYearRotationWizardDialog
             >
               {isEn
                 ? `Next-Season Rotation & Bed Cloning (${targetYear})`
-                : `Järgmise hooaja kloonimine ja viljavaheldus (${targetYear})`}
+                : `Järgmise hooaja plaan ja külvikord (${targetYear})`}
             </h2>
             <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-1">
               {isEn
                 ? 'Automatically rotates crops across beds using 3–4 year botanical break rules and nitrogen synergies.'
-                : 'Paigutab kultuurid automaatselt ümber 3–4 aastase viljavahelduse ja lämmastikusünergia alusel.'}
+                : 'Paigutab taimed automaatselt ümber 3–4 aasta külvikorra ja lämmastiku toe järgi.'}
             </p>
           </div>
 
@@ -140,7 +140,7 @@ export const NextYearRotationWizardDialog: React.FC<NextYearRotationWizardDialog
             type="button"
             onClick={onClose}
             data-testid="wizard_close_btn"
-            aria-label={isEn ? 'Close next-season wizard' : 'Sulge järgmise hooaja viisard'}
+            aria-label={isEn ? 'Close next-season wizard' : 'Sulge järgmise hooaja abiline'}
             className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >
             <X size={18} aria-hidden="true" />
@@ -175,7 +175,7 @@ export const NextYearRotationWizardDialog: React.FC<NextYearRotationWizardDialog
                 <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
                   {isEn
                     ? 'Swaps open-bed crops safely and fills gaps with top-ranked families.'
-                    : 'Vahetab avamaapeenarde kultuurid ohutult ja soovitab parimad järgnevad sugukonnad.'}
+                    : 'Vahetab avamaapeenarde taimed ohutult ja soovitab sobivad taimerühmad.'}
                 </span>
               </button>
 
@@ -198,7 +198,7 @@ export const NextYearRotationWizardDialog: React.FC<NextYearRotationWizardDialog
                 <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
                   {isEn
                     ? 'Copies current crops as-is and flags any family conflicts to adjust.'
-                    : 'Kopeerib praegused kultuurid samadele peenardele ja märgib konfliktid muutmiseks.'}
+                    : 'Kopeerib praegused taimed samadele peenardele ja märgib konfliktid ülevaatamiseks.'}
                 </span>
               </button>
             </div>
@@ -223,7 +223,7 @@ export const NextYearRotationWizardDialog: React.FC<NextYearRotationWizardDialog
                 <span className="block text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
                   {isEn
                     ? `Saves ${plan.archivePayloads.length} planted bed records so future seasons keep accurate 3–4 year soil memory.`
-                    : `Salvestab ${plan.archivePayloads.length} peenra andmed, et tulevaste aastate viljavaheldus püsiks täpne.`}
+                    : `Salvestab ${plan.archivePayloads.length} peenra andmed, et tulevaste aastate külvikord püsiks täpne.`}
                 </span>
               </span>
             </label>
@@ -262,7 +262,12 @@ export const NextYearRotationWizardDialog: React.FC<NextYearRotationWizardDialog
             <span className="text-[var(--kulv-primary-strong,#243D2B)] inline-flex items-center gap-1">
               <Sparkles size={12} aria-hidden="true" />
               <span>
-                {plan.synergyBedsCount} {isEn ? 'nitrogen synergies' : 'lämmastikusünergiat'}
+                {plan.synergyBedsCount}{' '}
+                {isEn
+                  ? 'nitrogen synergies'
+                  : plan.synergyBedsCount === 1
+                    ? 'lämmastiku toega peenar'
+                    : 'lämmastiku toega peenart'}
               </span>
             </span>
             {plan.fallowBedsCount > 0 && (
@@ -282,7 +287,7 @@ export const NextYearRotationWizardDialog: React.FC<NextYearRotationWizardDialog
             <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] p-6 text-center text-sm text-[var(--kulv-text-muted,#5F675A)]">
               {isEn
                 ? 'Add at least one garden bed first to generate a next-season rotation plan.'
-                : 'Lisa esmalt vähemalt üks peenar, et koostada järgmise hooaja viljavahelduse plaan.'}
+                : 'Lisa esmalt vähemalt üks peenar, et koostada järgmise hooaja külvikorra plaan.'}
             </div>
           ) : (
             <div className="flex flex-col gap-3">

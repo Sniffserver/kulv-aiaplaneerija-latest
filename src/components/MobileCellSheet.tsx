@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { BedPlantingCell, GardenBed, Plant } from '../types';
 import { CompanionEngine, CellSynergyDetails } from '../logic/companionEngine';
 import { CropRotationEngine } from '../logic/cropRotationEngine';
+import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
+import { formatEtCount } from '../i18n/estonianGrammar';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { useGarden } from '../context/GardenContext';
 import {
@@ -94,13 +96,13 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
   }, [cell, coords, isOpen]);
 
   const filteredCandidatePlants = useMemo(() => {
-    const q = cropSearchQuery.trim().toLowerCase();
+    const q = normalizeEstonianSearch(cropSearchQuery);
     if (!q) return allPlants;
     return allPlants.filter(
       (p) =>
-        p.name.toLowerCase().includes(q) ||
-        (p.nameEn && p.nameEn.toLowerCase().includes(q)) ||
-        p.family.toLowerCase().includes(q)
+        normalizeEstonianSearch(p.name).includes(q) ||
+        (p.nameEn && normalizeEstonianSearch(p.nameEn).includes(q)) ||
+        normalizeEstonianSearch(p.family).includes(q)
     );
   }, [allPlants, cropSearchQuery]);
 
@@ -216,7 +218,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
         </div>
 
         {/* Scrollable Sheet Body */}
-        <div className="px-4 sm:px-5 pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] overflow-y-auto flex flex-col gap-3.5">
+        <div className="flex-1 px-4 sm:px-5 py-3.5 overflow-y-auto flex flex-col gap-3.5">
           {/* Action Feedback Toast */}
           {actionFeedback && (
             <div
@@ -245,7 +247,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                 </div>
                 <div className="flex flex-col min-w-0">
                   <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                    {isEn ? 'Family' : 'Sugukond'}
+                    {isEn ? 'Family' : 'Taimerühm'}
                   </span>
                   <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
                     {plantInfo.family}
@@ -301,7 +303,9 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                       </span>
                     </div>
                     <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] shrink-0">
-                      {synergyDetails.relationships.length} {isEn ? 'nearby' : 'naabrit'}
+                      {isEn
+                        ? `${synergyDetails.relationships.length} nearby`
+                        : formatEtCount(synergyDetails.relationships.length, 'naaber', 'naabrit')}
                     </span>
                   </div>
 
@@ -336,34 +340,21 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                 />
                 <span className="leading-relaxed">
                   <strong>
-                    {isEn ? `Rotation (${canonicalFamily}):` : `Viljavaheldus (${canonicalFamily}):`}
+                    {isEn ? `Rotation (${canonicalFamily}):` : `Külvikord (${canonicalFamily}):`}
                   </strong>{' '}
                   {isEn
                     ? `Avoid planting other ${canonicalFamily.toLowerCase()} crops in this spot next spring.`
-                    : `järgmisel kevadel ära istuta sellesse lahtrisse teisi ${canonicalFamily.toLowerCase()} esindajaid.`}
+                    : `järgmisel kevadel ära istuta sellesse kohta sama taimerühma (${canonicalFamily.toLowerCase()}) taimi.`}
                 </span>
               </div>
 
-              {/* Primary Touch-Friendly Actions Grid */}
+              {/* Secondary Care, Growth Curve & Journal Actions */}
               <div className="flex flex-col gap-2">
                 <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
-                  {isEn ? 'Quick actions' : 'Kiirtoimingud taimel'}
+                  {isEn ? 'More actions' : 'Lisatoimingud'}
                 </div>
 
-                {/* Dual Harvest Modes: Keep Plant vs Free Cell */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    data-testid="mobile_cell_harvest_keep"
-                    onClick={() => handleHarvestClick(true)}
-                    className="kulv-spring-press min-h-[48px] px-3.5 py-2.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                  >
-                    <Sprout size={16} className="shrink-0" aria-hidden="true" />
-                    <span className="truncate">
-                      {isEn ? 'Pick & keep plant' : 'Korja ja jäta taim'}
-                    </span>
-                  </button>
-
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     data-testid="mobile_cell_harvest_free"
@@ -372,21 +363,8 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                   >
                     <Scissors size={16} className="shrink-0" aria-hidden="true" />
                     <span className="truncate">
-                      {isEn ? 'Harvest & free cell' : 'Korista ja vabasta lahter'}
+                      {isEn ? 'Harvest & free cell' : 'Korja ja vabasta'}
                     </span>
-                  </button>
-                </div>
-
-                {/* Daily Care, Growth Curve & Journal Actions */}
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    data-testid="mobile_cell_water"
-                    onClick={handleWaterClick}
-                    className="kulv-spring-press min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                  >
-                    <Droplets size={16} className="shrink-0" aria-hidden="true" />
-                    <span className="truncate">{isEn ? 'Mark watered' : 'Märgi kastetuks'}</span>
                   </button>
 
                   <button
@@ -419,10 +397,10 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                         {showGrowthChart
                           ? isEn
                             ? 'Hide growth curve'
-                            : 'Peida kasvu graafik'
+                            : 'Peida kasvugraafik'
                           : isEn
-                            ? 'Inspect growth curve & milestones'
-                            : 'Vaata kasvu graafikut ja etappe'}
+                            ? 'Inspect growth curve & stages'
+                            : 'Vaata kasvugraafikut ja etappe'}
                       </span>
                     </span>
                     {showGrowthChart ? (
@@ -443,7 +421,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                   className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent hover:border-[var(--kulv-danger,#B85C33)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer mt-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <Trash2 size={15} aria-hidden="true" />
-                  <span>{isEn ? 'Remove plant from cell' : 'Eemalda taim ruudustikult'}</span>
+                  <span>{isEn ? 'Remove plant from cell' : 'Eemalda taim peenrast'}</span>
                 </button>
               </div>
 
@@ -559,7 +537,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                     data-testid="mobile_cell_crop_search"
                     value={cropSearchQuery}
                     onChange={(e) => setCropSearchQuery(e.target.value)}
-                    placeholder={isEn ? 'Search crop or family...' : 'Otsi taime või sugukonda...'}
+                    placeholder={isEn ? 'Search crop or family...' : 'Otsi taime või taimerühma...'}
                     className="w-full min-h-[44px] pl-9 pr-12 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-xs text-[var(--kulv-text,#2A2E24)] placeholder:text-[var(--kulv-text-muted,#5F675A)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   />
                   {cropSearchQuery && (
@@ -626,6 +604,36 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
             </div>
           )}
         </div>
+
+        {/* Sticky Thumb-Zone Action Footer */}
+        {cell && plantInfo && (
+          <div
+            data-testid="mobile_cell_sticky_footer"
+            className="px-4 sm:px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)]/95 flex items-center gap-2 shrink-0"
+          >
+            <button
+              type="button"
+              data-testid="mobile_cell_water"
+              onClick={handleWaterClick}
+              className="kulv-spring-press min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            >
+              <Droplets size={16} className="shrink-0" aria-hidden="true" />
+              <span>{isEn ? 'Mark watered' : 'Kasta'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="mobile_cell_harvest_keep"
+              onClick={() => handleHarvestClick(true)}
+              className="kulv-spring-press flex-1 min-h-[48px] px-4 py-2.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            >
+              <Sprout size={16} className="shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                {isEn ? 'Pick & keep plant' : 'Korja ja jäta taim'}
+              </span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

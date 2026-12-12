@@ -75,7 +75,7 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
       return {
         ...prev,
         templateId: 'custom',
-        templateNameEt: 'Kohandatud viljavahelduskava',
+        templateNameEt: 'Kohandatud külvikorrakava',
         templateNameEn: 'Custom Crop Rotation Plan',
         years: updatedYears
       };
@@ -152,7 +152,7 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
               className="font-serif-display"
               style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
             >
-              {language === 'en' ? 'Multi-Year Crop Rotation Planner' : 'Mitmeaastane viljavahelduse planeerija'}
+              {language === 'en' ? 'Multi-Year Crop Rotation Planner' : 'Mitmeaastane külvikorra plaan'}
             </h3>
             <span
               style={{
@@ -208,7 +208,7 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
       {/* Preset Selector */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
         <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--kulv-text-muted, #5F675A)' }}>
-          {language === 'en' ? 'Choose Template:' : 'Vali agronoomiline mall:'}
+          {language === 'en' ? 'Choose Template:' : 'Vali külvikorra mall:'}
         </span>
         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
           {Object.entries(ROTATION_TEMPLATES).map(([key, tpl]) => {
@@ -301,9 +301,9 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
                 }}
               >
                 {yearPlan.targetGuild === 'heavy_feeder'
-                  ? 'Rasketoiteline'
+                  ? 'Toitainenõudlik'
                   : yearPlan.targetGuild === 'nitrogen_fixer'
-                    ? 'Lämmastikurikastaja'
+                    ? 'Lämmastiku koguja'
                     : 'Mõõdukas toituja'}
               </span>
             </button>
@@ -343,7 +343,7 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
                 marginBottom: '6px'
               }}
             >
-              Valitud botaanilised sugukonnad selleks aastaks (klõpsa kohandamiseks):
+              Valitud taimerühmad selleks aastaks (klõpsa muutmiseks):
             </div>
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               {(
@@ -408,7 +408,7 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
                 }}
               >
                 <Sprout size={13} aria-hidden="true" style={{ flexShrink: 0 }} />
-                <span>Soovituslikud Põhjamaa kultuurid:</span>
+                <span>Soovituslikud taimed:</span>
               </div>
               <div style={{ fontSize: '12px' }}>{activeYearPlan.recommendedCrops.join(', ')}</div>
             </div>
@@ -434,7 +434,7 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
                 }}
               >
                 <FlaskConical size={13} aria-hidden="true" style={{ flexShrink: 0 }} />
-                <span>Mulla ettevalmistus & Agronoomiline töötlus:</span>
+                <span>Mulla ettevalmistus ja hooldus:</span>
               </div>
               <input
                 type="text"
@@ -474,7 +474,7 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
               >
                 <BookOpen size={16} color="var(--kulv-primary, #4F6B45)" />
                 <div style={{ fontSize: '11px', color: 'var(--kulv-text, #2A2E24)' }}>
-                  <strong>{famInfo.nameEt} teaduslik viljavaheldusnorm:</strong> Minimaalne vahe{' '}
+                  <strong>{famInfo.nameEt} külvikorra paus:</strong> Minimaalne vahe{' '}
                   <strong>{famInfo.minimumRotationYears} aastat</strong>. Peamised patogeenid:{' '}
                   {famInfo.primaryDiseaseRisks.join(', ')}. (Allikas: {famInfo.evidenceCitation?.source || 'EMÜ'})
                 </div>

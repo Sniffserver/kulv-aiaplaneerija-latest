@@ -218,7 +218,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
             >
               {language === 'en'
                 ? 'Multi-Year Crop Rotation & Succession Planner'
-                : 'Mitmeaastane viljavaheldus ja järjestikülvi ajajoon'}
+                : 'Mitmeaastane külvikord ja järelkülvi ajajoon'}
             </h2>
           </div>
           <p
@@ -317,7 +317,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
             }}
           >
             <Printer size={15} />
-            <span>{language === 'en' ? 'Print Schedule & CSV' : 'Külvikava eksport & print'}</span>
+            <span>{language === 'en' ? 'Print Schedule & CSV' : 'Külvikava eksport ja print'}</span>
           </button>
           <button
             onClick={resetToDemoHistory}
@@ -472,7 +472,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
               <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}>
                 {language === 'en'
                   ? `Agronomic Next-Crop Recommendations for "${targetBedForRec.name}":`
-                  : `Agronoomilised järgluskultuuri soovitused peenrale "${targetBedForRec.name}":`}
+                  : `Järelkülvi soovitused peenrale "${targetBedForRec.name}":`}
               </div>
               <div style={{ fontSize: '11px', color: 'var(--kulv-text-muted, #5F675A)' }}>
                 {language === 'en'
@@ -604,7 +604,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                 textTransform: 'uppercase'
               }}
             >
-              {language === 'en' ? 'GARDEN BED & ROTATION' : 'PEENAR & SEISUND'}
+              {language === 'en' ? 'GARDEN BED & ROTATION' : 'PEENAR JA SEISUND'}
             </div>
 
             {/* Months Strip with Frost Bands */}
@@ -774,7 +774,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                           title={
                             language === 'en'
                               ? 'Configure 3-5 year rotation cycle'
-                              : 'Seadista 3-5 aastane viljavahelduskava'
+                              : 'Seadista 3–5 aastane külvikorrakava'
                           }
                           style={{
                             display: 'flex',
@@ -1090,7 +1090,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
                       >
                         <ScrollText size={13} aria-hidden="true" className="text-[var(--kulv-primary,#4F6B45)] shrink-0" />
                         <span>
-                          {language === 'en' ? '4-Year Bed Crop History' : 'Peenra 4 aasta viljavahelduse logi'}
+                          {language === 'en' ? '4-Year Bed Crop History' : 'Peenra 4 aasta külvikorra logi'}
                         </span>
                       </div>
 

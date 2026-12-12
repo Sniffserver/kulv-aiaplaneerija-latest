@@ -213,7 +213,7 @@ describe('MultiYearRotationMatrixPanel', () => {
     const user = userEvent.setup();
     render(<MultiYearRotationMatrixPanel beds={MOCK_BEDS} allPlants={MOCK_PLANTS} language="et" />);
 
-    expect(screen.getByText(/Mitmeaastane viljavaheldus ja peenarde ajalugu/i)).toBeInTheDocument();
+    expect(screen.getByText(/Mitmeaastane külvikord ja peenarde ajalugu/i)).toBeInTheDocument();
     await user.click(screen.getByTestId('rotation_edit_history_bed_1'));
     expect(screen.getByTestId('bed_history_editor_sheet')).toBeInTheDocument();
 

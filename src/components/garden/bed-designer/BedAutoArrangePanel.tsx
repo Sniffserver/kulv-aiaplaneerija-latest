@@ -213,13 +213,13 @@ export const BedAutoArrangePanel: React.FC<BedAutoArrangePanelProps> = ({
               <span>
                 {language === 'en'
                   ? 'Companion & Auto-Layout Optimizer'
-                  : 'Kaaslastaimede ja peenraplaani optimeerija'}
+                  : 'Seltsilistaimede ja peenraplaani abiline'}
               </span>
             </h4>
             <p className="m-0 mt-1 text-xs text-[var(--kulv-text-muted,#5F675A)]">
               {language === 'en'
                 ? 'Separates incompatible neighbors, pairs beneficial companions, and places tall crops on the north edge—with live Before/After preview.'
-                : 'Eraldab ebasoodsad naabrid, liidab toetavad kaaslastaimed ja seab kõrged taimed põhjaserva — enne rakendamist saad võrrelda eelvaadet.'}
+                : 'Eraldab sobimatud naabrid, seab head seltsilistaimed kõrvuti ja paigutab kõrged taimed põhjaserva — saad eelvaadet enne kinnitamist võrrelda.'}
             </p>
           </div>
         </div>
@@ -263,7 +263,7 @@ export const BedAutoArrangePanel: React.FC<BedAutoArrangePanelProps> = ({
             }`}
           >
             <Layers size={14} aria-hidden="true" />
-            <span>{language === 'en' ? 'Guilds & Crop Mix' : 'Kooslused & taimevalik'}</span>
+            <span>{language === 'en' ? 'Guilds & Crop Mix' : 'Kooslused ja taimevalik'}</span>
           </button>
         </div>
 
@@ -273,7 +273,7 @@ export const BedAutoArrangePanel: React.FC<BedAutoArrangePanelProps> = ({
             <span className="text-[var(--kulv-text-muted,#5F675A)]">
               {language === 'en'
                 ? 'This bed has no plants yet. Switch to Nordic Guilds & Crop Mix to generate a blueprint.'
-                : 'Selles peenras pole veel taimi. Vali põhjamaine kooslus või kultuuride komplekt.'}
+                : 'Selles peenras pole veel taimi. Vali alt põhjamaine kooslus või pane ise taimed kokku.'}
             </span>
             <button
               type="button"
@@ -292,7 +292,7 @@ export const BedAutoArrangePanel: React.FC<BedAutoArrangePanelProps> = ({
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
-                  {language === 'en' ? 'Nordic Companion Guild Presets' : 'Põhjamaised kaaslastaimede kooslused'}
+                  {language === 'en' ? 'Nordic Companion Guild Presets' : 'Põhjamaised seltsilistaimede kooslused'}
                 </span>
                 {hasCurrentCrops && (
                   <button

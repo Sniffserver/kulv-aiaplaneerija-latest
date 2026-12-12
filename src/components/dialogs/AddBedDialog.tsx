@@ -253,7 +253,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                     <span>
                       {isEn
                         ? '4-year automatic crop rotation wizard & 30 monthly AI Plant Clinic photo scans'
-                        : '4-aastane automaatne viljavahelduse nõustaja ja 30 AI taimekliiniku fotoanalüüsi kuus'}
+                        : '4-aastane automaatne külvikorra nõustaja ja 30 AI taimekliiniku fotoanalüüsi kuus'}
                     </span>
                   </li>
                   <li className="flex items-start gap-2">

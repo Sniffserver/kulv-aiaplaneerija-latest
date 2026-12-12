@@ -3,6 +3,7 @@ import { GardenBed, Plant, SeasonWave } from '../../types';
 import { InteractiveGardenCanvas } from '../InteractiveGardenCanvas';
 import { YardPresetArtwork } from './YardPresetArtwork';
 import { X, Plus, Trash2, Sun, Copy, Compass } from 'lucide-react';
+import { formatEtDecimal } from '../../i18n/estonianGrammar';
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1';
@@ -76,7 +77,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
     const plantedCount = currentBed.plantings.length;
     return language === 'en'
       ? `${currentBed.length} × ${currentBed.width} m · ${plantedCount}/${totalSlots} slots · ${currentBed.calculatedSunHours}h sun`
-      : `${currentBed.length} × ${currentBed.width} m · ${plantedCount}/${totalSlots} pesa · ${currentBed.calculatedSunHours}h päikest`;
+      : `${formatEtDecimal(currentBed.length)} × ${formatEtDecimal(currentBed.width)} m · ${plantedCount}/${totalSlots} pesa · ${currentBed.calculatedSunHours}h päikest`;
   }, [currentBed, language]);
 
   const handleBedChipKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentId: string) => {
@@ -132,8 +133,8 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
                 {currentBed
                   ? currentBed.name
                   : language === 'en'
-                    ? 'Bed Planting Studio'
-                    : 'Peenra istutusstuudio'}
+                    ? 'Bed Designer'
+                    : 'Peenra kujundaja'}
               </h2>
               <div
                 data-testid="bed_drawer_plain_summary"
@@ -175,7 +176,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
               type="button"
               onClick={onClose}
               data-testid="close_bed_drawer_btn"
-              aria-label={language === 'en' ? 'Close bed drawer' : 'Sulge peenra sahtel'}
+              aria-label={language === 'en' ? 'Close bed view' : 'Sulge peenravaade'}
               className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
             >
               <X size={18} aria-hidden="true" />
@@ -262,7 +263,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
         </div>
 
         {/* Drawer Body */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {currentBed ? (
             <InteractiveGardenCanvas
               bed={currentBed}

@@ -386,7 +386,7 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
           >
             {isEn
               ? 'Simple mode active. Enable Advanced mode in Settings for building layers, polygon drawing, and cadastral tools.'
-              : 'Lihtne režiim on sees. Hoonete kihid, polügooni joonistamine ja katastriotsing avanevad Seadetes Täiustatud režiimiga.'}
+              : 'Lihtne režiim on sees. Hoonete kihid, vabakujulised peenrad ja krundiotsing avanevad Seadetes Täiustatud režiimiga.'}
           </p>
         )}
       </div>

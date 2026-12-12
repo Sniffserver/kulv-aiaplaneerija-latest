@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GardenBed, Plant } from '../../types';
 import { AgronomicGuild, BedYearHistoryRecord } from '../../types/rotation';
 import { BOTANICAL_FAMILY_DETAILS, CropRotationEngine } from '../../logic/cropRotationEngine';
+import { normalizeEstonianSearch } from '../../logic/quickJumpEngine';
 import { Check, History, Search, Trash2, X } from 'lucide-react';
 
 export interface BedHistoryEditorSheetProps {
@@ -17,7 +18,7 @@ export interface BedHistoryEditorSheetProps {
 }
 
 function guildLabel(guild: AgronomicGuild, isEn: boolean): string {
-  if (guild === 'heavy_feeder') return isEn ? 'Heavy feeder' : 'Rasketoiteline';
+  if (guild === 'heavy_feeder') return isEn ? 'Heavy feeder' : 'Toitainenõudlik';
   if (guild === 'nitrogen_fixer') return isEn ? 'Nitrogen fixer' : 'Lämmastikusiduja';
   if (guild === 'cover_crop') return isEn ? 'Cover crop' : 'Vahekultuur';
   return isEn ? 'Light feeder' : 'Vähenõudlik';
@@ -115,14 +116,14 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
   const catalogById = useMemo(() => new Map(allPlants.map((p) => [p.id, p])), [allPlants]);
 
   const filteredPlants = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalizeEstonianSearch(query);
     const sorted = [...allPlants].sort((a, b) => {
       const aSelected = selectedPlantIds.includes(a.id) ? 0 : 1;
       const bSelected = selectedPlantIds.includes(b.id) ? 0 : 1;
       if (aSelected !== bSelected) return aSelected - bSelected;
       const aName = isEn ? a.nameEn || a.name : a.name;
       const bName = isEn ? b.nameEn || b.name : b.name;
-      return aName.localeCompare(bName);
+      return aName.localeCompare(bName, 'et');
     });
 
     if (!q) return sorted;
@@ -131,11 +132,11 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
       const fam = CropRotationEngine.resolveFamilyId(p);
       const famInfo = BOTANICAL_FAMILY_DETAILS[fam];
       return (
-        p.name.toLowerCase().includes(q) ||
-        (p.nameEn || '').toLowerCase().includes(q) ||
-        fam.toLowerCase().includes(q) ||
-        (famInfo?.nameEt || '').toLowerCase().includes(q) ||
-        (famInfo?.nameEn || '').toLowerCase().includes(q)
+        normalizeEstonianSearch(p.name).includes(q) ||
+        normalizeEstonianSearch(p.nameEn || '').includes(q) ||
+        normalizeEstonianSearch(fam).includes(q) ||
+        normalizeEstonianSearch(famInfo?.nameEt || '').includes(q) ||
+        normalizeEstonianSearch(famInfo?.nameEn || '').includes(q)
       );
     });
   }, [allPlants, query, selectedPlantIds, isEn]);
@@ -210,7 +211,7 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
         aria-labelledby="bed-history-editor-title"
         data-testid="bed_history_editor_sheet"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-lg max-h-[90vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-xl flex flex-col overflow-hidden"
+        className="w-full sm:max-w-lg max-h-[90vh] rounded-t-3xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-xl flex flex-col overflow-hidden"
       >
         {/* Mobile grab handle */}
         <div className="sm:hidden flex justify-center pt-2.5 pb-1" aria-hidden="true">
@@ -231,7 +232,7 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
               <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
                 {isEn
                   ? 'Record prior seasons to unlock accurate conflict & next-crop alerts'
-                  : 'Lisa varasemate aastate kultuurid täpseks viljavahelduse kontrolliks'}
+                  : 'Lisa eelmiste aastate taimed täpseks külvikorra kontrolliks'}
               </p>
             </div>
           </div>
@@ -387,9 +388,20 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 data-testid="bed_history_crop_search"
-                placeholder={isEn ? 'Filter by crop or family...' : 'Otsi taime või sugukonda...'}
-                className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-sm text-[var(--kulv-text,#2A2E24)]"
+                placeholder={isEn ? 'Filter by crop or family...' : 'Otsi taime või taimerühma...'}
+                className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-sm text-[var(--kulv-text,#2A2E24)]"
               />
+              {query.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="bed_history_search_clear_btn"
+                  onClick={() => setQuery('')}
+                  aria-label={isEn ? 'Clear search' : 'Tühjenda otsing'}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                >
+                  <X size={15} aria-hidden="true" />
+                </button>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[240px] overflow-y-auto pr-0.5">

@@ -474,13 +474,13 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                   <span>
                     {isEn
                       ? 'Smart Succession Planner Recommendations'
-                      : 'Nutikas järjestikülvi planeerija'}
+                      : 'Nutikas järelkülvi planeerija'}
                   </span>
                 </span>
                 <span className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
                   {isEn
                     ? 'Ranked by suitability & rotation'
-                    : 'Reastatud sobivuse ja viljavahelduse järgi'}
+                    : 'Reastatud sobivuse ja külvikorra järgi'}
                 </span>
               </div>
               <div className="flex flex-col gap-2">

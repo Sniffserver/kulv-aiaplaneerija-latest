@@ -162,10 +162,10 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
           </span>
           <div className="min-w-0">
             <h3 className="m-0 text-xs font-bold tracking-tight truncate">
-              {language === 'en' ? 'Companion Intelligence' : 'Kaaslastaimede sünergia'}
+              {language === 'en' ? 'Companion Intelligence' : 'Seltsilistaimede sobivus'}
             </h3>
             <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
-              {language === 'en' ? 'Within-bed & 1.5 m neighbor analysis' : 'Peenrasisene & 1,5 m naabrusanalüüs'}
+              {language === 'en' ? 'Within-bed & 1.5 m neighbor analysis' : 'Peenra sees ja 1,5 m ümbruses'}
             </p>
           </div>
         </div>
@@ -232,7 +232,7 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
       {/* Filter Tabs */}
       <div
         role="tablist"
-        aria-label={language === 'en' ? 'Filter companion relationships' : 'Filtreeri kaaslastaimede seoseid'}
+        aria-label={language === 'en' ? 'Filter companion relationships' : 'Filtreeri seltsilistaimede seoseid'}
         className="flex items-center gap-1.5 my-2.5 overflow-x-auto pb-1"
       >
         {FILTER_TABS.map((tab, idx) => {
@@ -332,7 +332,7 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                   {bedHarmony && bedHarmony.negativePairs > 0
                     ? language === 'en'
                       ? 'Auto-Fix Conflicts & Optimize Bed'
-                      : 'Lahenda konfliktid & optimeeri peenar'
+                      : 'Lahenda konfliktid ja paiguta ümber'
                     : language === 'en'
                       ? 'Optimize Bed Layout'
                       : 'Optimeeri peenra paigutus'}

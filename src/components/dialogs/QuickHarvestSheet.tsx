@@ -3,6 +3,7 @@ import { GardenBed, HarvestQuality, JournalEntry, Plant } from '../../types';
 import { getTodayInTimeZone } from '../../logic/dateTime';
 import { Check, Minus, Plus, RotateCcw, Scale, X } from 'lucide-react';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
+import { formatEtCount } from '../../i18n/estonianGrammar';
 
 const HARVEST_PREFS_KEY = 'kulv_quick_harvest_prefs_v1';
 
@@ -232,7 +233,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
 
     const chosenPlant = plants.find((p) => p.id === selectedPlantId) || bedCrops[0] || plants[0];
     if (!chosenPlant) {
-      setErrorMsg(isEn ? 'Select a crop before saving.' : 'Vali enne salvestamist kultuur.');
+      setErrorMsg(isEn ? 'Select a crop before saving.' : 'Vali enne salvestamist taim.');
       return;
     }
 
@@ -287,7 +288,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
         nextCount > 1
           ? isEn
             ? ` · ${nextCount} logged${nextTotalKg > 0 ? ` (${nextTotalKg} kg)` : ''}`
-            : ` · ${nextCount} kirjet${nextTotalKg > 0 ? ` (${nextTotalKg} kg)` : ''}`
+            : ` · ${formatEtCount(nextCount, 'kirje', 'kirjet')}${nextTotalKg > 0 ? ` (${nextTotalKg} kg)` : ''}`
           : '';
       setLoggedBanner(
         isEn
@@ -316,7 +317,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
         aria-labelledby="quick-harvest-title"
         data-testid="quick_harvest_sheet"
         onClick={(e) => e.stopPropagation()}
-        className="kulv-sheet-enter w-full sm:max-w-lg max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-xl flex flex-col overflow-hidden"
+        className="kulv-sheet-enter w-full sm:max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-xl flex flex-col overflow-hidden"
       >
         {/* Archival Vellum Sheet Header + Mobile Grab Handle */}
         <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] shrink-0">
@@ -335,7 +336,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                   {isEn ? 'Quick Harvest Log' : 'Kiire saagikoristus'}
                 </h2>
                 <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
-                  {isEn ? 'Tap bed, crop, and weight · syncs straight to Journal' : 'Vali peenar, kultuur ja kogus · salvestub otse päevikusse'}
+                  {isEn ? 'Tap bed, crop, and weight · syncs straight to Journal' : 'Vali peenar, taim ja kogus · salvestub otse päevikusse'}
                 </p>
               </div>
             </div>
@@ -374,7 +375,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
               <div className="flex items-center justify-between text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
                 <span>{isEn ? '1. Bed' : '1. Peenar'}</span>
                 <span className="text-[11px] font-normal text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
-                  {beds.length} {isEn ? 'beds' : 'peenart'}
+                  {isEn ? `${beds.length} ${beds.length === 1 ? 'bed' : 'beds'}` : formatEtCount(beds.length, 'peenar', 'peenart')}
                 </span>
               </div>
               <div
@@ -409,7 +410,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
           {/* 2. Crop Selection (Planted-in-bed chips first + fallback select) */}
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-              <span>{isEn ? '2. Crop' : '2. Kultuur'}</span>
+              <span>{isEn ? '2. Crop' : '2. Taim'}</span>
               {bedCrops.length > 0 && (
                 <span className="text-[11px] font-normal text-[var(--kulv-text-muted,#5F675A)]">
                   {isEn ? 'Planted in this bed' : 'Istutatud selles peenras'}
@@ -420,7 +421,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
             {bedCrops.length > 0 && (
               <div
                 role="group"
-                aria-label={isEn ? 'Planted crops in selected bed' : 'Valitud peenra kultuurid'}
+                aria-label={isEn ? 'Planted crops in selected bed' : 'Valitud peenra taimed'}
                 className="flex flex-wrap gap-1.5"
               >
                 {bedCrops.map((crop) => {
@@ -448,7 +449,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
             )}
 
             <select
-              aria-label={isEn ? 'Choose crop from catalog' : 'Vali kultuur kataloogist'}
+              aria-label={isEn ? 'Choose crop from catalog' : 'Vali taim kataloogist'}
               data-testid="quick_harvest_plant_select"
               value={selectedPlantId}
               onChange={(e) => setSelectedPlantId(e.target.value)}
@@ -463,7 +464,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                   ))}
                 </optgroup>
               )}
-              <optgroup label={isEn ? 'All catalog crops' : 'Kõik kultuurid'}>
+              <optgroup label={isEn ? 'All catalog crops' : 'Kõik taimed'}>
                 {(bedCrops.length > 0 ? otherCrops : plants).map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.icon} {isEn && p.nameEn ? p.nameEn : p.name}

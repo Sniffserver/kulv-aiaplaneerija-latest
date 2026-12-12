@@ -901,13 +901,13 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   <span className="text-sm font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                     {isEn
                       ? 'Evidence-Based Horticulture Review (Anti-Myth Protocol)'
-                      : 'Tõenduspõhine Aianduskontroll (Anti-Myth Protocol)'}
+                      : 'Tõenduspõhine aianduskontroll'}
                   </span>
                 </div>
                 <p className="m-0 text-[13px] text-[var(--kulv-text,#2A2E24)]">
                   {isEn
                     ? 'KÜLV excludes unverified garden myths. Every crop rotation rule, companion mechanism, and disease remedy is grounded in academic and institutional agronomy research.'
-                    : 'KÜLV välistab kontrollimata aiandusmüüdid. Iga esitatud viljavahelduse reegel, naabrustaime bioloogiline mehhanism ja haigustõrje tugineb akadeemilistele ja riiklikele taimekaitseasutustele.'}
+                    : 'KÜLV välistab kontrollimata aiandusmüüdid. Iga külvikorra reegel, seltsilistaimede seos ja haigustõrje põhineb teadusuuringutel ning riiklike taimekaitseasutuste soovitustel.'}
                 </p>
               </div>
 

@@ -212,7 +212,7 @@ export const BedAgronomyAdvisorPanel: React.FC<BedAgronomyAdvisorPanelProps> = (
           <h4 className="m-0 text-xs font-bold text-[var(--kulv-text,#2A2E24)] flex items-center gap-1.5">
             <Sprout size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
             <span>
-              {language === 'en' ? 'Companion Planting Evidence' : 'Kaaslastaimede botaaniline analüüs'}
+              {language === 'en' ? 'Companion Planting Evidence' : 'Seltsilistaimede sobivus'}
             </span>
           </h4>
           <span className="text-xs font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)]">
@@ -280,7 +280,7 @@ export const BedAgronomyAdvisorPanel: React.FC<BedAgronomyAdvisorPanelProps> = (
           <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 rounded-lg px-2.5 py-2">
             {language === 'en'
               ? 'Plant at least two different crops in this bed to inspect documented companion interactions.'
-              : 'Istuta peenrasse vähemalt kaks erinevat kultuuri, et näha dokumenteeritud kaaslastaimede seoseid.'}
+              : 'Lisa peenrasse vähemalt kaks erinevat taime, et näha heade ja halbade naabrite seoseid.'}
           </div>
         )}
       </section>
@@ -296,11 +296,13 @@ export const BedAgronomyAdvisorPanel: React.FC<BedAgronomyAdvisorPanelProps> = (
             <span>
               {language === 'en'
                 ? `Crop Rotation Audit (${selectedYear})`
-                : `Viljavahelduse kontroll (${selectedYear})`}
+                : `Külvikorra kontroll (${selectedYear})`}
             </span>
           </h4>
           <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-            {bedHistory.length} {language === 'en' ? 'prior season(s) on record' : 'varasemat hooaega ajaloos'}
+            {language === 'en'
+              ? `${bedHistory.length} prior season${bedHistory.length === 1 ? '' : 's'} on record`
+              : `${bedHistory.length} ${bedHistory.length === 1 ? 'varasem hooaeg' : 'varasemat hooaega'} ajaloos`}
           </span>
         </div>
 
@@ -360,10 +362,10 @@ export const BedAgronomyAdvisorPanel: React.FC<BedAgronomyAdvisorPanelProps> = (
               {bedHistory.length === 0
                 ? language === 'en'
                   ? 'No multi-year rotation history recorded for this bed yet. Add prior seasons in the Crop Rotation Timeline to enable pathogen break-year alerts.'
-                  : 'Selle peenra varasemate aastate külviajalugu puudub. Lisa eelmiste hooaegade kultuurid Külvikorra ajajoonel, et aktiveerida haigusriskide kontroll.'
+                  : 'Selle peenra varasem külviajalugu puudub. Lisa eelmiste hooaegade taimed külvikorra vaates, et näha haigusriskide hoiatusi.'
                 : language === 'en'
                   ? 'No rotation family conflicts detected against this bed’s recorded history.'
-                  : 'Peenra registreeritud ajaloo põhjal botaanilisi viljavahelduse konflikte ei tuvastatud.'}
+                  : 'Peenra ajaloo põhjal külvikorra konflikte ei ole.'}
             </span>
           </div>
         )}
@@ -380,11 +382,13 @@ export const BedAgronomyAdvisorPanel: React.FC<BedAgronomyAdvisorPanelProps> = (
             <span>
               {language === 'en'
                 ? `Succession Planning (${selectedYear})`
-                : `Järelkultuuride planeerija (${selectedYear})`}
+                : `Järelkülvi plaan (${selectedYear})`}
             </span>
           </h4>
           <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-            {bedSuccessionSlots.length} {language === 'en' ? 'scheduled slot(s)' : 'planeeritud tsüklit'}
+            {language === 'en'
+              ? `${bedSuccessionSlots.length} scheduled slot${bedSuccessionSlots.length === 1 ? '' : 's'}`
+              : `${bedSuccessionSlots.length} ${bedSuccessionSlots.length === 1 ? 'planeeritud tsükkel' : 'planeeritud tsüklit'}`}
           </span>
         </div>
 

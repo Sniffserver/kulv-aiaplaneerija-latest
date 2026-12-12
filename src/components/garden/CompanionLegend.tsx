@@ -16,7 +16,7 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
       className="companion-legend-widget absolute left-3 bottom-20 bg-[var(--kulv-surface,#FFFDF8)]/95 backdrop-blur-md rounded-xl border border-[var(--kulv-border,#C9BFA9)] shadow-lg z-15 flex flex-col p-3 text-[var(--kulv-text,#2A2E24)] max-w-[320px] transition-all"
       data-testid="companion_legend_widget"
       role="region"
-      aria-label={language === 'en' ? 'Companion Intelligence Legend' : 'Kaaslastaimede legend'}
+      aria-label={language === 'en' ? 'Companion Intelligence Legend' : 'Seltsilistaimede legend'}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
@@ -30,10 +30,10 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
           collapsed
             ? language === 'en'
               ? 'Expand companion legend'
-              : 'Ava kaaslastaimede legend'
+              : 'Ava seltsilistaimede legend'
             : language === 'en'
               ? 'Collapse companion legend'
-              : 'Ahenda kaaslastaimede legend'
+              : 'Peida seltsilistaimede legend'
         }
         className="w-full min-h-[44px] flex items-center justify-between pb-2 border-b border-[var(--kulv-border,#C9BFA9)]/60 cursor-pointer bg-transparent text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
       >
@@ -42,7 +42,7 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
             <Leaf size={14} aria-hidden="true" />
           </span>
           <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
-            {language === 'en' ? 'Companion Legend & Guide' : 'Sünergia legend ja teatmik'}
+            {language === 'en' ? 'Companion Legend & Guide' : 'Seltsilistaimede legend'}
           </span>
         </div>
         <span className="p-1 text-[var(--kulv-text-muted,#5F675A)] rounded" aria-hidden="true">
@@ -55,7 +55,7 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
           {/* Bed Harmony Indicators (Unboxed Herbarium Style, Zero Pills) */}
           <div className="flex flex-col gap-1.5">
             <span className="font-bold text-[10px] text-[var(--kulv-text-muted,#5F675A)] uppercase tracking-wider">
-              {language === 'en' ? 'Bed Harmony Scores' : 'Peenra harmoonia näitajad'}
+              {language === 'en' ? 'Bed Harmony Scores' : 'Peenra sobivuse tase'}
             </span>
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 min-w-[60px] text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
@@ -63,7 +63,7 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
                 <span>80%+</span>
               </span>
               <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                {language === 'en' ? 'High beneficial harmony' : 'Kõrge kasulik sünergia'}
+                {language === 'en' ? 'High beneficial harmony' : 'Väga head naabrid'}
               </span>
             </div>
             <div className="flex items-center gap-2">
