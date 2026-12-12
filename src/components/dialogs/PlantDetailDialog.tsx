@@ -45,6 +45,10 @@ import { SeedPacketEditorSheet } from './SeedPacketEditorSheet';
 import { getPlantEncyclopediaEntry } from '../../data/plantEncyclopedia';
 import { BOTANICAL_FAMILY_DETAILS } from '../../logic/cropRotationEngine';
 import { EstonianSeedStoreLinks } from '../monetization/EstonianSeedStoreLinks';
+import { PlantingCalendar } from '../../logic/plantingCalendar';
+import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../../logic/dateTime';
+import { formatShortPlantSowingWindow } from '../../logic/seasonalActivityEngine';
+import { formatEtCount } from '../../i18n/estonianGrammar';
 
 interface PlantDetailDialogProps {
   plant: Plant | null;
@@ -64,7 +68,7 @@ type EncyclopediaDomain =
   | 'reliability';
 
 export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onDismiss }) => {
-  const { language, addTask, weather, plants } = useGarden();
+  const { language, addTask, weather, plants, settings } = useGarden();
   const selectedYear = useCropRotationStore((s) => s.selectedYear);
   const seedPackets = useSeedInventoryStore((s) => s.packets);
   const addSeedPacket = useSeedInventoryStore((s) => s.addPacket);
@@ -119,7 +123,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
     setActionFeedback(
       language === 'en'
         ? `Added ${packetData.packetsRemaining} packet${packetData.packetsRemaining === 1 ? '' : 's'} of ${label} to your Seed Vault.`
-        : `Lisatud ${packetData.packetsRemaining} pakki (${label}) seemnevarusse.`
+        : `Lisatud ${formatEtCount(packetData.packetsRemaining, 'pakk', 'pakki')} (${label}) seemnevarusse.`
     );
     setTimeout(() => setActionFeedback(null), 4000);
   };
@@ -153,6 +157,13 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
     setTimeout(() => setActionFeedback(null), 3500);
   };
 
+  const springFrostDate = settings?.springFrostDate || '05-20';
+  const quickSowingWindow = (() => {
+    const today = getTodayPartsInTimeZone(DEFAULT_GARDEN_TIMEZONE);
+    const timeline = PlantingCalendar.calculateTimeline(plant, springFrostDate, today.year, 'none');
+    return formatShortPlantSowingWindow(timeline, language);
+  })();
+
   const tabs: { id: EncyclopediaDomain; labelEt: string; labelEn: string; icon: React.ReactNode }[] = [
     { id: 'cultivation', labelEt: 'Kasvatamine', labelEn: 'Cultivation', icon: <Sprout size={14} aria-hidden="true" /> },
     { id: 'habitat', labelEt: 'Kasvukoht', labelEn: 'Habitat', icon: <Sun size={14} aria-hidden="true" /> },
@@ -160,10 +171,10 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
     { id: 'culinary', labelEt: 'Köögikasutus', labelEn: 'Culinary', icon: <Utensils size={14} aria-hidden="true" /> },
     { id: 'ecology', labelEt: 'Ökoloogia', labelEn: 'Ecology', icon: <Flower2 size={14} aria-hidden="true" /> },
     { id: 'companions', labelEt: 'Kooslused', labelEn: 'Companions', icon: <HeartHandshake size={14} aria-hidden="true" /> },
-    { id: 'healthProblems', labelEt: 'Tervis & Kahjurid', labelEn: 'Health & Pests', icon: <Bug size={14} aria-hidden="true" /> },
+    { id: 'healthProblems', labelEt: 'Tervis ja kahjurid', labelEn: 'Health & Pests', icon: <Bug size={14} aria-hidden="true" /> },
     { id: 'safety', labelEt: 'Ohutus', labelEn: 'Safety', icon: <ShieldAlert size={14} aria-hidden="true" /> },
     { id: 'botany', labelEt: 'Botaanika', labelEn: 'Botany', icon: <Dna size={14} aria-hidden="true" /> },
-    { id: 'reliability', labelEt: 'Allikad & Teadus', labelEn: 'Evidence', icon: <BookOpen size={14} aria-hidden="true" /> }
+    { id: 'reliability', labelEt: 'Allikad ja teadus', labelEn: 'Evidence', icon: <BookOpen size={14} aria-hidden="true" /> }
   ];
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIdx: number) => {
@@ -262,11 +273,11 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                     {vaultSummary && vaultSummary.usablePackets > 0
                       ? isEn
                         ? `${vaultSummary.usablePackets} packet${vaultSummary.usablePackets === 1 ? '' : 's'} in vault`
-                        : `${vaultSummary.usablePackets} pakki varus`
+                        : `${formatEtCount(vaultSummary.usablePackets, 'pakk', 'pakki')} varus`
                       : vaultSummary && vaultSummary.expiredPackets > 0
                         ? isEn
                           ? `${vaultSummary.expiredPackets} expired in vault`
-                          : `${vaultSummary.expiredPackets} aegunud pakki`
+                          : `${formatEtCount(vaultSummary.expiredPackets, 'aegunud pakk', 'aegunud pakki')}`
                         : isEn
                           ? 'Not in seed vault'
                           : 'Pole seemnevarus'}
@@ -304,6 +315,50 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
               <X size={22} aria-hidden="true" />
             </button>
           </div>
+          {/* At-a-Glance Planting Facts Strip (Quick yard scan without hunting across tabs) */}
+          <dl
+            data-testid="plant_detail_quick_facts"
+            className="m-0 px-5 sm:px-6 py-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/65 bg-[var(--kulv-bg,#F7F1E8)]/55 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 text-xs"
+          >
+            <div className="min-w-0">
+              <dt className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-medium">
+                {isEn ? 'Sowing window' : 'Külviaeg'}
+              </dt>
+              <dd className="m-0 font-semibold text-[var(--kulv-text,#2A2E24)] truncate">
+                {quickSowingWindow}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-medium">
+                {isEn ? 'Harvest' : 'Saagini'}
+              </dt>
+              <dd className="m-0 font-mono tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)]">
+                ~{plant.daysToMaturity} {isEn ? 'days' : 'päeva'}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-medium">
+                {isEn ? 'Spacing' : 'Istutusvahe'}
+              </dt>
+              <dd className="m-0 font-mono tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {plant.spacingCm} cm
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-medium">
+                {isEn ? 'Climate' : 'Kliima'}
+              </dt>
+              <dd className="m-0 font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] truncate">
+                {plant.isNordicSuitable
+                  ? isEn
+                    ? 'Nordic hardy'
+                    : 'Põhjamaine'
+                  : isEn
+                    ? 'Warm shelter'
+                    : 'Soojalembene'}
+              </dd>
+            </div>
+          </dl>
         </div>
 
         {actionFeedback && (
@@ -322,7 +377,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
         <div
           role="tablist"
           aria-label={isEn ? 'Plant encyclopedia sections' : 'Taime entsüklopeedia 10 valdkonda'}
-          className="flex overflow-x-auto border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] px-3 pt-1 gap-1 [scrollbar-width:none] shrink-0"
+          className="flex overflow-x-auto snap-x border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] px-3 pt-1 gap-1 [scrollbar-width:none] shrink-0"
         >
           {tabs.map((tab, idx) => {
             const active = activeTab === tab.id;
@@ -959,17 +1014,19 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
               <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)] flex-wrap">
                 <Sparkles size={14} className="text-[var(--kulv-accent,#E08A3C)] shrink-0" aria-hidden="true" />
                 <span>{isEn ? 'Seasonal care suggestions' : 'Hooajalised kiirtoimingud'}</span>
-                <span className="text-[11px] font-normal font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                  ({weather.temperature}°C ·{' '}
-                  {weather.precipitation > 0
-                    ? isEn
-                      ? 'Rainy'
-                      : 'Sajune'
-                    : isEn
-                      ? 'Dry'
-                      : 'Kuiv ilm'}
-                  )
-                </span>
+                {weather && (
+                  <span className="text-[11px] font-normal font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                    ({weather.temperature}°C ·{' '}
+                    {weather.precipitation > 0
+                      ? isEn
+                        ? 'Rainy'
+                        : 'Sajune'
+                      : isEn
+                        ? 'Dry'
+                        : 'Kuiv ilm'}
+                    )
+                  </span>
+                )}
               </div>
               <p className="m-0 mt-0.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn

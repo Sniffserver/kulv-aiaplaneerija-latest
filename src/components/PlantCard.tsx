@@ -6,6 +6,7 @@ import { PlantingCalendar } from '../logic/plantingCalendar';
 import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateTime';
 import { formatShortPlantSowingWindow } from '../logic/seasonalActivityEngine';
 import { BotanicalPlantIcon } from './icons/BotanicalPlantIcon';
+import { formatEtCount } from '../i18n/estonianGrammar';
 
 interface PlantCardProps {
   plant: Plant;
@@ -109,7 +110,7 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWind
       if (plantedInfo.bedNames.length > 1) {
         return language === 'en'
           ? `In ${plantedInfo.bedNames.length} beds · ${plantedInfo.count} planted`
-          : `${plantedInfo.bedNames.length} peenras · ${plantedInfo.count} istutust`;
+          : `${plantedInfo.bedNames.length} peenras · ${formatEtCount(plantedInfo.count, 'istutus', 'istutust')}`;
       }
       return language === 'en'
         ? `In your garden · ${plantedInfo.count}`
@@ -139,8 +140,8 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWind
       </span>
 
       <span className="kulv-plant-card__body flex-1 min-w-0">
-        <span className="kulv-plant-card__name flex items-center justify-between gap-2">
-          <span className="truncate">
+        <span className="kulv-plant-card__name flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+          <span className="min-w-0 truncate">
             {primaryName}
             {secondaryName && (
               <span className="kulv-plant-card__secondary"> ({secondaryName})</span>

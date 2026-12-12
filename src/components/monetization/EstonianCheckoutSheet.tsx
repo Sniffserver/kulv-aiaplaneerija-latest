@@ -316,6 +316,19 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 flex flex-col gap-4">
+          <p
+            data-testid="checkout_step_guide"
+            className="m-0 text-[11px] font-medium text-[var(--kulv-text-muted,#5F675A)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+          >
+            <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+              {isEn ? '1. Pick plan' : '1. Vali pakett'}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{isEn ? '2. Email & bank link' : '2. E-post ja pangalink'}</span>
+            <span aria-hidden="true">·</span>
+            <span>{isEn ? '3. Confirm & pay' : '3. Kinnita ja maksa'}</span>
+          </p>
+
           {/* Plan Switcher */}
           <div
             className="grid grid-cols-2 gap-2.5"
@@ -333,7 +346,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
               onKeyDown={handlePlanRadioKeyDown}
               className={`kulv-spring-press min-h-[64px] p-3 rounded-xl border text-left cursor-pointer transition-colors ${FOCUS_RING_CLASS} ${
                 planId === 'pro_monthly'
-                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
               }`}
             >
@@ -355,13 +368,13 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
               onKeyDown={handlePlanRadioKeyDown}
               className={`kulv-spring-press min-h-[64px] p-3 rounded-xl border text-left cursor-pointer transition-colors ${FOCUS_RING_CLASS} ${
                 planId === 'pro_annual'
-                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
               }`}
             >
               <div className="flex items-center justify-between gap-1 text-xs font-semibold">
                 <span>{isEn ? 'Annual Pass' : 'Aastapass'}</span>
-                <span className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#E59B6E] font-bold font-mono tabular-nums">
+                <span className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold font-mono tabular-nums">
                   -50%
                 </span>
               </div>
@@ -413,7 +426,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
             {appliedQuote?.valid && (
               <div
                 data-testid="checkout_referral_success"
-                className="kulv-organic-enter flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]"
+                className="kulv-organic-enter flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
               >
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
@@ -494,7 +507,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                         method.kind === 'card' ? 'col-span-2 sm:col-span-3' : ''
                       } ${
                         selected
-                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                           : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
                       }`}
                     >
@@ -529,7 +542,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                 </span>
               </div>
               {effectiveDiscountCents > 0 && (
-                <div className="flex items-center justify-between text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] font-semibold">
+                <div className="flex items-center justify-between text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-semibold">
                   <span>
                     {isEn ? `Referral (${appliedQuote?.code})` : `Sooduskood (${appliedQuote?.code})`}
                   </span>
@@ -557,8 +570,8 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
             </div>
 
             {/* Mandatory Estonian & EU Consumer Checkboxes */}
-            <div className="flex flex-col gap-2.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
-              <label className="flex items-start gap-2.5 cursor-pointer">
+            <div className="flex flex-col gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+              <label className="flex items-start gap-2.5 py-1 cursor-pointer">
                 <input
                   type="checkbox"
                   data-testid="checkout_accept_terms"
@@ -571,7 +584,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenLegal('terms')}
-                    className={`underline font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] bg-transparent border-none p-0 cursor-pointer rounded ${FOCUS_RING_CLASS}`}
+                    className={`underline font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] bg-transparent border-none p-0 cursor-pointer rounded ${FOCUS_RING_CLASS}`}
                   >
                     {isEn ? 'Terms of Service' : 'kasutustingimustega'}
                   </button>
@@ -579,7 +592,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenLegal('privacy')}
-                    className={`underline font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] bg-transparent border-none p-0 cursor-pointer rounded ${FOCUS_RING_CLASS}`}
+                    className={`underline font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] bg-transparent border-none p-0 cursor-pointer rounded ${FOCUS_RING_CLASS}`}
                   >
                     {isEn ? 'GDPR Privacy Policy' : 'privaatsuspoliitikaga'}
                   </button>
@@ -587,7 +600,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                 </span>
               </label>
 
-              <label className="flex items-start gap-2.5 cursor-pointer">
+              <label className="flex items-start gap-2.5 py-1 cursor-pointer">
                 <input
                   type="checkbox"
                   data-testid="checkout_accept_withdrawal"
@@ -623,7 +636,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
               <div
                 role="status"
                 data-testid="checkout_ready_banner"
-                className="kulv-organic-enter rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] p-3.5 text-xs text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] flex flex-col gap-2"
+                className="kulv-organic-enter rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] p-3.5 text-xs text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] flex flex-col gap-2"
               >
                 <div className="flex items-center gap-2 font-bold">
                   <CheckCircle2 size={16} aria-hidden="true" />

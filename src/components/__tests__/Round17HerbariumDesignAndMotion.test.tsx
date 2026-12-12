@@ -257,7 +257,8 @@ describe('Round 17: 2026 Modern Botanical Herbarium Plates & Organic Spring Moti
     expect(screen.queryByTestId('journal_herbarium_banner_plate')).not.toBeInTheDocument();
     expect(screen.getByTestId('journal_clinic_banner_plate')).toBeInTheDocument();
     expect(screen.getByText('Plate IV')).toBeInTheDocument();
-    expect(screen.getByTestId('plant_clinic_camera_btn').className).toContain('kulv-spring-press');
+    const clinicCameraBtn = await screen.findByTestId('plant_clinic_camera_btn', {}, { timeout: 5000 });
+    expect(clinicCameraBtn.className).toContain('kulv-spring-press');
 
     // Calm Focus hides clinic banner plate cleanly
     act(() => {

@@ -579,7 +579,7 @@ export const BlogScreen: React.FC = () => {
               >
                 {isFolk && <Feather size={13} aria-hidden="true" />}
                 <span>{language === 'en' ? cat.labelEn : cat.labelEt}</span>
-                <span className="font-mono tabular-nums text-[11px] opacity-80">
+                <span aria-hidden="true" className="font-mono tabular-nums text-[11px] opacity-80">
                   {categoryCounts[cat.id]}
                 </span>
               </button>

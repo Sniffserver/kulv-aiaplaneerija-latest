@@ -146,7 +146,7 @@ export const SocialSharePreviewCard: React.FC<SocialSharePreviewCardProps> = ({
               type="button"
               data-testid="social_share_native_btn"
               onClick={() => void handleNativeShare()}
-              className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS}`}
+              className={`kulv-spring-press flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS}`}
             >
               <Share2 size={14} aria-hidden="true" />
               <span>{isEn ? 'Share KÜLV' : 'Jaga KÜLV-i'}</span>
@@ -156,12 +156,12 @@ export const SocialSharePreviewCard: React.FC<SocialSharePreviewCardProps> = ({
               type="button"
               data-testid="social_share_copy_link_btn"
               onClick={() => void handleCopyUrl()}
-              className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS}`}
+              className={`kulv-spring-press flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS}`}
             >
               {copied ? (
                 <Check
                   size={14}
-                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080]"
+                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
                   aria-hidden="true"
                 />
               ) : (
@@ -182,7 +182,7 @@ export const SocialSharePreviewCard: React.FC<SocialSharePreviewCardProps> = ({
               role="status"
               aria-live="polite"
               data-testid="social_share_status"
-              className={`text-xs font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] ${
+              className={`text-xs font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] ${
                 shareStatus ? 'kulv-organic-enter' : 'sr-only'
               }`}
             >

@@ -130,7 +130,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           <a
             href="#landing"
-            className={`font-serif-display text-xl font-bold tracking-tight text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] no-underline whitespace-nowrap shrink-0 rounded-md px-1 ${FOCUS_RING_CLASS}`}
+            className={`font-serif-display text-xl font-bold tracking-tight text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] no-underline whitespace-nowrap shrink-0 rounded-md px-1 ${FOCUS_RING_CLASS}`}
           >
             KÜLV
           </a>
@@ -220,7 +220,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
 
                 <a
                   href="#kulv-pricing-section"
-                  className={`min-h-[44px] px-2 inline-flex items-center text-sm font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] hover:underline underline-offset-4 no-underline whitespace-nowrap rounded-lg ${FOCUS_RING_CLASS}`}
+                  className={`min-h-[44px] px-2 inline-flex items-center text-sm font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline underline-offset-4 no-underline whitespace-nowrap rounded-lg ${FOCUS_RING_CLASS}`}
                 >
                   {isEn ? 'See Pro pricing (€4.90/mo)' : 'Vaata KÜLV Pro hinnakirja'}
                 </a>
@@ -654,7 +654,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     onClick={() => setSeedSearchCrop(preset)}
                     className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${FOCUS_RING_CLASS} ${
                       seedSearchCrop === preset
-                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
                     }`}
                   >
@@ -714,7 +714,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     }
                     className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs flex items-center justify-between gap-2 cursor-pointer text-left transition-colors ${FOCUS_RING_CLASS}`}
                   >
-                    <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
+                    <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                       {partner.code}
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-[var(--kulv-text-muted,#5F675A)]">
@@ -727,7 +727,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               <button
                 type="button"
                 onClick={() => setCheckoutSelection({ planId: 'pro_annual' })}
-                className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] cursor-pointer self-start transition-colors ${FOCUS_RING_CLASS}`}
+                className={`kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] cursor-pointer self-start transition-colors ${FOCUS_RING_CLASS}`}
               >
                 {isEn ? 'Redeem code in checkout' : 'Kasuta koodi kassas'}
               </button>
@@ -759,7 +759,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     onClick={() => setOpenFaqId(isOpen ? '' : item.id)}
                     className={`w-full min-h-[44px] text-left bg-transparent border-none p-0 rounded-lg flex items-center justify-between gap-4 cursor-pointer transition-colors ${FOCUS_RING_CLASS} ${
                       isOpen
-                        ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+                        ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                         : 'text-[var(--kulv-text,#2A2E24)]'
                     }`}
                   >

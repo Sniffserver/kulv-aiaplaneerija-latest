@@ -69,12 +69,12 @@ describe('GardenCanvasScreen 2D Only', () => {
     const timelineBtn = screen.getByTestId('planner_mode_timeline_btn');
     await user.click(timelineBtn);
     expect(timelineBtn).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByTestId('garden_workspace_title')).toHaveTextContent(/Viljavaheldus/i);
+    expect(screen.getByTestId('garden_workspace_title')).toHaveTextContent(/Külvikord/i);
 
     const yardBtn = screen.getByTestId('planner_mode_yard_btn');
     await user.click(yardBtn);
     expect(yardBtn).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByTestId('garden_workspace_title')).toHaveTextContent(/2D Aiakrundiplaan/i);
+    expect(screen.getByTestId('garden_workspace_title')).toHaveTextContent(/2D aiaplaan/i);
 
     const bedBtn = screen.getByTestId('planner_mode_bed_btn');
     await user.click(bedBtn);

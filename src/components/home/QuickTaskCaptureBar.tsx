@@ -120,7 +120,7 @@ export const QuickTaskCaptureBar: React.FC<QuickTaskCaptureBarProps> = ({
             type="button"
             data-testid="home_quick_capture_clear"
             onClick={handleClear}
-            aria-label={isEn ? 'Clear task input' : 'Tühjenda ülesande väli'}
+            aria-label={isEn ? 'Clear task input' : 'Tühjenda aiatöö väli'}
             className="kulv-spring-press min-h-[44px] min-w-[44px] rounded-lg border-0 bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             <X size={15} aria-hidden="true" />

@@ -505,7 +505,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
             <div
               role="group"
               aria-label={language === 'en' ? 'Quick plant intent filters' : 'Kiirfiltrid taimevalikuks'}
-              className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+              className="flex items-center gap-1.5 overflow-x-auto snap-x snap-mandatory pb-0.5"
             >
               {[
                 {
@@ -548,7 +548,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                     data-testid={intent.testId}
                     aria-pressed={isSelected}
                     onClick={() => setIntentFilter(intent.id)}
-                    className={`min-h-[44px] px-3.5 rounded-xl text-xs whitespace-nowrap cursor-pointer border inline-flex items-center gap-1.5 transition-colors ${
+                    className={`snap-start min-h-[44px] px-3.5 rounded-xl text-xs whitespace-nowrap cursor-pointer border inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                       isSelected
                         ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)] font-semibold'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -563,7 +563,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
             </div>
 
             {/* Category Selector Row */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto snap-x snap-mandatory pb-0.5">
               {categories.map((cat) => {
                 const isSelected = selectedCategory === cat.id;
                 const count = categoryCounts[cat.id as keyof typeof categoryCounts] ?? 0;
@@ -573,7 +573,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer border inline-flex items-center gap-1.5 transition-colors ${
+                    className={`snap-start min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer border inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                       isSelected
                         ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-semibold'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -696,7 +696,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                     <button
                       type="button"
                       onClick={handleResetFilters}
-                      className="min-h-[44px] px-3 rounded-lg bg-transparent border-0 text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[44px] px-3 rounded-lg bg-transparent border-0 text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <RotateCcw size={13} aria-hidden="true" />
                       <span>{language === 'en' ? 'Reset all filters' : 'Lähtesta filtrid'}</span>
@@ -709,13 +709,17 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
 
           {/* Quiet Unboxed Result Count & Active Filters Summary */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[var(--kulv-text-muted,#5F675A)]">
-            <span className="font-mono tabular-nums font-medium">
+            <span
+              data-testid="plants_catalog_result_count"
+              aria-live="polite"
+              className="font-mono tabular-nums font-medium"
+            >
               {language === 'en'
                 ? `Showing ${filteredPlants.length} of ${plants.length} species`
                 : `Kuvatakse ${filteredPlants.length} / ${plants.length} taime`}
             </span>
 
-            {activeFilterCount > 0 && (
+            {(activeFilterCount > 0 || searchQuery.trim().length > 0) && (
               <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
                 {intentFilter !== 'all' && (
                   <button
@@ -847,8 +851,9 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                 )}
                 <button
                   type="button"
+                  data-testid="plants_catalog_clear_all_btn"
                   onClick={handleResetFilters}
-                  className="min-h-[44px] px-2 rounded-lg bg-transparent border-0 text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] hover:underline cursor-pointer"
+                  className="min-h-[44px] px-2 rounded-lg bg-transparent border-0 text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] hover:underline cursor-pointer"
                 >
                   {language === 'en' ? 'Clear all' : 'Puhasta kõik'}
                 </button>

@@ -61,7 +61,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
     return (
       <div
         data-testid={`task_card_${task.id}`}
-        className={`kulv-spring-card rounded-xl border px-3 py-2.5 flex items-center gap-2.5 transition-colors shadow-xs ${
+        className={`kulv-spring-card rounded-xl border px-3 py-2.5 flex items-start sm:items-center gap-2.5 transition-colors shadow-xs ${
           isSelectableInBulk && isSelected
             ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/45'
             : task.completed
@@ -81,10 +81,10 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
                 isSelected
                   ? isEn
                     ? `Deselect task ${task.title}`
-                    : `Tühista ülesande valik: ${task.title}`
+                    : `Tühista aiatöö valik: ${task.title}`
                   : isEn
                     ? `Select task ${task.title}`
-                    : `Vali ülesanne: ${task.title}`
+                    : `Vali aiatöö: ${task.title}`
               }
               className={`kulv-spring-press min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                 isSelected
@@ -113,10 +113,10 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
               task.completed
                 ? isEn
                   ? `Mark task incomplete: ${task.title}`
-                  : `Märgi ülesanne tegemata: ${task.title}`
+                  : `Märgi aiatöö tegemata: ${task.title}`
                 : isEn
                   ? `Mark task complete: ${task.title}`
-                  : `Märgi ülesanne tehtuks: ${task.title}`
+                  : `Märgi aiatöö tehtuks: ${task.title}`
             }
             className={`kulv-spring-press min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
               task.completed
@@ -128,9 +128,9 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
           </button>
         )}
 
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 pt-0.5 sm:pt-0">
           <div
-            className={`text-sm font-semibold truncate ${
+            className={`text-sm font-semibold leading-snug line-clamp-2 sm:truncate ${
               task.completed
                 ? 'line-through text-[var(--kulv-text-muted,#5F675A)]'
                 : 'text-[var(--kulv-text,#2A2E24)]'
@@ -168,7 +168,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
                 aria-label={
                   isEn
                     ? `Move task to tomorrow: ${task.title}`
-                    : `Lükka ülesanne homseks: ${task.title}`
+                    : `Lükka aiatöö homseks: ${task.title}`
                 }
                 className="kulv-spring-press min-h-[44px] min-w-[44px] px-2.5 shrink-0 rounded-xl border-0 bg-transparent text-xs font-mono tabular-nums font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary-strong,#243D2B)] dark:hover:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
@@ -179,8 +179,8 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
               type="button"
               onClick={() => onDelete(task.id)}
               data-testid={`task_delete_${task.id}`}
-              title={isEn ? 'Delete task' : 'Kustuta ülesanne'}
-              aria-label={isEn ? `Delete task ${task.title}` : `Kustuta ülesanne ${task.title}`}
+              title={isEn ? 'Delete task' : 'Kustuta aiatöö'}
+              aria-label={isEn ? `Delete task ${task.title}` : `Kustuta aiatöö: ${task.title}`}
               className="kulv-spring-press min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-0 bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] dark:hover:text-[#F87171] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <Trash2 size={16} aria-hidden="true" />

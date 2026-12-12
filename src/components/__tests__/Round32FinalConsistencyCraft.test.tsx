@@ -121,7 +121,7 @@ describe('Round 32 — Final Visual Consistency Craft (Botanical Icons, Weather,
     const { container } = render(<CompanionLegend language="en" visible />);
     expect(container.textContent).not.toMatch(/[🌿⚖️⚠️]/);
     expect(container.textContent).toContain('80%+');
-    expect(container.textContent).toContain('50-79%');
+    expect(container.textContent).toMatch(/50[-–]79%/);
 
     const results = await axe(container);
     expect(results.violations).toEqual([]);

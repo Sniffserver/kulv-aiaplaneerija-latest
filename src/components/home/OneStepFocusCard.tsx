@@ -3,6 +3,7 @@ import { Check, Clock, Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import type { Task } from '../../types';
 import type { SprintDurationMinutes } from '../../logic/comfortPreferences';
 import { formatSprintClock } from '../../logic/adhdTaskFlowEngine';
+import { formatEtCount } from '../../i18n/estonianGrammar';
 
 export interface OneStepFocusCardProps {
   task: Task;
@@ -165,7 +166,9 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
         </div>
         {remainingCount > 0 && (
           <span className="font-mono tabular-nums">
-            {isEn ? `${remainingCount} waiting calmly` : `${remainingCount} ootab rahulikult`}
+            {isEn
+              ? `${remainingCount} ${remainingCount === 1 ? 'task' : 'tasks'} waiting calmly`
+              : `${formatEtCount(remainingCount, 'töö', 'tööd')} ootab rahulikult`}
           </span>
         )}
       </div>
@@ -304,7 +307,7 @@ export const OneStepFocusCard: React.FC<OneStepFocusCardProps> = ({
           type="button"
           data-testid="one_step_done_btn"
           onClick={() => onComplete(task.id)}
-          className="kulv-spring-press min-h-[44px] px-5 py-2.5 rounded-xl border-0 bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+          className="kulv-spring-press w-full sm:w-auto justify-center min-h-[44px] px-5 py-2.5 rounded-xl border-0 bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
         >
           <Check size={16} aria-hidden="true" />
           <span>{isEn ? 'Mark Done' : 'Märgi tehtuks'}</span>
