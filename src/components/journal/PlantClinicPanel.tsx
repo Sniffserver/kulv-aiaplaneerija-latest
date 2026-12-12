@@ -585,6 +585,15 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
             />
           </div>
 
+          <p
+            data-testid="plant_clinic_step_helper"
+            className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed"
+          >
+            {isEn
+              ? '1. Add a leaf or plant photo · 2. Pick crop and bed · 3. Get instant diagnosis and organic care steps.'
+              : '1. Lisa foto lehest või taimest · 2. Vali taim ja peenar · 3. Saa kohene diagnoos ja raviplaan.'}
+          </p>
+
           {/* Photo Dropzone or Preview */}
           {!photo ? (
             <div
@@ -897,7 +906,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                     <li>
                       {isEn
                         ? 'Unlimited garden beds & 4-year automatic crop rotation'
-                        : 'Piiramatu arv peenraid ja 4-aastane automaatne viljavaheldus'}
+                        : 'Piiramatu arv peenraid ja 4-aastane automaatne külvikord'}
                     </li>
                     <li>
                       {isEn
@@ -1061,7 +1070,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
               <div className="space-y-2 text-xs">
                 <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] p-3 text-[var(--kulv-text,#2A2E24)] leading-relaxed">
                   <strong className="font-bold">
-                    {isEn ? 'Prevention & rotation: ' : 'Ennetus ja viljavaheldus: '}
+                    {isEn ? 'Prevention & rotation: ' : 'Ennetus ja külvikord: '}
                   </strong>
                   <span>{result.preventionAndRotationNote}</span>
                 </div>

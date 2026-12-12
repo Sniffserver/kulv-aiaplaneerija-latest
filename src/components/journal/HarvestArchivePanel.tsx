@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Scale, Sprout, TrendingUp, Calendar } from 'lucide-react';
 import type { JournalEntry } from '../../types';
+import { formatEtCount } from '../../i18n/estonianGrammar';
 import {
   buildHarvestArchiveCsv,
   calculateCropYieldComparison,
@@ -80,7 +81,7 @@ export const HarvestArchivePanel: React.FC<HarvestArchivePanelProps> = ({
           <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
             {isEn
               ? 'Compare per-crop yields across seasons and export your harvest ledger.'
-              : 'Võrdle kultuuride saagikust hooaegade lõikes ja ekspordi tulemused CSV-faili.'}
+              : 'Võrdle taimede saagikust hooaegade lõikes ja ekspordi tulemused CSV-faili.'}
           </p>
         </div>
 
@@ -143,7 +144,9 @@ export const HarvestArchivePanel: React.FC<HarvestArchivePanelProps> = ({
             {summary.totalCurrentKg.toFixed(2)} kg
           </span>
           <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-            {insights.harvestCount} {isEn ? 'harvest entries' : 'saagikorjet'}
+            {isEn
+              ? `${insights.harvestCount} ${insights.harvestCount === 1 ? 'harvest entry' : 'harvest entries'}`
+              : formatEtCount(insights.harvestCount, 'saagikorje', 'saagikorjet')}
           </span>
         </div>
 
@@ -173,7 +176,7 @@ export const HarvestArchivePanel: React.FC<HarvestArchivePanelProps> = ({
         <div className="flex flex-col gap-0.5">
           <span className="text-xs text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1.5">
             <Sprout size={13} aria-hidden="true" />
-            <span>{isEn ? 'Top crop' : 'Parim kultuur'}</span>
+            <span>{isEn ? 'Top crop' : 'Parim taim'}</span>
           </span>
           <span className="text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate">
             {insights.topCropName || '—'}
@@ -208,7 +211,7 @@ export const HarvestArchivePanel: React.FC<HarvestArchivePanelProps> = ({
           <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] max-w-md">
             {isEn
               ? 'Log a harvest weight in your garden journal to unlock automatic season-over-season crop comparisons.'
-              : 'Märgi aiapäevikusse saagi kaal, et võrrelda kultuuride saagikust aastate lõikes.'}
+              : 'Märgi aiapäevikusse saagi kaal, et võrrelda taimede saagikust aastate lõikes.'}
           </p>
           {onLogHarvest && (
             <button

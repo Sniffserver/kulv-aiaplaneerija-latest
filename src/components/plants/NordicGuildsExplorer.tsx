@@ -261,7 +261,7 @@ export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plan
               { id: 'all', et: 'Kõik kooslused', en: 'All Guilds', testId: 'guild_filter_all' },
               { id: 'folk', et: 'Rahvatarkus', en: 'Folk Wisdom', testId: 'guild_filter_folk' },
               { id: 'open_bed', et: 'Avamaa peenrad', en: 'Open Beds', testId: 'guild_filter_open_bed' },
-              { id: 'greenhouse', et: 'Kasvuhoone & soe', en: 'Greenhouse & Warm', testId: 'guild_filter_greenhouse' },
+              { id: 'greenhouse', et: 'Kasvuhoone ja soe', en: 'Greenhouse & Warm', testId: 'guild_filter_greenhouse' },
               { id: 'perennial', et: 'Püsipeenrad', en: 'Perennial Beds', testId: 'guild_filter_perennial' }
             ] as const
           ).map((tab) => {
@@ -407,7 +407,7 @@ export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plan
                     className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-bold cursor-pointer disabled:opacity-50"
                   >
                     <Sparkles size={14} aria-hidden="true" />
-                    <span>{language === 'en' ? 'Preview & Apply to Bed' : 'Eelvaade & rakenda peenrale'}</span>
+                    <span>{language === 'en' ? 'Preview & Apply to Bed' : 'Eelvaade ja rakenda peenrale'}</span>
                   </button>
 
                   {missingCount > 0 && (

@@ -139,7 +139,7 @@ export function computeOnboardingMilestones(params: {
       titleEn: 'Add your first task or note',
       descriptionEt: 'Pane kirja üks väike samm — näiteks külv, kastmine või esimene tärkamine.',
       descriptionEn: 'Record one small step — like sowing, watering, or your first sprout.',
-      actionEt: 'Lisa ülesanne',
+      actionEt: 'Lisa aiatöö',
       actionEn: 'Add Task'
     }
   ];

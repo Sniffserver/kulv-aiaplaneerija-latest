@@ -40,6 +40,7 @@ import {
   updateComfortPreferences,
   type ComfortPreferences
 } from '../logic/comfortPreferences';
+import { formatEtCount } from '../i18n/estonianGrammar';
 
 export { applyPaletteToDOM };
 
@@ -334,8 +335,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setBackupStatus({
       type: 'success',
       message: isEn
-        ? `Backup downloaded (${beds.length} beds, ${journal.length} journal entries).`
-        : `Varukoopia alla laaditud (${beds.length} peenart, ${journal.length} päeviku sissekannet).`
+        ? `Backup downloaded (${beds.length} ${beds.length === 1 ? 'bed' : 'beds'}, ${journal.length} ${journal.length === 1 ? 'journal entry' : 'journal entries'}).`
+        : `Varukoopia alla laaditud (${formatEtCount(beds.length, 'peenar', 'peenart')}, ${formatEtCount(journal.length, 'päeviku sissekanne', 'päeviku sissekannet')}).`
     });
   };
 
@@ -597,6 +598,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               );
             })}
           </div>
+          <p
+            data-testid="settings_tab_helper"
+            className="m-0 mt-2 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed"
+          >
+            {activeTab === 'general'
+              ? isEn
+                ? 'Appearance, language, and reading comfort switches apply right away.'
+                : 'Valgusrežiim, keel, värvipalett ja lugemismugavus rakenduvad kohe.'
+              : activeTab === 'garden'
+                ? isEn
+                  ? 'Set your location and frost window so sowing dates match your garden.'
+                  : 'Määra oma asukoht ja öökülmaajad, et külvikalender sobiks täpselt sinu aiaga.'
+                : isEn
+                  ? 'Keep your garden backed up locally, or connect Google Cloud Sync across devices.'
+                  : 'Hoia oma aed turvaliselt varundatuna või sünkrooni see Google kontoga seadmete vahel.'}
+          </p>
         </div>
 
         {/* Scrollable Tab Body */}
@@ -1034,19 +1051,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* Quiet Weather Feed Summary */}
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--kulv-text-muted,#5F675A)] pt-1">
-                  <span className="inline-flex items-center gap-1">
-                    <Thermometer size={13} aria-hidden="true" />
-                    <span className="font-mono tabular-nums">
-                      {weather.temperature}°C · {weather.weatherDescription}
+                {weather && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--kulv-text-muted,#5F675A)] pt-1">
+                    <span className="inline-flex items-center gap-1">
+                      <Thermometer size={13} aria-hidden="true" />
+                      <span className="font-mono tabular-nums">
+                        {weather.temperature}°C · {weather.weatherDescription}
+                      </span>
                     </span>
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1">
-                    <Compass size={13} aria-hidden="true" />
-                    <span>{weather.timezone || 'Europe/Tallinn'}</span>
-                  </span>
-                </div>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Compass size={13} aria-hidden="true" />
+                      <span>{weather.timezone || 'Europe/Tallinn'}</span>
+                    </span>
+                  </div>
+                )}
               </section>
 
               {/* Calm Frost Alerts & Seasonal Reminders */}
@@ -1236,15 +1255,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {isEn ? 'Backup & restore (JSON)' : 'Varukoopia ja andmehaldus (JSON)'}
                   </span>
                   <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                    {beds.length} {isEn ? 'beds' : 'peenart'} · {journal.length}{' '}
-                    {isEn ? 'notes' : 'kirjet'} · {tasks.length} {isEn ? 'tasks' : 'tööd'}
+                    {isEn
+                      ? `${beds.length} ${beds.length === 1 ? 'bed' : 'beds'} · ${journal.length} ${journal.length === 1 ? 'note' : 'notes'} · ${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}`
+                      : `${formatEtCount(beds.length, 'peenar', 'peenart')} · ${formatEtCount(journal.length, 'kirje', 'kirjet')} · ${formatEtCount(tasks.length, 'töö', 'tööd')}`}
                   </span>
                 </div>
 
                 <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                   {isEn
                     ? 'Export your complete garden layout, beds, journal notes, and tasks to a local JSON file, or restore a saved snapshot anytime.'
-                    : 'Salvesta kogu aia plaan, peenrad, päevik ja ülesanded kohalikku JSON-faili või taasta varasem seis.'}
+                    : 'Salvesta kogu aia plaan, peenrad, päevik ja aiatööd kohalikku JSON-faili või taasta varasem seis.'}
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1294,9 +1314,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
 
                     <div className="text-xs font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-semibold">
-                      {pendingRestore.bedsCount} {isEn ? 'beds' : 'peenart'} ·{' '}
-                      {pendingRestore.journalCount} {isEn ? 'notes' : 'kirjet'} ·{' '}
-                      {pendingRestore.tasksCount} {isEn ? 'tasks' : 'tööd'}
+                      {isEn
+                        ? `${pendingRestore.bedsCount} ${pendingRestore.bedsCount === 1 ? 'bed' : 'beds'} · ${pendingRestore.journalCount} ${pendingRestore.journalCount === 1 ? 'note' : 'notes'} · ${pendingRestore.tasksCount} ${pendingRestore.tasksCount === 1 ? 'task' : 'tasks'}`
+                        : `${formatEtCount(pendingRestore.bedsCount, 'peenar', 'peenart')} · ${formatEtCount(pendingRestore.journalCount, 'kirje', 'kirjet')} · ${formatEtCount(pendingRestore.tasksCount, 'töö', 'tööd')}`}
                     </div>
 
                     <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
@@ -1415,7 +1435,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                   {isEn
                     ? 'Clears custom edits and restores the starter Estonian garden layout, sample beds, and seasonal tasks.'
-                    : 'Kustutab muudatused ja taastab näidispeenrad, ülesanded ning algse aiaplaani.'}
+                    : 'Kustutab muudatused ja taastab näidispeenrad, aiatööd ning algse aiaplaani.'}
                 </p>
 
                 {!showResetConfirm ? (
@@ -1462,35 +1482,49 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Sticky Thumb-Zone Footer */}
-        <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-end gap-2.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap"
+        <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-wrap items-center justify-between gap-2.5">
+          <span
+            data-testid="settings_footer_hint"
+            className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
           >
-            {isEn ? 'Close' : 'Sulge'}
-          </button>
-          <button
-            type="button"
-            data-testid="settings_save_btn"
-            onClick={() => {
-              if (onSaveSettings) {
-                onSaveSettings({
-                  palette: selectedPalette,
-                  location,
-                  lat,
-                  lng,
-                  springFrost,
-                  autumnFrost,
-                  advancedMode: isAdvancedMode
-                });
-              }
-              onClose();
-            }}
-            className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
-          >
-            {isEn ? 'Save settings' : 'Salvesta seaded'}
-          </button>
+            {activeTab === 'garden'
+              ? isEn
+                ? 'Press Save settings to apply location & frost dates.'
+                : 'Asukoha ja öökülmade salvestamiseks vajuta „Salvesta seaded“.'
+              : isEn
+                ? 'Theme, language & comfort apply immediately.'
+                : 'Teema, keel ja mugavusseaded rakenduvad kohe.'}
+          </span>
+          <div className="flex items-center gap-2.5 ml-auto">
+            <button
+              type="button"
+              onClick={onClose}
+              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap"
+            >
+              {isEn ? 'Close' : 'Sulge'}
+            </button>
+            <button
+              type="button"
+              data-testid="settings_save_btn"
+              onClick={() => {
+                if (onSaveSettings) {
+                  onSaveSettings({
+                    palette: selectedPalette,
+                    location,
+                    lat,
+                    lng,
+                    springFrost,
+                    autumnFrost,
+                    advancedMode: isAdvancedMode
+                  });
+                }
+                onClose();
+              }}
+              className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
+            >
+              {isEn ? 'Save settings' : 'Salvesta seaded'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

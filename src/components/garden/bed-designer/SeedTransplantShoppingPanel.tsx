@@ -755,6 +755,24 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
         </button>
       </div>
 
+      {/* Calm 1-Line Reactive Workflow Guide */}
+      <div
+        data-testid="seed_vault_step_helper"
+        className="px-3.5 py-2 border-b border-[var(--kulv-border,#C9BFA9)]/50 bg-[var(--kulv-bg,#FAF6ED)]/45 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed kulv-no-print"
+      >
+        {viewTab === 'ledger'
+          ? isEn
+            ? '1. Review missing crops or switch to Estonian stores · 2. Check off bought packets · 3. Move checked items to your vault in one tap.'
+            : '1. Vaata puuduvad taimed või võrdle Eesti poode · 2. Märgi ostetud seemned · 3. Lisa ostetud ühe klõpsuga seemnevarusse.'
+          : viewTab === 'vault'
+            ? isEn
+              ? '1. Search or filter by freshness · 2. Adjust packet counts as you sow · 3. Use expiring packets first.'
+              : '1. Otsi või filtreeri säilivuse järgi · 2. Kohanda pakkide arvu külvi järel · 3. Kasuta aeguvad pakid esimesena.'
+            : isEn
+              ? 'Chronological sowing and transplant milestones paired with your current seed vault stock.'
+              : 'Külvi- ja istutusajad järjekorras koos märkega, kas seemned on varus olemas.'}
+      </div>
+
       {/* TAB 1: GAP-RECONCILED INTERACTIVE SHOPPING LIST */}
       {viewTab === 'ledger' && (
         <div data-testid="seed_shopping_list_view" className="flex flex-col">
@@ -771,20 +789,20 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                   data-testid="seed_ledger_mode_crops"
                   aria-pressed={ledgerViewMode === 'crops'}
                   onClick={() => setLedgerViewMode('crops')}
-                  className={`px-2.5 py-1.5 min-h-[38px] sm:min-h-[34px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
+                  className={`px-3 py-1.5 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
                     ledgerViewMode === 'crops'
                       ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                       : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
                   }`}
                 >
-                  {isEn ? 'By Crop' : 'Kultuuride järgi'}
+                  {isEn ? 'By Crop' : 'Taimede järgi'}
                 </button>
                 <button
                   type="button"
                   data-testid="seed_ledger_mode_stores"
                   aria-pressed={ledgerViewMode === 'stores'}
                   onClick={() => setLedgerViewMode('stores')}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] sm:min-h-[34px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
                     ledgerViewMode === 'stores'
                       ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                       : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -806,7 +824,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                     data-testid="seed_filter_only_missing_btn"
                     aria-pressed={onlyNeedToBuy}
                     onClick={() => setOnlyNeedToBuy((prev) => !prev)}
-                    className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap transition-colors ${
+                    className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap transition-colors ${
                       onlyNeedToBuy
                         ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
@@ -828,7 +846,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                 type="button"
                 data-testid="seed_move_purchased_to_vault_btn"
                 onClick={handleMovePurchasedToVault}
-                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
               >
                 <Package size={14} aria-hidden="true" />
                 <span>
@@ -869,10 +887,10 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
               {reconciled.items.length > 0 && onlyNeedToBuy
                 ? isEn
                   ? 'Every planned crop is already covered by your Seed Vault.'
-                  : 'Kõik planeeritud kultuurid on sinu seemnevaruga kaetud.'
+                  : 'Kõik planeeritud taimed on sinu seemnevaruga kaetud.'
                 : isEn
                   ? 'No planted crops match the current scope and filters. Place plants in your beds or add custom garden supplies below.'
-                  : 'Valitud vaates istutatud kultuure veel pole. Lisa peenardesse taimed või lisa allpool käsitsi aiatooteid.'}
+                  : 'Valitud vaates istutatud taimi veel pole. Lisa peenardesse taimed või lisa allpool käsitsi aiatooteid.'}
             </div>
           ) : (
             <>
@@ -884,7 +902,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                       <th className="py-2 pr-2 font-semibold w-10">
                         <span className="sr-only">{isEn ? 'Purchased' : 'Ostetud'}</span>
                       </th>
-                      <th className="py-2 pr-2 font-semibold">{isEn ? 'Crop & Stock Status' : 'Kultuur ja varu seis'}</th>
+                      <th className="py-2 pr-2 font-semibold">{isEn ? 'Crop & Stock Status' : 'Taim ja varu seis'}</th>
                       <th className="py-2 px-2 font-semibold text-right">{isEn ? 'Needed' : 'Vaja'}</th>
                       <th className="py-2 px-2 font-semibold text-right">{isEn ? 'In Vault' : 'Varus'}</th>
                       <th className="py-2 px-2 font-semibold text-right">{isEn ? 'To Buy' : 'Osta'}</th>
@@ -1253,7 +1271,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                       type="button"
                       aria-label={isEn ? `Delete ${item.name}` : `Kustuta ${item.name}`}
                       onClick={() => deleteCustomItem(item.id)}
-                      className="min-w-[44px] min-h-[44px] shrink-0 inline-flex items-center justify-center rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-red-600 cursor-pointer"
+                      className="min-w-[44px] min-h-[44px] shrink-0 inline-flex items-center justify-center rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] cursor-pointer transition-colors"
                     >
                       <Trash2 size={15} aria-hidden="true" />
                     </button>
@@ -1307,7 +1325,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                 data-testid="vault_search_input"
                 value={vaultQuery}
                 onChange={(e) => setVaultQuery(e.target.value)}
-                placeholder={isEn ? 'Search crop, variety, brand...' : 'Otsi kultuuri, sorti, tootjat...'}
+                placeholder={isEn ? 'Search crop, variety, brand...' : 'Otsi taime, sorti või tootjat...'}
                 className="w-full min-w-0 min-h-[40px] border-none bg-transparent text-xs text-[var(--kulv-text,#2A2E24)] outline-none"
               />
               {vaultQuery.length > 0 && (
@@ -1366,7 +1384,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                 <table className="w-full text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-[var(--kulv-border,#C9BFA9)]/70 text-[11px] text-[var(--kulv-text-muted,#5F675A)] text-left">
-                      <th className="py-2 pr-2 font-semibold">{isEn ? 'Crop & Variety' : 'Kultuur ja sort'}</th>
+                      <th className="py-2 pr-2 font-semibold">{isEn ? 'Crop & Variety' : 'Taim ja sort'}</th>
                       <th className="py-2 px-2 font-semibold">{isEn ? 'Viability' : 'Idanevus'}</th>
                       <th className="py-2 px-2 font-semibold text-right">{isEn ? 'Expiry' : 'Säilivus'}</th>
                       <th className="py-2 px-2 font-semibold text-right">{isEn ? 'Packets' : 'Pakke'}</th>
@@ -1422,7 +1440,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                       : `${cropLabel}: seemnevarus alles ${remaining} ${remaining === 1 ? 'pakk' : 'pakki'}.`
                                   );
                                 }}
-                                className="w-9 h-9 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+                                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
                               >
                                 <Minus size={13} aria-hidden="true" />
                               </button>
@@ -1445,7 +1463,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                       : `${cropLabel}: seemnevarus nüüd ${nextCount} ${nextCount === 1 ? 'pakk' : 'pakki'}.`
                                   );
                                 }}
-                                className="w-9 h-9 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+                                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
                               >
                                 <Plus size={13} aria-hidden="true" />
                               </button>
@@ -1458,7 +1476,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                 aria-label={isEn ? `Edit ${cropLabel}` : `Muuda: ${cropLabel}`}
                                 data-testid={`vault_edit_${packet.id}`}
                                 onClick={() => handleOpenEditPacket(packet)}
-                                className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] cursor-pointer"
                               >
                                 <Edit3 size={14} aria-hidden="true" />
                               </button>
@@ -1474,7 +1492,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                       : `Eemaldatud seemnevarust: ${cropLabel}.`
                                   );
                                 }}
-                                className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-red-600 cursor-pointer"
+                                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] cursor-pointer transition-colors"
                               >
                                 <Trash2 size={14} aria-hidden="true" />
                               </button>
@@ -1537,7 +1555,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                   : `Eemaldatud seemnevarust: ${cropLabel}.`
                               );
                             }}
-                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-red-600 cursor-pointer"
+                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] cursor-pointer transition-colors"
                           >
                             <Trash2 size={15} aria-hidden="true" />
                           </button>
@@ -1611,7 +1629,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                 <tr className="border-b border-[var(--kulv-border,#C9BFA9)]/70 text-[11px] text-[var(--kulv-text-muted,#5F675A)] text-left">
                   <th className="py-1.5 pr-2 font-semibold">{isEn ? 'Date' : 'Kuupäev'}</th>
                   <th className="py-1.5 px-2 font-semibold">{isEn ? 'Action' : 'Tegevus'}</th>
-                  <th className="py-1.5 px-2 font-semibold">{isEn ? 'Crop & Bed' : 'Kultuur ja peenar'}</th>
+                  <th className="py-1.5 px-2 font-semibold">{isEn ? 'Crop & Bed' : 'Taim ja peenar'}</th>
                   <th className="py-1.5 px-2 font-semibold">{isEn ? 'Vault' : 'Seemnevaru'}</th>
                   <th className="py-1.5 pl-2 font-semibold text-right">{isEn ? 'Quantity' : 'Kogus'}</th>
                 </tr>

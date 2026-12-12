@@ -29,7 +29,7 @@ type MechanismFilter = 'all' | SynergyCategory;
 
 const MECHANISM_LABELS: Record<SynergyCategory, { et: string; en: string }> = {
   pest_control: { et: 'Kahjuritõrje', en: 'Pest control' },
-  nutrient_sharing: { et: 'Toitained & tugi', en: 'Nutrients & support' },
+  nutrient_sharing: { et: 'Toitained ja tugi', en: 'Nutrients & support' },
   pollination: { et: 'Tolmeldamine', en: 'Pollination' },
   root_layering: { et: 'Juurekihid', en: 'Root layering' },
   disease_vector: { et: 'Haigusrisk', en: 'Disease risk' },
@@ -138,7 +138,7 @@ export const CompanionMatrixExplorer: React.FC<CompanionMatrixExplorerProps> = (
           <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
             {language === 'en'
               ? 'Compare any two species for pest control, allelopathy, root depth layering, or shared disease vectors.'
-              : 'Võrdle mis tahes kahte kultuuri kahjuritõrje, allelopaatia, juurekihtide ja ühiste haigusriskide põhjal.'}
+              : 'Võrdle mis tahes kahte taime kahjuritõrje, allelopaatia, juurekihtide ja ühiste haigusriskide põhjal.'}
           </p>
         </div>
 
@@ -310,7 +310,7 @@ export const CompanionMatrixExplorer: React.FC<CompanionMatrixExplorerProps> = (
               id="focal-matrix-heading"
               className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]"
             >
-              {language === 'en' ? 'Companion Directory by Crop' : 'Kaaslastaimede tabel kultuuri järgi'}
+              {language === 'en' ? 'Companion Directory by Crop' : 'Seltsilistaimede tabel taime järgi'}
             </h2>
             {focalProfile && (
               <p className="m-0 mt-0.5 text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
@@ -324,7 +324,7 @@ export const CompanionMatrixExplorer: React.FC<CompanionMatrixExplorerProps> = (
 
           <div className="flex items-center gap-2 flex-wrap">
             <label htmlFor="focal-plant-select" className="sr-only">
-              {language === 'en' ? 'Select focal crop' : 'Vali põhikultuur'}
+              {language === 'en' ? 'Select focal crop' : 'Vali põhitaim'}
             </label>
             <select
               id="focal-plant-select"

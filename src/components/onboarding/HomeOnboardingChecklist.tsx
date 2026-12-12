@@ -22,6 +22,7 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
   const isEn = language === 'en';
   const pct =
     progress.totalCount > 0 ? Math.round((progress.completedCount / progress.totalCount) * 100) : 0;
+  const nextMilestone = progress.milestones.find((m) => !m.completed) ?? null;
 
   return (
     <section
@@ -42,14 +43,21 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
             >
               {isEn ? 'Getting started in KÜLV' : 'Alustamise meelespea'}
             </h2>
-            <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed tabular-nums">
+            <p
+              data-testid="onboarding_next_step_hint"
+              className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed tabular-nums"
+            >
               {progress.isAllComplete
                 ? isEn
                   ? 'Your garden basics are ready. You can dismiss this card anytime or revisit the quick tour.'
                   : 'Aia põhiseaded on valmis. Võid selle kaardi sulgeda või vaadata kiirtutvustust.'
-                : isEn
-                  ? `${progress.completedCount} of ${progress.totalCount} garden setup steps ready`
-                  : `${progress.completedCount} / ${progress.totalCount} alustamise sammu tehtud`}
+                : nextMilestone
+                  ? isEn
+                    ? `${progress.completedCount} of ${progress.totalCount} ready · Next: ${nextMilestone.titleEn}`
+                    : `${progress.completedCount} / ${progress.totalCount} tehtud · Järgmine samm: ${nextMilestone.titleEt}`
+                  : isEn
+                    ? `${progress.completedCount} of ${progress.totalCount} garden setup steps ready`
+                    : `${progress.completedCount} / ${progress.totalCount} alustamise sammu tehtud`}
             </p>
           </div>
         </div>
@@ -112,12 +120,18 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
             const title = isEn ? milestone.titleEn : milestone.titleEt;
             const description = isEn ? milestone.descriptionEn : milestone.descriptionEt;
             const actionLabel = isEn ? milestone.actionEn : milestone.actionEt;
+            const isNextRecommended = nextMilestone?.id === milestone.id;
 
             return (
               <li
                 key={milestone.id}
                 data-testid={`onboarding_step_${milestone.id}`}
-                className="kulv-spring-card p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex flex-col justify-between gap-3"
+                data-next-step={isNextRecommended ? 'true' : 'false'}
+                className={`kulv-spring-card p-3.5 rounded-xl border flex flex-col justify-between gap-3 ${
+                  isNextRecommended
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)]'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65'
+                }`}
               >
                 <div className="flex items-start gap-2.5">
                   <span
@@ -125,7 +139,9 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
                     className={`w-6 h-6 rounded-full inline-flex items-center justify-center shrink-0 text-xs font-bold tabular-nums mt-0.5 border ${
                       milestone.completed
                         ? 'kulv-check-bloom border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)]'
+                        : isNextRecommended
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+                          : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)]'
                     }`}
                   >
                     {milestone.completed ? <Check size={13} /> : index + 1}
@@ -136,6 +152,11 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
                       {milestone.completed && (
                         <span className="sr-only">
                           {isEn ? ' (completed)' : ' (tehtud)'}
+                        </span>
+                      )}
+                      {isNextRecommended && (
+                        <span className="sr-only">
+                          {isEn ? ' (recommended next step)' : ' (soovitatud järgmine samm)'}
                         </span>
                       )}
                     </div>
@@ -149,7 +170,11 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
                   type="button"
                   onClick={() => onAction(milestone.id)}
                   data-testid={`onboarding_action_${milestone.id}`}
-                  className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] text-xs font-bold flex items-center justify-between gap-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  className={`kulv-spring-press min-h-[44px] px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-between gap-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                    isNextRecommended
+                      ? 'border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)]'
+                      : 'border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+                  }`}
                 >
                   <span className="truncate">
                     {milestone.completed

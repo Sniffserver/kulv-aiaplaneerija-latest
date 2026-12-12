@@ -204,7 +204,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               <p className="m-0 text-base leading-relaxed text-[var(--kulv-text-muted,#5F675A)] max-w-[54ch]">
                 {isEn
                   ? 'Design raised beds and greenhouses, track regional frost dates and rainfall-tuned watering, rotate crops across years, and diagnose leaf or pest issues from a phone photo.'
-                  : 'Kujunda kõrgpeenrad ja kasvuhoone, jälgi Eesti öökülmaaknaid ja sademepõhist kastmist, hoia viljavaheldus korras ning määra kahjurid või lehelaigud fotolt.'}
+                  : 'Kujunda kõrgpeenrad ja kasvuhoone, jälgi Eesti öökülmaaknaid ja sademepõhist kastmist, hoia külvikord korras ning määra kahjurid või lehelaigud fotolt.'}
               </p>
 
               <div className="flex flex-wrap items-center gap-4 pt-1">
@@ -293,12 +293,12 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 <h3 className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]">
                   {isEn
                     ? '02. Raised Beds & Crop Rotation'
-                    : '02. Kõrgpeenrad ja viljavaheldus'}
+                    : '02. Kõrgpeenrad ja külvikord'}
                 </h3>
                 <p className="m-0 mt-2 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
                   {isEn
                     ? 'Lay out beds visually with companion planting checks and clone your garden to next year with automatic family rotation.'
-                    : 'Paiguta kultuurid peenardesse koos seltsilistaimede kontrolliga ning klooni peenrad järgmiseks aastaks automaatse viljavaheldusega.'}
+                    : 'Paiguta taimed peenardesse koos seltsilistaimede kontrolliga ning klooni peenrad järgmiseks aastaks automaatse külvikorraga.'}
                 </p>
               </div>
               <div className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
@@ -563,7 +563,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                       ]
                     : [
                         'Piiramatu arv peenraid, kasvuhooneid ja krundiplaane',
-                        'Järgmise aasta peenarde kloonimine ja automaatne viljavaheldus',
+                        'Järgmise aasta peenarde kloonimine ja automaatne külvikord',
                         '30 AI Taimekliiniku fotoanalüüsi kuus',
                         'Pilvesünkroonimine seadmete vahel ja fotode pilvevarundus',
                         'Prinditav hooaja terviseraport (PDF) ja peenrasildid',

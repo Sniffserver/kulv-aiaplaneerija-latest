@@ -761,7 +761,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
           style={{
             flex: 1,
             height: '560px',
-            backgroundColor: '#F5F2EB',
+            backgroundColor: 'var(--kulv-workspace, #F5F2EB)',
             borderRadius: '10px',
             border: '1.5px solid var(--kulv-border, #C9BFA9)',
             overflow: 'auto',

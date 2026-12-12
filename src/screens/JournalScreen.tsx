@@ -425,6 +425,27 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             <span>{isEn ? 'Season Archive' : 'Saagiarhiiv'}</span>
           </button>
         </div>
+
+        <p
+          data-testid="journal_mode_helper"
+          className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed"
+        >
+          {journalView === 'feed'
+            ? isEn
+              ? 'Keep quick notes, harvest weights, and photos in one calm garden timeline.'
+              : 'Kogu aiavaatlused, saagikaalud ja fotod ühte rahulikku ajajoone vaatesse.'
+            : journalView === 'clinic'
+              ? isEn
+                ? 'Upload a close-up leaf or pest photo to get a Nordic organic diagnosis and care plan.'
+                : 'Lisa lähivõte lehest või kahjurist ning saa kohene diagnoos ja mahe raviplaan.'
+              : journalView === 'yield'
+                ? isEn
+                  ? 'Compare harvest totals per bed and spot your most productive spots this season.'
+                  : 'Võrdle peenarde saagikust ja näe, millised peenrad annavad sel hooajal parima saagi.'
+                : isEn
+                  ? 'Compare crop totals across seasons and export your harvest log as CSV.'
+                  : 'Võrdle taimede saaki eri aastate lõikes ja ekspordi tulemused CSV-faili.'}
+        </p>
           </div>
 
           {!comfortPrefs.calmFocusMode && (

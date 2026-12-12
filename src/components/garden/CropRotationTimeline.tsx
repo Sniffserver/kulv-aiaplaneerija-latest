@@ -406,7 +406,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
         {/* Frost Threshold Metrics */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <span style={{ color: '#2563EB', fontWeight: 600 }} className="inline-flex items-center gap-1">
+            <span style={{ color: 'var(--kulv-info-text, #0F556D)', fontWeight: 600 }} className="inline-flex items-center gap-1">
               <Snowflake size={13} aria-hidden="true" className="shrink-0" />
               <span>{language === 'en' ? 'Spring Frost:' : 'Kevadine öökülm:'}</span>
             </span>
@@ -416,7 +416,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <span style={{ color: '#D97706', fontWeight: 600 }} className="inline-flex items-center gap-1">
+            <span style={{ color: 'var(--kulv-warning-text, #8A5400)', fontWeight: 600 }} className="inline-flex items-center gap-1">
               <Sun size={13} aria-hidden="true" className="shrink-0" />
               <span>{language === 'en' ? 'Frost-Free Days:' : 'Öökülmavaba periood:'}</span>
             </span>
@@ -426,7 +426,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <span style={{ color: '#DC2626', fontWeight: 600 }} className="inline-flex items-center gap-1">
+            <span style={{ color: 'var(--kulv-danger-text, #8C1D18)', fontWeight: 600 }} className="inline-flex items-center gap-1">
               <Wind size={13} aria-hidden="true" className="shrink-0" />
               <span>{language === 'en' ? 'Autumn Frost:' : 'Sügisene öökülm:'}</span>
             </span>

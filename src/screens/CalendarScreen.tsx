@@ -821,10 +821,10 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                   {hasLightFrost
                     ? isEn
                       ? `Light ground frost possible (${lightFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')}). Hardy crops (peas, carrots, radish, chard) tolerate it well; tender seedlings need fleece protection.`
-                      : `Maapinna lähedal võib tekkida kerge halla (${lightFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')}). Külmakindlad kultuurid saavad hakkama; õrnemad istikud vajavad katteloori.`
+                      : `Maapinna lähedal võib tekkida kerge halla (${lightFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')}). Külmakindlad taimed saavad hakkama; õrnemad istikud vajavad katteloori.`
                     : isEn
                       ? 'The next 7 nights stay mild. Great window for hardening off seedlings outdoors and direct-sowing cool-season crops.'
-                      : 'Järgmised 7 ööd püsivad soodsalt soojad. Hea aeg taimede karastamiseks õues ja jahedamate kultuuride avamaale viimiseks.'}
+                      : 'Järgmised 7 ööd püsivad soodsalt soojad. Hea aeg taimede karastamiseks õues ja jahedamate taimede avamaale viimiseks.'}
                 </div>
               </div>
             )}
@@ -1053,7 +1053,13 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 </h2>
                 <span className="font-mono text-xs font-semibold tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                   · {monthlySummary.totalActiveCount}{' '}
-                  {isEn ? (monthlySummary.totalActiveCount === 1 ? 'crop' : 'crops') : 'kultuuri'}
+                  {isEn
+                    ? monthlySummary.totalActiveCount === 1
+                      ? 'crop'
+                      : 'crops'
+                    : monthlySummary.totalActiveCount === 1
+                      ? 'taim'
+                      : 'taime'}
                 </span>
               </div>
               <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] tabular-nums">
@@ -1125,7 +1131,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
             {/* Scope Switcher: All Catalog vs My Planted Beds */}
             <div
               role="group"
-              aria-label={isEn ? 'Timeline crop scope' : 'Ajatelje kultuuride ulatus'}
+              aria-label={isEn ? 'Timeline crop scope' : 'Ajatelje taimede ulatus'}
               className="inline-flex items-center p-0.5 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)] self-start"
             >
               <button
@@ -1358,7 +1364,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
             ganttScope === 'beds' && plantedBedRows.length === 0
               ? language === 'en'
                 ? 'No planted bed crops yet'
-                : 'Peenardesse pole veel kultuure paigutatud'
+                : 'Peenardesse pole veel taimi paigutatud'
               : language === 'en'
                 ? 'No calendar timelines match'
                 : 'Külvikalendri tulemusi ei leitud'
@@ -1407,7 +1413,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                   {/* Timeline Month Header */}
                   <div className="grid grid-cols-[216px_repeat(12,minmax(0,1fr))_128px] bg-[var(--kulv-surface-muted,#EFE6D4)] border-b-2 border-[var(--kulv-border,#C9BFA9)] text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] text-center py-2">
                     <div className="text-left pl-3.5">
-                      {language === 'en' ? 'Crop & bed' : 'Taim & peenar'}
+                      {language === 'en' ? 'Crop & bed' : 'Taim ja peenar'}
                     </div>
                     {monthNames.map((mName, i) => {
                       const isFocused = monthWindow !== 'all' && i === activeFocusMonthIdx;
@@ -1708,7 +1714,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                                       : 'Öökülmaoht · hoia kaetult'
                                     : isEn
                                       ? 'Warm-season crop'
-                                      : 'Soojanõudlik kultuur'}
+                                      : 'Soojanõudlik taim'}
                                 </span>
                               </span>
                             ) : (

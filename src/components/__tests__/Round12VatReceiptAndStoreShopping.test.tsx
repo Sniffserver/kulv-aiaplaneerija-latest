@@ -117,7 +117,7 @@ describe('Round 12: Estonian 24% VAT Receipt Modal & Estonian Store Shopping Bas
     printSpy.mockRestore();
   });
 
-  it('switches shopping list to By Estonian Store mode, adds recommended starter supplies, and supports store override', () => {
+  it('switches shopping list to By Estonian Store mode, adds recommended starter supplies, and supports store override', async () => {
     render(
       <SeedTransplantShoppingPanel
         activeBed={sampleBed}
@@ -130,7 +130,7 @@ describe('Round 12: Estonian 24% VAT Receipt Modal & Estonian Store Shopping Bas
 
     // Switch to Estonian Store Baskets mode
     fireEvent.click(screen.getByTestId('seed_ledger_mode_stores'));
-    expect(screen.getByTestId('estonian_store_baskets_view')).toBeInTheDocument();
+    expect(await screen.findByTestId('estonian_store_baskets_view')).toBeInTheDocument();
     expect(screen.getByTestId('estonian_store_grand_total')).toBeInTheDocument();
 
     // Add recommended starter supplies in one click

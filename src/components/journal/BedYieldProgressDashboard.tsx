@@ -16,6 +16,8 @@ import {
   buildYardYieldReport,
   generateBedYieldCSV
 } from '../../logic/harvestAnalytics';
+import { normalizeEstonianSearch } from '../../logic/quickJumpEngine';
+import { formatEtCount } from '../../i18n/estonianGrammar';
 import {
   Award,
   BarChart3,
@@ -71,12 +73,12 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
   );
 
   const filteredBeds = useMemo(() => {
-    const q = bedQuery.trim().toLowerCase();
+    const q = normalizeEstonianSearch(bedQuery);
     const matched = !q
       ? [...report.bedSummaries]
       : report.bedSummaries.filter((b) => {
-          const crops = b.byPlant.map((p) => p.plantName).join(' ').toLowerCase();
-          return b.bedName.toLowerCase().includes(q) || crops.includes(q);
+          const crops = normalizeEstonianSearch(b.byPlant.map((p) => p.plantName).join(' '));
+          return normalizeEstonianSearch(b.bedName).includes(q) || crops.includes(q);
         });
 
     if (sortBy === 'efficiency') {
@@ -147,8 +149,8 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
     URL.revokeObjectURL(url);
     setCsvNotice(
       isEn
-        ? `Exported ${report.year} bed yield report (${report.bedSummaries.length} beds).`
-        : `Eksporditud ${report.year}. aasta saagikuse tabel (${report.bedSummaries.length} peenart).`
+        ? `Exported ${report.year} bed yield report (${report.bedSummaries.length} ${report.bedSummaries.length === 1 ? 'bed' : 'beds'}).`
+        : `Eksporditud ${report.year}. aasta saagikuse tabel (${formatEtCount(report.bedSummaries.length, 'peenar', 'peenart')}).`
     );
   };
 
@@ -200,16 +202,16 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
               data-testid="yield_bed_search"
               value={bedQuery}
               onChange={(e) => setBedQuery(e.target.value)}
-              placeholder={isEn ? 'Filter beds or crops...' : 'Filtreeri peenart või kultuuri...'}
-              aria-label={isEn ? 'Filter beds or harvested crops' : 'Filtreeri peenraid või korjatud kultuure'}
-              className="w-full min-h-[44px] pl-8 pr-8 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)]"
+              placeholder={isEn ? 'Filter beds or crops...' : 'Filtreeri peenart või taime...'}
+              aria-label={isEn ? 'Filter beds or harvested crops' : 'Filtreeri peenraid või korjatud taimi'}
+              className="w-full min-h-[44px] pl-8 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)]"
             />
             {bedQuery && (
               <button
                 type="button"
                 onClick={() => setBedQuery('')}
                 aria-label={isEn ? 'Clear filter' : 'Tühjenda filter'}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] cursor-pointer"
+                className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer"
               >
                 <X size={14} aria-hidden="true" />
               </button>

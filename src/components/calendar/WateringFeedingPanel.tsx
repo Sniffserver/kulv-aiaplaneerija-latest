@@ -20,6 +20,7 @@ import {
 } from '../../logic/irrigationAdvisor';
 import { EmptyState } from '../common/EmptyState';
 import { GardenEmptyIllustration } from '../common/EmptyStateIllustrations';
+import { formatEtBedsNeedWater, formatEtCount } from '../../i18n/estonianGrammar';
 
 interface WateringFeedingPanelProps {
   beds: GardenBed[];
@@ -122,7 +123,7 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
     setScheduleFeedback(
       isEn
         ? `Added ${pendingCareTasks.length} care ${pendingCareTasks.length === 1 ? 'task' : 'tasks'} to your weekly plan.`
-        : `Lisatud ${pendingCareTasks.length} hooldustööd sinu nädala plaani.`
+        : `Lisatud ${formatEtCount(pendingCareTasks.length, 'hooldustöö', 'hooldustööd')} sinu nädala plaani.`
     );
   };
 
@@ -133,7 +134,7 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
     setScheduleFeedback(
       isEn
         ? `Added ${bedItems.length} care ${bedItems.length === 1 ? 'task' : 'tasks'} for ${bedName}.`
-        : `Lisatud ${bedItems.length} hooldustööd peenrale ${bedName}.`
+        : `Lisatud ${formatEtCount(bedItems.length, 'hooldustöö', 'hooldustööd')} peenrale ${bedName}.`
     );
   };
 
@@ -193,12 +194,12 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
           <div className="min-w-0">
             <h2 className="font-serif-display text-lg sm:text-xl font-bold text-[var(--kulv-text,#2A2E24)] m-0">
-              {isEn ? 'Rainfall-Tuned Watering & Organic Feeding' : 'Ilmapõhine kastmis- & maheväetamisplaan'}
+              {isEn ? 'Rainfall-Tuned Watering & Organic Feeding' : 'Ilmapõhine kastmis- ja maheväetamisplaan'}
             </h2>
             <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0">
               {isEn
                 ? 'Combines your 7-day rain forecast, soil retention profile, greenhouse cover, and crop nutrient demand.'
-                : 'Ühendab 7-päevase sademete prognoosi, mullatüübi, kasvuhoonekatte ja kultuuride toitainevajaduse.'}
+                : 'Ühendab 7-päevase sademete prognoosi, mullatüübi, kasvuhoonekatte ja taimede toitainevajaduse.'}
             </p>
           </div>
 
@@ -214,13 +215,22 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
               {pendingCareTasks.length > 0
                 ? isEn
                   ? `Schedule ${pendingCareTasks.length} care ${pendingCareTasks.length === 1 ? 'task' : 'tasks'}`
-                  : `Lisa ${pendingCareTasks.length} hooldustööd`
+                  : `Lisa ${formatEtCount(pendingCareTasks.length, 'hooldustöö', 'hooldustööd')}`
                 : isEn
                   ? 'Weekly care synced'
                   : 'Hooldustööd lisatud'}
             </span>
           </button>
         </div>
+
+        <p
+          data-testid="watering_step_helper"
+          className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed"
+        >
+          {isEn
+            ? '1. Check beds needing water soon · 2. Review the 7-day rain outlook · 3. Add care tasks to your week in one tap.'
+            : '1. Vaata kiiresti kastmist vajavaid peenraid · 2. Kontrolli vihmaprognoosi · 3. Lisa hooldustööd ühe klõpsuga nädalakavasse.'}
+        </p>
 
         {scheduleFeedback && (
           <div
@@ -249,8 +259,8 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
               <span className="text-xs text-[var(--kulv-text-muted,#5F675A)] tabular-nums">
                 {schedule.advice.consecutiveDryDays > 0
                   ? isEn
-                    ? `· ${schedule.advice.consecutiveDryDays} dry days`
-                    : `· ${schedule.advice.consecutiveDryDays} kuiva päeva`
+                    ? `· ${schedule.advice.consecutiveDryDays} dry ${schedule.advice.consecutiveDryDays === 1 ? 'day' : 'days'}`
+                    : `· ${formatEtCount(schedule.advice.consecutiveDryDays, 'kuiv päev', 'kuiva päeva')}`
                   : isEn
                     ? '· Rain arriving'
                     : '· Vihm tulekul'}
@@ -272,14 +282,14 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
               <span className="text-xs text-[var(--kulv-text-muted,#5F675A)] tabular-nums">
                 {isEn
                   ? `· ${schedule.bedsNeedingWaterCount} ${schedule.bedsNeedingWaterCount === 1 ? 'bed' : 'beds'} due`
-                  : `· ${schedule.bedsNeedingWaterCount} peenart vajab vett`}
+                  : `· ${formatEtBedsNeedWater(schedule.bedsNeedingWaterCount)}`}
               </span>
             </div>
           </div>
 
           <div className="pt-2">
             <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--kulv-text-muted,#5F675A)]">
-              {isEn ? 'Protected & Heavy Feeders' : 'Katte all & nõudlikud'}
+              {isEn ? 'Protected & Heavy Feeders' : 'Katte all ja nõudlikud'}
             </div>
             <div className="mt-0.5 flex items-baseline gap-2 text-sm font-semibold tabular-nums text-[var(--kulv-text,#2A2E24)]">
               <span>

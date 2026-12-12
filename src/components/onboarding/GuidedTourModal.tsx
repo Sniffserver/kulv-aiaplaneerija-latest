@@ -244,16 +244,29 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
 
           {/* Footer Controls */}
           <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]">
-            <button
-              type="button"
-              onClick={() => setStepIndex((prev) => Math.max(prev - 1, 0))}
-              disabled={isFirst}
-              data-testid="guided_tour_prev_btn"
-              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-            >
-              <ArrowLeft size={15} aria-hidden="true" />
-              <span>{isEn ? 'Back' : 'Tagasi'}</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setStepIndex((prev) => Math.max(prev - 1, 0))}
+                disabled={isFirst}
+                data-testid="guided_tour_prev_btn"
+                className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              >
+                <ArrowLeft size={15} aria-hidden="true" />
+                <span>{isEn ? 'Back' : 'Tagasi'}</span>
+              </button>
+
+              {!isLast && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  data-testid="guided_tour_skip_btn"
+                  className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                >
+                  {isEn ? 'Skip' : 'Jäta vahele'}
+                </button>
+              )}
+            </div>
 
             {!isLast ? (
               <button
@@ -277,6 +290,11 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
               </button>
             )}
           </div>
+          <p className="m-0 text-center text-[11px] text-[var(--kulv-text-muted,#5F675A)] hidden sm:block">
+            {isEn
+              ? 'Tip: Use Left / Right arrow keys to step through, or Esc to close.'
+              : 'Vihje: Liigu nooleklahvidega ← / → või sulge klahviga Esc.'}
+          </p>
         </div>
       </div>
     </div>

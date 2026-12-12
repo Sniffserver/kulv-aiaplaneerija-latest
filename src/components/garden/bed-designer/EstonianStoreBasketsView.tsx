@@ -20,6 +20,7 @@ import {
   type RecommendedStarterSupply
 } from '../../../logic/estonianStoreShoppingEngine';
 import type { EstonianStorePreference } from '../../../types';
+import { formatEtCount } from '../../../i18n/estonianGrammar';
 
 export interface EstonianStoreBasketsViewProps {
   plan: EstonianStoreShoppingPlan;
@@ -87,7 +88,7 @@ export const EstonianStoreBasketsView: React.FC<EstonianStoreBasketsViewProps> =
             data-testid="estonian_store_preference_select"
             value={preferredStore}
             onChange={(e) => onChangePreferredStore(e.target.value as EstonianStorePreference)}
-            className="min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+            className="min-h-[44px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
           >
             <option value="auto">
               {isEn
@@ -104,8 +105,9 @@ export const EstonianStoreBasketsView: React.FC<EstonianStoreBasketsViewProps> =
 
         <div className="text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] flex items-center gap-2 flex-wrap">
           <span className="text-[var(--kulv-text-muted,#5F675A)]">
-            {plan.totalStoresWithItems} {isEn ? 'stores' : 'poodi'} · {plan.totalRemainingItems}{' '}
-            {isEn ? 'left to buy' : 'osta jäänud'}
+            {isEn
+              ? `${plan.totalStoresWithItems} ${plan.totalStoresWithItems === 1 ? 'store' : 'stores'} · ${plan.totalRemainingItems} left to buy`
+              : `${formatEtCount(plan.totalStoresWithItems, 'pood', 'poodi')} · ${plan.totalRemainingItems} osta jäänud`}
           </span>
           {plan.grandEstimatedTotalEur > 0 && (
             <span
@@ -144,13 +146,13 @@ export const EstonianStoreBasketsView: React.FC<EstonianStoreBasketsViewProps> =
             type="button"
             data-testid="add_recommended_starter_supplies_btn"
             onClick={onAddRecommendedSupplies}
-            className="min-h-[40px] px-3.5 py-1.5 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+            className="min-h-[44px] px-3.5 py-1.5 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           >
             <Plus size={14} aria-hidden="true" />
             <span>
               {isEn
-                ? `Add ${recommendedSupplies.length} supplies`
-                : `Lisa ${recommendedSupplies.length} tarvikut`}
+                ? `Add ${recommendedSupplies.length} ${recommendedSupplies.length === 1 ? 'supply' : 'supplies'}`
+                : `Lisa ${formatEtCount(recommendedSupplies.length, 'tarvik', 'tarvikut')}`}
             </span>
           </button>
         </div>
@@ -164,7 +166,7 @@ export const EstonianStoreBasketsView: React.FC<EstonianStoreBasketsViewProps> =
         >
           {isEn
             ? 'All planned crops are covered by your Seed Vault and no extra supplies are pending.'
-            : 'Kõik planeeritud kultuurid on seemnevaruga kaetud ja puuduvaid tooteid ei ole.'}
+            : 'Kõik planeeritud taimed on seemnevaruga kaetud ja puuduvaid tooteid ei ole.'}
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
@@ -196,7 +198,7 @@ export const EstonianStoreBasketsView: React.FC<EstonianStoreBasketsViewProps> =
                     type="button"
                     data-testid={`copy_store_basket_${basket.store.id}`}
                     onClick={() => void handleCopyStoreBasket(basket)}
-                    className="min-h-[32px] px-2 py-1 rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1 cursor-pointer kulv-no-print"
+                    className="min-h-[44px] px-2.5 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1 cursor-pointer kulv-no-print"
                   >
                     {copiedStoreId === basket.store.id ? (
                       <Check size={11} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
@@ -246,7 +248,7 @@ export const EstonianStoreBasketsView: React.FC<EstonianStoreBasketsViewProps> =
                               onToggleCustomCheck(entry.customItemId);
                             }
                           }}
-                          className={`w-10 h-10 rounded-lg border inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                          className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg border inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                             entry.checked
                               ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                               : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-transparent'
@@ -290,7 +292,7 @@ export const EstonianStoreBasketsView: React.FC<EstonianStoreBasketsViewProps> =
                         rel="noopener noreferrer"
                         data-testid={`store_basket_link_${basket.store.id}_${entry.plantId ?? entry.customItemId}`}
                         onClick={() => recordLocalStoreOutboundClick(basket.store.id)}
-                        className="min-h-[38px] px-2.5 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] inline-flex items-center gap-1 shrink-0 whitespace-nowrap no-underline kulv-no-print"
+                        className="min-h-[44px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] inline-flex items-center gap-1 shrink-0 whitespace-nowrap no-underline kulv-no-print"
                       >
                         <span>{isEn ? 'Find' : 'Otsi'}</span>
                         <ExternalLink size={11} aria-hidden="true" />
@@ -308,7 +310,7 @@ export const EstonianStoreBasketsView: React.FC<EstonianStoreBasketsViewProps> =
         <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
           {isEn
             ? 'Prices marked with ~ are estimated Estonian garden center averages. Edit exact unit prices anytime in the By Crop ledger.'
-            : 'Märgiga ~ hinnad on Eesti aiapoodide orienteeruvad keskmised. Täpsed ühikuhinnad saad sisestada vaates „Kultuuride järgi“.'}
+            : 'Märgiga ~ hinnad on Eesti aiapoodide orienteeruvad keskmised. Täpsed ühikuhinnad saad sisestada vaates „Taimede järgi“.'}
         </p>
       )}
     </div>

@@ -27,6 +27,7 @@ import {
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import { LivePaymentSetupKit } from '../monetization/LivePaymentSetupKit';
 import type { BillingReceiptSummary } from '../../types/billing';
+import { formatEtCount } from '../../i18n/estonianGrammar';
 
 const EstonianVatReceiptModal = lazyWithRetry(() =>
   import('../monetization/EstonianVatReceiptModal').then((m) => ({
@@ -411,7 +412,16 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
         <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
           {isEn
             ? 'Sign in with Google to keep your beds, tasks, journal, and KÜLV Pro subscription synced privately across phone and desktop. Works offline-first.'
-            : 'Logi sisse Google kontoga, et hoida oma peenrad, aiatööd, päevik ja KÜLV Pro pakett privaatselt sünkroonis telefoni ja arvuti vahel.'}
+            : 'Logi sisse Google kontoga, et hoida oma peenrad, aiatööd, päevik ja KÜLV Pro pakett privaatselt sünkroonis telefoni ja arvuti vahel. Kasutamine ilma kontota jääb alati tasuta ja privaatseks.'}
+        </p>
+
+        <p
+          data-testid="cloud_sync_guest_steps"
+          className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed"
+        >
+          {isEn
+            ? '1. Sign in with Google · 2. Your garden syncs privately to the cloud · 3. Open the same garden on phone and desktop.'
+            : '1. Logi sisse Google kontoga · 2. Sinu aed sünkroonitakse turvaliselt pilve · 3. Ava sama aed telefonis ja arvutis.'}
         </p>
 
         <button
@@ -525,21 +535,30 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
           <p className="m-0 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] leading-relaxed">
             {isEn
               ? 'We found a saved garden in your cloud account that differs from this device. Which one would you like to keep?'
-              : 'Leidsime Sinu pilvekontolt aia, mis erineb selle seadme andmetest. Kumba soovid kasutada?'}
+              : 'Leidsime sinu pilvekontolt aia, mis erineb selle seadme andmetest. Kumba soovid kasutada?'}
+          </p>
+
+          <p
+            data-testid="cloud_sync_choice_guidance"
+            className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed"
+          >
+            {isEn
+              ? 'Pick "Load cloud garden" on a new device, or "Upload this device" if your newest edits are here.'
+              : 'Uues seadmes vali „Laadi pilveaed“. Kui selles seadmes on uuemad muudatused, vali „Laadi üles see seade“.'}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
             {localCounts && (
               <div>
-                {isEn ? 'This device' : 'See seade'}: {localCounts.beds}{' '}
-                {isEn ? 'beds' : 'peenart'} · {localCounts.tasks} {isEn ? 'tasks' : 'tööd'} ·{' '}
-                {localCounts.journal} {isEn ? 'notes' : 'kirjet'}
+                {isEn
+                  ? `This device: ${localCounts.beds} ${localCounts.beds === 1 ? 'bed' : 'beds'} · ${localCounts.tasks} ${localCounts.tasks === 1 ? 'task' : 'tasks'} · ${localCounts.journal} ${localCounts.journal === 1 ? 'note' : 'notes'}`
+                  : `See seade: ${formatEtCount(localCounts.beds, 'peenar', 'peenart')} · ${formatEtCount(localCounts.tasks, 'töö', 'tööd')} · ${formatEtCount(localCounts.journal, 'kirje', 'kirjet')}`}
               </div>
             )}
             <div>
-              {isEn ? 'Cloud' : 'Pilv'}: {cloudSummary.bedsCount} {isEn ? 'beds' : 'peenart'} ·{' '}
-              {cloudSummary.tasksCount} {isEn ? 'tasks' : 'tööd'} · {cloudSummary.journalCount}{' '}
-              {isEn ? 'notes' : 'kirjet'}
+              {isEn
+                ? `Cloud: ${cloudSummary.bedsCount} ${cloudSummary.bedsCount === 1 ? 'bed' : 'beds'} · ${cloudSummary.tasksCount} ${cloudSummary.tasksCount === 1 ? 'task' : 'tasks'} · ${cloudSummary.journalCount} ${cloudSummary.journalCount === 1 ? 'note' : 'notes'}`
+                : `Pilv: ${formatEtCount(cloudSummary.bedsCount, 'peenar', 'peenart')} · ${formatEtCount(cloudSummary.tasksCount, 'töö', 'tööd')} · ${formatEtCount(cloudSummary.journalCount, 'kirje', 'kirjet')}`}
             </div>
           </div>
 

@@ -116,11 +116,11 @@ export const BlogScreen: React.FC = () => {
   const categories: { id: FilterCategory; labelEt: string; labelEn: string; testId: string }[] = [
     { id: 'all', labelEt: 'Kõik teemad', labelEn: 'All Topics', testId: 'blog_filter_all' },
     { id: 'folk_wisdom', labelEt: 'Rahvatarkus', labelEn: 'Folk Wisdom', testId: 'blog_filter_folk_wisdom' },
-    { id: 'companion', labelEt: 'Kaaslastaimed & nipid', labelEn: 'Companions & Tips', testId: 'blog_filter_companion' },
-    { id: 'crop_rotation', labelEt: 'Viljavaheldus', labelEn: 'Crop Rotation', testId: 'blog_filter_crop_rotation' },
+    { id: 'companion', labelEt: 'Seltsilistaimed ja nipid', labelEn: 'Companions & Tips', testId: 'blog_filter_companion' },
+    { id: 'crop_rotation', labelEt: 'Külvikord', labelEn: 'Crop Rotation', testId: 'blog_filter_crop_rotation' },
     { id: 'soil_health', labelEt: 'Mullatervis', labelEn: 'Soil Health', testId: 'blog_filter_soil_health' },
-    { id: 'climate', labelEt: 'Kliima & Öökülm', labelEn: 'Climate & Frost', testId: 'blog_filter_climate' },
-    { id: 'ipm', labelEt: 'Taimekaitse & IPM', labelEn: 'Plant Health & IPM', testId: 'blog_filter_ipm' }
+    { id: 'climate', labelEt: 'Kliima ja öökülm', labelEn: 'Climate & Frost', testId: 'blog_filter_climate' },
+    { id: 'ipm', labelEt: 'Taimekaitse ja haigused', labelEn: 'Plant Health & IPM', testId: 'blog_filter_ipm' }
   ];
 
   const handleCloseArticle = useCallback(() => {
@@ -529,14 +529,14 @@ export const BlogScreen: React.FC = () => {
               >
                 {language === 'en'
                   ? 'Nordic Agro-Science Blog & Folk Wisdom'
-                  : 'Põhjamaine Aiandusblogi & Teadus'}
+                  : 'Põhjamaine aiandusblogi ja teadus'}
               </h1>
             </div>
 
             <p className="m-0 text-sm text-[var(--kulv-text-muted,#5F675A)] max-w-prose leading-relaxed">
               {language === 'en'
                 ? 'Illustrated Nordic gardening guides, soil biology, companion planting, and practical bed tricks for Zones 4–6 — alongside clearly labeled Estonian Folk Wisdom.'
-                : 'Teaduspõhised aiandusartiklid, mullabioloogia uuringud, kaaslastaimed ja praktilised nipid Põhjamaade ning Eesti kliimasse (tsoonid 4–6) — koos selgelt märgistatud Eesti rahvatarkusega.'}
+                : 'Teaduspõhised aiandusartiklid, mullabioloogia uuringud, seltsilistaimed ja praktilised nipid Põhjamaade ning Eesti kliimasse (tsoonid 4–6) — koos selgelt märgistatud Eesti rahvatarkusega.'}
             </p>
           </div>
 

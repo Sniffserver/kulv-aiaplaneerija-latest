@@ -49,9 +49,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
 
   const tabs: Array<{ id: LegalTabId; labelEt: string; labelEn: string; icon: React.ReactNode }> = [
     { id: 'privacy', labelEt: 'Privaatsus (GDPR)', labelEn: 'Privacy (GDPR)', icon: <ShieldCheck size={14} aria-hidden="true" /> },
-    { id: 'terms', labelEt: 'Tingimused & 14p', labelEn: 'Terms & 14-Day', icon: <FileText size={14} aria-hidden="true" /> },
-    { id: 'cookies', labelEt: 'Küpsised & salvestus', labelEn: 'Cookies & Storage', icon: <Cookie size={14} aria-hidden="true" /> },
-    { id: 'contact', labelEt: 'Kontakt & ettevõte', labelEn: 'Company & Contact', icon: <Building2 size={14} aria-hidden="true" /> }
+    { id: 'terms', labelEt: 'Tingimused ja 14 p', labelEn: 'Terms & 14-Day', icon: <FileText size={14} aria-hidden="true" /> },
+    { id: 'cookies', labelEt: 'Küpsised ja salvestus', labelEn: 'Cookies & Storage', icon: <Cookie size={14} aria-hidden="true" /> },
+    { id: 'contact', labelEt: 'Kontakt ja ettevõte', labelEn: 'Company & Contact', icon: <Building2 size={14} aria-hidden="true" /> }
   ];
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
