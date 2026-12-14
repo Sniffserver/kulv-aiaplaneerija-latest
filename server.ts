@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import http from 'node:http';
 import { isIP } from 'node:net';
+import { fileURLToPath } from 'node:url';
 import express, { type Express, type Request, type Response, type NextFunction, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
@@ -1476,7 +1477,7 @@ export function setupGracefulShutdown(
           message: 'Graceful shutdown timed out, forcing exit'
         })
       );
-      if (process.env.NODE_ENV !== 'test') {
+      if (!process.env.VITEST && !process.env.JEST_WORKER_ID) {
         process.exit(1);
       }
     }, forceTimeoutMs);
@@ -1511,13 +1512,13 @@ export function setupGracefulShutdown(
 
   const onSigterm = () => {
     shutdown('SIGTERM').then(() => {
-      if (process.env.NODE_ENV !== 'test') process.exit(0);
+      if (!process.env.VITEST && !process.env.JEST_WORKER_ID) process.exit(0);
     });
   };
 
   const onSigint = () => {
     shutdown('SIGINT').then(() => {
-      if (process.env.NODE_ENV !== 'test') process.exit(0);
+      if (!process.env.VITEST && !process.env.JEST_WORKER_ID) process.exit(0);
     });
   };
 
@@ -1525,6 +1526,32 @@ export function setupGracefulShutdown(
   process.once('SIGINT', onSigint);
 
   return shutdown;
+}
+
+export function shouldAutoStartServer(
+  argv1: string | undefined = process.argv[1],
+  moduleUrl: string = import.meta.url,
+  env: NodeJS.ProcessEnv = process.env
+): boolean {
+  // Never auto-start when imported inside unit/integration test runners.
+  if (env.VITEST || env.JEST_WORKER_ID) {
+    return false;
+  }
+
+  if (!argv1) {
+    return false;
+  }
+
+  try {
+    const entryPath = path.resolve(argv1);
+    const modulePath = path.resolve(fileURLToPath(moduleUrl));
+    if (entryPath === modulePath) {
+      return true;
+    }
+    return fs.realpathSync(entryPath) === fs.realpathSync(modulePath);
+  } catch {
+    return false;
+  }
 }
 
 export async function startServer(): Promise<http.Server> {
@@ -1535,8 +1562,13 @@ export async function startServer(): Promise<http.Server> {
   const port = Number(process.env.PORT) || 3000;
   const host = getHost();
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
+    const onError = (error: Error) => {
+      reject(error);
+    };
+
     const server = app.listen(port, host, () => {
+      server.off('error', onError);
       console.log(
         JSON.stringify({
           timestamp: new Date().toISOString(),
@@ -1550,11 +1582,14 @@ export async function startServer(): Promise<http.Server> {
       setupGracefulShutdown(server);
       resolve(server);
     });
+
+    server.once('error', onError);
   });
 }
 
-// Start only when executed directly; tests import createApp() instead.
-if (process.env.NODE_ENV !== 'test') {
+// Start whenever server.ts is executed directly (including Cloud Run regardless of NODE_ENV);
+// test runners import createApp() instead.
+if (shouldAutoStartServer()) {
   startServer().catch((error: unknown) => {
     console.error(
       JSON.stringify({

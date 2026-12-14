@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import http from 'node:http';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {
   createApp,
   createWeatherLimiter,
@@ -9,6 +11,7 @@ import {
   sanitizeRequestId,
   setWeatherCache,
   setupGracefulShutdown,
+  shouldAutoStartServer,
   type CacheEntry
 } from './server';
 import { GardenAdvisorServiceError } from './src/server/gardenAdvisorService';
@@ -618,5 +621,25 @@ describe('KÜLV server', () => {
       .send({ question: 'What can I sow in May?', language: 'en' });
     expect(missingKeyRes.status).toBe(503);
     expect(missingKeyRes.body.code).toBe('API_KEY_MISSING');
+  });
+
+  it('auto-starts when server.ts is executed directly even if NODE_ENV=test, but never inside test runners', () => {
+    const serverPath = path.resolve(process.cwd(), 'server.ts');
+    const serverUrl = pathToFileURL(serverPath).href;
+
+    expect(shouldAutoStartServer(serverPath, serverUrl, { NODE_ENV: 'test' })).toBe(true);
+    expect(shouldAutoStartServer('./server.ts', serverUrl, { NODE_ENV: 'production' })).toBe(true);
+    expect(shouldAutoStartServer(serverPath, serverUrl, {})).toBe(true);
+
+    expect(shouldAutoStartServer(serverPath, serverUrl, { VITEST: 'true' })).toBe(false);
+    expect(shouldAutoStartServer(serverPath, serverUrl, { JEST_WORKER_ID: '1' })).toBe(false);
+    expect(shouldAutoStartServer(undefined, serverUrl, { NODE_ENV: 'production' })).toBe(false);
+    expect(
+      shouldAutoStartServer(
+        path.resolve(process.cwd(), 'server.test.ts'),
+        serverUrl,
+        { NODE_ENV: 'production' }
+      )
+    ).toBe(false);
   });
 });

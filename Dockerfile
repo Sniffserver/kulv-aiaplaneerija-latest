@@ -27,6 +27,8 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
 COPY server.ts ./server.ts
+COPY src/server ./src/server
+COPY src/types ./src/types
 
 RUN chown -R node:node /app
 USER node
