@@ -19,9 +19,15 @@ export interface LivePaymentSetupKitProps {
   defaultOpen?: boolean;
 }
 
-const ENV_TEMPLATE_PLACEHOLDERS = `# KÜLV Estonia Live Payment Configuration (placeholders only)
+const ENV_TEMPLATE_PLACEHOLDERS = `# KÜLV Estonia Production Launch Configuration (placeholders only — set in Cloud Run / Secrets)
 APP_URL=https://kulv.ee
+CORS_ORIGINS=https://kulv.ee
+TRUST_PROXY_HOPS=1
 KULV_ENTITLEMENT_SECRET=<generate-64-char-random-hex>
+
+# AI Plant Clinic & Estonian Weather
+GEMINI_API_KEY=<gemini-server-api-key>
+OPENWEATHER_API_KEY=<optional-openweather-key>
 
 # Choose active gateway: montonio | makecommerce
 BILLING_PROVIDER=montonio
@@ -36,12 +42,22 @@ MAKECOMMERCE_SHOP_ID=<makecommerce-shop-id>
 MAKECOMMERCE_SECRET_KEY=<makecommerce-secret-key>
 MAKECOMMERCE_TEST_MODE=false
 
-# Public Estonian VAT Receipt Seller Details
+# Public Estonian VAT Receipt & Legal Center Merchant Details
 BILLING_SELLER_NAME=Sinu Ettevõte OÜ
 BILLING_SELLER_REG_CODE=12345678
 BILLING_SELLER_VAT_NUMBER=EE100000000
 BILLING_SELLER_ADDRESS=Tallinn, Eesti
 BILLING_SUPPORT_EMAIL=abi@kulv.ee`;
+
+interface ReadinessRow {
+  id: string;
+  ok: boolean;
+  warn: boolean;
+  label: string;
+  detail: string;
+  warnLabelEt?: string;
+  warnLabelEn?: string;
+}
 
 export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
   language,
@@ -111,6 +127,126 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
         }`
     : null;
 
+  const readinessRows: ReadinessRow[] = readiness
+    ? (() => {
+        const platform = readiness.platformChecks;
+        const sellerVatComplete = platform
+          ? platform.sellerVatComplete
+          : readiness.checks.sellerProfileConfigured;
+        const sellerPartial = readiness.checks.sellerProfileConfigured && !sellerVatComplete;
+
+        const rows: ReadinessRow[] = [
+          {
+            id: 'gateway',
+            ok: readiness.gatewayConfigured && !readiness.sandboxMode,
+            warn: readiness.gatewayConfigured && readiness.sandboxMode,
+            label: isEn ? 'Active Payment Gateway' : 'Aktiivne maksevahendaja',
+            detail: providerSummary || '',
+            warnLabelEt: 'Test',
+            warnLabelEn: 'Sandbox'
+          },
+          {
+            id: 'app_url',
+            ok: readiness.checks.appUrlHttps,
+            warn: false,
+            label: isEn ? 'HTTPS Public Return URL (APP_URL)' : 'HTTPS avalik domeen (APP_URL)',
+            detail: readiness.checks.appUrlHttps
+              ? readiness.callbacks.publicBaseUrl
+              : isEn
+                ? 'Set HTTPS APP_URL in server env'
+                : 'Lisa serverisse HTTPS APP_URL'
+          },
+          {
+            id: 'entitlement_secret',
+            ok: readiness.checks.entitlementSecretConfigured,
+            warn: false,
+            label: isEn
+              ? 'Persistent Pro Token Secret (KULV_ENTITLEMENT_SECRET)'
+              : 'Püsiv Pro allkirjavõti (KULV_ENTITLEMENT_SECRET)',
+            detail: readiness.checks.entitlementSecretConfigured
+              ? isEn
+                ? 'Configured — survives restarts'
+                : 'Seadistatud — püsib üle taaskäivituste'
+              : isEn
+                ? 'Using temporary key — set before live launch'
+                : 'Ajutine võti — määra enne avalikku käivitust'
+          },
+          {
+            id: 'seller_vat',
+            ok: sellerVatComplete,
+            warn: sellerPartial,
+            label: isEn
+              ? 'Estonian VAT Seller Metadata (24% Receipts & Legal)'
+              : 'Müüja KMKR ja õigusandmed (24% arved ja õigusteave)',
+            detail: sellerVatComplete
+              ? `${readiness.seller.name} · ${readiness.seller.regCode} · ${readiness.seller.vatNumber}`
+              : sellerPartial
+                ? isEn
+                  ? `${readiness.seller.name} (${readiness.seller.regCode}) — add KMKR, address & support email`
+                  : `${readiness.seller.name} (${readiness.seller.regCode}) — lisa KMKR, aadress ja e-post`
+                : isEn
+                  ? 'Add BILLING_SELLER_* env vars for official receipts'
+                  : 'Lisa BILLING_SELLER_* muutujad ametlikeks arveteks',
+            warnLabelEt: 'Osaline',
+            warnLabelEn: 'Partial'
+          }
+        ];
+
+        if (platform) {
+          rows.push(
+            {
+              id: 'gemini_ai',
+              ok: platform.geminiConfigured,
+              warn: false,
+              label: isEn ? 'AI Plant Clinic (GEMINI_API_KEY)' : 'AI Taimekliinik (GEMINI_API_KEY)',
+              detail: platform.geminiConfigured
+                ? isEn
+                  ? 'Server key active (never exposed to browser)'
+                  : 'Serverivõti aktiivne (brauserisse ei leki)'
+                : isEn
+                  ? 'Set GEMINI_API_KEY in Cloud Run secrets to enable AI diagnosis'
+                  : 'Lisa GEMINI_API_KEY serveri saladustesse AI diagnoosi jaoks'
+            },
+            {
+              id: 'weather_api',
+              ok: platform.weatherConfigured,
+              warn: !platform.weatherConfigured,
+              label: isEn ? 'Estonian Weather Source' : 'Eesti ilmaandmete allikas',
+              detail: platform.weatherConfigured
+                ? isEn
+                  ? 'OpenWeather server key configured'
+                  : 'OpenWeather serverivõti seadistatud'
+                : isEn
+                  ? 'Using Open-Meteo fallback (works live; OPENWEATHER_API_KEY optional)'
+                  : 'Kasutusel Open-Meteo varuallikas (töötab; OPENWEATHER_API_KEY valikuline)',
+              warnLabelEt: 'Varuallikas',
+              warnLabelEn: 'Fallback'
+            },
+            {
+              id: 'cors_origins',
+              ok: platform.corsConfigured,
+              warn: !platform.corsConfigured,
+              label: isEn ? 'Explicit CORS Origins (CORS_ORIGINS)' : 'Lubatud CORS domeenid (CORS_ORIGINS)',
+              detail: platform.corsConfigured
+                ? isEn
+                  ? 'Explicit origin allowlist configured'
+                  : 'Lubatud domeenide nimekiri määratud'
+                : isEn
+                  ? 'Same-origin mode active — set CORS_ORIGINS if serving cross-origin'
+                  : 'Sama domeeni režiim aktiivne — lisa CORS_ORIGINS vajadusel',
+              warnLabelEt: 'Vaikimisi',
+              warnLabelEn: 'Default'
+            }
+          );
+        }
+
+        return rows;
+      })()
+    : [];
+
+  const readyCount = readinessRows.filter((row) => row.ok).length;
+  const totalCount = readinessRows.length;
+
   return (
     <div
       data-testid="live_payment_setup_kit"
@@ -131,14 +267,22 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
           />
           <span>
             {isEn
-              ? 'Estonia Live Payment Setup Kit (Montonio / MakeCommerce)'
-              : 'Eesti maksete seadistuskomplekt (Montonio / MakeCommerce)'}
+              ? 'Operator Launch & Payment Setup Kit (Montonio / MakeCommerce)'
+              : 'Käivitus- ja maksete seadistuskomplekt (Montonio / MakeCommerce)'}
           </span>
         </span>
         {open ? (
-          <ChevronUp size={15} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
+          <ChevronUp
+            size={15}
+            className="text-[var(--kulv-text-muted,#5F675A)] shrink-0"
+            aria-hidden="true"
+          />
         ) : (
-          <ChevronDown size={15} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
+          <ChevronDown
+            size={15}
+            className="text-[var(--kulv-text-muted,#5F675A)] shrink-0"
+            aria-hidden="true"
+          />
         )}
       </button>
 
@@ -148,21 +292,33 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
           className="kulv-organic-enter p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3.5 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-bold text-[var(--kulv-text,#2A2E24)]">
-              <ShieldCheck
-                size={15}
-                className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
-                aria-hidden="true"
-              />
-              <span>
-                {readiness?.liveReady
-                  ? isEn
-                    ? 'Ready for Live Estonian Bank Payments'
-                    : 'Valmis reaalseteks Eesti pangalingimakseteks'
-                  : isEn
-                    ? 'Server Launch Readiness Checklist'
-                    : 'Serveri käivitusvalmiduse kontroll'}
-              </span>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <div className="flex items-center gap-1.5 font-bold text-[var(--kulv-text,#2A2E24)]">
+                <ShieldCheck
+                  size={15}
+                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+                  aria-hidden="true"
+                />
+                <span>
+                  {readiness?.liveReady
+                    ? isEn
+                      ? 'Ready for Live Estonian Bank Payments'
+                      : 'Valmis reaalseteks Eesti pangalingimakseteks'
+                    : isEn
+                      ? 'Server Launch Readiness Checklist'
+                      : 'Serveri käivitusvalmiduse kontroll'}
+                </span>
+              </div>
+              {readiness && totalCount > 0 && (
+                <span
+                  data-testid="live_payment_readiness_score"
+                  className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]"
+                >
+                  {isEn
+                    ? `${readyCount} / ${totalCount} launch checks configured (read-only · zero secrets shown)`
+                    : `${readyCount} / ${totalCount} käivituskontrolli seadistatud (ainult lugemiseks · saladusteta)`}
+                </span>
+              )}
             </div>
 
             <button
@@ -173,7 +329,11 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
               className="kulv-spring-press min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
               {loading ? (
-                <Loader2 size={13} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                <Loader2
+                  size={13}
+                  className="animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
               ) : (
                 <RefreshCw size={13} aria-hidden="true" />
               )}
@@ -193,8 +353,16 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
 
           {loading && !readiness && (
             <div className="py-3 flex items-center gap-2 text-[var(--kulv-text-muted,#5F675A)]">
-              <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-              <span>{isEn ? 'Inspecting non-secret server flags...' : 'Kontrollin serveri seadistust...'}</span>
+              <Loader2
+                size={14}
+                className="animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+              <span>
+                {isEn
+                  ? 'Inspecting non-secret server flags...'
+                  : 'Kontrollin serveri seadistust...'}
+              </span>
             </div>
           )}
 
@@ -202,61 +370,16 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
             <>
               {/* Boolean Readiness Matrix (Zero Secrets Exposed) */}
               <div className="divide-y divide-[var(--kulv-border,#C9BFA9)]/60 border border-[var(--kulv-border,#C9BFA9)]/80 rounded-xl overflow-hidden">
-                {[
-                  {
-                    id: 'gateway',
-                    ok: readiness.gatewayConfigured && !readiness.sandboxMode,
-                    warn: readiness.gatewayConfigured && readiness.sandboxMode,
-                    label: isEn ? 'Active Payment Gateway' : 'Aktiivne maksevahendaja',
-                    detail: providerSummary || ''
-                  },
-                  {
-                    id: 'app_url',
-                    ok: readiness.checks.appUrlHttps,
-                    warn: false,
-                    label: isEn ? 'HTTPS Public Return URL (APP_URL)' : 'HTTPS avalik domeen (APP_URL)',
-                    detail: readiness.checks.appUrlHttps
-                      ? readiness.callbacks.publicBaseUrl
-                      : isEn
-                        ? 'Set HTTPS APP_URL in server env'
-                        : 'Lisa serverisse HTTPS APP_URL'
-                  },
-                  {
-                    id: 'entitlement_secret',
-                    ok: readiness.checks.entitlementSecretConfigured,
-                    warn: false,
-                    label: isEn
-                      ? 'Persistent Pro Token Secret (KULV_ENTITLEMENT_SECRET)'
-                      : 'Püsiv Pro allkirjavõti (KULV_ENTITLEMENT_SECRET)',
-                    detail: readiness.checks.entitlementSecretConfigured
-                      ? isEn
-                        ? 'Configured — survives restarts'
-                        : 'Seadistatud — püsib üle taaskäivituste'
-                      : isEn
-                        ? 'Using temporary key — set before live launch'
-                        : 'Ajutine võti — määra enne avalikku käivitust'
-                  },
-                  {
-                    id: 'seller_vat',
-                    ok: readiness.checks.sellerProfileConfigured,
-                    warn: false,
-                    label: isEn
-                      ? 'Estonian VAT Seller Metadata (24% Receipts)'
-                      : 'Müüja KMKR ja registriandmed (24% kviitungid)',
-                    detail: readiness.checks.sellerProfileConfigured
-                      ? `${readiness.seller.name} · ${readiness.seller.regCode}`
-                      : isEn
-                        ? 'Add BILLING_SELLER_* env vars for official receipts'
-                        : 'Lisa BILLING_SELLER_* muutujad ametlikeks arveteks'
-                  }
-                ].map((row) => (
+                {readinessRows.map((row) => (
                   <div
                     key={row.id}
                     data-testid={`readiness_row_${row.id}`}
                     className="px-3 py-2.5 flex items-start justify-between gap-3 bg-[var(--kulv-surface,#FFFDF8)]"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-[var(--kulv-text,#2A2E24)]">{row.label}</div>
+                      <div className="font-semibold text-[var(--kulv-text,#2A2E24)]">
+                        {row.label}
+                      </div>
                       <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono break-all mt-0.5">
                         {row.detail}
                       </div>
@@ -282,8 +405,8 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
                             : 'Valmis'
                           : row.warn
                             ? isEn
-                              ? 'Sandbox'
-                              : 'Test'
+                              ? row.warnLabelEn || 'Sandbox'
+                              : row.warnLabelEt || 'Test'
                             : isEn
                               ? 'Pending'
                               : 'Puudub'}
@@ -296,7 +419,9 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
               {/* Copyable Callback / Webhook URLs */}
               <div className="flex flex-col gap-2">
                 <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
-                  {isEn ? 'Webhook & Return URLs for Partner Portal' : 'Webhook ja tagasisuunamise URL-id'}
+                  {isEn
+                    ? 'Webhook & Return URLs for Partner Portal'
+                    : 'Webhook ja tagasisuunamise URL-id'}
                 </span>
 
                 {[
@@ -343,7 +468,15 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
                       ) : (
                         <Copy size={13} aria-hidden="true" />
                       )}
-                      <span>{copiedId === cb.id ? (isEn ? 'Copied' : 'Kopeeritud') : isEn ? 'Copy' : 'Kopeeri'}</span>
+                      <span>
+                        {copiedId === cb.id
+                          ? isEn
+                            ? 'Copied'
+                            : 'Kopeeritud'
+                          : isEn
+                            ? 'Copy'
+                            : 'Kopeeri'}
+                      </span>
                     </button>
                   </div>
                 ))}
@@ -353,8 +486,8 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
                   {isEn
-                    ? 'Supports Swedbank, SEB, LHV, Coop Pank, Luminor & Cards. Zero secrets shown here.'
-                    : 'Toetab Swedbank, SEB, LHV, Coop Pank, Luminor ja kaarte. Ühtegi saladust brauserisse ei saadeta.'}
+                    ? 'Supports Swedbank, SEB, LHV, Coop Pank, Luminor & Cards. Configure secrets in Cloud Run / Secrets only.'
+                    : 'Toetab Swedbank, SEB, LHV, Coop Pank, Luminor ja kaarte. Lisa saladused ainult Cloud Run / Secrets keskkonnas.'}
                 </span>
                 <button
                   type="button"
@@ -378,6 +511,14 @@ export const LivePaymentSetupKit: React.FC<LivePaymentSetupKitProps> = ({
                   </span>
                 </button>
               </div>
+
+              <span role="status" aria-live="polite" className="sr-only">
+                {copiedId
+                  ? isEn
+                    ? 'Copied to clipboard'
+                    : 'Kopeeritud lõikelauale'
+                  : ''}
+              </span>
             </>
           )}
         </div>

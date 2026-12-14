@@ -11,7 +11,8 @@ import {
 import {
   DEFAULT_BILLING_CATALOG,
   downloadEstonianVatReceiptTxt,
-  formatEurCents
+  formatEurCents,
+  getSafeSupportEmail
 } from '../../services/billingClient';
 import type { BillingReceiptSummary } from '../../types/billing';
 
@@ -202,7 +203,22 @@ export const EstonianVatReceiptModal: React.FC<EstonianVatReceiptModalProps> = (
                 {isEn ? 'VAT ID (KMKR):' : 'KMKR:'} {receipt.seller.vatNumber}
               </span>
               <span className="text-[var(--kulv-text-muted,#5F675A)]">{receipt.seller.address}</span>
-              <span className="text-[var(--kulv-text-muted,#5F675A)]">{receipt.seller.supportEmail}</span>
+              <a
+                href={`mailto:${getSafeSupportEmail(receipt.seller.supportEmail)}`}
+                className={`text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] underline self-start rounded ${FOCUS_RING_CLASS}`}
+              >
+                {getSafeSupportEmail(receipt.seller.supportEmail)}
+              </a>
+              {!receipt.seller.configured && (
+                <span
+                  data-testid="vat_receipt_seller_preview_note"
+                  className="mt-1 text-[11px] text-[var(--kulv-warning-text,#7A4B00)] dark:text-[var(--kulv-accent,#E59B6E)] kulv-no-print"
+                >
+                  {isEn
+                    ? 'Preview seller details — set BILLING_SELLER_* env vars for official invoices.'
+                    : 'Eelvaate müüja andmed — määra serveris BILLING_SELLER_* muutujad ametlikeks arveteks.'}
+                </span>
+              )}
             </div>
 
             <div className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-bg,#F7F1E8)]/55 flex flex-col gap-1">

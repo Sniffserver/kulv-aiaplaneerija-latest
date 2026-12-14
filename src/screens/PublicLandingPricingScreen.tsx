@@ -21,10 +21,16 @@ import {
   DEFAULT_BILLING_CATALOG,
   fetchBillingCatalog,
   formatEurCents,
+  getCachedBillingReadiness,
+  getSafeSupportEmail,
   loadStoredVerifiedPlan,
   type StoredVerifiedPlan
 } from '../services/billingClient';
-import type { BillingCatalogResponse, PaidBillingPlanId } from '../types/billing';
+import type {
+  BillingCatalogResponse,
+  BillingSellerProfile,
+  PaidBillingPlanId
+} from '../types/billing';
 
 export interface PublicLandingPricingScreenProps {
   language: 'et' | 'en';
@@ -84,6 +90,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
   const isEn = language === 'en';
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
   const [catalog, setCatalog] = useState<BillingCatalogResponse>(DEFAULT_BILLING_CATALOG);
+  const [seller, setSeller] = useState<BillingSellerProfile | null>(null);
   const [checkoutSelection, setCheckoutSelection] = useState<{
     planId: PaidBillingPlanId;
     referralCode?: string;
@@ -100,6 +107,11 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
       .catch(() => {
         // Keep clean offline default catalog when API is unreachable
       });
+    void getCachedBillingReadiness({ signal: controller.signal }).then((readiness) => {
+      if (!controller.signal.aborted && readiness?.seller) {
+        setSeller(readiness.seller);
+      }
+    });
     return () => controller.abort();
   }, []);
 
@@ -1055,13 +1067,30 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-            <span>© {new Date().getFullYear()} KÜLV · Eesti</span>
-            <span>
-              {isEn
-                ? 'All prices in EUR include 24% Estonian VAT.'
-                : 'Kõik hinnad eurodes sisaldavad 24% Eesti käibemaksu.'}
+          <div
+            data-testid="landing_footer_merchant_meta"
+            className="pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
+          >
+            <span className="font-mono tabular-nums">
+              {seller?.configured
+                ? `© ${new Date().getFullYear()} ${seller.name} (reg. ${seller.regCode}) · Eesti`
+                : `© ${new Date().getFullYear()} KÜLV · Eesti`}
             </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <a
+                href={`mailto:${getSafeSupportEmail(seller?.supportEmail)}`}
+                data-testid="landing_footer_support_email"
+                className={`font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] underline rounded ${FOCUS_RING_CLASS}`}
+              >
+                {getSafeSupportEmail(seller?.supportEmail)}
+              </a>
+              <span aria-hidden="true">·</span>
+              <span>
+                {isEn
+                  ? 'All prices in EUR include 24% Estonian VAT.'
+                  : 'Kõik hinnad eurodes sisaldavad 24% Eesti käibemaksu.'}
+              </span>
+            </div>
           </div>
         </div>
       </footer>
@@ -1074,6 +1103,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
         initialReferralCode={checkoutSelection?.referralCode ?? ''}
         language={language}
         catalog={catalog}
+        seller={seller}
         onClose={() => setCheckoutSelection(null)}
         onOpenLegal={(tab) => {
           setCheckoutSelection(null);

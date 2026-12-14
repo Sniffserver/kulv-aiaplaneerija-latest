@@ -55,6 +55,8 @@ describe('Estonian 24% VAT Breakdown & Live Payment Readiness API', () => {
     const mcShopId = 'MC_SHOP_ID_7733';
     const mcSecret = 'MC_SECRET_KEY_6644';
     const entitlementSecret = 'ENTITLEMENT_HMAC_SECRET_5555';
+    const geminiSecret = 'AIzaSySUPER_SECRET_GEMINI_KEY_12345';
+    const weatherSecret = 'OPENWEATHER_SUPER_SECRET_67890';
 
     const billingService = createBillingService({
       env: {
@@ -64,6 +66,9 @@ describe('Estonian 24% VAT Breakdown & Live Payment Readiness API', () => {
         MAKECOMMERCE_SHOP_ID: mcShopId,
         MAKECOMMERCE_SECRET_KEY: mcSecret,
         KULV_ENTITLEMENT_SECRET: entitlementSecret,
+        GEMINI_API_KEY: geminiSecret,
+        OPENWEATHER_API_KEY: weatherSecret,
+        CORS_ORIGINS: 'https://kulv.ee',
         APP_URL: 'https://kulv.ee',
         BILLING_SELLER_NAME: 'KÜLV Aiandus OÜ',
         BILLING_SELLER_REG_CODE: '16999888',
@@ -85,6 +90,12 @@ describe('Estonian 24% VAT Breakdown & Live Payment Readiness API', () => {
     expect(res.body.checks.appUrlHttps).toBe(true);
     expect(res.body.checks.entitlementSecretConfigured).toBe(true);
     expect(res.body.checks.sellerProfileConfigured).toBe(true);
+    expect(res.body.platformChecks).toEqual({
+      geminiConfigured: true,
+      weatherConfigured: true,
+      corsConfigured: true,
+      sellerVatComplete: true
+    });
     expect(res.body.seller.name).toBe('KÜLV Aiandus OÜ');
     expect(res.body.seller.vatNumber).toBe('EE102777888');
     expect(res.body.callbacks.montonioWebhookUrl).toBe('https://kulv.ee/api/webhooks/montonio');
@@ -95,8 +106,28 @@ describe('Estonian 24% VAT Breakdown & Live Payment Readiness API', () => {
     expect(serialized).not.toContain(mcShopId);
     expect(serialized).not.toContain(mcSecret);
     expect(serialized).not.toContain(entitlementSecret);
+    expect(serialized).not.toContain(geminiSecret);
+    expect(serialized).not.toContain(weatherSecret);
     expect(serialized).not.toContain('SUPER_SECRET');
     expect(serialized).not.toContain('HMAC_SECRET');
+  });
+
+  it('sanitizes invalid BILLING_SUPPORT_EMAIL and marks partial seller metadata cleanly', async () => {
+    const billingService = createBillingService({
+      env: {
+        BILLING_SELLER_NAME: 'Roheline Peenar OÜ',
+        BILLING_SELLER_REG_CODE: '16444222',
+        BILLING_SUPPORT_EMAIL: 'javascript:alert(1)'
+      }
+    });
+    const app = createApp({ billingService });
+
+    const res = await request(app).get('/api/billing/readiness');
+    expect(res.status).toBe(200);
+    expect(res.body.checks.sellerProfileConfigured).toBe(true);
+    expect(res.body.platformChecks.sellerVatComplete).toBe(false);
+    expect(res.body.platformChecks.geminiConfigured).toBe(false);
+    expect(res.body.seller.supportEmail).toBe('abi@kulv.ee');
   });
 
   it('returns full 24% VAT receipt fields from GET /api/billing/order/:ref after verified webhook', async () => {

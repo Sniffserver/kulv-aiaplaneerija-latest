@@ -20,6 +20,7 @@ import {
 import { LivePaymentSetupKit } from './LivePaymentSetupKit';
 import type {
   BillingCatalogResponse,
+  BillingSellerProfile,
   EstonianPaymentMethodId,
   PaidBillingPlanId,
   ReferralQuoteResponse
@@ -32,6 +33,7 @@ export interface EstonianCheckoutSheetProps {
   initialReferralCode?: string;
   language: 'et' | 'en';
   catalog: BillingCatalogResponse;
+  seller?: BillingSellerProfile | null;
   onClose: () => void;
   onOpenLegal: (tab: 'privacy' | 'terms' | 'cookies' | 'contact') => void;
 }
@@ -46,6 +48,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
   initialReferralCode = '',
   language,
   catalog,
+  seller = null,
   onClose,
   onOpenLegal
 }) => {
@@ -341,6 +344,30 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
             <span>{isEn ? '3. Confirm & pay' : '3. Kinnita ja maksa'}</span>
           </p>
 
+          {/* Calm Upfront Preview / Sandbox Disclosure */}
+          {(!activeCatalog.gatewayConfigured || activeCatalog.sandboxMode) && (
+            <div
+              role="status"
+              data-testid="checkout_mode_notice"
+              className="rounded-xl border border-[var(--kulv-warning,#B7791F)]/50 bg-[var(--kulv-surface-muted,#EFE6D4)]/70 px-3.5 py-2.5 text-xs text-[var(--kulv-text,#2A2E24)] flex items-start gap-2"
+            >
+              <AlertCircle
+                size={15}
+                className="shrink-0 mt-0.5 text-[var(--kulv-warning-text,#7A4B00)] dark:text-[var(--kulv-accent,#E59B6E)]"
+                aria-hidden="true"
+              />
+              <span className="leading-relaxed">
+                {!activeCatalog.gatewayConfigured
+                  ? isEn
+                    ? 'Checkout preview: live Montonio / MakeCommerce keys are not connected yet. You can inspect 24% VAT pricing and test partner codes below.'
+                    : 'Kassa eelvaade: Montonio / MakeCommerce kaupmehe ühendus pole veel aktiveeritud. Saad allpool kontrollida 24% KM hindasid ja sooduskoode.'
+                  : isEn
+                    ? 'Sandbox test mode active: payments run against the Montonio / MakeCommerce test gateway — no real bank charge will occur.'
+                    : 'Testrežiim (Sandbox) on aktiivne: maksed suunatakse Montonio / MakeCommerce testkeskkonda — reaalset raha ei broneerita.'}
+              </span>
+            </div>
+          )}
+
           {/* Plan Switcher */}
           <div
             className="grid grid-cols-2 gap-2.5"
@@ -609,7 +636,15 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
               data-testid="checkout_vat_assurance"
               className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed flex flex-wrap items-center gap-x-2 gap-y-0.5"
             >
-              <span>{isEn ? '24% Estonian VAT invoice emailed automatically' : '24% KM arve saadetakse e-postile'}</span>
+              <span>
+                {seller?.configured
+                  ? isEn
+                    ? `24% Estonian VAT receipt by ${seller.name}`
+                    : `24% KM arve (${seller.name})`
+                  : isEn
+                    ? '24% Estonian VAT invoice emailed automatically'
+                    : '24% KM arve saadetakse e-postile'}
+              </span>
               <span aria-hidden="true">·</span>
               <span>{isEn ? 'Instant Pro access after bank confirmation' : 'Kohene Pro ligipääs pärast makset'}</span>
               <span aria-hidden="true">·</span>

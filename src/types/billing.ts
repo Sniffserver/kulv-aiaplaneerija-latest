@@ -95,6 +95,13 @@ export interface BillingSellerProfile {
   configured: boolean;
 }
 
+export interface BillingPlatformChecks {
+  geminiConfigured: boolean;
+  weatherConfigured: boolean;
+  corsConfigured: boolean;
+  sellerVatComplete: boolean;
+}
+
 export interface BillingReadinessResponse {
   activeProvider: PaymentGatewayProvider;
   sandboxMode: boolean;
@@ -107,6 +114,7 @@ export interface BillingReadinessResponse {
     makeCommerceConfigured: boolean;
     sellerProfileConfigured: boolean;
   };
+  platformChecks?: BillingPlatformChecks;
   callbacks: {
     publicBaseUrl: string;
     returnUrlTemplate: string;

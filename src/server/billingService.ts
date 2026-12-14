@@ -414,12 +414,15 @@ export function computeEstonianVatBreakdown(
   return { netCents, vatCents, grossCents: safeGross };
 }
 
+const SAFE_SUPPORT_EMAIL_REGEX = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+
 export function resolveSellerProfile(env: NodeJS.ProcessEnv): BillingSellerProfile {
   const name = env.BILLING_SELLER_NAME?.trim() || '';
   const regCode = env.BILLING_SELLER_REG_CODE?.trim() || '';
   const vatNumber = env.BILLING_SELLER_VAT_NUMBER?.trim() || '';
   const address = env.BILLING_SELLER_ADDRESS?.trim() || '';
-  const supportEmail = env.BILLING_SUPPORT_EMAIL?.trim() || '';
+  const rawSupportEmail = env.BILLING_SUPPORT_EMAIL?.trim() || '';
+  const supportEmail = SAFE_SUPPORT_EMAIL_REGEX.test(rawSupportEmail) ? rawSupportEmail : '';
 
   return {
     name: name || 'KÜLV Aiandustarkvara (ettevõte seadistamisel)',
@@ -570,6 +573,19 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       entitlementSecretConfigured &&
       seller.configured;
 
+    const geminiConfigured = Boolean(
+      (env.GEMINI_API_KEY?.trim() || env.API_KEY?.trim() || '').length > 0
+    );
+    const weatherConfigured = Boolean(env.OPENWEATHER_API_KEY?.trim());
+    const corsConfigured = Boolean(env.CORS_ORIGINS?.trim());
+    const sellerVatComplete = Boolean(
+      env.BILLING_SELLER_NAME?.trim() &&
+        env.BILLING_SELLER_REG_CODE?.trim() &&
+        env.BILLING_SELLER_VAT_NUMBER?.trim() &&
+        env.BILLING_SELLER_ADDRESS?.trim() &&
+        SAFE_SUPPORT_EMAIL_REGEX.test(env.BILLING_SUPPORT_EMAIL?.trim() || '')
+    );
+
     return {
       activeProvider: provider,
       sandboxMode,
@@ -581,6 +597,12 @@ export function createBillingService(config: BillingServiceConfig = {}) {
         montonioConfigured: hasMontonio,
         makeCommerceConfigured: hasMakeCommerce,
         sellerProfileConfigured: seller.configured
+      },
+      platformChecks: {
+        geminiConfigured,
+        weatherConfigured,
+        corsConfigured,
+        sellerVatComplete
       },
       callbacks: {
         publicBaseUrl,

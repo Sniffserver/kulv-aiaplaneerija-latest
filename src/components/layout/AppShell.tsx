@@ -1569,6 +1569,10 @@ export const AppShell: React.FC = () => {
             activeTab={legalModalTab}
             language={isEn ? 'en' : 'et'}
             onSelectTab={(tab) => setLegalModalTab(tab)}
+            onOpenDataSettings={() => {
+              setSettingsInitialTab('data');
+              setShowSettings(true);
+            }}
             onClose={() => setLegalModalTab(null)}
           />
         )}

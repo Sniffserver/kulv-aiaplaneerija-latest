@@ -156,6 +156,24 @@ export async function fetchBillingCatalog(signal?: AbortSignal): Promise<Billing
   return (await response.json()) as BillingCatalogResponse;
 }
 
+const SAFE_EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+
+export function getSafeSupportEmail(email?: string | null): string {
+  const trimmed = (email ?? '').trim();
+  return SAFE_EMAIL_PATTERN.test(trimmed) ? trimmed : DEFAULT_BILLING_SELLER_PROFILE.supportEmail;
+}
+
+let cachedReadiness: BillingReadinessResponse | null = null;
+let cachedReadinessTimestamp = 0;
+let inflightReadinessPromise: Promise<BillingReadinessResponse> | null = null;
+const READINESS_CACHE_TTL_MS = 60_000;
+
+export function clearBillingReadinessCache(): void {
+  cachedReadiness = null;
+  cachedReadinessTimestamp = 0;
+  inflightReadinessPromise = null;
+}
+
 export async function fetchBillingReadiness(
   signal?: AbortSignal
 ): Promise<BillingReadinessResponse> {
@@ -171,7 +189,42 @@ export async function fetchBillingReadiness(
       'Could not load billing readiness.'
     );
   }
-  return (await response.json()) as BillingReadinessResponse;
+  const data = (await response.json()) as BillingReadinessResponse;
+  cachedReadiness = data;
+  cachedReadinessTimestamp = Date.now();
+  return data;
+}
+
+export async function getCachedBillingReadiness(options?: {
+  forceRefresh?: boolean;
+  signal?: AbortSignal;
+}): Promise<BillingReadinessResponse | null> {
+  const forceRefresh = Boolean(options?.forceRefresh);
+  if (
+    !forceRefresh &&
+    cachedReadiness &&
+    Date.now() - cachedReadinessTimestamp < READINESS_CACHE_TTL_MS
+  ) {
+    return cachedReadiness;
+  }
+  if (!forceRefresh && inflightReadinessPromise) {
+    try {
+      return await inflightReadinessPromise;
+    } catch {
+      return cachedReadiness;
+    }
+  }
+  const requestPromise = fetchBillingReadiness(options?.signal);
+  inflightReadinessPromise = requestPromise;
+  try {
+    return await requestPromise;
+  } catch {
+    return cachedReadiness;
+  } finally {
+    if (inflightReadinessPromise === requestPromise) {
+      inflightReadinessPromise = null;
+    }
+  }
 }
 
 export async function validateReferralCode(
