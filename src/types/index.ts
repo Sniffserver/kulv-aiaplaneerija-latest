@@ -10,6 +10,7 @@ import type {
 export * from './rotation';
 export * from './bedArchitecture';
 export * from './seedInventory';
+export * from './soilCare';
 
 export type ColorPalette = 'meadow' | 'kulv' | 'gruvbox' | 'catppuccin';
 
@@ -494,4 +495,5 @@ export interface GardenBackup {
   cropRotation?: CropRotationSnapshot;
   microclimateProfile?: MicroclimateProfileSnapshot;
   seedInventory?: import('./seedInventory').SeedInventorySnapshot;
+  soilCare?: import('./soilCare').SoilCareSnapshot;
 }

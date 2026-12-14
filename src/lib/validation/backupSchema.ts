@@ -409,6 +409,47 @@ export const seedInventoryBackupSchema = z.object({
   customItems: z.array(customShoppingItemSchema)
 });
 
+export const soilCheckRecordSchema = z.object({
+  id: z.string().min(1),
+  bedId: z.string().min(1),
+  date: z.string(),
+  ph: z.number().finite().min(3.5).max(8.5),
+  texture: z.enum(['sandy', 'sandy_loam', 'loam', 'clay', 'peat', 'compost']),
+  moistureFeel: z.enum(['dry', 'balanced', 'waterlogged']),
+  organicMatter: z.enum(['low', 'medium', 'rich']),
+  notes: z.string().optional()
+});
+
+export const compostBatchSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  method: z.enum(['thermocomposter', 'open_bin', 'leaf_mold', 'bokashi']),
+  stage: z.enum(['filling', 'active_heating', 'curing', 'ready']),
+  startedAt: z.string(),
+  lastTurnedAt: z.string().nullable().optional(),
+  greenParts: z.number().int().min(0).max(50),
+  brownParts: z.number().int().min(0).max(50),
+  moistureStatus: z.enum(['dry', 'ideal', 'wet_odorous']),
+  materials: z.array(z.string()),
+  notes: z.string().optional()
+});
+
+export const organicFeedLogSchema = z.object({
+  id: z.string().min(1),
+  bedId: z.string().min(1),
+  fertilizerId: z.string().min(1),
+  date: z.string(),
+  amountLabel: z.string(),
+  notes: z.string().optional()
+});
+
+export const soilCareBackupSchema = z.object({
+  soilChecks: z.array(soilCheckRecordSchema).max(200),
+  compostBatches: z.array(compostBatchSchema).max(30),
+  feedLogs: z.array(organicFeedLogSchema).max(300),
+  updatedAt: z.string().optional()
+});
+
 export const gardenBackupSchema = z.object({
   version: z.string(),
   exportedAt: z.string(),
@@ -421,7 +462,8 @@ export const gardenBackupSchema = z.object({
   yardPlan: z.unknown().optional(),
   cropRotation: cropRotationBackupSchema.optional(),
   microclimateProfile: microclimateBackupSchema.optional(),
-  seedInventory: seedInventoryBackupSchema.optional()
+  seedInventory: seedInventoryBackupSchema.optional(),
+  soilCare: soilCareBackupSchema.optional()
 });
 
 export function validateGardenBackup(jsonString: string): {

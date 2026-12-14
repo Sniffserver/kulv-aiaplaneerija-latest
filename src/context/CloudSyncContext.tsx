@@ -11,6 +11,7 @@ import { useGarden } from './GardenContext';
 import { useYardStore } from '../stores/yardStore';
 import { useCropRotationStore } from '../stores/cropRotationStore';
 import { useSeedInventoryStore } from '../stores/seedInventoryStore';
+import { useSoilCareStore } from '../stores/soilCareStore';
 import { replaceGardenState } from '../services/gardenState';
 import {
   computeGardenSyncFingerprint,
@@ -103,6 +104,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const { user, authReady, isAvailable } = useAuth();
   const { settings, beds, journal, tasks, plants, microclimateProfile, language } = useGarden();
   const yardPlan = useYardStore((state) => state.plan);
+  const soilCareUpdatedAt = useSoilCareStore((state) => state.updatedAt);
 
   const [status, setStatus] = useState<CloudSyncStatus>('guest');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -124,6 +126,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const currentYardPlan = useYardStore.getState().plan;
     const cropRotation = useCropRotationStore.getState().getRotationSnapshot();
     const seedInventory = useSeedInventoryStore.getState().getSeedInventorySnapshot();
+    const soilCare = useSoilCareStore.getState().getSoilCareSnapshot();
     return {
       version: '2.0.0',
       exportedAt: new Date().toISOString(),
@@ -136,7 +139,8 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       yardPlan: currentYardPlan,
       cropRotation,
       microclimateProfile,
-      seedInventory
+      seedInventory,
+      soilCare
     };
   }, [settings, beds, journal, tasks, plants, microclimateProfile]);
 
@@ -405,6 +409,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     plants,
     microclimateProfile,
     yardPlan,
+    soilCareUpdatedAt,
     buildCurrentBackup,
     executePush
   ]);

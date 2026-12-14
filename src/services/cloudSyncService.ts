@@ -19,6 +19,7 @@ import type {
   JournalEntry,
   MicroclimateProfileSnapshot,
   Plant,
+  SoilCareSnapshot,
   Task,
   YardPlan
 } from '../types';
@@ -65,6 +66,7 @@ export interface CloudCorePayload {
   yardPlan?: Record<string, unknown>;
   cropRotation?: Record<string, unknown>;
   microclimateProfile?: Record<string, unknown>;
+  soilCare?: Record<string, unknown>;
 }
 
 export interface CloudBedPayload {
@@ -242,6 +244,7 @@ export function buildCloudPayloadBundle(
   const yardPlanMap = asPlainMap(backup.yardPlan);
   const cropRotationMap = asPlainMap(backup.cropRotation);
   const microclimateMap = asPlainMap(backup.microclimateProfile);
+  const soilCareMap = asPlainMap(backup.soilCare);
 
   const core: CloudCorePayload = {
     ownerId,
@@ -249,7 +252,8 @@ export function buildCloudPayloadBundle(
     settings: settingsMap,
     ...(yardPlanMap ? { yardPlan: yardPlanMap } : {}),
     ...(cropRotationMap ? { cropRotation: cropRotationMap } : {}),
-    ...(microclimateMap ? { microclimateProfile: microclimateMap } : {})
+    ...(microclimateMap ? { microclimateProfile: microclimateMap } : {}),
+    ...(soilCareMap ? { soilCare: soilCareMap } : {})
   };
 
   const seenBedIds = new Set<string>();
@@ -473,6 +477,9 @@ export function reconstructBackupFromCloudDocs(
     ...(coreDoc.cropRotation ? { cropRotation: coreDoc.cropRotation as CropRotationSnapshot } : {}),
     ...(coreDoc.microclimateProfile
       ? { microclimateProfile: coreDoc.microclimateProfile as MicroclimateProfileSnapshot }
+      : {}),
+    ...(coreDoc.soilCare
+      ? { soilCare: coreDoc.soilCare as SoilCareSnapshot }
       : {})
   };
 }
@@ -648,6 +655,9 @@ export async function pushGardenToCloud(
     if (bundle.core.cropRotation) coreUpdate.cropRotation = bundle.core.cropRotation;
     if (bundle.core.microclimateProfile) {
       coreUpdate.microclimateProfile = bundle.core.microclimateProfile;
+    }
+    if (bundle.core.soilCare) {
+      coreUpdate.soilCare = bundle.core.soilCare;
     }
     ops.push({
       kind: 'update',

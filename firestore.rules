@@ -82,6 +82,7 @@ service cloud.firestore {
           'yardPlan',
           'cropRotation',
           'microclimateProfile',
+          'soilCare',
           'createdAt',
           'updatedAt'
         ])
@@ -96,6 +97,7 @@ service cloud.firestore {
         && (!('yardPlan' in data) || data.yardPlan is map)
         && (!('cropRotation' in data) || data.cropRotation is map)
         && (!('microclimateProfile' in data) || data.microclimateProfile is map)
+        && (!('soilCare' in data) || data.soilCare is map)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -412,6 +414,7 @@ service cloud.firestore {
             'yardPlan',
             'cropRotation',
             'microclimateProfile',
+            'soilCare',
             'updatedAt'
           ])
           && hasOwnerParent(userId);

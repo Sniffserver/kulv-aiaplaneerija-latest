@@ -17,7 +17,8 @@ import {
   BedLayoutMode,
   HarvestQuality,
   SeasonWave,
-  SeedInventorySnapshot
+  SeedInventorySnapshot,
+  SoilCareSnapshot
 } from '../types';
 import { DEFAULT_PLANTS } from '../data/defaultPlants';
 import {
@@ -54,6 +55,10 @@ import {
   useSeedInventoryStore,
   createInitialSeedInventorySnapshot
 } from '../stores/seedInventoryStore';
+import {
+  useSoilCareStore,
+  createInitialSoilCareSnapshot
+} from '../stores/soilCareStore';
 import {
   replaceGardenState,
   subscribeGardenReplaced,
@@ -430,7 +435,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       yardPlanEntry,
       cropRotationEntry,
       microclimateEntry,
-      seedInventoryEntry
+      seedInventoryEntry,
+      soilCareEntry
     ] = await Promise.all([
       readIfNeeded<Plant[]>('plants'),
       readIfNeeded<GardenBed[]>('beds'),
@@ -440,7 +446,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       readIfNeeded<YardPlan>('yard_plan'),
       readIfNeeded<CropRotationSnapshot>('crop_rotation'),
       readIfNeeded<MicroclimateProfile>('microclimate_profile'),
-      readIfNeeded<SeedInventorySnapshot>('seed_inventory')
+      readIfNeeded<SeedInventorySnapshot>('seed_inventory'),
+      readIfNeeded<SoilCareSnapshot>('soil_care')
     ]);
 
     const markCommitted = (key: string, val: unknown) => {
@@ -547,6 +554,15 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         markCommitted('seed_inventory', useSeedInventoryStore.getState().getSeedInventorySnapshot());
       }
     }
+
+    if (shouldRead('soil_care')) {
+      if (soilCareEntry.found && soilCareEntry.value) {
+        markCommitted('soil_care', soilCareEntry.value);
+        useSoilCareStore.getState().hydrateSoilCareState(soilCareEntry.value);
+      } else if (isInitialBoot) {
+        markCommitted('soil_care', useSoilCareStore.getState().getSoilCareSnapshot());
+      }
+    }
   }, []);
 
   // Initial asynchronous hydration from IndexedDB
@@ -648,6 +664,21 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return;
       }
       persistIfChanged('seed_inventory', state.getSeedInventorySnapshot());
+    });
+  }, [persistIfChanged]);
+
+  // Persist soilCareStore changes through the single debounced coordinator
+  useEffect(() => {
+    return useSoilCareStore.subscribe((state, prevState) => {
+      if (!isHydratedRef.current) return;
+      if (
+        state.soilChecks === prevState.soilChecks &&
+        state.compostBatches === prevState.compostBatches &&
+        state.feedLogs === prevState.feedLogs
+      ) {
+        return;
+      }
+      persistIfChanged('soil_care', state.getSoilCareSnapshot());
     });
   }, [persistIfChanged]);
 
@@ -815,6 +846,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const currentYardPlan = useYardStore.getState().plan;
     const cropRotation = useCropRotationStore.getState().getRotationSnapshot();
     const seedInventory = useSeedInventoryStore.getState().getSeedInventorySnapshot();
+    const soilCare = useSoilCareStore.getState().getSoilCareSnapshot();
     const backupData: GardenBackup = {
       version: '2.0.0',
       exportedAt: new Date().toISOString(),
@@ -827,7 +859,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       yardPlan: currentYardPlan,
       cropRotation,
       microclimateProfile,
-      seedInventory
+      seedInventory,
+      soilCare
     };
 
     const jsonString = JSON.stringify(backupData, null, 2);
@@ -897,6 +930,15 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const defaultInventory = createInitialSeedInventorySnapshot();
         lastCommittedFingerprintRef.current.seed_inventory = fingerprintState(defaultInventory);
         useSeedInventoryStore.getState().resetToDemoInventory();
+      }
+
+      if (snapshot.soilCare) {
+        lastCommittedFingerprintRef.current.soil_care = fingerprintState(snapshot.soilCare);
+        useSoilCareStore.getState().hydrateSoilCareState(snapshot.soilCare);
+      } else if (source === 'restore') {
+        const defaultSoilCare = createInitialSoilCareSnapshot();
+        lastCommittedFingerprintRef.current.soil_care = fingerprintState(defaultSoilCare);
+        useSoilCareStore.getState().resetSoilCareState();
       }
     });
   }, []);
@@ -1693,7 +1735,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       yardPlan: INITIAL_YARD_PLAN,
       cropRotation: createInitialCropRotationSnapshot(),
       microclimateProfile: MicroclimateEngine.calculateProfile([]),
-      seedInventory: createInitialSeedInventorySnapshot()
+      seedInventory: createInitialSeedInventorySnapshot(),
+      soilCare: createInitialSoilCareSnapshot()
     };
     replaceGardenState(defaultBackup, { source: 'restore' }).catch(() => {});
   };

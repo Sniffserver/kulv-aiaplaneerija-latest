@@ -1,7 +1,12 @@
 import { GardenStateSnapshot, replaceGardenState } from '../gardenState';
 import { getStoredItem, setStoredItem } from '../../logic/storageDb';
 import { CURRENT_SCHEMA_VERSION } from '../../lib/migrations';
-import type { CropRotationSnapshot, MicroclimateProfileSnapshot, Plant } from '../../types';
+import type {
+  CropRotationSnapshot,
+  MicroclimateProfileSnapshot,
+  Plant,
+  SoilCareSnapshot
+} from '../../types';
 import {
   INITIAL_BEDS,
   INITIAL_TASKS,
@@ -27,6 +32,7 @@ export class SyncRepository {
       'microclimate_profile',
       undefined
     );
+    const soilCare = await getStoredItem<SoilCareSnapshot | undefined>('soil_care', undefined);
 
     return {
       beds,
@@ -39,6 +45,7 @@ export class SyncRepository {
       yardPlan,
       cropRotation,
       microclimateProfile,
+      soilCare,
       schemaVersion: CURRENT_SCHEMA_VERSION
     };
   }

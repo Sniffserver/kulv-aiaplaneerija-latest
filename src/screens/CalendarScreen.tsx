@@ -28,6 +28,11 @@ const OrchardPerennialCarePanel = lazyWithRetry(() =>
     default: m.OrchardPerennialCarePanel
   }))
 );
+const SoilCompostCarePanel = lazyWithRetry(() =>
+  import('../components/calendar/SoilCompostCarePanel').then((m) => ({
+    default: m.SoilCompostCarePanel
+  }))
+);
 
 const CalendarPanelFallback: React.FC = () => (
   <div
@@ -66,6 +71,7 @@ import {
   ShieldCheck,
   CloudSun,
   Droplets,
+  FlaskConical,
   Thermometer,
   ChevronDown,
   ChevronUp,
@@ -224,7 +230,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
   const [viewMode, setViewMode] = useState<'gantt' | 'weekly' | 'care' | 'cards' | 'seeds'>(() =>
     careFocusRequest ? 'care' : weeklyFocusRequest ? 'weekly' : seedFocusRequest ? 'seeds' : 'gantt'
   );
-  const [careSubMode, setCareSubMode] = useState<'watering' | 'orchard'>('watering');
+  const [careSubMode, setCareSubMode] = useState<'watering' | 'orchard' | 'soil'>('watering');
   const [ganttScope, setGanttScope] = useState<'all' | 'beds'>('all');
   const [monthWindow, setMonthWindow] = useState<'all' | 'this_month' | 'next_month'>('all');
   const [ganttScheduleNotice, setGanttScheduleNotice] = useState<string | null>(null);
@@ -1362,6 +1368,21 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               <Sprout size={14} aria-hidden="true" />
               <span>{isEn ? 'Orchard & Berries' : 'Viljapuud ja marjad'}</span>
             </button>
+            <button
+              type="button"
+              role="tab"
+              data-testid="care_subtab_soil"
+              aria-selected={careSubMode === 'soil'}
+              onClick={() => setCareSubMode('soil')}
+              className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer border-0 transition-colors ${
+                careSubMode === 'soil'
+                  ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                  : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-primary,#4F6B45)]'
+              }`}
+            >
+              <FlaskConical size={14} aria-hidden="true" />
+              <span>{isEn ? 'Soil & Compost' : 'Muld ja kompost'}</span>
+            </button>
           </div>
 
           <Suspense fallback={<CalendarPanelFallback />}>
@@ -1387,11 +1408,24 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 }
                 onAddTasksBatch={addTasksBatch}
               />
-            ) : (
+            ) : careSubMode === 'orchard' ? (
               <OrchardPerennialCarePanel
                 beds={beds}
                 yardEntities={yardPlan?.entities || []}
                 tasks={tasks}
+                currentMonth={tallinnToday.month}
+                currentYear={tallinnToday.year}
+                language={language}
+                onAddTasksBatch={addTasksBatch}
+              />
+            ) : (
+              <SoilCompostCarePanel
+                beds={beds}
+                plants={plants}
+                yardEntities={yardPlan?.entities || []}
+                tasks={tasks}
+                region={settings.nordicRegion}
+                todayIso={tallinnToday.isoDate}
                 currentMonth={tallinnToday.month}
                 currentYear={tallinnToday.year}
                 language={language}
