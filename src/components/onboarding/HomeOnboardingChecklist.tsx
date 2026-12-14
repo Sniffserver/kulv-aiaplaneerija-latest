@@ -1,6 +1,11 @@
 import React from 'react';
-import { Check, Compass, Sprout, X, ArrowRight } from 'lucide-react';
+import { Check, CheckCircle2, Compass, Plus, Sprout, X, ArrowRight } from 'lucide-react';
 import { OnboardingMilestone, OnboardingProgressSummary } from '../../logic/onboardingPreferences';
+import {
+  ESTONIAN_STARTER_GARDEN_PRESETS,
+  type StarterGardenPresetId
+} from '../../logic/starterGardenPresets';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 
 export interface HomeOnboardingChecklistProps {
   progress: OnboardingProgressSummary;
@@ -9,6 +14,10 @@ export interface HomeOnboardingChecklistProps {
   onAction: (milestoneId: OnboardingMilestone['id']) => void;
   onStartTour: () => void;
   onDismiss: () => void;
+  onApplyStarterPreset?: (presetId: StarterGardenPresetId) => void;
+  existingBedCount?: number;
+  appliedPresetNotice?: string | null;
+  onOpenGardenAfterPreset?: () => void;
 }
 
 export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = ({
@@ -17,7 +26,11 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
   tourCompleted = false,
   onAction,
   onStartTour,
-  onDismiss
+  onDismiss,
+  onApplyStarterPreset,
+  existingBedCount = 0,
+  appliedPresetNotice = null,
+  onOpenGardenAfterPreset
 }) => {
   const isEn = language === 'en';
   const pct =
@@ -189,6 +202,99 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
             );
           })}
         </ol>
+
+        {/* Optional One-Tap Estonian Starter Garden Presets (strictly non-destructive) */}
+        {onApplyStarterPreset && (
+          <div
+            data-testid="onboarding_starter_presets"
+            className="pt-3.5 border-t border-[var(--kulv-border,#C9BFA9)]/70 flex flex-col gap-2.5"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="m-0 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                {isEn
+                  ? 'Quick-start Estonian garden templates'
+                  : 'Kiiralustus Eesti näidispeenardega'}
+              </h3>
+              <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                {existingBedCount > 0
+                  ? isEn
+                    ? 'Appends new beds without touching your existing garden'
+                    : 'Lisab uued peenrad olemasolevat aeda muutmata'
+                  : isEn
+                    ? 'One tap populates realistic local beds and companion crops'
+                    : 'Üks klõps lisab Eesti kliimasse sobivad peenrad ja seltsilistaimed'}
+              </span>
+            </div>
+
+            {appliedPresetNotice && (
+              <div
+                role="status"
+                aria-live="polite"
+                data-testid="onboarding_preset_applied_notice"
+                className="rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/55 px-3.5 py-2.5 text-xs text-[var(--kulv-text,#2A2E24)] flex flex-wrap items-center justify-between gap-2"
+              >
+                <span className="inline-flex items-center gap-2 font-medium">
+                  <CheckCircle2
+                    size={15}
+                    className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{appliedPresetNotice}</span>
+                </span>
+                {onOpenGardenAfterPreset && (
+                  <button
+                    type="button"
+                    data-testid="onboarding_preset_open_garden_btn"
+                    onClick={onOpenGardenAfterPreset}
+                    className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                  >
+                    <span>{isEn ? 'Open Garden' : 'Ava aiaplaan'}</span>
+                    <ArrowRight size={13} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              {ESTONIAN_STARTER_GARDEN_PRESETS.map((preset) => (
+                <div
+                  key={preset.id}
+                  data-testid={`onboarding_preset_card_${preset.id}`}
+                  className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)]/65 flex flex-col justify-between gap-2.5"
+                >
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                        {isEn ? preset.titleEn : preset.titleEt}
+                      </span>
+                      <span className="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
+                        {preset.previewPlantIds.map((pid) => (
+                          <BotanicalPlantIcon key={pid} plantId={pid} size={18} ariaHidden />
+                        ))}
+                      </span>
+                    </div>
+                    <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+                      {isEn ? preset.summaryEn : preset.summaryEt}
+                    </p>
+                    <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? preset.metaEn : preset.metaEt}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-testid={`onboarding_preset_btn_${preset.id}`}
+                    onClick={() => onApplyStarterPreset(preset.id)}
+                    className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center justify-between gap-2 cursor-pointer transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  >
+                    <span>{isEn ? 'Add starter beds' : 'Lisa näidispeenrad'}</span>
+                    <Plus size={14} aria-hidden="true" className="shrink-0" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

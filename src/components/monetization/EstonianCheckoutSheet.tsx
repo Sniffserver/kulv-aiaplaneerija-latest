@@ -62,17 +62,22 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
   const [acceptedWithdrawalWaiver, setAcceptedWithdrawalWaiver] = useState<boolean>(false);
 
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [consentError, setConsentError] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<{ code: string; message: string } | null>(null);
   const [redirectInfo, setRedirectInfo] = useState<{ paymentUrl: string; merchantReference: string } | null>(null);
 
   const previousActiveRef = useRef<HTMLElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
   const monthlyRadioRef = useRef<HTMLButtonElement>(null);
   const annualRadioRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (isOpen) {
       setPlanId(initialPlanId);
+      setEmailError(null);
+      setConsentError(null);
       setCheckoutError(null);
       setRedirectInfo(null);
       if (initialEmail && !customerEmail) {
@@ -196,26 +201,33 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
 
   const handleSubmitCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+    setEmailError(null);
+    setConsentError(null);
     setCheckoutError(null);
     setRedirectInfo(null);
 
     const cleanEmail = customerEmail.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      const msg = isEn
+        ? 'Please enter a valid email address for your Estonian VAT receipt.'
+        : 'Palun sisesta korrektne e-posti aadress kviitungi ja ligipääsu jaoks.';
+      setEmailError(msg);
       setCheckoutError({
         code: 'INVALID_EMAIL',
-        message: isEn
-          ? 'Please enter a valid email address for your Estonian VAT receipt.'
-          : 'Palun sisesta korrektne e-posti aadress kviitungi ja ligipääsu jaoks.'
+        message: msg
       });
+      emailInputRef.current?.focus();
       return;
     }
 
     if (!acceptedTerms || !acceptedWithdrawalWaiver) {
+      const msg = isEn
+        ? 'Please confirm the Terms of Service and digital service notice before continuing.'
+        : 'Palun kinnita enne maksmist kasutustingimused ja digitaalteenuse teavitus.';
+      setConsentError(msg);
       setCheckoutError({
         code: 'TERMS_REQUIRED',
-        message: isEn
-          ? 'Please confirm the Terms of Service and digital service notice before continuing.'
-          : 'Palun kinnita enne maksmist kasutustingimused ja digitaalteenuse teavitus.'
+        message: msg
       });
       return;
     }
@@ -457,6 +469,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
           {/* Main Checkout Form */}
           <form
             id="estonian-checkout-form"
+            noValidate
             onSubmit={handleSubmitCheckout}
             className="flex flex-col gap-4"
           >
@@ -471,16 +484,38 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   : 'E-posti aadress (arve ja Pro ligipääsu jaoks)'}
               </label>
               <input
+                ref={emailInputRef}
                 id="checkout-email-input"
                 data-testid="checkout_email_input"
                 type="email"
                 required
                 autoComplete="email"
+                aria-invalid={Boolean(emailError)}
+                aria-describedby={emailError ? 'checkout-email-error' : undefined}
                 value={customerEmail}
-                onChange={(e) => setCustomerEmail(e.target.value)}
+                onChange={(e) => {
+                  setCustomerEmail(e.target.value);
+                  if (emailError) setEmailError(null);
+                  if (checkoutError?.code === 'INVALID_EMAIL') setCheckoutError(null);
+                }}
                 placeholder="nimi@naide.ee"
-                className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                className={`min-h-[44px] px-3 rounded-xl border bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS} ${
+                  emailError
+                    ? 'border-[var(--kulv-danger,#B85C33)]'
+                    : 'border-[var(--kulv-border,#C9BFA9)]'
+                }`}
               />
+              {emailError && (
+                <p
+                  id="checkout-email-error"
+                  role="alert"
+                  data-testid="checkout_email_inline_error"
+                  className="m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] inline-flex items-center gap-1.5"
+                >
+                  <AlertCircle size={13} className="shrink-0" aria-hidden="true" />
+                  <span>{emailError}</span>
+                </p>
+              )}
             </div>
 
             {/* Estonian Bank Link & Card Picker */}
@@ -569,6 +604,18 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
               </div>
             </div>
 
+            {/* Calm Estonian VAT & Instant Activation Assurance */}
+            <p
+              data-testid="checkout_vat_assurance"
+              className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed flex flex-wrap items-center gap-x-2 gap-y-0.5"
+            >
+              <span>{isEn ? '24% Estonian VAT invoice emailed automatically' : '24% KM arve saadetakse e-postile'}</span>
+              <span aria-hidden="true">·</span>
+              <span>{isEn ? 'Instant Pro access after bank confirmation' : 'Kohene Pro ligipääs pärast makset'}</span>
+              <span aria-hidden="true">·</span>
+              <span>{isEn ? 'No hidden renewals' : 'Peidetud püsitasudeta'}</span>
+            </p>
+
             {/* Mandatory Estonian & EU Consumer Checkboxes */}
             <div className="flex flex-col gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)]">
               <label className="flex items-start gap-2.5 py-1 cursor-pointer">
@@ -576,7 +623,14 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   type="checkbox"
                   data-testid="checkout_accept_terms"
                   checked={acceptedTerms}
-                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  aria-invalid={Boolean(consentError && !acceptedTerms)}
+                  onChange={(e) => {
+                    setAcceptedTerms(e.target.checked);
+                    if (e.target.checked && acceptedWithdrawalWaiver) {
+                      setConsentError(null);
+                      if (checkoutError?.code === 'TERMS_REQUIRED') setCheckoutError(null);
+                    }
+                  }}
                   className={`mt-0.5 w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] shrink-0 rounded ${FOCUS_RING_CLASS}`}
                 />
                 <span>
@@ -605,7 +659,14 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   type="checkbox"
                   data-testid="checkout_accept_withdrawal"
                   checked={acceptedWithdrawalWaiver}
-                  onChange={(e) => setAcceptedWithdrawalWaiver(e.target.checked)}
+                  aria-invalid={Boolean(consentError && !acceptedWithdrawalWaiver)}
+                  onChange={(e) => {
+                    setAcceptedWithdrawalWaiver(e.target.checked);
+                    if (acceptedTerms && e.target.checked) {
+                      setConsentError(null);
+                      if (checkoutError?.code === 'TERMS_REQUIRED') setCheckoutError(null);
+                    }
+                  }}
                   className={`mt-0.5 w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] shrink-0 rounded ${FOCUS_RING_CLASS}`}
                 />
                 <span>
@@ -614,6 +675,17 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                     : 'Soovin KÜLV Pro digitaalteenuse kohest aktiveerimist ning olen teadlik VÕS 14-päevase taganemisõiguse tingimustest.'}
                 </span>
               </label>
+
+              {consentError && (
+                <p
+                  role="alert"
+                  data-testid="checkout_consent_inline_error"
+                  className="m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] inline-flex items-center gap-1.5"
+                >
+                  <AlertCircle size={13} className="shrink-0" aria-hidden="true" />
+                  <span>{consentError}</span>
+                </p>
+              )}
             </div>
 
             {checkoutError && (

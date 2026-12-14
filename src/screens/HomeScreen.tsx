@@ -41,6 +41,11 @@ import {
   OnboardingMilestone
 } from '../logic/onboardingPreferences';
 import {
+  buildStarterPresetPlantings,
+  ESTONIAN_STARTER_GARDEN_PRESETS,
+  type StarterGardenPresetId
+} from '../logic/starterGardenPresets';
+import {
   DEFAULT_GARDEN_TIMEZONE,
   daysUntilCalendarMMDD,
   getTodayPartsInTimeZone,
@@ -162,6 +167,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     addMicroclimateSample,
     removeMicroclimateSample,
     addTask,
+    addBed,
+    replaceBedPlantings,
     rescheduleTask,
     updateSettings,
     toggleTask,
@@ -286,6 +293,53 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const isChecklistDismissed =
     typeof onboardingDismissed === 'boolean' ? onboardingDismissed : localOnboardingDismissed;
+
+  const [appliedPresetNotice, setAppliedPresetNotice] = useState<string | null>(null);
+
+  const handleApplyStarterPreset = useCallback(
+    (presetId: StarterGardenPresetId) => {
+      const preset = ESTONIAN_STARTER_GARDEN_PRESETS.find((p) => p.id === presetId);
+      if (!preset || typeof addBed !== 'function') return;
+      const today = getTodayPartsInTimeZone(
+        resolveGardenTimeZone(weather?.timezone || DEFAULT_GARDEN_TIMEZONE)
+      );
+      const isEnglish = language === 'en';
+      for (const blueprint of preset.beds) {
+        const bedName = isEnglish ? blueprint.nameEn : blueprint.nameEt;
+        const bedNotes = isEnglish ? blueprint.notesEn : blueprint.notesEt;
+        const newBedId = addBed(
+          bedName,
+          blueprint.type,
+          blueprint.width,
+          blueprint.length,
+          blueprint.coverType,
+          bedNotes
+        );
+        if (newBedId && typeof replaceBedPlantings === 'function') {
+          const cells = buildStarterPresetPlantings({
+            bedId: newBedId,
+            plantIds: blueprint.plantIds,
+            catalogPlants: plants || [],
+            year: today.year,
+            todayIso: today.isoDate
+          });
+          if (cells.length > 0) {
+            replaceBedPlantings(newBedId, cells, 'grid');
+          }
+        }
+      }
+      const presetTitle = isEnglish ? preset.titleEn : preset.titleEt;
+      const notice = isEnglish
+        ? `Added "${presetTitle}" (${preset.beds.length} ${preset.beds.length === 1 ? 'bed' : 'beds'}) to your garden without changing existing beds.`
+        : `Lisatud näidis "${presetTitle}" (${preset.beds.length === 1 ? '1 peenar' : `${preset.beds.length} peenart`}) sinu aiaplaanile.`;
+      setAppliedPresetNotice(notice);
+      showCalmToast(
+        isEnglish ? 'Starter template added' : 'Näidispeenrad lisatud',
+        notice
+      );
+    },
+    [addBed, replaceBedPlantings, plants, language, weather?.timezone, showCalmToast]
+  );
 
   const onboardingProgress = useMemo(
     () => computeOnboardingMilestones({ settings, beds, tasks, journal }),
@@ -1030,6 +1084,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             }
           }}
           onDismiss={handleDismissChecklist}
+          onApplyStarterPreset={handleApplyStarterPreset}
+          existingBedCount={(beds || []).length}
+          appliedPresetNotice={appliedPresetNotice}
+          onOpenGardenAfterPreset={onNavigateToGarden}
         />
       )}
 

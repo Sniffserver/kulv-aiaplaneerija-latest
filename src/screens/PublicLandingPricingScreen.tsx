@@ -245,6 +245,61 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               />
             </div>
           </div>
+
+          {/* Claim-Adjacent Estonian Proof Strip (4 grounded metrics, zero vanity pills) */}
+          <dl
+            data-testid="landing_estonia_proof_strip"
+            aria-label={isEn ? 'KÜLV platform coverage for Estonia' : 'KÜLV Eesti aiandusandmete katvus'}
+            className="m-0 mt-10 pt-6 border-t border-[var(--kulv-border,#C9BFA9)]/70 grid grid-cols-2 lg:grid-cols-4 gap-5"
+          >
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Nordic & Estonian crops' : 'Põhjamaiseid taimesorte'}
+              </dt>
+              <dd className="m-0 font-mono tabular-nums text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                73
+              </dd>
+              <dd className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Annuals, herbs, fruit trees & berries' : 'Köögiviljad, ürdid, viljapuud ja marjad'}
+              </dd>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Estonian climate zones' : 'Eesti öökülmapiirkonda'}
+              </dt>
+              <dd className="m-0 font-mono tabular-nums text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                4
+              </dd>
+              <dd className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'North, Central, South-East & Islands' : 'Põhja-, Kesk-, Lõuna-Eesti ja saared'}
+              </dd>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Seasonal growing guides' : 'Eesti hooajajuhendit'}
+              </dt>
+              <dd className="m-0 font-mono tabular-nums text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                13
+              </dd>
+              <dd className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Seed starting, blight, soil & winter prep' : 'Ettekülv, lehemädanik, muld ja talvekaitse'}
+              </dd>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Offline-first PWA' : 'Võrguühenduseta PWA'}
+              </dt>
+              <dd className="m-0 font-mono tabular-nums text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                100%
+              </dd>
+              <dd className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Works in greenhouses without mobile signal' : 'Töötab kasvuhoones ka ilma mobiililevita'}
+              </dd>
+            </div>
+          </dl>
         </section>
 
         {/* Asymmetric Bento Capabilities (01 - 04) */}
@@ -253,7 +308,10 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
           className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 sm:py-16 border-t border-[var(--kulv-border,#C9BFA9)]/70"
         >
           <div className="max-w-[680px] mb-8">
-            <h2 className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)]">
+            <h2
+              className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)]"
+              style={{ textWrap: 'balance' }}
+            >
               {isEn
                 ? 'Built around real Estonian garden seasons'
                 : 'Loodud Eesti aiahooaja tegelike tööde ümber'}
@@ -388,7 +446,10 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
         >
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8">
             <div className="max-w-[580px]">
-              <h2 className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)]">
+              <h2
+                className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)]"
+                style={{ textWrap: 'balance' }}
+              >
                 {isEn ? 'Simple Estonian pricing, no surprises' : 'Selge hinnakiri Eesti aednikule'}
               </h2>
               <p className="m-0 mt-2 text-sm text-[var(--kulv-text-muted,#5F675A)]">
@@ -593,6 +654,122 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 </span>
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
+            </div>
+          </div>
+
+          {/* Concrete Free vs. KÜLV Pro Comparison Matrix */}
+          <div
+            data-testid="pricing_comparison_matrix"
+            className="mt-8 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
+          >
+            <div className="px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55 flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Side-by-side plan limits' : 'Pakettide täpne võrdlus'}
+              </h3>
+              <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                {billingCycle === 'annual'
+                  ? isEn
+                    ? `Annual Pro: ${formatEurCents(2900, language)}/yr (incl. 24% VAT)`
+                    : `Aastapass: ${formatEurCents(2900, language)}/aasta (sh 24% KM)`
+                  : isEn
+                    ? `Monthly Pro: ${formatEurCents(490, language)}/mo (incl. 24% VAT)`
+                    : `Kuumakse: ${formatEurCents(490, language)}/kuu (sh 24% KM)`}
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text-muted,#5F675A)]">
+                    <th scope="col" className="py-3 px-4 sm:px-5 font-semibold">
+                      {isEn ? 'Capability' : 'Võimalus'}
+                    </th>
+                    <th scope="col" className="py-3 px-4 sm:px-5 font-semibold whitespace-nowrap">
+                      {isEn ? 'KÜLV Free (€0)' : 'KÜLV Tasuta (0 €)'}
+                    </th>
+                    <th
+                      scope="col"
+                      className="py-3 px-4 sm:px-5 font-bold whitespace-nowrap text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
+                    >
+                      {billingCycle === 'annual'
+                        ? isEn
+                          ? `KÜLV Pro (${formatEurCents(2900, language)}/yr)`
+                          : `KÜLV Pro (${formatEurCents(2900, language)}/a)`
+                        : isEn
+                          ? `KÜLV Pro (${formatEurCents(490, language)}/mo)`
+                          : `KÜLV Pro (${formatEurCents(490, language)}/kuu)`}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--kulv-border,#C9BFA9)]/65">
+                  {(
+                    [
+                      {
+                        featureEt: 'Peenrad, kasvuhooned ja aiaplaan',
+                        featureEn: 'Garden beds, greenhouses & yard plots',
+                        freeEt: 'Kuni 2 peenart',
+                        freeEn: 'Up to 2 beds',
+                        proEt: 'Piiramatu arv peenraid',
+                        proEn: 'Unlimited beds & plots'
+                      },
+                      {
+                        featureEt: 'Eesti külvikalender ja viljapuude hooldus',
+                        featureEn: 'Estonian sowing calendar & orchard care',
+                        freeEt: '73 kultuuri · 16 püsikut',
+                        freeEn: '73 crops · 16 perennials',
+                        proEt: '73 kultuuri · 16 püsikut',
+                        proEn: '73 crops · 16 perennials'
+                      },
+                      {
+                        featureEt: 'AI Taimekliiniku fotoanalüüs',
+                        featureEn: 'AI Plant Clinic photo diagnosis',
+                        freeEt: '3 analüüsi / kuus',
+                        freeEn: '3 diagnoses / month',
+                        proEt: '30 analüüsi / kuus',
+                        proEn: '30 diagnoses / month'
+                      },
+                      {
+                        featureEt: 'Mitmeaastane külvikord',
+                        featureEn: 'Multi-year crop rotation',
+                        freeEt: 'Käsitsi märkmed',
+                        freeEn: 'Manual notes',
+                        proEt: 'Automaatne kloonimine ja hoiatused',
+                        proEn: 'Auto next-year clone & alerts'
+                      },
+                      {
+                        featureEt: 'Andmete salvestus ja varundus',
+                        featureEn: 'Data storage & backup',
+                        freeEt: 'Kohalik seade (IndexedDB)',
+                        freeEn: 'Local device (IndexedDB)',
+                        proEt: 'Pilvesünkroonimine ja fotovarundus',
+                        proEn: 'Cloud sync & photo backup'
+                      },
+                      {
+                        featureEt: 'Printimine ja eksport',
+                        featureEn: 'Printing & export',
+                        freeEt: 'Külvikava tabel ja CSV',
+                        freeEn: 'Sowing chart & CSV',
+                        proEt: 'Täielik PDF aiamapp ja peenrasildid',
+                        proEn: 'Full PDF binder & bed labels'
+                      }
+                    ] as const
+                  ).map((row) => (
+                    <tr key={row.featureEn}>
+                      <th
+                        scope="row"
+                        className="py-3 px-4 sm:px-5 font-medium text-[var(--kulv-text,#2A2E24)]"
+                      >
+                        {isEn ? row.featureEn : row.featureEt}
+                      </th>
+                      <td className="py-3 px-4 sm:px-5 text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
+                        {isEn ? row.freeEn : row.freeEt}
+                      </td>
+                      <td className="py-3 px-4 sm:px-5 font-semibold text-[var(--kulv-text,#2A2E24)] font-mono tabular-nums">
+                        {isEn ? row.proEn : row.proEt}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
 

@@ -23,6 +23,11 @@ const WeeklyTaskScheduler = lazyWithRetry(() =>
 const WateringFeedingPanel = lazyWithRetry(() =>
   import('../components/calendar/WateringFeedingPanel').then((m) => ({ default: m.WateringFeedingPanel }))
 );
+const OrchardPerennialCarePanel = lazyWithRetry(() =>
+  import('../components/calendar/OrchardPerennialCarePanel').then((m) => ({
+    default: m.OrchardPerennialCarePanel
+  }))
+);
 
 const CalendarPanelFallback: React.FC = () => (
   <div
@@ -193,6 +198,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
     plants = [],
     beds = [],
     tasks = [],
+    yardPlan,
     settings,
     updateSettings,
     weather,
@@ -218,6 +224,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
   const [viewMode, setViewMode] = useState<'gantt' | 'weekly' | 'care' | 'cards' | 'seeds'>(() =>
     careFocusRequest ? 'care' : weeklyFocusRequest ? 'weekly' : seedFocusRequest ? 'seeds' : 'gantt'
   );
+  const [careSubMode, setCareSubMode] = useState<'watering' | 'orchard'>('watering');
   const [ganttScope, setGanttScope] = useState<'all' | 'beds'>('all');
   const [monthWindow, setMonthWindow] = useState<'all' | 'this_month' | 'next_month'>('all');
   const [ganttScheduleNotice, setGanttScheduleNotice] = useState<string | null>(null);
@@ -602,8 +609,8 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                     : 'Keskendu ühele nädalale korraga ja lisa külvisammud oma tööde hulka.'
                   : viewMode === 'care'
                     ? isEn
-                      ? 'Check which beds need water or feeding based on recent rain.'
-                      : 'Vaata hiljutise vihma põhjal, millised peenrad vajavad kastmist või väetamist.'
+                      ? 'Check bed watering and feeding based on rain, or plan four-season care for Estonian fruit trees, berry bushes, and perennials.'
+                      : 'Vaata vihmapõhist peenarde kastmist ja väetamist või planeeri Eesti viljapuude, marjapõõsaste ja püsikute aastaringne hooldus.'
                     : viewMode === 'cards'
                       ? isEn
                         ? 'Browse calm crop cards with exact sowing and transplant dates.'
@@ -1254,11 +1261,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
           <div className="flex flex-wrap justify-between items-center gap-3 px-1 text-xs text-[var(--kulv-text-muted,#5F675A)]">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[#2E5A36]" aria-hidden="true" />
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#2E5A36] dark:bg-[#6E9C6B]" aria-hidden="true" />
                 <span>{isEn ? 'Indoor start' : 'Külv toas'}</span>
               </span>
               <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[#70856A]" aria-hidden="true" />
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#70856A] dark:bg-[#95AE8D]" aria-hidden="true" />
                 <span>{isEn ? 'Greenhouse' : 'Kasvuhoone'}</span>
               </span>
               <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
@@ -1279,7 +1286,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums text-[11px]">
               <span className="inline-flex items-center gap-1">
-                <Snowflake size={12} className="text-[#2A6F97]" aria-hidden="true" />
+                <Snowflake size={12} className="text-[#2A6F97] dark:text-[#7ECAE0]" aria-hidden="true" />
                 <span className="font-sans">{isEn ? 'Frost-free:' : 'Öökülmavaba:'}</span>
                 <strong className="text-[var(--kulv-text,#2A2E24)]">{settings.springFrostDate}</strong>
               </span>
@@ -1319,29 +1326,80 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
           />
         </Suspense>
       ) : viewMode === 'care' ? (
-        <Suspense fallback={<CalendarPanelFallback />}>
-          <WateringFeedingPanel
-            beds={beds}
-            plants={plants}
-            tasks={tasks}
-            dailyForecast={dailyForecast}
-            soilType={(settings.soilType as SoilType) || 'loam'}
-            todayIso={tallinnToday.isoDate}
-            language={language}
-            onSelectSoilType={(nextSoil) =>
-              updateSettings(
-                settings.locationName,
-                settings.lat,
-                settings.lng,
-                settings.springFrostDate,
-                settings.autumnFrostDate,
-                settings.themeMode,
-                nextSoil
-              )
-            }
-            onAddTasksBatch={addTasksBatch}
-          />
-        </Suspense>
+        <div className="flex flex-col gap-4" data-testid="calendar_care_workspace">
+          <div
+            role="tablist"
+            aria-label={isEn ? 'Care workspace mode' : 'Hooldusvaate valik'}
+            className="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)] self-start max-w-full overflow-x-auto"
+          >
+            <button
+              type="button"
+              role="tab"
+              data-testid="care_subtab_watering"
+              aria-selected={careSubMode === 'watering'}
+              onClick={() => setCareSubMode('watering')}
+              className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer border-0 transition-colors ${
+                careSubMode === 'watering'
+                  ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                  : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-primary,#4F6B45)]'
+              }`}
+            >
+              <Droplets size={14} aria-hidden="true" />
+              <span>{isEn ? 'Watering & Beds' : 'Kastmine ja peenrad'}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-testid="care_subtab_orchard"
+              aria-selected={careSubMode === 'orchard'}
+              onClick={() => setCareSubMode('orchard')}
+              className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer border-0 transition-colors ${
+                careSubMode === 'orchard'
+                  ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                  : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-primary,#4F6B45)]'
+              }`}
+            >
+              <Sprout size={14} aria-hidden="true" />
+              <span>{isEn ? 'Orchard & Berries' : 'Viljapuud ja marjad'}</span>
+            </button>
+          </div>
+
+          <Suspense fallback={<CalendarPanelFallback />}>
+            {careSubMode === 'watering' ? (
+              <WateringFeedingPanel
+                beds={beds}
+                plants={plants}
+                tasks={tasks}
+                dailyForecast={dailyForecast}
+                soilType={(settings.soilType as SoilType) || 'loam'}
+                todayIso={tallinnToday.isoDate}
+                language={language}
+                onSelectSoilType={(nextSoil) =>
+                  updateSettings(
+                    settings.locationName,
+                    settings.lat,
+                    settings.lng,
+                    settings.springFrostDate,
+                    settings.autumnFrostDate,
+                    settings.themeMode,
+                    nextSoil
+                  )
+                }
+                onAddTasksBatch={addTasksBatch}
+              />
+            ) : (
+              <OrchardPerennialCarePanel
+                beds={beds}
+                yardEntities={yardPlan?.entities || []}
+                tasks={tasks}
+                currentMonth={tallinnToday.month}
+                currentYear={tallinnToday.year}
+                language={language}
+                onAddTasksBatch={addTasksBatch}
+              />
+            )}
+          </Suspense>
+        </div>
       ) : viewMode === 'seeds' ? (
         <div data-testid="calendar_seed_shopping_view">
           <Suspense fallback={<CalendarPanelFallback />}>
@@ -1560,7 +1618,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                                   left: `${indoorStartPct}%`,
                                   width: `${Math.max(1.5, (ghDay ? ghStartPct : outdoorStartPct) - indoorStartPct)}%`
                                 }}
-                                className="absolute h-4 bg-[#2E5A36] rounded-l z-[2]"
+                                className="absolute h-4 bg-[#2E5A36] dark:bg-[#6E9C6B] rounded-l z-[2]"
                               />
                             )}
 
@@ -1576,7 +1634,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                                   left: `${ghStartPct}%`,
                                   width: `${Math.max(1.5, outdoorStartPct - ghStartPct)}%`
                                 }}
-                                className="absolute h-4 bg-[#70856A] z-[3]"
+                                className="absolute h-4 bg-[#70856A] dark:bg-[#95AE8D] z-[3]"
                               />
                             )}
 

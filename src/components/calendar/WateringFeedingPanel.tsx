@@ -246,7 +246,7 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
         {/* Unboxed 3-Metric Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/60">
           <div className="pt-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--kulv-text-muted,#5F675A)]">
+            <div className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
               {isEn ? '7-Day Rain Forecast' : '7 päeva sademed'}
             </div>
             <div className="mt-0.5 flex items-baseline gap-2">
@@ -269,7 +269,7 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
           </div>
 
           <div className="pt-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--kulv-text-muted,#5F675A)]">
+            <div className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
               {isEn ? 'Estimated Water Need' : 'Hinnanguline veevajadus'}
             </div>
             <div className="mt-0.5 flex items-baseline gap-2">
@@ -288,7 +288,7 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
           </div>
 
           <div className="pt-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--kulv-text-muted,#5F675A)]">
+            <div className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
               {isEn ? 'Protected & Heavy Feeders' : 'Katte all ja nõudlikud'}
             </div>
             <div className="mt-0.5 flex items-baseline gap-2 text-sm font-semibold tabular-nums text-[var(--kulv-text,#2A2E24)]">
