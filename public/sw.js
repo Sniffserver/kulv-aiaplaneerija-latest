@@ -235,12 +235,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Strategy E: NetworkOnly for backend APIs and Home Assistant
-  // Never cache API sync state, sensors, telemetry, or server endpoints
+  // Strategy E: NetworkOnly for backend APIs, health/SEO probes, Firebase/Auth, and Home Assistant
+  // Never cache API sync state, auth tokens, Firestore traffic, sensors, or server probes
   if (
     url.pathname.startsWith('/api/') ||
+    url.pathname === '/health' ||
+    url.pathname === '/readyz' ||
+    url.pathname === '/robots.txt' ||
+    url.pathname === '/sitemap.xml' ||
     url.hostname.includes('homeassistant') ||
-    url.port === '8123'
+    url.port === '8123' ||
+    url.hostname.endsWith('.firebaseapp.com') ||
+    url.hostname === 'firestore.googleapis.com' ||
+    url.hostname === 'identitytoolkit.googleapis.com' ||
+    url.hostname === 'securetoken.googleapis.com' ||
+    url.hostname === 'firebaseinstallations.googleapis.com' ||
+    url.hostname === 'firebase.googleapis.com' ||
+    url.hostname === 'accounts.google.com' ||
+    url.hostname === 'apis.google.com'
   ) {
     return; // Pass through directly to network
   }
@@ -317,8 +329,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cross-origin static assets: Google Fonts -> CacheFirst
-  if (url.hostname.includes('googleapis.com') || url.hostname.includes('gstatic.com')) {
+  // Cross-origin static assets: Google Fonts ONLY -> CacheFirst
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(
       matchInCache(CACHE_NAMES.STATIC, event.request, { ignoreVary: true }).then((cached) => {
         if (cached) return cached;

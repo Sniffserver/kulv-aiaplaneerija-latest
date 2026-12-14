@@ -469,10 +469,20 @@ export function resolveSafePublicBaseUrl(env: NodeJS.ProcessEnv, fallbackHostHea
     }
   }
 
-  if (fallbackHostHeader && /^[a-zA-Z0-9.:-]+$/.test(fallbackHostHeader.trim())) {
+  if (fallbackHostHeader) {
     const cleanHost = fallbackHostHeader.trim();
-    const isLocal = cleanHost.startsWith('localhost') || cleanHost.startsWith('127.0.0.1');
-    return `${isLocal ? 'http' : 'https'}://${cleanHost}`;
+    const match =
+      /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*)(?::(\d{1,5}))?$/i.exec(
+        cleanHost
+      );
+    if (match) {
+      const portNum = match[2] ? Number(match[2]) : null;
+      if (portNum === null || (portNum >= 1 && portNum <= 65535)) {
+        const hostname = match[1].toLowerCase();
+        const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
+        return `${isLocal ? 'http' : 'https'}://${cleanHost}`;
+      }
+    }
   }
 
   return 'http://localhost:3000';

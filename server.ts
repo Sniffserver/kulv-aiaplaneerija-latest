@@ -657,13 +657,18 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   app.get('/readyz', (_req: Request, res: Response) => {
     const weatherConfigured = Boolean(process.env.OPENWEATHER_API_KEY);
+    const geminiConfigured = Boolean(process.env.GEMINI_API_KEY);
+    const billingReadiness = billingService.getReadiness();
     const ready = weatherConfigured;
 
     return res.status(ready ? 200 : 503).json({
       status: ready ? 'ready' : 'not_ready',
       checks: {
         server: 'ok',
-        weatherConfigured
+        weatherConfigured,
+        geminiConfigured,
+        billingConfigured: billingReadiness.gatewayConfigured,
+        appUrlHttps: billingReadiness.checks.appUrlHttps
       },
       timestamp: new Date().toISOString()
     });

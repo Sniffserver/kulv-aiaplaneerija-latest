@@ -114,7 +114,7 @@ describe('Round 33 Holistic Polish Craft', () => {
     const sw = fs.readFileSync(path.join(rootDir, 'public/sw.js'), 'utf8');
 
     expect(html).toContain('viewport-fit=cover');
-    expect(html).toContain('href="./apple-touch-icon.png"');
+    expect(html).toContain('href="/apple-touch-icon.png"');
 
     expect(sw).toContain('pwa-192x192.png');
     expect(sw).toContain('pwa-512x512.png');

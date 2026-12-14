@@ -132,6 +132,20 @@ describe('Round 46 — Performance, PWA, Print/Share & Yard Ergonomics', () => {
     expect(swSource).toContain('NAVIGATION_NETWORK_TIMEOUT_MS');
     expect(swSource).toContain('WEATHER_NETWORK_TIMEOUT_MS');
     expect(swSource).toContain('fetchWithTimeout');
+    expect(swSource).toContain("url.hostname === 'fonts.googleapis.com'");
+    expect(swSource).toContain("url.hostname === 'fonts.gstatic.com'");
+    expect(swSource).not.toContain("url.hostname.includes('googleapis.com')");
+    expect(swSource).not.toContain("url.hostname.includes('gstatic.com')");
+    expect(swSource).toContain("url.hostname === 'firestore.googleapis.com'");
+    expect(swSource).toContain("url.hostname === 'identitytoolkit.googleapis.com'");
+    expect(swSource).toContain("url.pathname === '/health'");
+    expect(swSource).toContain("url.pathname === '/readyz'");
+
+    const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+    expect(indexHtml).toContain('href="/manifest.json"');
+    expect(indexHtml).toContain('href="/favicon.ico"');
+    expect(indexHtml).toContain('href="/icon.svg"');
+    expect(indexHtml).toContain('href="/apple-touch-icon.png"');
   });
 
   it('includes theme-proof archival paper print tokens and exact-color SVG preservation in src/index.css', () => {

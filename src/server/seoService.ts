@@ -14,7 +14,16 @@ export interface SeoOriginRequestLike {
   protocol?: string;
 }
 
-const SAFE_HOST_PATTERN = /^[a-z0-9.-]+(:\d{1,5})?$/i;
+const SAFE_HOST_PATTERN =
+  /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*)(?::(\d{1,5}))?$/i;
+
+function isSafeHostHeader(rawHost: string): boolean {
+  const match = SAFE_HOST_PATTERN.exec(rawHost);
+  if (!match) return false;
+  if (!match[2]) return true;
+  const port = Number(match[2]);
+  return Number.isInteger(port) && port >= 1 && port <= 65535;
+}
 
 function pickHeaderValue(value: string | string[] | undefined): string {
   if (!value) return '';
@@ -42,7 +51,7 @@ export function resolvePublicOrigin(
     pickHeaderValue(req?.headers?.['x-forwarded-host']) ||
     pickHeaderValue(req?.headers?.host);
 
-  if (rawHost && SAFE_HOST_PATTERN.test(rawHost)) {
+  if (rawHost && isSafeHostHeader(rawHost)) {
     const forwardedProto = pickHeaderValue(req?.headers?.['x-forwarded-proto']).toLowerCase();
     const isLocalHost =
       rawHost.startsWith('localhost') ||
@@ -70,6 +79,14 @@ export function injectAbsoluteSeoUrls(html: string, rawOrigin: string): string {
     .replace(
       /<link\s+rel="canonical"\s+href="\/"\s*\/>/gi,
       `<link rel="canonical" href="${origin}/" />`
+    )
+    .replace(
+      /<link\s+rel="alternate"\s+hreflang="(et|x-default)"\s+href="\/"\s*\/>/gi,
+      `<link rel="alternate" hreflang="$1" href="${origin}/" />`
+    )
+    .replace(
+      /<link\s+rel="alternate"\s+hreflang="en"\s+href="\/\?lang=en"\s*\/>/gi,
+      `<link rel="alternate" hreflang="en" href="${origin}/?lang=en" />`
     )
     .replace(
       /<meta\s+property="og:url"\s+content="\/"\s*\/>/gi,

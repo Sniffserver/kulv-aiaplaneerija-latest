@@ -9,7 +9,6 @@ import {
   HomeDeepDiveWorkbench
 } from '../components/home/HomeDeepDiveWorkbench';
 import { QuickTaskCaptureBar } from '../components/home/QuickTaskCaptureBar';
-import { OneStepFocusCard } from '../components/home/OneStepFocusCard';
 import { HomeOnboardingChecklist } from '../components/onboarding/HomeOnboardingChecklist';
 import { BotanicalImage } from '../components/common/BotanicalImage';
 import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
@@ -102,6 +101,11 @@ import {
 const EstonianSowingDigestCard = lazyWithRetry(() =>
   import('../components/home/EstonianSowingDigestCard').then((m) => ({
     default: m.EstonianSowingDigestCard
+  }))
+);
+const OneStepFocusCard = lazyWithRetry(() =>
+  import('../components/home/OneStepFocusCard').then((m) => ({
+    default: m.OneStepFocusCard
   }))
 );
 
@@ -1261,16 +1265,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           ) : calmFocusMode && !isBulkMode && focusQueue.focusTask ? (
             <div className="flex flex-col gap-4">
-              <OneStepFocusCard
-                task={focusQueue.focusTask}
-                remainingCount={focusQueue.remainingTasks.length}
-                language={langCode}
-                defaultSprintMinutes={comfortPrefs.defaultSprintMinutes}
-                onSprintMinutesChange={handleSprintMinutesChange}
-                onComplete={handleToggleTaskWithFeedback}
-                onDeferTomorrow={handleDeferSingleTaskTomorrow}
-                onSkipNext={handleSkipFocusTask}
-              />
+              <React.Suspense
+                fallback={
+                  <div className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-5 animate-pulse motion-reduce:animate-none min-h-[140px]" />
+                }
+              >
+                <OneStepFocusCard
+                  task={focusQueue.focusTask}
+                  remainingCount={focusQueue.remainingTasks.length}
+                  language={langCode}
+                  defaultSprintMinutes={comfortPrefs.defaultSprintMinutes}
+                  onSprintMinutesChange={handleSprintMinutesChange}
+                  onComplete={handleToggleTaskWithFeedback}
+                  onDeferTomorrow={handleDeferSingleTaskTomorrow}
+                  onSkipNext={handleSkipFocusTask}
+                />
+              </React.Suspense>
 
               {focusQueue.remainingTasks.length > 0 && (
                 <div className="flex flex-col gap-2">

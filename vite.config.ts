@@ -196,6 +196,10 @@ function viteBuildCspSanitizePlugin(): Plugin {
       handler(html) {
         return html
           .replace(/\s*<meta\s+name="csp-nonce"\s+content="__KULV_CSP_NONCE__"\s*\/?>/gi, '')
+          .replace(
+            /\s*<meta\s+http-equiv="Content-Security-Policy"\s+content="[^"]*"\s*\/?>/gi,
+            ''
+          )
           .replace(/\s*'nonce-__KULV_CSP_NONCE__'/g, '')
           .replace(/\s+nonce="__KULV_CSP_NONCE__"/g, '');
       }

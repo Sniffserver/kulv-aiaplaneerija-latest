@@ -50,16 +50,22 @@ describe('Estonian SEO Routes & Absolute OpenGraph HTML Injection', () => {
     expect(
       resolvePublicOrigin({}, { headers: { host: 'evil.com"><script>alert(1)</script>' } })
     ).toBe('https://kulv.ee');
+    expect(resolvePublicOrigin({}, { headers: { host: '..evil.com' } })).toBe('https://kulv.ee');
+    expect(resolvePublicOrigin({}, { headers: { host: 'evil.com:99999' } })).toBe('https://kulv.ee');
+    expect(resolvePublicOrigin({}, { headers: { host: 'evil.com:443:80' } })).toBe('https://kulv.ee');
     expect(
       resolvePublicOrigin({}, { headers: { host: 'localhost:3000' } })
     ).toBe('http://localhost:3000');
   });
 
-  it('injects absolute canonical, OpenGraph, Twitter, and JSON-LD URLs into index.html', () => {
+  it('injects absolute canonical, hreflang, OpenGraph, Twitter, and JSON-LD URLs into index.html', () => {
     const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
     const upgraded = injectAbsoluteSeoUrls(indexHtml, 'https://kulv.ee');
 
     expect(upgraded).toContain('<link rel="canonical" href="https://kulv.ee/" />');
+    expect(upgraded).toContain('<link rel="alternate" hreflang="et" href="https://kulv.ee/" />');
+    expect(upgraded).toContain('<link rel="alternate" hreflang="en" href="https://kulv.ee/?lang=en" />');
+    expect(upgraded).toContain('<link rel="alternate" hreflang="x-default" href="https://kulv.ee/" />');
     expect(upgraded).toContain('<meta property="og:url" content="https://kulv.ee/" />');
     expect(upgraded).toContain('<meta property="og:image" content="https://kulv.ee/og-share-card.jpg" />');
     expect(upgraded).toContain('<meta name="twitter:image" content="https://kulv.ee/og-share-card.jpg" />');

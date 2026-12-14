@@ -64,6 +64,9 @@ describe('KÜLV server', () => {
     expect(response.body.status).toBe('ready');
     expect(response.body.checks.server).toBe('ok');
     expect(response.body.checks.weatherConfigured).toBe(true);
+    expect(typeof response.body.checks.geminiConfigured).toBe('boolean');
+    expect(typeof response.body.checks.billingConfigured).toBe('boolean');
+    expect(typeof response.body.checks.appUrlHttps).toBe('boolean');
     // Crucial: assert no secrets are leaked in response
     expect(JSON.stringify(response.body)).not.toContain('valid-token');
   });
