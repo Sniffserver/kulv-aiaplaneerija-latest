@@ -85,6 +85,9 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<GardenAdvisorResponse | null>(null);
+  const [sessionHistory, setSessionHistory] = useState<
+    Array<{ id: string; question: string; response: GardenAdvisorResponse }>
+  >([]);
   const [addedTaskKeys, setAddedTaskKeys] = useState<Record<string, boolean>>({});
   const [taskNotice, setTaskNotice] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
@@ -143,6 +146,31 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
     }
     return names.size;
   }, [advisorContext.beds]);
+
+  const contextualPrompts = useMemo(() => {
+    const prompts = [...QUICK_PROMPTS];
+    const hasGreenhouse = beds.some((b) => b.type === 'greenhouse' || b.coverType === 'greenhouse');
+    if (advisorContext.frostWarning) {
+      prompts.unshift({
+        id: 'active_frost',
+        et: 'Öökülm on tulekul — millised peenrad vajavad täna õhtul katmist?',
+        en: 'Frost is forecast — which beds should I cover with fleece tonight?'
+      });
+    } else if (hasGreenhouse) {
+      prompts.push({
+        id: 'greenhouse_climate',
+        et: 'Kuidas hoida mu kasvuhoones tuulutus ja niiskus sel nädalal tasakaalus?',
+        en: 'How should I balance ventilation and humidity in my greenhouse this week?'
+      });
+    } else {
+      prompts.push({
+        id: 'soil_mulch',
+        et: 'Milline orgaaniline multš või looduslik väetis sobib mu peenardele praegu?',
+        en: 'Which organic mulch or natural feed fits my beds right now?'
+      });
+    }
+    return prompts;
+  }, [advisorContext.frostWarning, beds]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -203,6 +231,10 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
         controller.signal
       );
       setResult(response);
+      setSessionHistory((prev) => [
+        { id: `${Date.now()}`, question: trimmed, response },
+        ...prev.filter((item) => item.question !== trimmed)
+      ].slice(0, 4));
       setAddedTaskKeys({});
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === 'AbortError') {
@@ -244,6 +276,32 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
         ? `Added "${action.title}" to your task list (${dueDate}).`
         : `Lisatud ülesannetesse: "${action.title}" (${dueDate}).`
     );
+  };
+
+  const handleAddAllActionsAsTasks = () => {
+    if (!result || result.actions.length === 0) return;
+    const todayIso = getTodayInTimeZone(weather?.timezone || 'Europe/Tallinn');
+    let addedCount = 0;
+    const nextKeys = { ...addedTaskKeys };
+    result.actions.forEach((action, idx) => {
+      const key = `${idx}:${action.title}`;
+      if (nextKeys[key]) return;
+      const dueDate =
+        action.dueInDays > 0 ? addCalendarDays(todayIso, action.dueInDays) : todayIso;
+      onAddTask(action.title, dueDate, action.category, {
+        bedName: action.bedName || null
+      });
+      nextKeys[key] = true;
+      addedCount += 1;
+    });
+    if (addedCount > 0) {
+      setAddedTaskKeys(nextKeys);
+      setTaskNotice(
+        isEn
+          ? `Added ${addedCount} care ${addedCount === 1 ? 'step' : 'steps'} to your task list.`
+          : `Lisatud ${addedCount} hooldussammu sinu ülesannetesse.`
+      );
+    }
   };
 
   const contextParts: string[] = [];
@@ -382,13 +440,13 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
               </button>
             </div>
 
-            {/* Starter Prompt Shortcuts */}
+            {/* Context-Aware Seasonal Prompt Shortcuts */}
             <div className="flex flex-col gap-1.5">
               <span className="text-[11px] font-medium text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Quick seasonal questions' : 'Kiired hooajaküsimused'}
               </span>
               <div className="flex flex-col gap-1.5">
-                {QUICK_PROMPTS.map((item) => {
+                {contextualPrompts.map((item) => {
                   const label = isEn ? item.en : item.et;
                   return (
                     <button
@@ -406,6 +464,44 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
               </div>
             </div>
           </form>
+
+          {/* Session Q&A History Strip */}
+          {sessionHistory.length > 1 && !loading && (
+            <div
+              data-testid="garden_advisor_history"
+              className="flex flex-col gap-1.5"
+            >
+              <span className="text-[11px] font-medium text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? 'Recent questions in this session' : 'Hiljutised küsimused selles vestluses'}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {sessionHistory.map((item) => {
+                  const isActive = item.question === lastAsked;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => {
+                        setLastAsked(item.question);
+                        setQuestion(item.question);
+                        setResult(item.response);
+                        setAddedTaskKeys({});
+                        setTaskNotice(null);
+                      }}
+                      className={`min-h-[36px] max-w-full px-2.5 py-1 rounded-lg border text-xs truncate cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                        isActive
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#E8F2E4] font-bold'
+                          : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                      }`}
+                    >
+                      {item.question}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Loading State */}
           {loading && (
@@ -498,9 +594,25 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
 
               {result.actions.length > 0 && (
                 <div className="flex flex-col gap-2">
-                  <h3 className="m-0 text-xs font-bold text-[var(--kulv-text-muted,#5F675A)]">
-                    {isEn ? 'Suggested Care Steps' : 'Soovitatud sammud'}
-                  </h3>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="m-0 text-xs font-bold text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? 'Suggested Care Steps' : 'Soovitatud sammud'}
+                    </h3>
+                    {result.actions.length > 1 && (
+                      <button
+                        type="button"
+                        data-testid="garden_advisor_add_all_tasks_btn"
+                        disabled={result.actions.every(
+                          (action, idx) => Boolean(addedTaskKeys[`${idx}:${action.title}`])
+                        )}
+                        onClick={handleAddAllActionsAsTasks}
+                        className="min-h-[36px] px-2.5 py-1 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                      >
+                        <Plus size={13} aria-hidden="true" />
+                        <span>{isEn ? 'Add all steps' : 'Lisa kõik sammud'}</span>
+                      </button>
+                    )}
+                  </div>
                   <div className="divide-y divide-[var(--kulv-border,#C9BFA9)]/65 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] overflow-hidden">
                     {result.actions.map((action, idx) => {
                       const key = `${idx}:${action.title}`;

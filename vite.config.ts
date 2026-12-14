@@ -211,6 +211,18 @@ export default defineConfig({
     port: 3000,
     allowedHosts: true,
     hmr: false,
+    warmup: {
+      clientFiles: [
+        './src/main.tsx',
+        './src/App.tsx',
+        './src/components/ui/Sheet.tsx',
+        './src/screens/GardenCanvasScreen.tsx',
+        './src/screens/CalendarScreen.tsx',
+        './src/screens/PlantsCatalogScreen.tsx',
+        './src/screens/JournalScreen.tsx',
+        './src/screens/BlogScreen.tsx'
+      ]
+    },
     headers: {
       'X-Content-Type-Options': 'nosniff'
     }

@@ -448,6 +448,36 @@ export function createApiLimiter(trustProxyHops: number = getTrustProxyHops()): 
   });
 }
 
+export function createWebhookLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
+  return rateLimit({
+    windowMs: 60_000,
+    limit: 120,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req: Request) => {
+      const forwardedIp = extractForwardedForIp(req, trustProxyHops);
+      const rawIp = forwardedIp ?? req.ip ?? req.socket?.remoteAddress ?? '127.0.0.1';
+      const clientIp =
+        isIP(rawIp) !== 0
+          ? rawIp
+          : req.socket?.remoteAddress && isIP(req.socket.remoteAddress) !== 0
+            ? req.socket.remoteAddress
+            : '127.0.0.1';
+      return ipKeyGenerator(clientIp);
+    },
+    handler: (_req: Request, res: Response) => {
+      if (!res.getHeader('Retry-After')) {
+        res.setHeader('Retry-After', '60');
+      }
+      res.status(429).json({
+        error: 'Too many webhook requests, please retry shortly.',
+        code: 'RATE_LIMITED',
+        retryAfterSeconds: 60
+      });
+    }
+  });
+}
+
 const SAFE_REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
 
 export function sanitizeRequestId(raw: string | undefined): string {
@@ -510,6 +540,7 @@ export interface AppDependencies {
   diagnosisLimiter?: RequestHandler;
   advisorLimiter?: RequestHandler;
   billingLimiter?: RequestHandler;
+  webhookLimiter?: RequestHandler;
   diagnosePlant?: (input: PlantDiagnosisRequest) => Promise<PlantDiagnosisResult>;
   adviseGarden?: (input: GardenAdvisorRequest) => Promise<GardenAdvisorResponse>;
   billingService?: BillingService;
@@ -526,6 +557,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   const diagnosisLimiter = deps.diagnosisLimiter ?? createDiagnosisLimiter(trustProxyHops);
   const advisorLimiter = deps.advisorLimiter ?? createAdvisorLimiter(trustProxyHops);
   const billingLimiter = deps.billingLimiter ?? createBillingLimiter(trustProxyHops);
+  const webhookLimiter = deps.webhookLimiter ?? createWebhookLimiter(trustProxyHops);
   const diagnosePlantHandler = deps.diagnosePlant ?? diagnosePlantPhoto;
   const adviseGardenHandler = deps.adviseGarden ?? adviseGarden;
   const getNow = deps.now ?? (() => Date.now());
@@ -1143,7 +1175,7 @@ export function createApp(deps: AppDependencies = {}): Express {
     return res.status(200).json(result);
   });
 
-  app.post('/api/webhooks/montonio', (req: Request, res: Response) => {
+  app.post('/api/webhooks/montonio', webhookLimiter, (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     const token =
       typeof req.body?.orderToken === 'string'
@@ -1167,6 +1199,7 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   app.post(
     '/api/webhooks/makecommerce',
+    webhookLimiter,
     express.urlencoded({ extended: false, limit: '64kb' }),
     (req: Request, res: Response) => {
       res.setHeader('Cache-Control', 'no-store');

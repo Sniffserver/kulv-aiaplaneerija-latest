@@ -158,3 +158,81 @@ export function syncSeoMetadata(view: SeoViewKey, language: 'et' | 'en'): void {
   }
   canonicalLink.setAttribute('href', canonicalUrl);
 }
+
+const ARTICLE_JSONLD_ID = 'kulv-article-jsonld';
+
+export interface ArticleSeoInput {
+  id: string;
+  title: string;
+  description: string;
+  publishedDate: string;
+  author: string;
+  imagePath?: string;
+  keywords?: string[];
+  language: 'et' | 'en';
+}
+
+export function syncArticleSeoMetadata(article: ArticleSeoInput): void {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+
+  const fullTitle = `${article.title} – KÜLV`;
+  const origin = window.location.origin;
+  const canonicalUrl = `${origin}${window.location.pathname}`;
+  const resolvedImage = article.imagePath
+    ? article.imagePath.startsWith('http')
+      ? article.imagePath
+      : `${origin}${article.imagePath.startsWith('/') ? '' : '/'}${article.imagePath}`
+    : `${origin}/og-share-card.jpg`;
+
+  document.title = fullTitle;
+  upsertMeta('meta[name="description"]', 'name', 'description', article.description);
+  upsertMeta('meta[property="og:title"]', 'property', 'og:title', fullTitle);
+  upsertMeta('meta[property="og:description"]', 'property', 'og:description', article.description);
+  upsertMeta('meta[property="og:type"]', 'property', 'og:type', 'article');
+  upsertMeta('meta[property="og:image"]', 'property', 'og:image', resolvedImage);
+  upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', fullTitle);
+  upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', article.description);
+
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.description,
+    datePublished: article.publishedDate,
+    inLanguage: article.language === 'en' ? 'en' : 'et',
+    image: resolvedImage,
+    mainEntityOfPage: canonicalUrl,
+    author: {
+      '@type': 'Organization',
+      name: article.author || 'KÜLV'
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'KÜLV',
+      url: `${origin}/`
+    },
+    ...(article.keywords && article.keywords.length > 0
+      ? { keywords: article.keywords.join(', ') }
+      : {})
+  };
+
+  let scriptEl = document.getElementById(ARTICLE_JSONLD_ID) as HTMLScriptElement | null;
+  if (!scriptEl) {
+    scriptEl = document.createElement('script');
+    scriptEl.id = ARTICLE_JSONLD_ID;
+    scriptEl.type = 'application/ld+json';
+    document.head.appendChild(scriptEl);
+  }
+  scriptEl.textContent = JSON.stringify(schema);
+}
+
+export function clearArticleSeoMetadata(language: 'et' | 'en'): void {
+  if (typeof document === 'undefined') return;
+  const scriptEl = document.getElementById(ARTICLE_JSONLD_ID);
+  if (scriptEl) {
+    scriptEl.remove();
+  }
+  upsertMeta('meta[property="og:type"]', 'property', 'og:type', 'website');
+  syncSeoMetadata('blog', language);
+}
+

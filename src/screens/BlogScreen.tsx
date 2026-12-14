@@ -1,5 +1,12 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { BLOG_ARTICLES, BlogArticle, BlogCategory } from '../data/blogArticles';
+import {
+  BLOG_ARTICLES,
+  BlogArticle,
+  BlogCategory,
+  BlogSeason,
+  getArticleRelatedPlantIds,
+  getArticleSeasons
+} from '../data/blogArticles';
 import { useGarden } from '../context/GardenContext';
 import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
 import {
@@ -16,17 +23,23 @@ import {
   ListChecks,
   FileText,
   Zap,
-  X
+  X,
+  Printer,
+  CalendarPlus
 } from 'lucide-react';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
+import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
 import {
   KULV_ILLUSTRATION_DARK_LIFT_CLASS,
   isKulvTransparentCutoutSrc
 } from '../data/kulvIllustrations';
+import { clearArticleSeoMetadata, syncArticleSeoMetadata } from '../lib/seoMetadata';
+import { addCalendarDays, getTodayInTimeZone } from '../logic/dateTime';
 
 type ReadingMode = 'full' | 'skim';
 type FilterCategory = 'all' | BlogCategory;
+type FilterSeason = 'all' | BlogSeason;
 
 interface IllustrationFrameProps {
   src: string;
@@ -102,13 +115,17 @@ const IllustrationFrame: React.FC<IllustrationFrameProps> = ({
 };
 
 export const BlogScreen: React.FC = () => {
-  const { language } = useGarden();
+  const { language, plants = [], addTasksBatch, weather } = useGarden();
   const comfortPrefs = useComfortPreferences();
   const [selectedCategory, setSelectedCategory] = useState<FilterCategory>('all');
+  const [selectedSeason, setSelectedSeason] = useState<FilterSeason>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeArticle, setActiveArticle] = useState<BlogArticle | null>(null);
   const [readingMode, setReadingMode] = useState<ReadingMode>('full');
   const [scrollProgress, setScrollProgress] = useState<number>(0);
+  const [previewPlantId, setPreviewPlantId] = useState<string | null>(null);
+  const [addedTipsArticleIds, setAddedTipsArticleIds] = useState<Record<string, boolean>>({});
+  const [taskActionNotice, setTaskActionNotice] = useState<string | null>(null);
   const backButtonRef = useRef<HTMLButtonElement>(null);
   const lastOpenedArticleIdRef = useRef<string | null>(null);
   const cardButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -123,19 +140,32 @@ export const BlogScreen: React.FC = () => {
     { id: 'ipm', labelEt: 'Taimekaitse ja haigused', labelEn: 'Plant Health & IPM', testId: 'blog_filter_ipm' }
   ];
 
+  const seasons: { id: FilterSeason; labelEt: string; labelEn: string; testId: string }[] = [
+    { id: 'all', labelEt: 'Kõik hooajad', labelEn: 'All Seasons', testId: 'blog_season_all' },
+    { id: 'spring', labelEt: 'Kevad', labelEn: 'Spring', testId: 'blog_season_spring' },
+    { id: 'summer', labelEt: 'Suvi', labelEn: 'Summer', testId: 'blog_season_summer' },
+    { id: 'autumn', labelEt: 'Sügis', labelEn: 'Autumn', testId: 'blog_season_autumn' },
+    { id: 'winter', labelEt: 'Talv', labelEn: 'Winter', testId: 'blog_season_winter' }
+  ];
+
   const handleCloseArticle = useCallback(() => {
     const returnId = lastOpenedArticleIdRef.current;
     setActiveArticle(null);
+    setPreviewPlantId(null);
+    setTaskActionNotice(null);
+    clearArticleSeoMetadata(language);
     if (returnId) {
       window.requestAnimationFrame(() => {
         cardButtonRefs.current[returnId]?.focus();
       });
     }
-  }, []);
+  }, [language]);
 
   const handleOpenArticle = useCallback((article: BlogArticle) => {
     lastOpenedArticleIdRef.current = article.id;
     setActiveArticle(article);
+    setPreviewPlantId(null);
+    setTaskActionNotice(null);
     setScrollProgress(0);
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
       window.scrollTo({ top: 0, behavior: 'auto' });
@@ -176,6 +206,23 @@ export const BlogScreen: React.FC = () => {
     };
   }, [activeArticle, handleCloseArticle]);
 
+  useEffect(() => {
+    if (!activeArticle) return;
+    syncArticleSeoMetadata({
+      id: activeArticle.id,
+      title: language === 'en' ? activeArticle.titleEn : activeArticle.titleEt,
+      description: language === 'en' ? activeArticle.summaryEn : activeArticle.summaryEt,
+      publishedDate: activeArticle.publishedDate,
+      author: activeArticle.author,
+      imagePath: activeArticle.illustrationUrl,
+      keywords: activeArticle.tags,
+      language
+    });
+    return () => {
+      clearArticleSeoMetadata(language);
+    };
+  }, [activeArticle, language]);
+
   const categoryCounts = useMemo(() => {
     const counts: Record<FilterCategory, number> = {
       all: BLOG_ARTICLES.length,
@@ -192,10 +239,29 @@ export const BlogScreen: React.FC = () => {
     return counts;
   }, []);
 
+  const seasonCounts = useMemo(() => {
+    const counts: Record<FilterSeason, number> = {
+      all: BLOG_ARTICLES.length,
+      spring: 0,
+      summer: 0,
+      autumn: 0,
+      winter: 0
+    };
+    for (const article of BLOG_ARTICLES) {
+      for (const s of getArticleSeasons(article)) {
+        counts[s] = (counts[s] || 0) + 1;
+      }
+    }
+    return counts;
+  }, []);
+
   const filteredArticles = useMemo(() => {
     const normalizedQuery = normalizeEstonianSearch(searchQuery);
     return BLOG_ARTICLES.filter((article) => {
       if (selectedCategory !== 'all' && article.category !== selectedCategory) {
+        return false;
+      }
+      if (selectedSeason !== 'all' && !getArticleSeasons(article).includes(selectedSeason)) {
         return false;
       }
       if (normalizedQuery) {
@@ -214,13 +280,21 @@ export const BlogScreen: React.FC = () => {
       }
       return true;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [selectedCategory, selectedSeason, searchQuery]);
 
   const folkCount = useMemo(
     () => BLOG_ARTICLES.filter((a) => a.sourceKind === 'folk_wisdom').length,
     []
   );
   const scienceCount = BLOG_ARTICLES.length - folkCount;
+
+  const plantLookup = useMemo(() => {
+    const map = new Map<string, (typeof plants)[number]>();
+    for (const plant of plants) {
+      map.set(plant.id, plant);
+    }
+    return map;
+  }, [plants]);
 
   if (activeArticle) {
     const isFolk = activeArticle.sourceKind === 'folk_wisdom';
@@ -243,8 +317,8 @@ export const BlogScreen: React.FC = () => {
         </div>
 
         <article className="kulv-organic-enter rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-5 sm:p-8 shadow-sm flex flex-col gap-6">
-          {/* Top Action & ADHD Reading Mode Toggle */}
-          <div className="flex items-center justify-between gap-3 flex-wrap">
+          {/* Top Action & Reading Mode Controls */}
+          <div className="flex items-center justify-between gap-3 flex-wrap print:hidden">
             <button
               ref={backButtonRef}
               type="button"
@@ -256,39 +330,55 @@ export const BlogScreen: React.FC = () => {
               <span>{language === 'en' ? 'Back to all articles' : 'Tagasi artiklite juurde'}</span>
             </button>
 
-            <div
-              role="group"
-              aria-label={language === 'en' ? 'Reading density mode' : 'Lugemisrežiim'}
-              className="inline-flex items-center rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-1 gap-1"
-            >
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
-                data-testid="blog_mode_full"
-                aria-pressed={readingMode === 'full'}
-                onClick={() => setReadingMode('full')}
-                className={`kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
-                  readingMode === 'full'
-                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                    : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
-                }`}
+                data-testid="blog_print_article_btn"
+                onClick={() => {
+                  if (typeof window !== 'undefined' && typeof window.print === 'function') {
+                    window.print();
+                  }
+                }}
+                className="kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
               >
-                <FileText size={13} aria-hidden="true" />
-                <span>{language === 'en' ? 'Full Read' : 'Täisartikkel'}</span>
+                <Printer size={14} aria-hidden="true" />
+                <span>{language === 'en' ? 'Print guide' : 'Prindi juhend'}</span>
               </button>
-              <button
-                type="button"
-                data-testid="blog_mode_skim"
-                aria-pressed={readingMode === 'skim'}
-                onClick={() => setReadingMode('skim')}
-                className={`kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
-                  readingMode === 'skim'
-                    ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                    : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
-                }`}
+
+              <div
+                role="group"
+                aria-label={language === 'en' ? 'Reading density mode' : 'Lugemisrežiim'}
+                className="inline-flex items-center rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-1 gap-1"
               >
-                <Zap size={13} aria-hidden="true" />
-                <span>{language === 'en' ? 'Quick Skim' : 'Kiirlugemine'}</span>
-              </button>
+                <button
+                  type="button"
+                  data-testid="blog_mode_full"
+                  aria-pressed={readingMode === 'full'}
+                  onClick={() => setReadingMode('full')}
+                  className={`kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
+                    readingMode === 'full'
+                      ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                      : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                  }`}
+                >
+                  <FileText size={13} aria-hidden="true" />
+                  <span>{language === 'en' ? 'Full Read' : 'Täisartikkel'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="blog_mode_skim"
+                  aria-pressed={readingMode === 'skim'}
+                  onClick={() => setReadingMode('skim')}
+                  className={`kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
+                    readingMode === 'skim'
+                      ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                      : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                  }`}
+                >
+                  <Zap size={13} aria-hidden="true" />
+                  <span>{language === 'en' ? 'Quick Skim' : 'Kiirlugemine'}</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -458,15 +548,59 @@ export const BlogScreen: React.FC = () => {
             aria-labelledby="blog-tips-heading"
             className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 p-4 sm:p-5 flex flex-col gap-3"
           >
-            <div className="flex items-center gap-2">
-              <ListChecks size={17} className="text-[var(--kulv-primary-strong,#243D2B)] shrink-0" aria-hidden="true" />
-              <h2
-                id="blog-tips-heading"
-                className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]"
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <ListChecks size={17} className="text-[var(--kulv-primary-strong,#243D2B)] shrink-0" aria-hidden="true" />
+                <h2
+                  id="blog-tips-heading"
+                  className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]"
+                >
+                  {language === 'en' ? 'Practical Tips & Tricks' : 'Nippe ja praktilisi võtteid'}
+                </h2>
+              </div>
+              <button
+                type="button"
+                data-testid="blog_add_tips_to_tasks_btn"
+                disabled={Boolean(addedTipsArticleIds[activeArticle.id])}
+                onClick={() => {
+                  const baseDate = getTodayInTimeZone(weather?.timezone);
+                  const drafts = tips.map((tip, index) => ({
+                    title: tip.length > 96 ? `${tip.slice(0, 93)}...` : tip,
+                    dueDate: addCalendarDays(baseDate, index + 1),
+                    category: 'general' as const,
+                    milestoneKey: `guide:${activeArticle.id}:tip:${index}`
+                  }));
+                  addTasksBatch(drafts);
+                  setAddedTipsArticleIds((prev) => ({ ...prev, [activeArticle.id]: true }));
+                  setTaskActionNotice(
+                    language === 'en'
+                      ? `Added ${drafts.length} guide tips to your task list.`
+                      : `Lisatud ${drafts.length} praktilist tööd sinu aiatööde nimekirja.`
+                  );
+                }}
+                className="kulv-spring-press print:hidden min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] text-xs font-bold cursor-pointer disabled:opacity-60 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
               >
-                {language === 'en' ? 'Practical Tips & Tricks' : 'Nippe ja praktilisi võtteid'}
-              </h2>
+                <CalendarPlus size={14} aria-hidden="true" />
+                <span>
+                  {addedTipsArticleIds[activeArticle.id]
+                    ? language === 'en'
+                      ? 'Added to tasks'
+                      : 'Töödesse lisatud'
+                    : language === 'en'
+                      ? 'Add checklist to tasks'
+                      : 'Lisa kontrollnimekiri töödesse'}
+                </span>
+              </button>
             </div>
+            {taskActionNotice && (
+              <div
+                role="status"
+                data-testid="blog_tips_added_notice"
+                className="text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]"
+              >
+                {taskActionNotice}
+              </div>
+            )}
             <ul className="m-0 p-0 list-none flex flex-col gap-2">
               {tips.map((tip, idx) => (
                 <li key={idx} className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--kulv-text,#2A2E24)]">
@@ -480,6 +614,95 @@ export const BlogScreen: React.FC = () => {
               ))}
             </ul>
           </section>
+
+          {/* Related KÜLV Crops with Unified Botanical Logos */}
+          {(() => {
+            const linkedPlants = getArticleRelatedPlantIds(activeArticle)
+              .map((id) => plantLookup.get(id))
+              .filter((p): p is NonNullable<typeof p> => Boolean(p));
+            if (linkedPlants.length === 0) return null;
+            const previewPlant = previewPlantId ? plantLookup.get(previewPlantId) || null : null;
+            return (
+              <section
+                data-testid="blog_related_crops"
+                aria-labelledby="blog-related-crops-heading"
+                className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-4 sm:p-5 flex flex-col gap-3"
+              >
+                <h2
+                  id="blog-related-crops-heading"
+                  className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]"
+                >
+                  {language === 'en' ? 'Related crops in KÜLV' : 'Seotud taimed KÜLV-i kataloogis'}
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {linkedPlants.map((plant) => {
+                    const isExpanded = previewPlantId === plant.id;
+                    const label = language === 'en' ? plant.nameEn || plant.name : plant.name;
+                    return (
+                      <button
+                        key={plant.id}
+                        type="button"
+                        data-testid={`blog_related_crop_${plant.id}`}
+                        aria-expanded={isExpanded}
+                        onClick={() => setPreviewPlantId(isExpanded ? null : plant.id)}
+                        className={`min-h-[44px] inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
+                          isExpanded
+                            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#E8F2E4]'
+                            : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                        }`}
+                      >
+                        <BotanicalPlantIcon
+                          plantId={plant.id}
+                          plantName={plant.name}
+                          plantIcon={plant.icon}
+                          size={22}
+                        />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {previewPlant && (
+                  <div
+                    data-testid="blog_related_crop_preview"
+                    className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 p-3.5 flex items-start gap-3"
+                  >
+                    <BotanicalPlantIcon
+                      plantId={previewPlant.id}
+                      plantName={previewPlant.name}
+                      plantIcon={previewPlant.icon}
+                      size={32}
+                      className="shrink-0"
+                    />
+                    <div className="min-w-0 flex-1 flex flex-col gap-1 text-xs">
+                      <div className="font-bold text-sm text-[var(--kulv-text,#2A2E24)]">
+                        {language === 'en' ? previewPlant.nameEn || previewPlant.name : previewPlant.name}
+                      </div>
+                      <div className="text-[var(--kulv-text-muted,#5F675A)] flex flex-wrap gap-x-3 gap-y-1 font-mono tabular-nums">
+                        {previewPlant.spacingCm ? (
+                          <span>
+                            {language === 'en' ? 'Spacing:' : 'Vahekaugus:'} {previewPlant.spacingCm} cm
+                          </span>
+                        ) : null}
+                        {previewPlant.daysToHarvest ? (
+                          <span>
+                            {language === 'en' ? 'Harvest:' : 'Saagini:'} ~{previewPlant.daysToHarvest}{' '}
+                            {language === 'en' ? 'days' : 'päeva'}
+                          </span>
+                        ) : null}
+                        {previewPlant.targetPh ? <span>pH {previewPlant.targetPh}</span> : null}
+                      </div>
+                      {previewPlant.soilPreference && (
+                        <p className="m-0 text-xs text-[var(--kulv-text,#2A2E24)]">
+                          {previewPlant.soilPreference}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </section>
+            );
+          })()}
 
           {/* Footer Topics */}
           <footer className="pt-4 border-t border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2 flex-wrap text-xs text-[var(--kulv-text-muted,#5F675A)]">
@@ -613,6 +836,36 @@ export const BlogScreen: React.FC = () => {
         </div>
       </div>
 
+      {/* Season Quick-Filter Strip */}
+      <div
+        role="group"
+        aria-label={language === 'en' ? 'Filter articles by Estonian season' : 'Filtreeri juhendeid aastaaja järgi'}
+        className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap pb-1 sm:pb-0 -mx-1 px-1"
+      >
+        {seasons.map((season) => {
+          const isSelected = selectedSeason === season.id;
+          return (
+            <button
+              key={season.id}
+              type="button"
+              data-testid={season.testId}
+              aria-pressed={isSelected}
+              onClick={() => setSelectedSeason(season.id)}
+              className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl text-xs cursor-pointer border whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
+                isSelected
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#E8F2E4] font-bold'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] font-medium hover:border-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-text,#2A2E24)]'
+              }`}
+            >
+              <span>{language === 'en' ? season.labelEn : season.labelEt}</span>
+              <span aria-hidden="true" className="font-mono tabular-nums text-[11px] opacity-80">
+                {seasonCounts[season.id]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Empty Search Result */}
       {filteredArticles.length === 0 ? (
         <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-8 text-center flex flex-col items-center gap-3">
@@ -625,6 +878,7 @@ export const BlogScreen: React.FC = () => {
             type="button"
             onClick={() => {
               setSelectedCategory('all');
+              setSelectedSeason('all');
               setSearchQuery('');
             }}
             className="min-h-[44px] px-4 py-2 rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"

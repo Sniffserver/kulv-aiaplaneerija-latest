@@ -6,8 +6,11 @@ import {
   buildHarvestArchiveCsv,
   calculateCropYieldComparison,
   extractHarvestYears,
-  getHarvestSeasonInsights
+  getHarvestBedLeaderboard,
+  getHarvestSeasonInsights,
+  getMonthlyHarvestCadence
 } from '../../logic/cropYieldComparison';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 
 export interface HarvestArchivePanelProps {
   entries: JournalEntry[];
@@ -46,6 +49,21 @@ export const HarvestArchivePanel: React.FC<HarvestArchivePanelProps> = ({
   const insights = useMemo(
     () => getHarvestSeasonInsights(entries, selectedYear),
     [entries, selectedYear]
+  );
+
+  const bedLeaderboard = useMemo(
+    () => getHarvestBedLeaderboard(entries, selectedYear, language),
+    [entries, selectedYear, language]
+  );
+
+  const monthlyCadence = useMemo(
+    () => getMonthlyHarvestCadence(entries, selectedYear, language),
+    [entries, selectedYear, language]
+  );
+
+  const maxMonthlyKg = useMemo(
+    () => Math.max(0.1, ...monthlyCadence.map((m) => m.totalKg)),
+    [monthlyCadence]
   );
 
   const totalDeltaPct =
@@ -178,8 +196,16 @@ export const HarvestArchivePanel: React.FC<HarvestArchivePanelProps> = ({
             <Sprout size={13} aria-hidden="true" />
             <span>{isEn ? 'Top crop' : 'Parim taim'}</span>
           </span>
-          <span className="text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate">
-            {insights.topCropName || '—'}
+          <span className="text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate inline-flex items-center gap-1.5">
+            {insights.topCropName && (
+              <BotanicalPlantIcon
+                plantId={insights.topCropPlantId || ''}
+                plantName={insights.topCropName}
+                size={20}
+                className="shrink-0"
+              />
+            )}
+            <span className="truncate">{insights.topCropName || '—'}</span>
           </span>
           <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1">
             {insights.topCropName ? (
@@ -249,7 +275,15 @@ export const HarvestArchivePanel: React.FC<HarvestArchivePanelProps> = ({
                   className="border-b border-[var(--kulv-border,#C9BFA9)]/40 last:border-b-0 hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/45 transition-colors"
                 >
                   <td className="py-2.5 pr-3 font-semibold text-[var(--kulv-text,#2A2E24)]">
-                    {row.cropName}
+                    <span className="inline-flex items-center gap-2">
+                      <BotanicalPlantIcon
+                        plantId={row.plantId || ''}
+                        plantName={row.cropName}
+                        size={20}
+                        className="shrink-0"
+                      />
+                      <span>{row.cropName}</span>
+                    </span>
                   </td>
                   <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
                     {row.currentYearKg.toFixed(2)}
@@ -272,6 +306,68 @@ export const HarvestArchivePanel: React.FC<HarvestArchivePanelProps> = ({
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Monthly Harvest Rhythm & Per-Bed Yield Breakdown */}
+      {insights.harvestCount > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/65">
+          <div
+            data-testid="harvest_monthly_rhythm"
+            className="flex flex-col gap-2.5"
+          >
+            <h3 className="m-0 text-xs font-bold text-[var(--kulv-text-muted,#5F675A)]">
+              {isEn ? `Monthly harvest rhythm (${selectedYear})` : `Kuine saagirütm (${selectedYear})`}
+            </h3>
+            <div className="flex flex-col gap-1.5">
+              {monthlyCadence.map((point) => {
+                const widthPct = point.totalKg > 0 ? Math.max(8, Math.round((point.totalKg / maxMonthlyKg) * 100)) : 0;
+                return (
+                  <div key={point.monthIndex} className="flex items-center gap-2 text-xs">
+                    <span className="w-11 shrink-0 font-mono text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                      {point.label}
+                    </span>
+                    <div className="flex-1 h-2.5 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)]"
+                        style={{ width: `${widthPct}%` }}
+                      />
+                    </div>
+                    <span className="w-14 shrink-0 text-right font-mono tabular-nums text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)]">
+                      {point.totalKg > 0 ? `${point.totalKg.toFixed(1)} kg` : '—'}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {bedLeaderboard.length > 0 && (
+            <div
+              data-testid="harvest_bed_leaderboard"
+              className="flex flex-col gap-2.5"
+            >
+              <h3 className="m-0 text-xs font-bold text-[var(--kulv-text-muted,#5F675A)]">
+                {isEn ? `Yield by garden bed (${selectedYear})` : `Saak peenarde lõikes (${selectedYear})`}
+              </h3>
+              <ul className="m-0 p-0 list-none divide-y divide-[var(--kulv-border,#C9BFA9)]/50">
+                {bedLeaderboard.map((bedRow) => (
+                  <li key={bedRow.bedName} className="py-1.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-[var(--kulv-text,#2A2E24)] truncate">
+                      {bedRow.bedName}
+                    </span>
+                    <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
+                      <strong className="text-[var(--kulv-text,#2A2E24)]">{bedRow.totalKg.toFixed(2)} kg</strong>
+                      {' · '}
+                      {isEn
+                        ? `${bedRow.entryCount} ${bedRow.entryCount === 1 ? 'log' : 'logs'}`
+                        : formatEtCount(bedRow.entryCount, 'kirje', 'kirjet')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
     </section>

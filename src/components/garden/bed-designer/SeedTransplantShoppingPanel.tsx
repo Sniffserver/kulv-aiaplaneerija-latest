@@ -131,7 +131,9 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
 
   // Vault filter & search state
   const [vaultQuery, setVaultQuery] = useState<string>('');
-  const [vaultViabilityFilter, setVaultViabilityFilter] = useState<'all' | SeedViabilityStatus>('all');
+  const [vaultViabilityFilter, setVaultViabilityFilter] = useState<
+    'all' | SeedViabilityStatus | 'low_stock'
+  >('all');
 
   // Seed Packet Editor Sheet state
   const [sheetOpen, setSheetOpen] = useState<boolean>(false);
@@ -221,6 +223,9 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
     () => ({
       all: evaluatedVaultPackets.length,
       fresh: evaluatedVaultPackets.filter(({ viability }) => viability.status === 'fresh').length,
+      low_stock: evaluatedVaultPackets.filter(
+        ({ packet, viability }) => viability.status !== 'expired' && packet.packetsRemaining <= 1
+      ).length,
       expiring_soon: evaluatedVaultPackets.filter(
         ({ viability }) => viability.status === 'expiring_soon'
       ).length,
@@ -229,10 +234,20 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
     [evaluatedVaultPackets]
   );
 
+  const restockCandidatePackets = useMemo(
+    () =>
+      evaluatedVaultPackets.filter(
+        ({ packet, viability }) => viability.status === 'expired' || packet.packetsRemaining <= 1
+      ),
+    [evaluatedVaultPackets]
+  );
+
   const filteredVaultPackets = useMemo(() => {
     const q = normalizeEstonianSearch(vaultQuery);
     return evaluatedVaultPackets.filter(({ packet, viability }) => {
-      if (vaultViabilityFilter !== 'all' && viability.status !== vaultViabilityFilter) {
+      if (vaultViabilityFilter === 'low_stock') {
+        if (viability.status === 'expired' || packet.packetsRemaining > 1) return false;
+      } else if (vaultViabilityFilter !== 'all' && viability.status !== vaultViabilityFilter) {
         return false;
       }
       if (!q) return true;
@@ -1293,6 +1308,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                 [
                   { id: 'all', et: 'Kõik', en: 'All' },
                   { id: 'fresh', et: 'Värsked', en: 'Fresh' },
+                  { id: 'low_stock', et: 'Vähene varu', en: 'Low Stock' },
                   { id: 'expiring_soon', et: 'Kasuta sel hooajal', en: 'Expiring Soon' },
                   { id: 'expired', et: 'Aegunud', en: 'Expired' }
                 ] as const
@@ -1315,6 +1331,47 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                   </span>
                 </button>
               ))}
+
+              {restockCandidatePackets.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="vault_restock_shopping_btn"
+                  onClick={() => {
+                    const existingNames = new Set(customItems.map((i) => i.name.toLowerCase()));
+                    let added = 0;
+                    for (const { packet } of restockCandidatePackets) {
+                      const cropLabel = isEn && packet.cropNameEn ? packet.cropNameEn : packet.cropName;
+                      const label = packet.variety ? `${cropLabel} (${packet.variety})` : cropLabel;
+                      if (existingNames.has(label.toLowerCase())) continue;
+                      addCustomItem({
+                        name: label,
+                        category: 'seeds',
+                        quantity: 1,
+                        unit: isEn ? 'pkt' : 'pakk'
+                      });
+                      existingNames.add(label.toLowerCase());
+                      added += 1;
+                    }
+                    showNotice(
+                      added > 0
+                        ? isEn
+                          ? `Added ${added} replacement seed ${added === 1 ? 'packet' : 'packets'} to your shopping list.`
+                          : `Lisati ${added} asenduspakki sinu ostunimekirja.`
+                        : isEn
+                          ? 'All low-stock and expired seeds are already on your shopping list.'
+                          : 'Kõik vähese varuga ja aegunud seemned on juba ostunimekirjas.'
+                    );
+                  }}
+                  className="min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#E8F2E4] cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+                >
+                  <ShoppingCart size={13} aria-hidden="true" />
+                  <span>
+                    {isEn
+                      ? `Restock ${restockCandidatePackets.length} to list`
+                      : `Lisa ${restockCandidatePackets.length} ostunimekirja`}
+                  </span>
+                </button>
+              )}
             </div>
 
             <div className="flex items-center gap-1.5 min-h-[44px] pl-3 pr-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex-1 sm:flex-none sm:w-64 min-w-0 focus-within:border-[var(--kulv-primary,#4F6B45)]">

@@ -42,6 +42,27 @@ export class ScreenErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
     console.error('[KÜLV] Caught render/module error in ScreenErrorBoundary:', error, info.componentStack);
+
+    // Firefox and Chromium cache rejected ES module fetches in the page's Module Map.
+    // When a transient dev-server restart or proxy reset drops a sub-module (e.g. Sheet.tsx),
+    // perform at most one bounded reload per 12s window so the browser fetches a clean graph.
+    if (
+      isDynamicImportError(error) &&
+      typeof window !== 'undefined' &&
+      import.meta.env?.MODE !== 'test'
+    ) {
+      try {
+        const key = 'kulv_boundary_module_reload_ts';
+        const lastTs = Number(window.sessionStorage.getItem(key) || '0');
+        const now = Date.now();
+        if (!lastTs || now - lastTs > 12_000) {
+          window.sessionStorage.setItem(key, String(now));
+          this.handleReload();
+        }
+      } catch {
+        // Ignore restricted sessionStorage contexts and keep the fallback UI usable
+      }
+    }
   }
 
   componentDidUpdate(prevProps: ScreenErrorBoundaryProps): void {

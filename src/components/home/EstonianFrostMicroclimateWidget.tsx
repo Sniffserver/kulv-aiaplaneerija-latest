@@ -14,6 +14,7 @@ import {
   MapPin,
   ArrowDown,
   Compass,
+  CalendarPlus,
   X
 } from 'lucide-react';
 import { AppSettings, GardenBed, Plant, Task, WeatherInfo } from '../../types';
@@ -21,6 +22,7 @@ import { CropProtectionType, EstonianRegionId } from '../../types/rotation';
 import { PROTECTION_OFFSETS } from '../../logic/estonianFrostEngine';
 import { MicroclimateProfile } from '../../logic/microclimateEngine';
 import {
+  buildFrostWatchIcs,
   buildHomeFrostMicroclimateAdvisory,
   FrostSeverityLevel
 } from '../../logic/homeFrostMicroclimateEngine';
@@ -213,6 +215,67 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
         ? `Added frost protection task for ${advisory.taskDraft.dueDate}.`
         : `Lisati öökülma kaitse ülesanne (${advisory.taskDraft.dueDate}).`,
       undoTaskId: createdId
+    });
+  };
+
+  const handleScheduleAllAtRiskBeds = () => {
+    const dueDate = advisory.taskDraft.dueDate;
+    let createdCount = 0;
+    for (const bed of advisory.atRiskBeds) {
+      const key = `frost_cover_${dueDate}_${bed.bedId}`;
+      const alreadyExists = tasks.some((t) => !t.completed && t.milestoneKey === key);
+      if (alreadyExists) continue;
+      const minLabel = formatTemp(bed.projectedMinC);
+      const title = isEn
+        ? `Frost cover (${minLabel}): protect ${bed.bedName}`
+        : `Öökülma kaitse (${minLabel}): kata ${bed.bedName}`;
+      onCreateFrostTask({
+        title,
+        dueDate,
+        milestoneKey: key,
+        bedId: bed.bedId,
+        bedName: bed.bedName
+      });
+      createdCount += 1;
+    }
+    setStatusNotice({
+      message:
+        createdCount > 0
+          ? isEn
+            ? `Scheduled ${createdCount} bed-specific frost cover ${createdCount === 1 ? 'task' : 'tasks'} for ${dueDate}.`
+            : `Lisati ${createdCount} peenrapõhist öökülma kaitse ülesannet (${dueDate}).`
+          : isEn
+            ? 'All at-risk beds already have frost cover tasks scheduled.'
+            : 'Kõigil ohustatud peenardel on öökülma kaitse ülesanded juba lisatud.'
+    });
+  };
+
+  const handleExportFrostIcs = (targetDate?: string, targetMinC?: number) => {
+    const dateIso = targetDate || advisory.coldestNight?.date || today.isoDate;
+    const minTempC =
+      typeof targetMinC === 'number'
+        ? targetMinC
+        : advisory.coldestNight?.calibratedMinC ?? 0;
+    const ics = buildFrostWatchIcs({
+      dateIso,
+      minTempC,
+      regionName: isEn ? advisory.region.nameEn : advisory.region.nameEt,
+      bedNames: advisory.atRiskBeds.map((b) => b.bedName),
+      language
+    });
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `kulv-frost-watch-${dateIso}.ics`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setStatusNotice({
+      message: isEn
+        ? `Downloaded calendar frost reminder for ${dateIso}.`
+        : `Laaditi alla öökülma kalendrimeeldetuletus (${dateIso}).`
     });
   };
 
@@ -727,7 +790,33 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
         </p>
       )}
 
-      {/* Action Row: 1-Tap Frost Task Shortcut, Inline Thermometer Calibrator, & Scroll to Full Climate */}
+      {/* Regional Frost Season Baseline Strip */}
+      <div
+        data-testid="frost_regional_baseline"
+        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/70 bg-[var(--kulv-surface-muted,#EFE6D4)]/30 text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
+      >
+        <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">
+          {isEn ? advisory.region.nameEn : advisory.region.nameEt}
+        </span>
+        <span className="font-mono tabular-nums flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+          <span>
+            {isEn ? 'Last spring frost:' : 'Viimane kevadkülm:'}{' '}
+            <strong className="text-[var(--kulv-text,#2A2E24)]">{advisory.region.avgLastSpringFrost}</strong>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            {isEn ? 'First autumn frost:' : 'Esimene sügiskülm:'}{' '}
+            <strong className="text-[var(--kulv-text,#2A2E24)]">{advisory.region.avgFirstAutumnFrost}</strong>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            ~{Math.max(1, advisory.region.autumnFrostDoy - advisory.region.springFrostDoy)}{' '}
+            {isEn ? 'frost-free days' : 'külmavaba päeva'}
+          </span>
+        </span>
+      </div>
+
+      {/* Action Row: 1-Tap Frost Task Shortcut, Batch Beds, .ics Export, & Inline Thermometer Calibrator */}
       <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/70">
         <div className="flex items-center gap-2 flex-wrap">
           <button
@@ -746,6 +835,32 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
                   ? 'Add Frost Cover Task'
                   : 'Lisa öökülma kaitse ülesanne'}
             </span>
+          </button>
+
+          {advisory.atRiskBeds.length > 1 && (
+            <button
+              type="button"
+              data-testid="frost_schedule_all_beds_btn"
+              onClick={handleScheduleAllAtRiskBeds}
+              className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#E8F2E4] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
+            >
+              <CheckCircle2 size={14} aria-hidden="true" />
+              <span>
+                {isEn
+                  ? `Cover all ${advisory.atRiskBeds.length} exposed beds`
+                  : `Lisa kaitse kõigile ${advisory.atRiskBeds.length} peenrale`}
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            data-testid="frost_export_ics_btn"
+            onClick={() => handleExportFrostIcs(selectedNight?.date, selectedNight?.calibratedMinC)}
+            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
+          >
+            <CalendarPlus size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+            <span>{isEn ? 'Calendar (.ics)' : 'Kalendrisse (.ics)'}</span>
           </button>
 
           <button

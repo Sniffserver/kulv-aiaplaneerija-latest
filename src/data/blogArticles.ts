@@ -15,6 +15,8 @@ export interface BlogSection {
   body: string;
 }
 
+export type BlogSeason = 'spring' | 'summer' | 'autumn' | 'winter';
+
 export interface BlogArticle {
   id: string;
   titleEt: string;
@@ -27,6 +29,8 @@ export interface BlogArticle {
   category: BlogCategory;
   categoryLabelEt: string;
   categoryLabelEn: string;
+  seasons?: BlogSeason[];
+  relatedPlantIds?: string[];
   readTimeMinutes: number;
   publishedDate: string;
   author: string;
@@ -44,6 +48,46 @@ export interface BlogArticle {
   sectionsEn: BlogSection[];
   tipsAndTricksEt: string[];
   tipsAndTricksEn: string[];
+}
+
+const DEFAULT_SEASONS_BY_ARTICLE_ID: Record<string, BlogSeason[]> = {
+  'folk-nettle-horsetail-brews': ['spring', 'summer'],
+  'folk-moon-wind-bird-cherry-lore': ['spring'],
+  'companion-planting-nordic-handbook': ['spring', 'summer'],
+  'folk-estonian-companion-homestead-tricks': ['spring', 'summer'],
+  'nordic-tips-tricks-microclimate-beds': ['spring', 'summer', 'autumn'],
+  'crop-rotation-science-clubroot': ['winter', 'spring', 'autumn'],
+  'nordic-soil-health-rhizobium': ['spring', 'autumn'],
+  'spring-frost-gdd-science': ['spring'],
+  'integrated-pest-management-nordic': ['summer'],
+  'nordic-berry-pollinator-guilds': ['spring', 'summer']
+};
+
+const DEFAULT_RELATED_PLANTS_BY_ARTICLE_ID: Record<string, string[]> = {
+  'folk-nettle-horsetail-brews': ['tomat', 'kurk', 'mustsorstar', 'kapsas'],
+  'folk-moon-wind-bird-cherry-lore': ['kartul', 'hernes', 'porgand', 'redis'],
+  'companion-planting-nordic-handbook': ['tomat', 'basiilik', 'porgand', 'sibul', 'tagetes'],
+  'folk-estonian-companion-homestead-tricks': ['redis', 'porgand', 'kapsas', 'kummel'],
+  'nordic-tips-tricks-microclimate-beds': ['lehtsalat', 'spinat', 'redis', 'rucola'],
+  'crop-rotation-science-clubroot': ['kapsas', 'brokoli', 'hernes', 'kartul'],
+  'nordic-soil-health-rhizobium': ['hernes', 'aeduba', 'polduba', 'peet'],
+  'spring-frost-gdd-science': ['porgand', 'hernes', 'spinat', 'kartul'],
+  'integrated-pest-management-nordic': ['porgand', 'sibul', 'kapsas', 'till'],
+  'nordic-berry-pollinator-guilds': ['mustsorstar', 'karusmari', 'maasikas', 'kurgirohi', 'murulauk']
+};
+
+export function getArticleSeasons(article: BlogArticle): BlogSeason[] {
+  if (article.seasons && article.seasons.length > 0) {
+    return article.seasons;
+  }
+  return DEFAULT_SEASONS_BY_ARTICLE_ID[article.id] || ['spring', 'summer'];
+}
+
+export function getArticleRelatedPlantIds(article: BlogArticle): string[] {
+  if (article.relatedPlantIds && article.relatedPlantIds.length > 0) {
+    return article.relatedPlantIds;
+  }
+  return DEFAULT_RELATED_PLANTS_BY_ARTICLE_ID[article.id] || [];
 }
 
 export const BLOG_ARTICLES: BlogArticle[] = [
@@ -957,6 +1001,258 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Bumblebees forage in chilly May springs when currants and gooseberries bloom.',
       'Borage and chives supply continuous nectar while alpine strawberries act as living mulch.',
       'Garlic interplanted with strawberries helps deter gray mold in damp weather.'
+    ]
+  },
+  {
+    id: 'estonian-greenhouse-microclimate-ventilation',
+    titleEt: 'Kasvuhoone mikrokliima Eestis: tuulutus, niiskus ja õite varisemine',
+    titleEn: 'Estonian Greenhouse Microclimate: Ventilation, Humidity & Blossom Set',
+    summaryEt:
+      'Kuidas hoida polükarbonaat- või klaaskasvuhoones tomatite, kurkide ja paprikate temperatuur tasakaalus maist septembrini ning vältida kondensvee tekitatud hallitust.',
+    summaryEn:
+      'How to balance heat, airflow, and humidity in Estonian polycarbonate and glass greenhouses from May to September while preventing condensation blight and tomato blossom drop.',
+    sourceKind: 'science',
+    category: 'climate',
+    categoryLabelEt: 'Kliima ja öökülm',
+    categoryLabelEn: 'Climate & Frost',
+    seasons: ['spring', 'summer'],
+    relatedPlantIds: ['tomat', 'kurk', 'paprika', 'basiilik'],
+    readTimeMinutes: 5,
+    publishedDate: '2026-05-08',
+    author: 'Põhjamaa kasvuhoonekatsete toimetus',
+    authorRole: 'Katmikala agrometeoroloogia spetsialist',
+    institutionalAffiliation: 'Eesti Maaülikool ja METK',
+    tags: ['Kasvuhoone', 'Tomat', 'Kurk', 'Tuulutus', 'Mikrokliima', 'Õhuniiskus'],
+    illustrationUrl: KULV_ILLUSTRATIONS.guideGreenhouse.src,
+    illustrationAltEt: KULV_ILLUSTRATIONS.guideGreenhouse.altEt,
+    illustrationAltEn: KULV_ILLUSTRATIONS.guideGreenhouse.altEn,
+    illustrationCaptionEt:
+      'Risttuulutus ja varahommikune juurekaste hoiavad kasvuhoone lehestiku kuivana ka niisketel augustiöödel.',
+    illustrationCaptionEn:
+      'Cross-ventilation and early-morning root watering keep greenhouse foliage dry even through humid August nights.',
+    keyTakeawaysEt: [
+      'Üle 30 °C päevase temperatuuri juures muutub tomati õietolm steriilseks ja kobarad jäävad hõredaks.',
+      'Kasta kasvuhoonet alati hommikul enne kella 10 mulla pinnale, et ööseks ei tekiks lehtedele kondensvett.',
+      'Hoia kurgid niiskemas tagaosas ja tomatid tuulutatava uksepoolse otsa juures.'
+    ],
+    keyTakeawaysEn: [
+      'Above 30°C daytime heat, tomato pollen loses viability and flowers drop before setting fruit.',
+      'Always water at soil level before 10:00 AM so foliage dries completely before cool Estonian nights.',
+      'Zone cucumbers in the warmer, more humid rear while keeping tomatoes near the cross-ventilated doorway.'
+    ],
+    sectionsEt: [
+      {
+        heading: 'Kevadised öö- ja päevakõikumised polükarbonaadis',
+        body: 'Maikuus võib selge päevaga tõusta kasvuhoone õhutemperatuur üle 32 °C, ent öösel langeda vaid +2 °C lähedale. Tumedad veetünnid või kivitee peenarde vahel salvestavad päevasoojust ja pehmendavad öist jahtumist 1,5–2 °C võrra.'
+      },
+      {
+        heading: 'Miks õhuliikumine päästab tomatisaagi juulis ja augustis',
+        body: 'Suve teisel poolel langevad öötemperatuurid kastepunktini ning seisvas õhus tekib lehtedele kiiresti helehallitus või lehemädanik. Automaatsed katuseluugi avajad koos kahepoolse uksetuulutusega hoiavad õhuniiskuse alla 75%.'
+      },
+      {
+        heading: 'Tomati ja kurgi kooseksisteerimine ühes hoones',
+        body: 'Kuigi tomat armastab kuivemat õhku ja kurk niiskemat soojust, õnnestub mõlema kasvatamine väikeses kodukasvuhoones tsoonimisega: istuta kurgid kaugemasse nurka multši peale ning tomatid koos basiilikuga õhurikkamasse eesossa.'
+      }
+    ],
+    sectionsEn: [
+      {
+        heading: 'Managing Spring Day-to-Night Swings',
+        body: 'On bright May days a polycarbonate tunnel easily climbs past 32°C before plunging near +2°C overnight. Dark water barrels or paving stones along the center aisle act as thermal mass, buffering night lows by 1.5–2°C.'
+      },
+      {
+        heading: 'Why Airflow Protects August Tomatoes',
+        body: 'Once late-summer nights cool toward dew point, stagnant moisture fuels leaf mold and late blight. Wax-cylinder roof vents paired with cross-ventilation keep relative humidity below 75%.'
+      },
+      {
+        heading: 'Zoning Tomatoes and Cucumbers Together',
+        body: 'Small home greenhouses often host both crops. Place cucumbers in the calmer, mulched rear corner and keep tomatoes with basil near the breezy front entrance for dry foliage.'
+      }
+    ],
+    tipsAndTricksEt: [
+      'Eemalda tomatite alumised lehed kuni esimese valmiva kobarani, et õhk liiguks mulla pinnal vabalt.',
+      'Raputa õitsevaid tomativarsi keskpäeval kergelt, et soodustada tolmlemist tuulevaiksel päeval.',
+      'Pane kuumal juulipäeval lõunaküljele hele varjutuskangas, mis alandab tipptemperatuuri 4–6 °C võrra.'
+    ],
+    tipsAndTricksEn: [
+      'Prune lower tomato leaves up to the first ripening truss to open airflow above the soil.',
+      'Gently tap flowering tomato stems around midday on still days to help pollen release.',
+      'Drape light shade cloth over the south wall during July heatwaves to cut peak heat by 4–6°C.'
+    ],
+    contentEt: [
+      'Kasvuhoone temperatuuri ja niiskuse tasakaal määrab tomati, kurgi ja paprika viljumise kogu suve vältel.',
+      'Hommikune juurekaste, risttuulutus ja soojust salvestavad veetünnid ennetavad nii õite varisemist kui hallitust.'
+    ],
+    contentEn: [
+      'Balancing greenhouse heat and humidity determines tomato, cucumber, and pepper yield all summer.',
+      'Morning soil-level watering, cross-ventilation, and thermal water barrels prevent blossom drop and leaf mold.'
+    ]
+  },
+  {
+    id: 'autumn-harvest-garlic-winter-soil-cover',
+    titleEt: 'Sügisene saagisäilitus, taliküüslauk ja peenarde talvekate',
+    titleEn: 'Autumn Harvest Storage, Winter Garlic & Overwinter Soil Cover',
+    summaryEt:
+      'Eesti sügistööde selge järjekord: millal panna maha taliküüslauk, kuidas säilitada juurvilju keldris ning miks haljasväetis ja lehemultš hoiavad mulla kevadeni elus.',
+    summaryEn:
+      'A clear Estonian autumn sequence: exact October timing for winter garlic, curing and cellar storage for root crops and squash, and winter cover mulches that protect soil biology until spring.',
+    sourceKind: 'science',
+    category: 'soil_health',
+    categoryLabelEt: 'Mullatervis',
+    categoryLabelEn: 'Soil Health',
+    seasons: ['autumn'],
+    relatedPlantIds: ['kuuslauk', 'korvits', 'porgand', 'lehtkapsas'],
+    readTimeMinutes: 5,
+    publishedDate: '2026-09-14',
+    author: 'Põhjamaa mullaviljakuse töörühm',
+    authorRole: 'Sügisagronoomia ja säilituse nõustaja',
+    institutionalAffiliation: 'METK ja Eesti Aiandusliit',
+    tags: ['Sügis', 'Taliküüslauk', 'Haljasväetis', 'Multš', 'Saagisäilitus', 'Mullatervis'],
+    illustrationUrl: KULV_ILLUSTRATIONS.guideHarvest.src,
+    illustrationAltEt: KULV_ILLUSTRATIONS.guideHarvest.altEt,
+    illustrationAltEn: KULV_ILLUSTRATIONS.guideHarvest.altEn,
+    illustrationCaptionEt:
+      'Õigel ajal järelvalminud kõrvitsad ja mulda kaitsvad sügiskatted kindlustavad hea stardi järgmiseks kevadeks.',
+    illustrationCaptionEn:
+      'Properly cured squash and protective autumn soil covers set up healthier beds for next spring.',
+    keyTakeawaysEt: [
+      'Pane taliküüslauk Eestis mulda oktoobri esimesel poolel, kui mullatemperatuur langeb 8–10 °C juurde.',
+      'Ära jäta peenraid talveks paljaks: 5–8 cm purustatud lehti, põhku või valget sinepit kaitseb huumuskihti vihmauhtumise eest.',
+      'Lehtkapsas ja pastinaak muutuvad pärast esimesi öökülmi tärklise lagunemise tõttu magusamaks.'
+    ],
+    keyTakeawaysEn: [
+      'Plant winter garlic in Estonia in early to mid-October when soil cools to 8–10°C so roots anchor without sprouting shoots.',
+      'Never leave beds bare over winter: 5–8 cm of shredded leaves, straw, or winter-killed mustard shields topsoil from erosion.',
+      'Kale and parsnips turn sweeter after the first light frosts as starches convert into sugars.'
+    ],
+    sectionsEt: [
+      {
+        heading: 'Taliküüslaugu täpne aken oktoobris',
+        body: 'Liiga vara septembris istutatud küüslauk ajab enne lund rohelised pealsed välja ja võib talvel kahjustuda. Oktoobri esimene või teine nädal annab küüntele 3–4 nädalat tugeva juurestiku loomiseks enne püsivat külmumist. Istuta terved välisküüned 5–6 cm sügavusele ja kata peenar kerge lehe- või põhukihiga.'
+      },
+      {
+        heading: 'Haljasväetis ja sügismultš vihmaste kuude vastu',
+        body: 'Eesti sügisvihmad uhuvad tühjast mustast mullast lämmastiku ja murendavad mullastruktuuri. Augusti lõpus külvatud valge sinep või keerispea külmub talvel ise maha, jättes kevadeks koheva ja kergesti haritava pealispinna. Hilisemad peenrad kata 5–8 cm poolkõdunenud komposti ja peenestatud puulehtedega.'
+      },
+      {
+        heading: 'Kõrvitsa järelvalmimine ja juurviljade keldrisäilitus',
+        body: 'Lõika kõrvitsad koos 4–5 cm varrejupiga enne tugevat öökülma ja hoia neid 10–14 päeva toasoojas (20–24 °C), kuni koor muutub kõvaks. Porgand ja peet säilivad kõige paremini jahedas (1–3 °C) niiskes keldris pesemata kujul liiva või kergelt niiske turba sees.'
+      }
+    ],
+    sectionsEn: [
+      {
+        heading: 'Hitting the October Winter Garlic Window',
+        body: 'Garlic planted too early in September pushes tender top growth before snow arrives. Early to mid-October gives cloves 3–4 weeks to establish deep roots before freeze-up. Set large outer cloves 5–6 cm deep and top with airy leaf or straw mulch.'
+      },
+      {
+        heading: 'Cover Crops and Mulch Against Autumn Rains',
+        body: 'Heavy Baltic autumn rains leach nitrogen and compact bare beds. Late-August white mustard or phacelia winter-kills cleanly, leaving a friable seedbed by April. For beds cleared later, lay 5–8 cm of finished compost topped with shredded autumn leaves.'
+      },
+      {
+        heading: 'Curing Squash and Storing Root Crops',
+        body: 'Harvest winter squash with a 4–5 cm stem before hard frost and cure indoors at 20–24°C for 10–14 days to toughen the rind. Store unwashed carrots and beets at 1–3°C in damp sand or breathable crates.'
+      }
+    ],
+    tipsAndTricksEt: [
+      'Jäta haigustunnustega tomati- ja kartulipealsed kompostist välja, et vältida lehemädaniku talvitumist.',
+      'Märgi taliküüslaugu rida puutikkudega, et kevadisel kobestamisel tärkavaid võrseid mitte vigastada.',
+      'Puhasta ja õlita aiatööriistad enne talvekorterisse panekut linaseemneõliga.'
+    ],
+    tipsAndTricksEn: [
+      'Keep blighted tomato and potato haulms out of home compost so spores do not overwinter.',
+      'Mark winter garlic rows with wooden stakes so spring raking never snaps emerging tips.',
+      'Scrub and rub hand tools with linseed oil before winter storage to prevent rust.'
+    ],
+    contentEt: [
+      'Oktoobri alguse taliküüslauk, haljasväetis ja lehemultš hoiavad peenrad viljakana läbi Põhjamaa talve.',
+      'Õigesti järelvalminud kõrvitsad ja jahedas hoitud juurviljad pikendavad koduaia saaki kevadeni.'
+    ],
+    contentEn: [
+      'Early-October winter garlic, cover crops, and leaf mulch preserve soil life through Nordic winters.',
+      'Properly cured squash and cool-stored roots stretch homegrown harvests well into spring.'
+    ]
+  },
+  {
+    id: 'midwinter-seed-planning-nordic-grow-lights',
+    titleEt: 'Talvine seemneplaan ja ettekasvatus: taimelamp ja tugevad istikud',
+    titleEn: 'Midwinter Seed Planning & Grow Lights: Sturdy Nordic Seedlings',
+    summaryEt:
+      'Kuidas vältida veebruari–märtsi väheses päevavalguses taimede väljavenimist, millal külvata paprika, porrulauk ja tomat ning kuidas istikuid mais edukalt karastada.',
+    summaryEn:
+      'How to prevent leggy seedlings during low February–March Estonian daylight, when to start peppers, leeks, and tomatoes indoors, and how to harden plants off cleanly in May.',
+    sourceKind: 'science',
+    category: 'climate',
+    categoryLabelEt: 'Kliima ja öökülm',
+    categoryLabelEn: 'Climate & Frost',
+    seasons: ['winter', 'spring'],
+    relatedPlantIds: ['paprika', 'tomat', 'porrulauk', 'seller_juur'],
+    readTimeMinutes: 5,
+    publishedDate: '2026-02-06',
+    author: 'KÜLV seemne- ja istikutoimetus',
+    authorRole: 'Katmikala ja istikukasvatuse spetsialist',
+    institutionalAffiliation: 'Eesti Maaülikool ja Põhjamaade aiandusnõustamine',
+    tags: ['Talv', 'Ettekasvatus', 'Taimelamp', 'Seemnevaru', 'Paprika', 'Tomat', 'Karastamine'],
+    illustrationUrl: KULV_ILLUSTRATIONS.guideSeeds.src,
+    illustrationAltEt: KULV_ILLUSTRATIONS.guideSeeds.altEt,
+    illustrationAltEn: KULV_ILLUSTRATIONS.guideSeeds.altEn,
+    illustrationCaptionEt:
+      'Õigesti ajastatud külv ja täisspektriga taimelamp annavad jämeda varrega istikud ka lühikese Eesti talvepäevaga.',
+    illustrationCaptionEn:
+      'Well-timed sowing and full-spectrum grow lights produce stocky seedlings even in short Estonian late-winter days.',
+    keyTakeawaysEt: [
+      'Veebruaris külva vaid aeglase algusega taimed (tšilli, paprika, juurseller, porrulauk) — tomat jäta märtsi keskpaika.',
+      'Aseta täisspektriga LED-taimelamp 15–25 cm kõrgusele tärganud võrsetest ja hoia valgust 14–16 tundi päevas.',
+      'Pärast tärkamist alanda öist temperatuuri 16–18 °C juurde, et varred püsiksid tugevad ja kompaktsed.'
+    ],
+    keyTakeawaysEn: [
+      'Reserve February sowing for slow starters (chili, sweet pepper, celeriac, leeks) and hold tomatoes until mid-March.',
+      'Keep full-spectrum LED grow lights 15–25 cm above emerging leaves for 14–16 hours daily.',
+      'Drop night temperatures to 16–18°C once seeds sprout to keep stems thick and compact.'
+    ],
+    sectionsEt: [
+      {
+        heading: 'Miks liiga varajane külv annab nõrgema saagi',
+        body: 'Eestis ei saa tomatit ega paprikat kütteta kasvuhoonesse enne mai keskpaika. Jaanuaris külvatud tomat venib väheses valguses välja, puitub potis ja jääb juurestikult kängu. Märtsi keskel külvatud istik jõuab kasvuhoonesse 7–8 nädala vanusena täpselt õigel hetkel ning hakkab kiiremini viljuma.'
+      },
+      {
+        heading: 'Valgus ja jahedam öö: venimise kaks peamist pidurit',
+        body: 'Tärkamise hetkel lülita küttematt välja ja vii kastid jahedamasse, valgusküllasesse ruumi (päeval 19–21 °C, öösel 16–18 °C). Tavaline aknalaud annab veebruaris alla 9 tunni nõrka valgust, mistõttu neutraalvalge (4000–6500 K) taimelamp on asendamatu abimees.'
+      },
+      {
+        heading: '7–10 päeva karastamist enne peenrasse istutamist',
+        body: 'Tõsta istikud mai alguses esmalt kaheks tunniks tuulevarjulisse poolvarju, pikendades õuesolekut iga päev kahe tunni võrra. Nii pakseneb lehe vahakiht ning taim talub päikesepõletuseta nii tuult kui jahedaid kevadhommikuid.'
+      }
+    ],
+    sectionsEn: [
+      {
+        heading: 'Why Sowing Too Early Backfires',
+        body: 'Unheated Estonian greenhouses rarely accept tomatoes or peppers before mid-May. Seedlings started in January become root-bound and leggy under weak winter light. Mid-March tomatoes arrive at transplant age (7–8 weeks) right on cue and overtake older stressed plants.'
+      },
+      {
+        heading: 'Light Plus Cool Nights Prevent Legginess',
+        body: 'Turn off heat mats the moment green loops appear and shift trays to cooler air (19–21°C day, 16–18°C night). Estonian February windowsills receive under 9 hours of low-angle light, making a neutral-white (4000–6500 K) LED bar essential.'
+      },
+      {
+        heading: 'A 7–10 Day Hardening Schedule in May',
+        body: 'Begin with two hours outdoors in sheltered dappled shade, adding two hours each mild day. Gradual UV and breeze exposure thickens leaf cuticles and prevents white sunscald after transplanting.'
+      }
+    ],
+    tipsAndTricksEt: [
+      'Tee jaanuaris seemnevarule idanevustest niiskes majapidamispaberis, et vanad pakid ei jätaks peenart tühjaks.',
+      'Paita noori tomatiistikuid korra päevas kergelt käega — õrn liikumine tugevdab varre rakuseinu.',
+      'Kasuta külviks kerget, vähese väetisesisaldusega külviturvast ja väeta alles esimeste pärislehtede ilmumisel.'
+    ],
+    tipsAndTricksEn: [
+      'Run a damp paper-towel germination test on older seed packets in January so gaps never surprise you.',
+      'Lightly brush tomato seedling tops once a day to trigger wind-stress hormones that thicken stems.',
+      'Start seeds in fine, low-nutrient seed-starting mix and hold liquid feed until the first true leaves expand.'
+    ],
+    contentEt: [
+      'Tugevad istikud sünnivad täpsest külviajast, 14–16 tunnisest lisavalgusest ja jahedamast öötemperatuurist.',
+      'Järkjärguline karastamine mai alguses kaitseb noori taimi päikesepõletuse ja tuulešoki eest.'
+    ],
+    contentEn: [
+      'Stocky seedlings come from disciplined sowing dates, 14–16 hours of bright light, and cooler nights.',
+      'Gradual hardening off in early May protects tender foliage from sunscald and wind shock.'
     ]
   }
 ];

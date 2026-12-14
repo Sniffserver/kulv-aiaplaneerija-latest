@@ -398,3 +398,70 @@ export function buildHomeFrostMicroclimateAdvisory(params: {
     }
   };
 }
+
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
+export interface FrostWatchIcsInput {
+  dateIso: string; // YYYY-MM-DD
+  minTempC: number;
+  regionName: string;
+  bedNames: string[];
+  language: 'et' | 'en';
+}
+
+/**
+ * Generates an RFC 5545 .ics evening frost-protection reminder (19:00 local)
+ * so Estonian gardeners can add cold-night fleece reminders to phone calendars.
+ */
+export function buildFrostWatchIcs(input: FrostWatchIcsInput): string {
+  const isEn = input.language === 'en';
+  const compactDate = input.dateIso.replace(/[^0-9]/g, '').slice(0, 8) || '20260515';
+  const tempStr = `${input.minTempC > 0 ? '+' : ''}${input.minTempC.toFixed(1)}°C`;
+  const summary = isEn
+    ? `KÜLV Frost Watch (${tempStr}) – Cover tender beds`
+    : `KÜLV öökülmahoiatus (${tempStr}) – Kata õrnad peenrad`;
+  const bedsLine =
+    input.bedNames.length > 0
+      ? isEn
+        ? `At-risk beds: ${input.bedNames.join(', ')}`
+        : `Ohustatud peenrad: ${input.bedNames.join(', ')}`
+      : isEn
+        ? 'Check tender seedlings and greenhouse vents before dusk.'
+        : 'Kontrolli õrnu istikuid ja sulge kasvuhoone enne hämarikku.';
+  const description = isEn
+    ? `${bedsLine}\nDrape 17-30 g/m2 horticultural fleece before sunset and anchor edges against wind chill.`
+    : `${bedsLine}\nKata taimed enne päikeseloojangut 17-30 g/m2 kattelooriga ja kinnita servad tuule eest.`;
+  const uid = `kulv-frost-${compactDate}@kulv.ee`;
+  const dtStamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//KULV//Estonian Frost Watch//ET',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${dtStamp}`,
+    `DTSTART:${compactDate}T190000`,
+    `DTEND:${compactDate}T193000`,
+    `SUMMARY:${escapeIcsText(summary)}`,
+    `DESCRIPTION:${escapeIcsText(description)}`,
+    `LOCATION:${escapeIcsText(input.regionName)}`,
+    'BEGIN:VALARM',
+    'TRIGGER:-PT30M',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escapeIcsText(summary)}`,
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+    ''
+  ].join('\r\n');
+}
+

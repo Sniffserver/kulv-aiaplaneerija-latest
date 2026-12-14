@@ -126,6 +126,15 @@ export function buildSitemapXml(
     `    <xhtml:link rel="alternate" hreflang="en" href="${origin}/?lang=en" />`,
     `    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}/" />`,
     '  </url>',
+    '  <url>',
+    `    <loc>${origin}/?lang=en</loc>`,
+    `    <lastmod>${safeLastMod}</lastmod>`,
+    '    <changefreq>weekly</changefreq>',
+    '    <priority>0.9</priority>',
+    `    <xhtml:link rel="alternate" hreflang="et" href="${origin}/" />`,
+    `    <xhtml:link rel="alternate" hreflang="en" href="${origin}/?lang=en" />`,
+    `    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}/" />`,
+    '  </url>',
     '</urlset>',
     ''
   ].join('\n');

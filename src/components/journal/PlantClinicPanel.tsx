@@ -154,6 +154,15 @@ function getConfidenceLabel(confidence: DiagnosisConfidence, isEn: boolean): str
   return isEn ? 'Low visual confidence' : 'Madal kindlus';
 }
 
+const QUICK_SYMPTOM_CHIPS: Array<{ id: string; et: string; en: string }> = [
+  { id: 'yellow_leaves', et: 'Kollased alumised lehed', en: 'Yellowing lower leaves' },
+  { id: 'dark_spots', et: 'Pruunid või tumedad laigud', en: 'Brown or dark leaf spots' },
+  { id: 'white_powder', et: 'Valge jahune kirme', en: 'White powdery coating' },
+  { id: 'curled_tips', et: 'Keerdunud leheservad', en: 'Curled leaf edges' },
+  { id: 'chewed_holes', et: 'Näritud augud või limajälg', en: 'Chewed holes or slug trails' },
+  { id: 'aphids_web', et: 'Lehetäid või peen võrk', en: 'Aphids or fine webbing' }
+];
+
 export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
   beds,
   plants,
@@ -656,6 +665,15 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                   <span>{isEn ? 'Upload Image' : 'Laadi pilt'}</span>
                 </button>
               </div>
+
+              <div
+                data-testid="plant_clinic_capture_checklist"
+                className="w-full pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/60 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
+              >
+                <span>{isEn ? '• Natural daylight' : '• Loomulik päevavalgus'}</span>
+                <span>{isEn ? '• Close-up of leaf top & underside' : '• Lähivõte lehe pealt ja alt'}</span>
+                <span>{isEn ? '• Crisp focus' : '• Terav fookus'}</span>
+              </div>
             </div>
           ) : (
             <div className="flex flex-col gap-2.5">
@@ -761,27 +779,64 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
             </label>
           </div>
 
-          <label className="flex flex-col gap-1.5 text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-            <span className="flex items-center justify-between gap-2">
-              <span>{isEn ? 'What did you notice? (optional)' : 'Mida märkasid? (valikuline)'}</span>
-              <span className="font-mono tabular-nums font-normal text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                {symptomsNote.length}/400
+          <div className="flex flex-col gap-2">
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              <span className="flex items-center justify-between gap-2">
+                <span>{isEn ? 'What did you notice? (optional)' : 'Mida märkasid? (valikuline)'}</span>
+                <span className="font-mono tabular-nums font-normal text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                  {symptomsNote.length}/400
+                </span>
               </span>
-            </span>
-            <textarea
-              data-testid="plant_clinic_notes_input"
-              value={symptomsNote}
-              onChange={(e) => setSymptomsNote(e.target.value.slice(0, 400))}
-              disabled={phase === 'analyzing'}
-              rows={2}
-              placeholder={
-                isEn
-                  ? 'e.g. Yellow spots on lower tomato leaves after two cool rainy days'
-                  : 'nt. Kollakad laigud tomati alumistel lehtedel pärast jahedaid vihmapäevi'
-              }
-              className="w-full px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-xs text-[var(--kulv-text,#2A2E24)] resize-y min-h-[68px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-            />
-          </label>
+              <textarea
+                data-testid="plant_clinic_notes_input"
+                value={symptomsNote}
+                onChange={(e) => setSymptomsNote(e.target.value.slice(0, 400))}
+                disabled={phase === 'analyzing'}
+                rows={2}
+                placeholder={
+                  isEn
+                    ? 'e.g. Yellow spots on lower tomato leaves after two cool rainy days'
+                    : 'nt. Kollakad laigud tomati alumistel lehtedel pärast jahedaid vihmapäevi'
+                }
+                className="w-full px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-xs text-[var(--kulv-text,#2A2E24)] resize-y min-h-[68px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              />
+            </label>
+
+            <div
+              data-testid="plant_clinic_symptom_chips"
+              role="group"
+              aria-label={isEn ? 'Quick symptom shortcuts' : 'Kiired sümptomivalikud'}
+              className="flex flex-wrap gap-1.5"
+            >
+              {QUICK_SYMPTOM_CHIPS.map((chip) => {
+                const label = isEn ? chip.en : chip.et;
+                const isIncluded = symptomsNote.toLowerCase().includes(label.toLowerCase());
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    data-testid={`plant_clinic_symptom_${chip.id}`}
+                    aria-pressed={isIncluded}
+                    disabled={phase === 'analyzing'}
+                    onClick={() => {
+                      if (isIncluded) return;
+                      const next = symptomsNote.trim()
+                        ? `${symptomsNote.trim()}; ${label}`
+                        : label;
+                      setSymptomsNote(next.slice(0, 400));
+                    }}
+                    className={`min-h-[36px] px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                      isIncluded
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#E8F2E4] font-bold'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:border-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-text,#2A2E24)]'
+                    }`}
+                  >
+                    + {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {!isOnline && (
             <div
@@ -1102,12 +1157,35 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
 
               {/* 1-Click Follow-Through Actions */}
               <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]">
+                {result.status !== 'unclear_photo' && !savedToJournal && !scheduledTask && (
+                  <button
+                    type="button"
+                    data-testid="plant_clinic_save_and_schedule_btn"
+                    onClick={() => {
+                      handleSaveToJournal();
+                      handleScheduleTask();
+                    }}
+                    className="kulv-spring-press min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
+                  >
+                    <Sparkles size={15} aria-hidden="true" />
+                    <span>
+                      {isEn
+                        ? 'Save to Journal & Schedule Task'
+                        : 'Salvesta päevikusse ja lisa töö'}
+                    </span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   data-testid="plant_clinic_save_journal_btn"
                   disabled={savedToJournal}
                   onClick={handleSaveToJournal}
-                  className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:opacity-95 disabled:opacity-65 disabled:cursor-default transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
+                  className={`min-h-[44px] px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2 ${
+                    result.status !== 'unclear_photo' && !savedToJournal && !scheduledTask
+                      ? 'border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                      : 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] hover:opacity-95 disabled:opacity-65 disabled:cursor-default'
+                  }`}
                 >
                   {savedToJournal ? (
                     <CheckCircle2 size={15} aria-hidden="true" />

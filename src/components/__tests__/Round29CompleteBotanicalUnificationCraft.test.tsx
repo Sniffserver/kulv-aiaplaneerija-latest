@@ -47,8 +47,8 @@ describe('Round 29 — Complete Nordic Botanical Illustration, Yard Preset, Icon
     }
   });
 
-  it('migrates all 10 BLOG_ARTICLES to unified transparent cutouts with zero legacy JPG or clipart URLs', () => {
-    expect(BLOG_ARTICLES.length).toBe(10);
+  it('migrates all 13 BLOG_ARTICLES to unified transparent cutouts with zero legacy JPG or clipart URLs', () => {
+    expect(BLOG_ARTICLES.length).toBe(13);
 
     for (const article of BLOG_ARTICLES) {
       expect(article.illustrationUrl).toMatch(/^\/assets\/kulv-illustrations\/[a-z-]+\.png$/);

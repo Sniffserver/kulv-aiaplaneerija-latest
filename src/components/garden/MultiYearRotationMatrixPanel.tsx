@@ -18,6 +18,7 @@ import {
 } from '../../logic/nextYearRotationSolver';
 import { BedHistoryEditorSheet } from '../dialogs/BedHistoryEditorSheet';
 import { NextYearRotationWizardDialog } from '../dialogs/NextYearRotationWizardDialog';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import {
   AlertTriangle,
   Archive,
@@ -374,8 +375,52 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
 
     setStatusNotice(
       isEn
-        ? `Archived ${selectedYear} plantings into bed history for ${payloads.length} bed${payloads.length === 1 ? '' : 's'}.`
-        : `Arhiveeriti ${selectedYear}. a istutused ${payloads.length} peenra ajalukku.`
+        ? `Archived ${selectedYear} plantings into bed history for ${payloads.length} bed${payloads.length === 1 ? '' : 's'}. Ready to plan ${selectedYear + 1}.`
+        : `Arhiveeriti ${selectedYear}. a istutused ${payloads.length} peenra ajalukku. Valmis planeerima ${selectedYear + 1}. hooaega.`
+    );
+  };
+
+  const handlePlanAllConflictsSafeNextYear = () => {
+    const targetYear = summary.nextYear;
+    const conflictAudits = summary.beds.filter(
+      (bedAudit) =>
+        (bedAudit.status === 'conflict' || bedAudit.status === 'caution') &&
+        bedAudit.recommendations.length > 0 &&
+        bedAudit.recommendations[0].plants.length > 0
+    );
+
+    let scheduledCount = 0;
+    for (const bedAudit of conflictAudits) {
+      const topPlant = bedAudit.recommendations[0].plants[0];
+      if (!topPlant) continue;
+      if (bedAudit.nextPlannedCrops.some((c) => c.plantId === topPlant.id)) continue;
+      addSuccessionSlot({
+        bedId: bedAudit.bedId,
+        year: targetYear,
+        seasonSlot: 'main_crop',
+        plantId: topPlant.id,
+        plantName: topPlant.name,
+        plantNameEn: topPlant.nameEn || topPlant.name,
+        plantIcon: topPlant.icon || '',
+        botanicalFamily: CropRotationEngine.resolveFamilyId(topPlant),
+        guild: CropRotationEngine.resolveGuild(topPlant),
+        sowDate: topPlant.optimalPlantOutDate || topPlant.optimalSowDateStart || '05-15',
+        harvestDate: topPlant.optimalHarvestDate || '08-25',
+        daysToMaturity: topPlant.daysToMaturity || 75,
+        protectionType: bedAudit.isGreenhouse ? 'greenhouse' : 'none',
+        notes: isEn ? 'Auto-planned safe break crop for conflict bed' : 'Lisatud ohutu vahekultuur konfliktsesse peenrasse'
+      });
+      scheduledCount += 1;
+    }
+
+    setStatusNotice(
+      scheduledCount > 0
+        ? isEn
+          ? `Planned safe ${targetYear} break crops for ${scheduledCount} flagged ${scheduledCount === 1 ? 'bed' : 'beds'}.`
+          : `Planeeriti ohutud ${targetYear}. a kultuurid ${scheduledCount} hoiatusega peenrale.`
+        : isEn
+          ? `Safe ${targetYear} break crops are already scheduled for flagged beds.`
+          : `Hoiatusega peenardel on ${targetYear}. a ohutud kultuurid juba planeeritud.`
     );
   };
 
@@ -479,6 +524,22 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
               <RefreshCw size={14} aria-hidden="true" />
               <span>{isEn ? `Plan ${selectedYear + 1}` : `Planeeri ${selectedYear + 1}`}</span>
             </button>
+
+            {summary.conflictBeds > 0 && (
+              <button
+                type="button"
+                data-testid="rotation_plan_all_conflicts_btn"
+                onClick={handlePlanAllConflictsSafeNextYear}
+                className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#E8F2E4] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:opacity-95 transition-opacity"
+              >
+                <Sparkles size={14} aria-hidden="true" />
+                <span>
+                  {isEn
+                    ? `Auto-plan ${summary.conflictBeds} conflict ${summary.conflictBeds === 1 ? 'bed' : 'beds'}`
+                    : `Paku ohutu järglane (${summary.conflictBeds})`}
+                </span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -920,10 +981,16 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
                                         type="button"
                                         data-testid={`rotation_plan_next_${bedAudit.bedId}_${plant.id}`}
                                         onClick={() => handlePlanNextSeasonCrop(bedAudit, plant)}
-                                        className="min-h-[34px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-primary,#4F6B45)] transition-colors"
+                                        className="min-h-[36px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-primary,#4F6B45)] transition-colors"
                                       >
-                                        <Plus size={12} aria-hidden="true" />
+                                        <BotanicalPlantIcon
+                                          plantId={plant.id}
+                                          plantName={plant.name}
+                                          plantIcon={plant.icon}
+                                          size={16}
+                                        />
                                         <span>{label}</span>
+                                        <Plus size={12} aria-hidden="true" />
                                       </button>
                                     );
                                   })}

@@ -67,4 +67,32 @@ describe('Estonian SEO Routes & Absolute OpenGraph HTML Injection', () => {
     expect(upgraded).toContain('"screenshot": "https://kulv.ee/og-share-card.jpg"');
     expect(upgraded).toContain('"url": "https://kulv.ee/"');
   });
+
+  it('includes English alternate loc in /sitemap.xml and enforces webhook rate limiting', async () => {
+    const strictLimiter = (
+      _req: unknown,
+      res: { status: (code: number) => { json: (body: unknown) => void } }
+    ) => {
+      res.status(429).json({ error: 'Too many webhook requests', code: 'RATE_LIMITED' });
+    };
+    const app = createApp({ webhookLimiter: strictLimiter as never });
+
+    const sitemapRes = await request(app)
+      .get('/sitemap.xml')
+      .set('Host', 'kulv.ee')
+      .set('X-Forwarded-Proto', 'https');
+    expect(sitemapRes.status).toBe(200);
+    expect(sitemapRes.text).toContain('?lang=en</loc>');
+
+    const montonioRes = await request(app)
+      .post('/api/webhooks/montonio')
+      .send({ orderToken: 'dummy' });
+    expect(montonioRes.status).toBe(429);
+
+    const mcRes = await request(app)
+      .post('/api/webhooks/makecommerce')
+      .type('form')
+      .send({ json: '{}', mac: 'abc' });
+    expect(mcRes.status).toBe(429);
+  });
 });

@@ -8,7 +8,7 @@ import { BlogScreen } from '../BlogScreen';
 import { BLOG_ARTICLES } from '../../data/blogArticles';
 
 describe('BlogScreen (Illustrated Nordic Science & Estonian Rahvatarkus)', () => {
-  it('renders all 10 illustrated guides, filters by Rahvatarkus, and labels folk wisdom clearly', async () => {
+  it('renders all 13 illustrated guides, filters by Rahvatarkus, and labels folk wisdom clearly', async () => {
     const user = userEvent.setup();
     const { container } = render(
       <GardenProvider>
@@ -16,7 +16,7 @@ describe('BlogScreen (Illustrated Nordic Science & Estonian Rahvatarkus)', () =>
       </GardenProvider>
     );
 
-    expect(BLOG_ARTICLES.length).toBe(10);
+    expect(BLOG_ARTICLES.length).toBe(13);
     expect(screen.getByTestId('blog_screen_title')).toBeInTheDocument();
 
     // Every article card renders with a non-empty illustration src
