@@ -1372,6 +1372,7 @@ export const AppShell: React.FC = () => {
             onOpenBinder={() => setShowBinderDialog(true)}
             onOpenShareGarden={() => setShowShareDialog(true)}
             onOpenSettings={() => openSettingsTab('general')}
+            onOpenDataSync={() => openSettingsTab('data')}
             onToggleDarkMode={toggleDarkMode}
             onToggleCalmFocus={() => handleToggleComfortPref('calmFocusMode')}
             onToggleEasyRead={() => handleToggleComfortPref('easyReadMode')}

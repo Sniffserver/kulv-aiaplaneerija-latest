@@ -19,6 +19,7 @@ import type {
   JournalEntry,
   MicroclimateProfileSnapshot,
   Plant,
+  SeedInventorySnapshot,
   SoilCareSnapshot,
   Task,
   YardPlan
@@ -33,7 +34,21 @@ import {
 export const CLOUD_SCHEMA_VERSION = 1;
 export const CLOUD_QUERY_LIMIT = 200;
 export const CLOUD_PHOTO_QUERY_LIMIT = 100;
+export const MAX_CLOUD_SEED_PACKETS = 400;
+export const MAX_CLOUD_CUSTOM_SHOPPING_ITEMS = 200;
+export const MAX_CLOUD_SHOPPING_CHECKS = 400;
+export const MAX_CLOUD_SUCCESSION_SLOTS = 400;
+export const MAX_CLOUD_ROTATION_HISTORY = 400;
 const FIRESTORE_BATCH_LIMIT = 400;
+
+export interface CloudDocHashes {
+  core?: string;
+  beds: Record<string, string>;
+  tasks: Record<string, string>;
+  journal: Record<string, string>;
+  customPlants: Record<string, string>;
+  journalPhotos: Record<string, string>;
+}
 
 export interface CloudExistingIndex {
   profileExists: boolean;
@@ -43,6 +58,19 @@ export interface CloudExistingIndex {
   journalIds: Set<string>;
   customPlantIds: Set<string>;
   journalPhotoIds?: Set<string>;
+  docHashes?: CloudDocHashes;
+}
+
+export interface GardenDomainCounts {
+  beds: number;
+  tasks: number;
+  journal: number;
+  customPlants: number;
+  photos: number;
+  seedPackets: number;
+  shoppingItems: number;
+  rotationRecords: number;
+  soilRecords: number;
 }
 
 export interface CloudGardenFetchResult {
@@ -56,6 +84,10 @@ export interface CloudGardenFetchResult {
     journal: number;
     customPlants: number;
     photos?: number;
+    seedPackets?: number;
+    shoppingItems?: number;
+    rotationRecords?: number;
+    soilRecords?: number;
   };
 }
 
@@ -67,6 +99,7 @@ export interface CloudCorePayload {
   cropRotation?: Record<string, unknown>;
   microclimateProfile?: Record<string, unknown>;
   soilCare?: Record<string, unknown>;
+  seedInventory?: Record<string, unknown>;
 }
 
 export interface CloudBedPayload {
@@ -232,6 +265,132 @@ function asPlainMap(value: unknown): Record<string, unknown> | undefined {
 }
 
 /**
+ * Keeps Seed Vault & Shopping List safely bounded below Firestore's 1 MiB core doc limit.
+ */
+export function sanitizeSeedInventoryForCloud(
+  snapshot: SeedInventorySnapshot | undefined
+): Record<string, unknown> | undefined {
+  const plain = asPlainMap(snapshot);
+  if (!plain) return undefined;
+
+  const packets = Array.isArray(plain.packets)
+    ? plain.packets.slice(0, MAX_CLOUD_SEED_PACKETS)
+    : [];
+  const customItems = Array.isArray(plain.customItems)
+    ? plain.customItems.slice(0, MAX_CLOUD_CUSTOM_SHOPPING_ITEMS)
+    : [];
+
+  const boundedChecks: Record<string, unknown> = {};
+  if (plain.shoppingChecks && typeof plain.shoppingChecks === 'object' && !Array.isArray(plain.shoppingChecks)) {
+    const entries = Object.entries(plain.shoppingChecks as Record<string, unknown>).slice(
+      0,
+      MAX_CLOUD_SHOPPING_CHECKS
+    );
+    for (const [key, val] of entries) {
+      if (val !== undefined) {
+        boundedChecks[key.slice(0, 128)] = val;
+      }
+    }
+  }
+
+  return stripUndefinedDeep({
+    packets,
+    shoppingChecks: boundedChecks,
+    customItems,
+    ...(typeof plain.preferredEstonianStore === 'string'
+      ? { preferredEstonianStore: plain.preferredEstonianStore.slice(0, 40) }
+      : {})
+  });
+}
+
+/**
+ * Keeps Crop Rotation succession slots & multi-year history safely bounded for Firestore.
+ */
+export function sanitizeCropRotationForCloud(
+  snapshot: CropRotationSnapshot | undefined
+): Record<string, unknown> | undefined {
+  const plain = asPlainMap(snapshot);
+  if (!plain) return undefined;
+
+  return stripUndefinedDeep({
+    ...plain,
+    ...(Array.isArray(plain.successionSlots)
+      ? { successionSlots: plain.successionSlots.slice(0, MAX_CLOUD_SUCCESSION_SLOTS) }
+      : {}),
+    ...(Array.isArray(plain.historyRecords)
+      ? { historyRecords: plain.historyRecords.slice(0, MAX_CLOUD_ROTATION_HISTORY) }
+      : {})
+  });
+}
+
+/**
+ * Computes consistent per-domain record counts for any GardenBackup snapshot
+ * (used by Cloud Sync summaries, conflict comparisons, and JSON restore previews).
+ */
+export function computeGardenDomainCounts(
+  backup: Partial<GardenBackup> | null | undefined
+): GardenDomainCounts {
+  if (!backup) {
+    return {
+      beds: 0,
+      tasks: 0,
+      journal: 0,
+      customPlants: 0,
+      photos: 0,
+      seedPackets: 0,
+      shoppingItems: 0,
+      rotationRecords: 0,
+      soilRecords: 0
+    };
+  }
+
+  const beds = Array.isArray(backup.beds) ? backup.beds.length : 0;
+  const tasks = Array.isArray(backup.tasks) ? backup.tasks.length : 0;
+  const journalArr = Array.isArray(backup.journal) ? backup.journal : [];
+  const journal = journalArr.length;
+  const photos = journalArr.filter(
+    (entry) => typeof entry?.photoUrl === 'string' && entry.photoUrl.trim().length > 0
+  ).length;
+  const customPlants = Array.isArray(backup.customPlants) ? backup.customPlants.length : 0;
+
+  const seedPackets = Array.isArray(backup.seedInventory?.packets)
+    ? backup.seedInventory.packets.length
+    : 0;
+  const shoppingItems = Array.isArray(backup.seedInventory?.customItems)
+    ? backup.seedInventory.customItems.length
+    : 0;
+
+  const successionCount = Array.isArray(backup.cropRotation?.successionSlots)
+    ? backup.cropRotation.successionSlots.length
+    : 0;
+  const historyCount = Array.isArray(backup.cropRotation?.historyRecords)
+    ? backup.cropRotation.historyRecords.length
+    : 0;
+
+  const soilChecksCount = Array.isArray(backup.soilCare?.soilChecks)
+    ? backup.soilCare.soilChecks.length
+    : 0;
+  const compostCount = Array.isArray(backup.soilCare?.compostBatches)
+    ? backup.soilCare.compostBatches.length
+    : 0;
+  const feedLogsCount = Array.isArray(backup.soilCare?.feedLogs)
+    ? backup.soilCare.feedLogs.length
+    : 0;
+
+  return {
+    beds,
+    tasks,
+    journal,
+    customPlants,
+    photos,
+    seedPackets,
+    shoppingItems,
+    rotationRecords: successionCount + historyCount,
+    soilRecords: soilChecksCount + compostCount + feedLogsCount
+  };
+}
+
+/**
  * Converts a local GardenBackup snapshot into schema-validated Firestore documents
  * that strictly satisfy every rule in `firestore.rules`.
  */
@@ -242,9 +401,10 @@ export function buildCloudPayloadBundle(
   const ownerId = sanitizeFirestoreId(uid, 'user');
   const settingsMap = asPlainMap(backup.settings) ?? {};
   const yardPlanMap = asPlainMap(backup.yardPlan);
-  const cropRotationMap = asPlainMap(backup.cropRotation);
+  const cropRotationMap = sanitizeCropRotationForCloud(backup.cropRotation);
   const microclimateMap = asPlainMap(backup.microclimateProfile);
   const soilCareMap = asPlainMap(backup.soilCare);
+  const seedInventoryMap = sanitizeSeedInventoryForCloud(backup.seedInventory);
 
   const core: CloudCorePayload = {
     ownerId,
@@ -253,7 +413,8 @@ export function buildCloudPayloadBundle(
     ...(yardPlanMap ? { yardPlan: yardPlanMap } : {}),
     ...(cropRotationMap ? { cropRotation: cropRotationMap } : {}),
     ...(microclimateMap ? { microclimateProfile: microclimateMap } : {}),
-    ...(soilCareMap ? { soilCare: soilCareMap } : {})
+    ...(soilCareMap ? { soilCare: soilCareMap } : {}),
+    ...(seedInventoryMap ? { seedInventory: seedInventoryMap } : {})
   };
 
   const seenBedIds = new Set<string>();
@@ -376,6 +537,207 @@ export function buildCloudPayloadBundle(
   return { core, beds, tasks, journal, customPlants, journalPhotos };
 }
 
+function canonicalSerialize(value: unknown): string {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => canonicalSerialize(item)).join(',')}]`;
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj)
+    .filter((k) => obj[k] !== undefined)
+    .sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalSerialize(obj[k])}`).join(',')}}`;
+}
+
+/**
+ * Fast, deterministic content digest for per-document diff-aware Firestore syncing.
+ * Combines two independent 32-bit hashes + canonical byte length to prevent collisions.
+ */
+export function computeStableDocHash(value: unknown): string {
+  const str = canonicalSerialize(value);
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < str.length; i += 1) {
+    const c = str.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 = Math.imul(h2 ^ c, 0x85ebca6b);
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, '0')}-${(h2 >>> 0).toString(16).padStart(8, '0')}-${str.length}`;
+}
+
+export function computeBundleDocHashes(bundle: CloudPayloadBundle): CloudDocHashes {
+  const beds: Record<string, string> = {};
+  for (const item of bundle.beds) {
+    beds[item.docId] = computeStableDocHash(item.data);
+  }
+  const tasks: Record<string, string> = {};
+  for (const item of bundle.tasks) {
+    tasks[item.docId] = computeStableDocHash(item.data);
+  }
+  const journal: Record<string, string> = {};
+  for (const item of bundle.journal) {
+    journal[item.docId] = computeStableDocHash(item.data);
+  }
+  const customPlants: Record<string, string> = {};
+  for (const item of bundle.customPlants) {
+    customPlants[item.docId] = computeStableDocHash(item.data);
+  }
+  const journalPhotos: Record<string, string> = {};
+  for (const item of bundle.journalPhotos) {
+    journalPhotos[item.docId] = computeStableDocHash({
+      mimeType: item.data.mimeType,
+      len: item.data.photoData.length,
+      head: item.data.photoData.slice(0, 48),
+      tail: item.data.photoData.slice(-48)
+    });
+  }
+  return {
+    core: computeStableDocHash(bundle.core),
+    beds,
+    tasks,
+    journal,
+    customPlants,
+    journalPhotos
+  };
+}
+
+export interface CloudSyncDiffPlan {
+  nextHashes: CloudDocHashes;
+  coreAction: 'set' | 'update' | 'skip';
+  bedsToSet: CloudBedPayload[];
+  bedsToUpdate: CloudBedPayload[];
+  bedsToDelete: string[];
+  tasksToSet: CloudTaskPayload[];
+  tasksToUpdate: CloudTaskPayload[];
+  tasksToDelete: string[];
+  journalToSet: CloudJournalPayload[];
+  journalToUpdate: CloudJournalPayload[];
+  journalToDelete: string[];
+  customPlantsToSet: CloudCustomPlantPayload[];
+  customPlantsToUpdate: CloudCustomPlantPayload[];
+  customPlantsToDelete: string[];
+  photosToSet: CloudJournalPhotoPayload[];
+  photosToUpdate: CloudJournalPhotoPayload[];
+  photosToDelete: string[];
+  totalGardenOps: number;
+  skippedUnchangedCount: number;
+}
+
+/**
+ * Pure diff planner: determines the exact minimal set of Firestore sets/updates/deletes
+ * required to converge cloud state to `bundle`, skipping unchanged documents to save quota.
+ */
+export function planCloudSyncDiff(
+  bundle: CloudPayloadBundle,
+  existing: CloudExistingIndex
+): CloudSyncDiffPlan {
+  const nextHashes = computeBundleDocHashes(bundle);
+  const prevHashes = existing.docHashes;
+  let skippedUnchangedCount = 0;
+
+  let coreAction: 'set' | 'update' | 'skip';
+  if (!existing.coreExists) {
+    coreAction = 'set';
+  } else if (prevHashes?.core && prevHashes.core === nextHashes.core) {
+    coreAction = 'skip';
+    skippedUnchangedCount += 1;
+  } else {
+    coreAction = 'update';
+  }
+
+  const diffCollection = <T extends { docId: string }>(
+    items: T[],
+    existingIds: Set<string>,
+    prevMap: Record<string, string> | undefined,
+    nextMap: Record<string, string>
+  ) => {
+    const toSet: T[] = [];
+    const toUpdate: T[] = [];
+    const nextIds = new Set<string>();
+    for (const item of items) {
+      nextIds.add(item.docId);
+      if (!existingIds.has(item.docId)) {
+        toSet.push(item);
+      } else if (prevMap && prevMap[item.docId] === nextMap[item.docId]) {
+        skippedUnchangedCount += 1;
+      } else {
+        toUpdate.push(item);
+      }
+    }
+    const toDelete: string[] = [];
+    for (const oldId of existingIds) {
+      if (!nextIds.has(oldId)) {
+        toDelete.push(oldId);
+      }
+    }
+    return { toSet, toUpdate, toDelete };
+  };
+
+  const bedsDiff = diffCollection(bundle.beds, existing.bedIds, prevHashes?.beds, nextHashes.beds);
+  const tasksDiff = diffCollection(bundle.tasks, existing.taskIds, prevHashes?.tasks, nextHashes.tasks);
+  const journalDiff = diffCollection(
+    bundle.journal,
+    existing.journalIds,
+    prevHashes?.journal,
+    nextHashes.journal
+  );
+  const plantsDiff = diffCollection(
+    bundle.customPlants,
+    existing.customPlantIds,
+    prevHashes?.customPlants,
+    nextHashes.customPlants
+  );
+  const photosDiff = diffCollection(
+    bundle.journalPhotos,
+    existing.journalPhotoIds ?? new Set<string>(),
+    prevHashes?.journalPhotos,
+    nextHashes.journalPhotos
+  );
+
+  const totalGardenOps =
+    (coreAction === 'skip' ? 0 : 1) +
+    bedsDiff.toSet.length +
+    bedsDiff.toUpdate.length +
+    bedsDiff.toDelete.length +
+    tasksDiff.toSet.length +
+    tasksDiff.toUpdate.length +
+    tasksDiff.toDelete.length +
+    journalDiff.toSet.length +
+    journalDiff.toUpdate.length +
+    journalDiff.toDelete.length +
+    plantsDiff.toSet.length +
+    plantsDiff.toUpdate.length +
+    plantsDiff.toDelete.length +
+    photosDiff.toSet.length +
+    photosDiff.toUpdate.length +
+    photosDiff.toDelete.length;
+
+  return {
+    nextHashes,
+    coreAction,
+    bedsToSet: bedsDiff.toSet,
+    bedsToUpdate: bedsDiff.toUpdate,
+    bedsToDelete: bedsDiff.toDelete,
+    tasksToSet: tasksDiff.toSet,
+    tasksToUpdate: tasksDiff.toUpdate,
+    tasksToDelete: tasksDiff.toDelete,
+    journalToSet: journalDiff.toSet,
+    journalToUpdate: journalDiff.toUpdate,
+    journalToDelete: journalDiff.toDelete,
+    customPlantsToSet: plantsDiff.toSet,
+    customPlantsToUpdate: plantsDiff.toUpdate,
+    customPlantsToDelete: plantsDiff.toDelete,
+    photosToSet: photosDiff.toSet,
+    photosToUpdate: photosDiff.toUpdate,
+    photosToDelete: photosDiff.toDelete,
+    totalGardenOps,
+    skippedUnchangedCount
+  };
+}
+
 /**
  * Computes a deterministic fingerprint of a GardenBackup (after cloud normalization)
  * so identical states never trigger unnecessary Firestore writes or merge prompts.
@@ -480,6 +842,9 @@ export function reconstructBackupFromCloudDocs(
       : {}),
     ...(coreDoc.soilCare
       ? { soilCare: coreDoc.soilCare as SoilCareSnapshot }
+      : {}),
+    ...(coreDoc.seedInventory
+      ? { seedInventory: coreDoc.seedInventory as SeedInventorySnapshot }
       : {})
   };
 }
@@ -547,16 +912,6 @@ export async function fetchCloudGarden(
     fetchCollection('journalPhotos', photosPath, CLOUD_PHOTO_QUERY_LIMIT)
   ]);
 
-  const existing: CloudExistingIndex = {
-    profileExists,
-    coreExists: Boolean(coreData),
-    bedIds: new Set(bedRows.map((r) => r.id)),
-    taskIds: new Set(taskRows.map((r) => r.id)),
-    journalIds: new Set(journalRows.map((r) => r.id)),
-    customPlantIds: new Set(plantRows.map((r) => r.id)),
-    journalPhotoIds: new Set(photoRows.map((r) => r.id))
-  };
-
   const hasCloudGarden = Boolean(coreData);
   const backup = hasCloudGarden
     ? reconstructBackupFromCloudDocs(
@@ -570,6 +925,21 @@ export async function fetchCloudGarden(
       )
     : null;
 
+  const docHashes = backup ? computeBundleDocHashes(buildCloudPayloadBundle(uid, backup)) : undefined;
+
+  const existing: CloudExistingIndex = {
+    profileExists,
+    coreExists: Boolean(coreData),
+    bedIds: new Set(bedRows.map((r) => r.id)),
+    taskIds: new Set(taskRows.map((r) => r.id)),
+    journalIds: new Set(journalRows.map((r) => r.id)),
+    customPlantIds: new Set(plantRows.map((r) => r.id)),
+    journalPhotoIds: new Set(photoRows.map((r) => r.id)),
+    ...(docHashes ? { docHashes } : {})
+  };
+
+  const domainCounts = computeGardenDomainCounts(backup);
+
   return {
     exists: hasCloudGarden,
     existing,
@@ -580,7 +950,11 @@ export async function fetchCloudGarden(
       tasks: taskRows.length,
       journal: journalRows.length,
       customPlants: plantRows.length,
-      photos: photoRows.length
+      photos: photoRows.length,
+      seedPackets: domainCounts.seedPackets,
+      shoppingItems: domainCounts.shoppingItems,
+      rotationRecords: domainCounts.rotationRecords,
+      soilRecords: domainCounts.soilRecords
     }
   };
 }
@@ -595,6 +969,7 @@ interface PendingBatchOp {
 /**
  * Atomically syncs the user's local garden snapshot to Firestore while strictly obeying
  * every create/update immutability and Master Gate rule in `firestore.rules`.
+ * Uses diff-aware per-document hashing to skip unchanged documents and preserve write quota.
  */
 export async function pushGardenToCloud(
   uid: string,
@@ -608,6 +983,28 @@ export async function pushGardenToCloud(
 
   const existing = knownExisting ?? (await fetchCloudGarden(uid, backup.journal)).existing;
   const bundle = buildCloudPayloadBundle(uid, backup);
+  const diff = planCloudSyncDiff(bundle, existing);
+
+  const nextBedIds = new Set(bundle.beds.map((item) => item.docId));
+  const nextTaskIds = new Set(bundle.tasks.map((item) => item.docId));
+  const nextJournalIds = new Set(bundle.journal.map((item) => item.docId));
+  const nextPlantIds = new Set(bundle.customPlants.map((item) => item.docId));
+  const nextPhotoIds = new Set(bundle.journalPhotos.map((item) => item.docId));
+
+  // If the profile already exists and zero garden documents changed, skip Firestore writes completely
+  if (existing.profileExists && diff.totalGardenOps === 0) {
+    return {
+      profileExists: true,
+      coreExists: existing.coreExists,
+      bedIds: nextBedIds,
+      taskIds: nextTaskIds,
+      journalIds: nextJournalIds,
+      customPlantIds: nextPlantIds,
+      journalPhotoIds: nextPhotoIds,
+      docHashes: diff.nextHashes
+    };
+  }
+
   const ops: PendingBatchOp[] = [];
 
   // 1. User Profile MUST be written first so `existsAfter(/users/{uid})` Master Gate passes
@@ -645,7 +1042,7 @@ export async function pushGardenToCloud(
 
   // 2. Core Garden State (`users/{uid}/gardenState/core`)
   const coreRef = doc(db, 'users', uid, 'gardenState', 'core');
-  if (existing.coreExists) {
+  if (diff.coreAction === 'update') {
     const coreUpdate: Record<string, unknown> = {
       schemaVersion: bundle.core.schemaVersion,
       settings: bundle.core.settings,
@@ -659,13 +1056,16 @@ export async function pushGardenToCloud(
     if (bundle.core.soilCare) {
       coreUpdate.soilCare = bundle.core.soilCare;
     }
+    if (bundle.core.seedInventory) {
+      coreUpdate.seedInventory = bundle.core.seedInventory;
+    }
     ops.push({
       kind: 'update',
       path: `users/${uid}/gardenState/core`,
       ref: coreRef,
       data: coreUpdate
     });
-  } else {
+  } else if (diff.coreAction === 'set') {
     ops.push({
       kind: 'set',
       path: `users/${uid}/gardenState/core`,
@@ -678,206 +1078,175 @@ export async function pushGardenToCloud(
     });
   }
 
-  // 3. Beds
-  const nextBedIds = new Set<string>();
-  for (const item of bundle.beds) {
-    nextBedIds.add(item.docId);
-    const ref = doc(db, 'users', uid, 'beds', item.docId);
-    if (existing.bedIds.has(item.docId)) {
-      ops.push({
-        kind: 'update',
-        path: `users/${uid}/beds/${item.docId}`,
-        ref,
-        data: {
-          name: item.data.name,
-          payload: item.data.payload,
-          updatedAt: serverTimestamp()
-        }
-      });
-    } else {
-      ops.push({
-        kind: 'set',
-        path: `users/${uid}/beds/${item.docId}`,
-        ref,
-        data: {
-          ...item.data,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
-        }
-      });
-    }
-  }
-  for (const oldId of existing.bedIds) {
-    if (!nextBedIds.has(oldId)) {
-      ops.push({
-        kind: 'delete',
-        path: `users/${uid}/beds/${oldId}`,
-        ref: doc(db, 'users', uid, 'beds', oldId)
-      });
-    }
-  }
-
-  // 4. Tasks
-  const nextTaskIds = new Set<string>();
-  for (const item of bundle.tasks) {
-    nextTaskIds.add(item.docId);
-    const ref = doc(db, 'users', uid, 'tasks', item.docId);
-    if (existing.taskIds.has(item.docId)) {
-      const taskUpdate: Record<string, unknown> = {
-        title: item.data.title,
-        isCompleted: item.data.isCompleted,
+  // 3. Beds (diff-aware)
+  for (const item of diff.bedsToUpdate) {
+    ops.push({
+      kind: 'update',
+      path: `users/${uid}/beds/${item.docId}`,
+      ref: doc(db, 'users', uid, 'beds', item.docId),
+      data: {
+        name: item.data.name,
         payload: item.data.payload,
         updatedAt: serverTimestamp()
-      };
-      if (item.data.dueDate !== undefined) taskUpdate.dueDate = item.data.dueDate;
-      if (item.data.category !== undefined) taskUpdate.category = item.data.category;
-      ops.push({
-        kind: 'update',
-        path: `users/${uid}/tasks/${item.docId}`,
-        ref,
-        data: taskUpdate
-      });
-    } else {
-      ops.push({
-        kind: 'set',
-        path: `users/${uid}/tasks/${item.docId}`,
-        ref,
-        data: {
-          ...item.data,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
-        }
-      });
-    }
+      }
+    });
   }
-  for (const oldId of existing.taskIds) {
-    if (!nextTaskIds.has(oldId)) {
-      ops.push({
-        kind: 'delete',
-        path: `users/${uid}/tasks/${oldId}`,
-        ref: doc(db, 'users', uid, 'tasks', oldId)
-      });
-    }
+  for (const item of diff.bedsToSet) {
+    ops.push({
+      kind: 'set',
+      path: `users/${uid}/beds/${item.docId}`,
+      ref: doc(db, 'users', uid, 'beds', item.docId),
+      data: {
+        ...item.data,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }
+    });
+  }
+  for (const oldId of diff.bedsToDelete) {
+    ops.push({
+      kind: 'delete',
+      path: `users/${uid}/beds/${oldId}`,
+      ref: doc(db, 'users', uid, 'beds', oldId)
+    });
   }
 
-  // 5. Journal Entries
-  const nextJournalIds = new Set<string>();
-  for (const item of bundle.journal) {
-    nextJournalIds.add(item.docId);
-    const ref = doc(db, 'users', uid, 'journal', item.docId);
-    if (existing.journalIds.has(item.docId)) {
-      ops.push({
-        kind: 'update',
-        path: `users/${uid}/journal/${item.docId}`,
-        ref,
-        data: {
-          title: item.data.title,
-          date: item.data.date,
-          category: item.data.category,
-          payload: item.data.payload,
-          updatedAt: serverTimestamp()
-        }
-      });
-    } else {
-      ops.push({
-        kind: 'set',
-        path: `users/${uid}/journal/${item.docId}`,
-        ref,
-        data: {
-          ...item.data,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
-        }
-      });
-    }
+  // 4. Tasks (diff-aware)
+  for (const item of diff.tasksToUpdate) {
+    const taskUpdate: Record<string, unknown> = {
+      title: item.data.title,
+      isCompleted: item.data.isCompleted,
+      payload: item.data.payload,
+      updatedAt: serverTimestamp()
+    };
+    if (item.data.dueDate !== undefined) taskUpdate.dueDate = item.data.dueDate;
+    if (item.data.category !== undefined) taskUpdate.category = item.data.category;
+    ops.push({
+      kind: 'update',
+      path: `users/${uid}/tasks/${item.docId}`,
+      ref: doc(db, 'users', uid, 'tasks', item.docId),
+      data: taskUpdate
+    });
   }
-  for (const oldId of existing.journalIds) {
-    if (!nextJournalIds.has(oldId)) {
-      ops.push({
-        kind: 'delete',
-        path: `users/${uid}/journal/${oldId}`,
-        ref: doc(db, 'users', uid, 'journal', oldId)
-      });
-    }
+  for (const item of diff.tasksToSet) {
+    ops.push({
+      kind: 'set',
+      path: `users/${uid}/tasks/${item.docId}`,
+      ref: doc(db, 'users', uid, 'tasks', item.docId),
+      data: {
+        ...item.data,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }
+    });
+  }
+  for (const oldId of diff.tasksToDelete) {
+    ops.push({
+      kind: 'delete',
+      path: `users/${uid}/tasks/${oldId}`,
+      ref: doc(db, 'users', uid, 'tasks', oldId)
+    });
   }
 
-  // 6. Custom Plants
-  const nextPlantIds = new Set<string>();
-  for (const item of bundle.customPlants) {
-    nextPlantIds.add(item.docId);
-    const ref = doc(db, 'users', uid, 'customPlants', item.docId);
-    if (existing.customPlantIds.has(item.docId)) {
-      ops.push({
-        kind: 'update',
-        path: `users/${uid}/customPlants/${item.docId}`,
-        ref,
-        data: {
-          name: item.data.name,
-          payload: item.data.payload,
-          updatedAt: serverTimestamp()
-        }
-      });
-    } else {
-      ops.push({
-        kind: 'set',
-        path: `users/${uid}/customPlants/${item.docId}`,
-        ref,
-        data: {
-          ...item.data,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
-        }
-      });
-    }
+  // 5. Journal Entries (diff-aware)
+  for (const item of diff.journalToUpdate) {
+    ops.push({
+      kind: 'update',
+      path: `users/${uid}/journal/${item.docId}`,
+      ref: doc(db, 'users', uid, 'journal', item.docId),
+      data: {
+        title: item.data.title,
+        date: item.data.date,
+        category: item.data.category,
+        payload: item.data.payload,
+        updatedAt: serverTimestamp()
+      }
+    });
   }
-  for (const oldId of existing.customPlantIds) {
-    if (!nextPlantIds.has(oldId)) {
-      ops.push({
-        kind: 'delete',
-        path: `users/${uid}/customPlants/${oldId}`,
-        ref: doc(db, 'users', uid, 'customPlants', oldId)
-      });
-    }
+  for (const item of diff.journalToSet) {
+    ops.push({
+      kind: 'set',
+      path: `users/${uid}/journal/${item.docId}`,
+      ref: doc(db, 'users', uid, 'journal', item.docId),
+      data: {
+        ...item.data,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }
+    });
+  }
+  for (const oldId of diff.journalToDelete) {
+    ops.push({
+      kind: 'delete',
+      path: `users/${uid}/journal/${oldId}`,
+      ref: doc(db, 'users', uid, 'journal', oldId)
+    });
   }
 
-  // 7. Compressed Journal Photos (`users/{uid}/journalPhotos/{entryId}`)
-  const existingPhotoIds = existing.journalPhotoIds ?? new Set<string>();
-  const nextPhotoIds = new Set<string>();
-  for (const item of bundle.journalPhotos) {
-    nextPhotoIds.add(item.docId);
-    const ref = doc(db, 'users', uid, 'journalPhotos', item.docId);
-    if (existingPhotoIds.has(item.docId)) {
-      ops.push({
-        kind: 'update',
-        path: `users/${uid}/journalPhotos/${item.docId}`,
-        ref,
-        data: {
-          photoData: item.data.photoData,
-          mimeType: item.data.mimeType,
-          updatedAt: serverTimestamp()
-        }
-      });
-    } else {
-      ops.push({
-        kind: 'set',
-        path: `users/${uid}/journalPhotos/${item.docId}`,
-        ref,
-        data: {
-          ...item.data,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
-        }
-      });
-    }
+  // 6. Custom Plants (diff-aware)
+  for (const item of diff.customPlantsToUpdate) {
+    ops.push({
+      kind: 'update',
+      path: `users/${uid}/customPlants/${item.docId}`,
+      ref: doc(db, 'users', uid, 'customPlants', item.docId),
+      data: {
+        name: item.data.name,
+        payload: item.data.payload,
+        updatedAt: serverTimestamp()
+      }
+    });
   }
-  for (const oldId of existingPhotoIds) {
-    if (!nextPhotoIds.has(oldId)) {
-      ops.push({
-        kind: 'delete',
-        path: `users/${uid}/journalPhotos/${oldId}`,
-        ref: doc(db, 'users', uid, 'journalPhotos', oldId)
-      });
-    }
+  for (const item of diff.customPlantsToSet) {
+    ops.push({
+      kind: 'set',
+      path: `users/${uid}/customPlants/${item.docId}`,
+      ref: doc(db, 'users', uid, 'customPlants', item.docId),
+      data: {
+        ...item.data,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }
+    });
+  }
+  for (const oldId of diff.customPlantsToDelete) {
+    ops.push({
+      kind: 'delete',
+      path: `users/${uid}/customPlants/${oldId}`,
+      ref: doc(db, 'users', uid, 'customPlants', oldId)
+    });
+  }
+
+  // 7. Compressed Journal Photos (`users/{uid}/journalPhotos/{entryId}`, diff-aware)
+  for (const item of diff.photosToUpdate) {
+    ops.push({
+      kind: 'update',
+      path: `users/${uid}/journalPhotos/${item.docId}`,
+      ref: doc(db, 'users', uid, 'journalPhotos', item.docId),
+      data: {
+        photoData: item.data.photoData,
+        mimeType: item.data.mimeType,
+        updatedAt: serverTimestamp()
+      }
+    });
+  }
+  for (const item of diff.photosToSet) {
+    ops.push({
+      kind: 'set',
+      path: `users/${uid}/journalPhotos/${item.docId}`,
+      ref: doc(db, 'users', uid, 'journalPhotos', item.docId),
+      data: {
+        ...item.data,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }
+    });
+  }
+  for (const oldId of diff.photosToDelete) {
+    ops.push({
+      kind: 'delete',
+      path: `users/${uid}/journalPhotos/${oldId}`,
+      ref: doc(db, 'users', uid, 'journalPhotos', oldId)
+    });
   }
 
   // Commit in bounded chunks (<= 400 writes per batch, keeping profile write in chunk 0)
@@ -907,6 +1276,7 @@ export async function pushGardenToCloud(
     taskIds: nextTaskIds,
     journalIds: nextJournalIds,
     customPlantIds: nextPlantIds,
-    journalPhotoIds: nextPhotoIds
+    journalPhotoIds: nextPhotoIds,
+    docHashes: diff.nextHashes
   };
 }

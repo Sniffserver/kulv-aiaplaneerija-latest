@@ -52,6 +52,10 @@ export interface CloudGardenSummary {
   tasksCount: number;
   journalCount: number;
   customPlantsCount: number;
+  photosCount?: number;
+  seedPacketsCount?: number;
+  rotationRecordsCount?: number;
+  soilRecordsCount?: number;
   updatedAtIso: string | null;
 }
 
@@ -62,6 +66,8 @@ export interface RestoreOrderResult {
   cloudSynced?: boolean;
 }
 
+export type CloudCheckOutcome = 'up_to_date' | 'needs_choice' | 'pushed' | 'offline' | 'error';
+
 export interface CloudSyncContextValue {
   status: CloudSyncStatus;
   lastSyncedAt: string | null;
@@ -71,7 +77,9 @@ export interface CloudSyncContextValue {
   cloudClinicUsed: number | null;
   cloudClinicMonthKey: string | null;
   entitlementsRevision: number;
+  hasPendingLocalChanges: boolean;
   syncNow: () => Promise<void>;
+  checkCloudUpdates: () => Promise<CloudCheckOutcome>;
   chooseUploadLocal: () => Promise<void>;
   chooseLoadCloud: () => Promise<void>;
   syncVerifiedPlanToCloud: (plan: StoredVerifiedPlan) => Promise<boolean>;
@@ -88,7 +96,9 @@ const DEFAULT_CLOUD_SYNC: CloudSyncContextValue = {
   cloudClinicUsed: null,
   cloudClinicMonthKey: null,
   entitlementsRevision: 0,
+  hasPendingLocalChanges: false,
   syncNow: async () => {},
+  checkCloudUpdates: async () => 'up_to_date',
   chooseUploadLocal: async () => {},
   chooseLoadCloud: async () => {},
   syncVerifiedPlanToCloud: async () => false,
@@ -105,6 +115,15 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const { settings, beds, journal, tasks, plants, microclimateProfile, language } = useGarden();
   const yardPlan = useYardStore((state) => state.plan);
   const soilCareUpdatedAt = useSoilCareStore((state) => state.updatedAt);
+  const seedPackets = useSeedInventoryStore((state) => state.packets);
+  const seedShoppingChecks = useSeedInventoryStore((state) => state.shoppingChecks);
+  const seedCustomItems = useSeedInventoryStore((state) => state.customItems);
+  const seedPreferredStore = useSeedInventoryStore((state) => state.preferredEstonianStore);
+  const rotationYear = useCropRotationStore((state) => state.selectedYear);
+  const rotationRegion = useCropRotationStore((state) => state.selectedRegion);
+  const rotationProtection = useCropRotationStore((state) => state.defaultProtection);
+  const rotationSlots = useCropRotationStore((state) => state.successionSlots);
+  const rotationHistory = useCropRotationStore((state) => state.historyRecords);
 
   const [status, setStatus] = useState<CloudSyncStatus>('guest');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -114,6 +133,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [cloudClinicUsed, setCloudClinicUsed] = useState<number | null>(null);
   const [cloudClinicMonthKey, setCloudClinicMonthKey] = useState<string | null>(null);
   const [entitlementsRevision, setEntitlementsRevision] = useState<number>(0);
+  const [hasPendingLocalChanges, setHasPendingLocalChanges] = useState<boolean>(false);
 
   const existingIndexRef = useRef<CloudExistingIndex | undefined>(undefined);
   const pendingCloudBackupRef = useRef<GardenBackup | null>(null);
@@ -166,6 +186,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const fingerprint = computeGardenSyncFingerprint(backup);
 
       if (!force && fingerprint === lastSyncedFingerprintRef.current) {
+        setHasPendingLocalChanges(false);
         setStatus('synced');
         return;
       }
@@ -183,6 +204,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         );
         existingIndexRef.current = nextIndex;
         lastSyncedFingerprintRef.current = fingerprint;
+        setHasPendingLocalChanges(false);
         setLastSyncedAt(new Date().toISOString());
         setStatus('synced');
       } catch (err) {
@@ -221,6 +243,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setCloudPlanSynced(false);
       setCloudClinicUsed(null);
       setCloudClinicMonthKey(null);
+      setHasPendingLocalChanges(false);
       setStatus('guest');
       return;
     }
@@ -340,6 +363,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
         if (localFp === cloudFp) {
           lastSyncedFingerprintRef.current = cloudFp;
+          setHasPendingLocalChanges(false);
           setLastSyncedAt(result.updatedAtIso || new Date().toISOString());
           setStatus('synced');
           return;
@@ -352,6 +376,10 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           tasksCount: result.counts.tasks,
           journalCount: result.counts.journal,
           customPlantsCount: result.counts.customPlants,
+          photosCount: result.counts.photos ?? 0,
+          seedPacketsCount: result.counts.seedPackets ?? 0,
+          rotationRecordsCount: result.counts.rotationRecords ?? 0,
+          soilRecordsCount: result.counts.soilRecords ?? 0,
           updatedAtIso: result.updatedAtIso
         });
         setStatus('needs_choice');
@@ -375,14 +403,26 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     };
   }, [authReady, user, isAvailable, buildCurrentBackup, executePush, language]);
 
-  // Debounced automatic push when garden state changes (only once synced/active)
+  // Debounced automatic push when ANY garden store changes (only once synced/active)
   useEffect(() => {
     if (!user || !isAvailable) return;
     if (status === 'checking' || status === 'needs_choice' || status === 'guest') return;
 
     const backup = buildCurrentBackup();
     const fingerprint = computeGardenSyncFingerprint(backup);
-    if (fingerprint === lastSyncedFingerprintRef.current) return;
+    if (fingerprint === lastSyncedFingerprintRef.current) {
+      setHasPendingLocalChanges(false);
+      return;
+    }
+
+    setHasPendingLocalChanges(true);
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (status !== 'offline') {
+        setStatus('offline');
+      }
+      return;
+    }
 
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
@@ -410,6 +450,15 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     microclimateProfile,
     yardPlan,
     soilCareUpdatedAt,
+    seedPackets,
+    seedShoppingChecks,
+    seedCustomItems,
+    seedPreferredStore,
+    rotationYear,
+    rotationRegion,
+    rotationProtection,
+    rotationSlots,
+    rotationHistory,
     buildCurrentBackup,
     executePush
   ]);
@@ -443,6 +492,63 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     await executePush(true);
   }, [user, isAvailable, status, executePush]);
 
+  const checkCloudUpdates = useCallback(async (): Promise<CloudCheckOutcome> => {
+    if (!user || !isAvailable) return 'up_to_date';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setStatus('offline');
+      return 'offline';
+    }
+
+    setStatus('checking');
+    setSyncError(null);
+
+    try {
+      const localBackup = buildCurrentBackup();
+      const result = await fetchCloudGarden(user.uid, localBackup.journal);
+      existingIndexRef.current = result.existing;
+
+      if (!result.exists || !result.backup) {
+        await executePush(true);
+        return 'pushed';
+      }
+
+      const localFp = computeGardenSyncFingerprint(localBackup);
+      const cloudFp = computeGardenSyncFingerprint(result.backup);
+
+      if (localFp === cloudFp) {
+        lastSyncedFingerprintRef.current = cloudFp;
+        setHasPendingLocalChanges(false);
+        setLastSyncedAt(result.updatedAtIso || new Date().toISOString());
+        setStatus('synced');
+        return 'up_to_date';
+      }
+
+      pendingCloudBackupRef.current = result.backup;
+      setCloudSummary({
+        bedsCount: result.counts.beds,
+        tasksCount: result.counts.tasks,
+        journalCount: result.counts.journal,
+        customPlantsCount: result.counts.customPlants,
+        photosCount: result.counts.photos ?? 0,
+        seedPacketsCount: result.counts.seedPackets ?? 0,
+        rotationRecordsCount: result.counts.rotationRecords ?? 0,
+        soilRecordsCount: result.counts.soilRecords ?? 0,
+        updatedAtIso: result.updatedAtIso
+      });
+      setStatus('needs_choice');
+      return 'needs_choice';
+    } catch (err) {
+      setStatus('error');
+      setSyncError(
+        language === 'en'
+          ? 'Could not check cloud updates right now. Your local garden remains safely saved.'
+          : 'Pilveuuenduste kontroll ebaõnnestus. Sinu kohalikud andmed on turvaliselt alles.'
+      );
+      console.warn('[KÜLV] Cloud refresh check failed:', err);
+      return 'error';
+    }
+  }, [user, isAvailable, buildCurrentBackup, executePush, language]);
+
   const chooseUploadLocal = useCallback(async () => {
     if (!user || !isAvailable) return;
     pendingCloudBackupRef.current = null;
@@ -463,6 +569,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return;
       }
       lastSyncedFingerprintRef.current = computeGardenSyncFingerprint(cloudBackup);
+      setHasPendingLocalChanges(false);
       pendingCloudBackupRef.current = null;
       setCloudSummary(null);
       setLastSyncedAt(new Date().toISOString());
@@ -619,7 +726,9 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         cloudClinicUsed,
         cloudClinicMonthKey,
         entitlementsRevision,
+        hasPendingLocalChanges,
         syncNow,
+        checkCloudUpdates,
         chooseUploadLocal,
         chooseLoadCloud,
         syncVerifiedPlanToCloud,

@@ -72,6 +72,10 @@
           "type": "object",
           "description": "Bounded soil pH checks, compost batches, and organic fertilizer logs."
         },
+        "seedInventory": {
+          "type": "object",
+          "description": "Bounded Seed Vault packets, shopping checklist states, and custom shopping items."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"

@@ -8,7 +8,6 @@ import {
   HomeDeepDiveTab,
   HomeDeepDiveWorkbench
 } from '../components/home/HomeDeepDiveWorkbench';
-import { EstonianSowingDigestCard } from '../components/home/EstonianSowingDigestCard';
 import { QuickTaskCaptureBar } from '../components/home/QuickTaskCaptureBar';
 import { OneStepFocusCard } from '../components/home/OneStepFocusCard';
 import { HomeOnboardingChecklist } from '../components/onboarding/HomeOnboardingChecklist';
@@ -99,6 +98,12 @@ import {
   ShoppingCart,
   Stethoscope
 } from 'lucide-react';
+
+const EstonianSowingDigestCard = lazyWithRetry(() =>
+  import('../components/home/EstonianSowingDigestCard').then((m) => ({
+    default: m.EstonianSowingDigestCard
+  }))
+);
 
 const SeasonalSowingPrintDialog = lazyWithRetry(() =>
   import('../components/dialogs/SeasonalSowingPrintDialog').then((m) => ({
@@ -1536,22 +1541,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       ) : (
         <>
       {/* ZONE 2.5: Estonian Seasonal Sowing Digest & Browser Reminder Alerts */}
-      <EstonianSowingDigestCard
-        regionId={activeEstonianRegion}
-        dailyForecast={weather.dailyForecast || []}
-        weatherSource={weather.source}
-        timeZone={weather.timezone}
-        microclimateProfile={microclimateProfile}
-        beds={beds}
-        plants={plants}
-        tasks={tasks}
-        language={langCode}
-        onAddDigestTask={handleCreateFrostTask}
-        onOpenShoppingList={() =>
-          onOpenSeedPlanner ? onOpenSeedPlanner('ledger') : onNavigateToCalendar()
+      <React.Suspense
+        fallback={
+          <div
+            aria-hidden="true"
+            className="h-32 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 animate-pulse motion-reduce:animate-none"
+          />
         }
-        onOpenCalendar={onNavigateToCalendar}
-      />
+      >
+        <EstonianSowingDigestCard
+          regionId={activeEstonianRegion}
+          dailyForecast={weather.dailyForecast || []}
+          weatherSource={weather.source}
+          timeZone={weather.timezone}
+          microclimateProfile={microclimateProfile}
+          beds={beds}
+          plants={plants}
+          tasks={tasks}
+          language={langCode}
+          onAddDigestTask={handleCreateFrostTask}
+          onOpenShoppingList={() =>
+            onOpenSeedPlanner ? onOpenSeedPlanner('ledger') : onNavigateToCalendar()
+          }
+          onOpenCalendar={onNavigateToCalendar}
+        />
+      </React.Suspense>
 
       {/* ZONE 3: Unified Collapsible Season Overview (Calm Hairline Shelf replacing 3 boxed banners) */}
       <section

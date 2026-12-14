@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   Calendar,
+  Cloud,
   Compass,
   Eye,
   FlaskConical,
@@ -54,6 +55,7 @@ export interface QuickJumpPaletteProps {
   onOpenBinder: () => void;
   onOpenShareGarden: () => void;
   onOpenSettings: () => void;
+  onOpenDataSync?: () => void;
   onToggleDarkMode: () => void;
   onToggleCalmFocus: () => void;
   onToggleEasyRead: () => void;
@@ -89,6 +91,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
   onOpenBinder,
   onOpenShareGarden,
   onOpenSettings,
+  onOpenDataSync,
   onToggleDarkMode,
   onToggleCalmFocus,
   onToggleEasyRead,
@@ -125,6 +128,9 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     map.set('tool:binder', onOpenBinder);
     map.set('tool:share', onOpenShareGarden);
     map.set('tool:settings', onOpenSettings);
+    if (onOpenDataSync) {
+      map.set('tool:data_sync', onOpenDataSync);
+    }
 
     map.set('comfort:calm_focus', onToggleCalmFocus);
     map.set('comfort:easy_read', onToggleEasyRead);
@@ -153,6 +159,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     onOpenBinder,
     onOpenShareGarden,
     onOpenSettings,
+    onOpenDataSync,
     onToggleCalmFocus,
     onToggleEasyRead,
     onToggleReducedMotion,
@@ -332,6 +339,34 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
             }
           ]
         : []),
+      ...(onOpenDataSync
+        ? [
+            {
+              id: 'tool:data_sync',
+              group: 'tools' as const,
+              title: isEn ? 'Data, Cloud Sync & Backup' : 'Andmed, pilvesünkroon ja varukoopia',
+              subtitle: isEn
+                ? 'Sync coverage across devices, offline queue & JSON snapshots'
+                : 'Seadmeteülene sünkroon, võrguta olek ja JSON-varukoopia',
+              keywords: [
+                'sync',
+                'cloud',
+                'backup',
+                'json',
+                'export',
+                'restore',
+                'offline',
+                'data',
+                'pilv',
+                'sunkroon',
+                'varukoopia',
+                'andmed',
+                'eksport',
+                'taasta'
+              ]
+            }
+          ]
+        : []),
       {
         id: 'tool:settings',
         group: 'tools',
@@ -424,7 +459,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     });
 
     return [...baseItems, ...bedItems, ...plantItems];
-  }, [isEn, isDarkMode, comfortPrefs, beds, plants, isCloudAvailable, onOpenGardenAdvisor, onOpenCareWorkspace]);
+  }, [isEn, isDarkMode, comfortPrefs, beds, plants, isCloudAvailable, onOpenGardenAdvisor, onOpenCareWorkspace, onOpenDataSync]);
 
   const filteredItems = useMemo(
     () => filterAndRankQuickJumpItems(allItems, query, 16),
@@ -528,6 +563,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     if (item.id === 'tool:orchard_care') return <Sprout size={16} aria-hidden="true" />;
     if (item.id === 'tool:binder') return <Printer size={16} aria-hidden="true" />;
     if (item.id === 'tool:share') return <Share2 size={16} aria-hidden="true" />;
+    if (item.id === 'tool:data_sync') return <Cloud size={16} aria-hidden="true" />;
     if (item.id === 'tool:settings') return <Settings size={16} aria-hidden="true" />;
     if (item.id === 'comfort:calm_focus') return <Focus size={16} aria-hidden="true" />;
     if (item.id === 'comfort:easy_read') return <Eye size={16} aria-hidden="true" />;

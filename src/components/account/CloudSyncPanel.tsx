@@ -41,6 +41,10 @@ export interface CloudSyncPanelProps {
     beds: number;
     tasks: number;
     journal: number;
+    photos?: number;
+    seedPackets?: number;
+    rotationRecords?: number;
+    soilRecords?: number;
   };
   onOpenPricing?: () => void;
 }
@@ -98,7 +102,9 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
     cloudPlanSynced,
     cloudClinicUsed,
     entitlementsRevision,
+    hasPendingLocalChanges,
     syncNow,
+    checkCloudUpdates,
     chooseUploadLocal,
     chooseLoadCloud,
     restoreOrderReference
@@ -113,6 +119,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
   } | null>(null);
   const [activeReceipt, setActiveReceipt] = useState<BillingReceiptSummary | null>(null);
   const [loadingReceipt, setLoadingReceipt] = useState(false);
+  const [cloudCheckNote, setCloudCheckNote] = useState<string | null>(null);
 
   // Depend on entitlementsRevision so Pro status updates immediately after sync or restore
   void entitlementsRevision;
@@ -158,6 +165,139 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
       setOrderInput('');
     }
   };
+
+  const handleCheckCloudUpdates = async () => {
+    setCloudCheckNote(null);
+    const outcome = await checkCloudUpdates();
+    if (outcome === 'up_to_date') {
+      setCloudCheckNote(
+        isEn
+          ? 'Your device already matches the latest cloud snapshot.'
+          : 'Selle seadme andmed ühtivad juba pilve uusima seisuga.'
+      );
+    } else if (outcome === 'pushed') {
+      setCloudCheckNote(
+        isEn
+          ? 'Created your first cloud snapshot from this device.'
+          : 'Loodi esimene pilvevarukoopia selle seadme andmetest.'
+      );
+    } else if (outcome === 'offline') {
+      setCloudCheckNote(
+        isEn
+          ? 'Currently offline — edits stay safely queued until reconnected.'
+          : 'Võrguühendus puudub — muudatused püsivad ootel kuni ühenduse taastumiseni.'
+      );
+    }
+  };
+
+  const coverageDomains = localCounts
+    ? [
+        {
+          id: 'beds',
+          label: isEn ? 'Beds & yard' : 'Peenrad ja aiaplaan',
+          value: isEn
+            ? `${localCounts.beds} ${localCounts.beds === 1 ? 'bed' : 'beds'}`
+            : formatEtCount(localCounts.beds, 'peenar', 'peenart')
+        },
+        {
+          id: 'tasks',
+          label: isEn ? 'Seasonal tasks' : 'Aiatööd',
+          value: isEn
+            ? `${localCounts.tasks} ${localCounts.tasks === 1 ? 'task' : 'tasks'}`
+            : formatEtCount(localCounts.tasks, 'töö', 'tööd')
+        },
+        {
+          id: 'journal',
+          label: isEn ? 'Journal & photos' : 'Päevik ja fotod',
+          value: isEn
+            ? `${localCounts.journal} ${localCounts.journal === 1 ? 'note' : 'notes'}${
+                typeof localCounts.photos === 'number' && localCounts.photos > 0
+                  ? ` · ${localCounts.photos} ${localCounts.photos === 1 ? 'photo' : 'photos'}`
+                  : ''
+              }`
+            : `${formatEtCount(localCounts.journal, 'kirje', 'kirjet')}${
+                typeof localCounts.photos === 'number' && localCounts.photos > 0
+                  ? ` · ${formatEtCount(localCounts.photos, 'foto', 'fotot')}`
+                  : ''
+              }`
+        },
+        {
+          id: 'seeds',
+          label: isEn ? 'Seed vault & shopping' : 'Seemnevaru ja ostunimekiri',
+          value: isEn
+            ? `${localCounts.seedPackets ?? 0} ${(localCounts.seedPackets ?? 0) === 1 ? 'packet' : 'packets'}`
+            : formatEtCount(localCounts.seedPackets ?? 0, 'seemnepakk', 'seemnepakki')
+        },
+        {
+          id: 'rotation',
+          label: isEn ? 'Crop rotation' : 'Külvikord ja järelkülv',
+          value: isEn
+            ? `${localCounts.rotationRecords ?? 0} ${(localCounts.rotationRecords ?? 0) === 1 ? 'record' : 'records'}`
+            : formatEtCount(localCounts.rotationRecords ?? 0, 'kirje', 'kirjet')
+        },
+        {
+          id: 'soil',
+          label: isEn ? 'Soil & compost' : 'Muld ja kompost',
+          value: isEn
+            ? `${localCounts.soilRecords ?? 0} ${(localCounts.soilRecords ?? 0) === 1 ? 'log' : 'logs'}`
+            : formatEtCount(localCounts.soilRecords ?? 0, 'kirje', 'kirjet')
+        }
+      ]
+    : [];
+
+  const coverageStateLabel = (() => {
+    if (!user || !isAvailable) {
+      return isEn ? 'Saved on this device' : 'Salvestatud selles seadmes';
+    }
+    if (status === 'offline') {
+      return isEn ? 'Queued offline' : 'Võrguta ootel';
+    }
+    if (status === 'syncing' || status === 'checking') {
+      return isEn ? 'Updating cloud...' : 'Uuendan pilve...';
+    }
+    if (status === 'needs_choice') {
+      return isEn ? 'Awaiting choice' : 'Ootab valikut';
+    }
+    if (hasPendingLocalChanges) {
+      return isEn ? 'Pending sync' : 'Muudatused ootel';
+    }
+    return isEn ? 'Full cloud sync active' : 'Täielik pilvesünkroon aktiivne';
+  })();
+
+  const coverageGridSection = coverageDomains.length > 0 ? (
+    <div
+      data-testid="cloud_sync_coverage_grid"
+      className="pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/70 flex flex-col gap-2"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+          {isEn ? 'Synced garden workspaces' : 'Sünkroonitavad aia andmed'}
+        </span>
+        <span
+          data-testid="cloud_sync_coverage_state"
+          className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]"
+        >
+          {coverageStateLabel}
+        </span>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+        {coverageDomains.map((item) => (
+          <div
+            key={item.id}
+            data-testid={`sync_domain_${item.id}`}
+            className="px-2.5 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-between gap-2"
+          >
+            <span className="text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] truncate">
+              {item.label}
+            </span>
+            <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] shrink-0">
+              {item.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  ) : null;
 
   const subscriptionSection = (
     <div
@@ -381,6 +521,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
             ? 'Cloud sync is unavailable in this environment. Your garden remains safely saved on this device.'
             : 'Pilvesünkroonimine ei ole selles keskkonnas aktiivne. Sinu aia andmed püsivad turvaliselt selles seadmes.'}
         </p>
+        {coverageGridSection}
         {subscriptionSection}
       </section>
     );
@@ -456,6 +597,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
           </div>
         )}
 
+        {coverageGridSection}
         {subscriptionSection}
       </section>
     );
@@ -549,16 +691,44 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
             {localCounts && (
-              <div>
-                {isEn
-                  ? `This device: ${localCounts.beds} ${localCounts.beds === 1 ? 'bed' : 'beds'} · ${localCounts.tasks} ${localCounts.tasks === 1 ? 'task' : 'tasks'} · ${localCounts.journal} ${localCounts.journal === 1 ? 'note' : 'notes'}`
-                  : `See seade: ${formatEtCount(localCounts.beds, 'peenar', 'peenart')} · ${formatEtCount(localCounts.tasks, 'töö', 'tööd')} · ${formatEtCount(localCounts.journal, 'kirje', 'kirjet')}`}
+              <div
+                data-testid="cloud_choice_local_summary"
+                className="p-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 flex flex-col gap-1"
+              >
+                <span className="text-[var(--kulv-text,#2A2E24)]">
+                  {isEn
+                    ? `This device: ${localCounts.beds} ${localCounts.beds === 1 ? 'bed' : 'beds'} · ${localCounts.tasks} ${localCounts.tasks === 1 ? 'task' : 'tasks'} · ${localCounts.journal} ${localCounts.journal === 1 ? 'note' : 'notes'}`
+                    : `See seade: ${formatEtCount(localCounts.beds, 'peenar', 'peenart')} · ${formatEtCount(localCounts.tasks, 'töö', 'tööd')} · ${formatEtCount(localCounts.journal, 'kirje', 'kirjet')}`}
+                </span>
+                {(typeof localCounts.seedPackets === 'number' ||
+                  typeof localCounts.rotationRecords === 'number' ||
+                  typeof localCounts.soilRecords === 'number') && (
+                  <span>
+                    {isEn
+                      ? `${localCounts.seedPackets ?? 0} seeds · ${localCounts.rotationRecords ?? 0} rotation · ${localCounts.soilRecords ?? 0} soil`
+                      : `${formatEtCount(localCounts.seedPackets ?? 0, 'seemnepakk', 'seemnepakki')} · ${formatEtCount(localCounts.rotationRecords ?? 0, 'külvikord', 'külvikorda')} · ${formatEtCount(localCounts.soilRecords ?? 0, 'mullakirje', 'mullakirjet')}`}
+                  </span>
+                )}
               </div>
             )}
-            <div>
-              {isEn
-                ? `Cloud: ${cloudSummary.bedsCount} ${cloudSummary.bedsCount === 1 ? 'bed' : 'beds'} · ${cloudSummary.tasksCount} ${cloudSummary.tasksCount === 1 ? 'task' : 'tasks'} · ${cloudSummary.journalCount} ${cloudSummary.journalCount === 1 ? 'note' : 'notes'}`
-                : `Pilv: ${formatEtCount(cloudSummary.bedsCount, 'peenar', 'peenart')} · ${formatEtCount(cloudSummary.tasksCount, 'töö', 'tööd')} · ${formatEtCount(cloudSummary.journalCount, 'kirje', 'kirjet')}`}
+            <div
+              data-testid="cloud_choice_remote_summary"
+              className="p-2.5 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/40 bg-[var(--kulv-primary-soft,#E2ECE3)]/35 flex flex-col gap-1"
+            >
+              <span className="text-[var(--kulv-text,#2A2E24)]">
+                {isEn
+                  ? `Cloud: ${cloudSummary.bedsCount} ${cloudSummary.bedsCount === 1 ? 'bed' : 'beds'} · ${cloudSummary.tasksCount} ${cloudSummary.tasksCount === 1 ? 'task' : 'tasks'} · ${cloudSummary.journalCount} ${cloudSummary.journalCount === 1 ? 'note' : 'notes'}`
+                  : `Pilv: ${formatEtCount(cloudSummary.bedsCount, 'peenar', 'peenart')} · ${formatEtCount(cloudSummary.tasksCount, 'töö', 'tööd')} · ${formatEtCount(cloudSummary.journalCount, 'kirje', 'kirjet')}`}
+              </span>
+              {(typeof cloudSummary.seedPacketsCount === 'number' ||
+                typeof cloudSummary.rotationRecordsCount === 'number' ||
+                typeof cloudSummary.soilRecordsCount === 'number') && (
+                <span>
+                  {isEn
+                    ? `${cloudSummary.seedPacketsCount ?? 0} seeds · ${cloudSummary.rotationRecordsCount ?? 0} rotation · ${cloudSummary.soilRecordsCount ?? 0} soil`
+                    : `${formatEtCount(cloudSummary.seedPacketsCount ?? 0, 'seemnepakk', 'seemnepakki')} · ${formatEtCount(cloudSummary.rotationRecordsCount ?? 0, 'külvikord', 'külvikorda')} · ${formatEtCount(cloudSummary.soilRecordsCount ?? 0, 'mullakirje', 'mullakirjet')}`}
+                </span>
+              )}
             </div>
           </div>
 
@@ -599,24 +769,50 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
         </div>
       )}
 
+      {cloudCheckNote && !syncError && (
+        <p
+          role="status"
+          data-testid="cloud_check_feedback"
+          className="kulv-organic-enter m-0 text-xs font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]"
+        >
+          {cloudCheckNote}
+        </p>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
         {status !== 'needs_choice' && (
-          <button
-            type="button"
-            data-testid="cloud_sync_now_btn"
-            disabled={status === 'syncing' || status === 'checking'}
-            onClick={() => {
-              void syncNow();
-            }}
-            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] disabled:opacity-60 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-          >
-            <RefreshCw
-              size={14}
-              className={status === 'syncing' ? 'animate-spin motion-reduce:animate-none' : ''}
-              aria-hidden="true"
-            />
-            <span>{isEn ? 'Sync now' : 'Sünkrooni kohe'}</span>
-          </button>
+          <>
+            <button
+              type="button"
+              data-testid="cloud_sync_now_btn"
+              disabled={status === 'syncing' || status === 'checking'}
+              onClick={() => {
+                setCloudCheckNote(null);
+                void syncNow();
+              }}
+              className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] disabled:opacity-60 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            >
+              <RefreshCw
+                size={14}
+                className={status === 'syncing' ? 'animate-spin motion-reduce:animate-none' : ''}
+                aria-hidden="true"
+              />
+              <span>{isEn ? 'Sync now' : 'Sünkrooni kohe'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="cloud_check_updates_btn"
+              disabled={status === 'syncing' || status === 'checking'}
+              onClick={() => {
+                void handleCheckCloudUpdates();
+              }}
+              className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            >
+              <DownloadCloud size={14} aria-hidden="true" />
+              <span>{isEn ? 'Check cloud' : 'Kontrolli pilve'}</span>
+            </button>
+          </>
         )}
 
         <button
@@ -632,6 +828,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
         </button>
       </div>
 
+      {coverageGridSection}
       {subscriptionSection}
     </section>
   );

@@ -41,6 +41,11 @@ import {
   type ComfortPreferences
 } from '../logic/comfortPreferences';
 import { formatEtCount } from '../i18n/estonianGrammar';
+import { useSeedInventoryStore } from '../stores/seedInventoryStore';
+import { useCropRotationStore } from '../stores/cropRotationStore';
+import { useSoilCareStore } from '../stores/soilCareStore';
+import { computeGardenDomainCounts } from '../services/cloudSyncService';
+import type { GardenBackup } from '../types';
 
 export { applyPaletteToDOM };
 
@@ -154,6 +159,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     t
   } = useGarden();
 
+  const seedPacketsCount = useSeedInventoryStore((s) => s.packets?.length ?? 0);
+  const rotationRecordsCount = useCropRotationStore(
+    (s) => (s.successionSlots?.length ?? 0) + (s.historyRecords?.length ?? 0)
+  );
+  const soilRecordsCount = useSoilCareStore(
+    (s) =>
+      (s.soilChecks?.length ?? 0) +
+      (s.compostBatches?.length ?? 0) +
+      (s.feedLogs?.length ?? 0)
+  );
+  const journalPhotosCount = journal.filter(
+    (entry) => typeof entry?.photoUrl === 'string' && entry.photoUrl.trim().length > 0
+  ).length;
+
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
@@ -193,6 +212,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     bedsCount: number;
     journalCount: number;
     tasksCount: number;
+    seedPacketsCount: number;
+    rotationRecordsCount: number;
+    soilRecordsCount: number;
     exportedAt?: string;
   } | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
@@ -410,14 +432,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         const exportedAtRaw =
           typeof parsed.exportedAt === 'string' ? parsed.exportedAt.slice(0, 10) : undefined;
+        const parsedCounts = computeGardenDomainCounts(parsed as Partial<GardenBackup>);
 
         setBackupStatus(null);
         setPendingRestore({
           rawJson: content,
           fileName: file.name,
-          bedsCount: Array.isArray(parsed.beds) ? parsed.beds.length : 0,
-          journalCount: Array.isArray(parsed.journal) ? parsed.journal.length : 0,
-          tasksCount: Array.isArray(parsed.tasks) ? parsed.tasks.length : 0,
+          bedsCount: parsedCounts.beds,
+          journalCount: parsedCounts.journal,
+          tasksCount: parsedCounts.tasks,
+          seedPacketsCount: parsedCounts.seedPackets,
+          rotationRecordsCount: parsedCounts.rotationRecords,
+          soilRecordsCount: parsedCounts.soilRecords,
           exportedAt: exportedAtRaw
         });
       } catch {
@@ -1199,7 +1225,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Optional Google Account & Multi-Device Cloud Sync */}
               <CloudSyncPanel
                 language={language}
-                localCounts={{ beds: beds.length, tasks: tasks.length, journal: journal.length }}
+                localCounts={{
+                  beds: beds.length,
+                  tasks: tasks.length,
+                  journal: journal.length,
+                  photos: journalPhotosCount,
+                  seedPackets: seedPacketsCount,
+                  rotationRecords: rotationRecordsCount,
+                  soilRecords: soilRecordsCount
+                }}
                 onOpenPricing={
                   onOpenPricing
                     ? () => {
@@ -1263,8 +1297,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                   {isEn
-                    ? 'Export your complete garden layout, beds, journal notes, and tasks to a local JSON file, or restore a saved snapshot anytime.'
-                    : 'Salvesta kogu aia plaan, peenrad, päevik ja aiatööd kohalikku JSON-faili või taasta varasem seis.'}
+                    ? 'Export your complete garden layout, beds, journal notes, tasks, seed vault, crop rotation, and soil logs to a local JSON file, or restore a saved snapshot anytime.'
+                    : 'Salvesta kogu aia plaan, peenrad, päevik, aiatööd, seemnevaru, külvikord ja mullakirjed kohalikku JSON-faili või taasta varasem seis.'}
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1318,6 +1352,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         ? `${pendingRestore.bedsCount} ${pendingRestore.bedsCount === 1 ? 'bed' : 'beds'} · ${pendingRestore.journalCount} ${pendingRestore.journalCount === 1 ? 'note' : 'notes'} · ${pendingRestore.tasksCount} ${pendingRestore.tasksCount === 1 ? 'task' : 'tasks'}`
                         : `${formatEtCount(pendingRestore.bedsCount, 'peenar', 'peenart')} · ${formatEtCount(pendingRestore.journalCount, 'kirje', 'kirjet')} · ${formatEtCount(pendingRestore.tasksCount, 'töö', 'tööd')}`}
                     </div>
+
+                    {(pendingRestore.seedPacketsCount > 0 ||
+                      pendingRestore.rotationRecordsCount > 0 ||
+                      pendingRestore.soilRecordsCount > 0) && (
+                      <div
+                        data-testid="backup_restore_extended_counts"
+                        className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]"
+                      >
+                        {isEn
+                          ? `${pendingRestore.seedPacketsCount} seeds · ${pendingRestore.rotationRecordsCount} rotation · ${pendingRestore.soilRecordsCount} soil`
+                          : `${formatEtCount(pendingRestore.seedPacketsCount, 'seemnepakk', 'seemnepakki')} · ${formatEtCount(pendingRestore.rotationRecordsCount, 'külvikord', 'külvikorda')} · ${formatEtCount(pendingRestore.soilRecordsCount, 'mullakirje', 'mullakirjet')}`}
+                      </div>
+                    )}
 
                     <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                       {isEn
