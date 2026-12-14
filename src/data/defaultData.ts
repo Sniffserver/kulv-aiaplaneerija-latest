@@ -339,7 +339,7 @@ export const INITIAL_JOURNAL: JournalEntry[] = [
   },
   {
     id: 'j10',
-    title: 'Tomatid punetavad & valmimisfaas käib',
+    title: 'Tomatid punetavad ja valmimisfaas käib',
     content:
       'Esimesed "Malle" viljad hakkavad altpoolt punaseks tõmbuma. Kastmist veidi vähendatud maitse tihendamiseks.',
     category: 'observation',

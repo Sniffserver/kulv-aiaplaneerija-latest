@@ -47,7 +47,7 @@ const JournalPanelFallback: React.FC = () => (
   <div
     role="status"
     aria-busy="true"
-    className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 space-y-3 animate-pulse"
+    className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 space-y-3 animate-pulse motion-reduce:animate-none"
   >
     <div className="h-5 w-48 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]" />
     <div className="h-24 w-full rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/70" />

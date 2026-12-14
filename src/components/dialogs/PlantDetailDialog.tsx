@@ -859,7 +859,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
               <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60">
                 <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] mb-1">
                   <UserCheck size={14} aria-hidden="true" className="shrink-0" />
-                  <span>{isEn ? 'Human safety & toxicity:' : 'Ohutus inimesele & mürgisus:'}</span>
+                  <span>{isEn ? 'Human safety & toxicity:' : 'Ohutus inimesele ja mürgisus:'}</span>
                 </div>
                 <div className="text-[13px]">{entry.safety.toxicityHuman}</div>
               </div>

@@ -38,7 +38,7 @@ const CalendarPanelFallback: React.FC = () => (
   <div
     role="status"
     aria-busy="true"
-    className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 space-y-3 animate-pulse"
+    className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 space-y-3 animate-pulse motion-reduce:animate-none"
   >
     <div className="h-5 w-52 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]" />
     <div className="h-28 w-full rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/70" />
@@ -177,7 +177,10 @@ export interface CalendarWeeklyFocusRequest {
   nonce: number;
 }
 
+export type CareWorkspaceSubTab = 'watering' | 'orchard' | 'soil';
+
 export interface CalendarCareFocusRequest {
+  subTab?: CareWorkspaceSubTab;
   nonce: number;
 }
 
@@ -230,7 +233,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
   const [viewMode, setViewMode] = useState<'gantt' | 'weekly' | 'care' | 'cards' | 'seeds'>(() =>
     careFocusRequest ? 'care' : weeklyFocusRequest ? 'weekly' : seedFocusRequest ? 'seeds' : 'gantt'
   );
-  const [careSubMode, setCareSubMode] = useState<'watering' | 'orchard' | 'soil'>('watering');
+  const [careSubMode, setCareSubMode] = useState<CareWorkspaceSubTab>(
+    () => careFocusRequest?.subTab ?? 'watering'
+  );
   const [ganttScope, setGanttScope] = useState<'all' | 'beds'>('all');
   const [monthWindow, setMonthWindow] = useState<'all' | 'this_month' | 'next_month'>('all');
   const [ganttScheduleNotice, setGanttScheduleNotice] = useState<string | null>(null);
@@ -255,6 +260,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
   useEffect(() => {
     if (careFocusRequest) {
       setViewMode('care');
+      if (careFocusRequest.subTab) {
+        setCareSubMode(careFocusRequest.subTab);
+      }
     }
   }, [careFocusRequest]);
   const [selectedForecastDayIndex, setSelectedForecastDayIndex] = useState<number | null>(null);
@@ -571,7 +579,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 }`}
               >
                 <Droplets size={15} aria-hidden="true" />
-                <span>{language === 'en' ? 'Water & Feed' : 'Kastmine'}</span>
+                <span>{language === 'en' ? 'Care' : 'Hooldus'}</span>
               </button>
               <button
                 type="button"
@@ -615,8 +623,8 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                     : 'Keskendu ühele nädalale korraga ja lisa külvisammud oma tööde hulka.'
                   : viewMode === 'care'
                     ? isEn
-                      ? 'Check bed watering and feeding based on rain, or plan four-season care for Estonian fruit trees, berry bushes, and perennials.'
-                      : 'Vaata vihmapõhist peenarde kastmist ja väetamist või planeeri Eesti viljapuude, marjapõõsaste ja püsikute aastaringne hooldus.'
+                      ? 'Manage rain-aware bed watering, four-season Estonian orchard & berry care, and soil pH, compost batches, and organic fertilizers.'
+                      : 'Halda vihmapõhist peenarde kastmist, Eesti viljapuude ja marjapõõsaste aastaringset hooldust ning mulla pH-d, komposti ja maheväetisi.'
                     : viewMode === 'cards'
                       ? isEn
                         ? 'Browse calm crop cards with exact sowing and transplant dates.'
@@ -1221,7 +1229,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                       e.target.value as 'all' | 'safe_now' | 'fleece_needed' | 'warm_only'
                     )
                   }
-                  className="bg-transparent border-0 outline-none text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer py-2"
+                  className="bg-transparent border-0 outline-none text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer min-h-[44px] py-2"
                 >
                   <option value="all">{isEn ? 'All hardiness' : 'Kõik taimed'}</option>
                   <option value="safe_now">

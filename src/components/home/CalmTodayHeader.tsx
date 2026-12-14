@@ -107,7 +107,7 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
                     type="button"
                     onClick={onOpenClimateDrawer}
                     data-testid="home_header_weather_glance"
-                    className="inline-flex items-center gap-1 min-h-[36px] sm:min-h-0 px-1.5 sm:px-0 -mx-1.5 sm:mx-0 text-xs font-medium text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary-strong,#243D2B)] dark:hover:text-[var(--kulv-primary,#A7C080)] hover:underline cursor-pointer bg-transparent border-0 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                    className="inline-flex items-center gap-1 min-h-[44px] px-2 -mx-2 text-xs font-medium text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary-strong,#243D2B)] dark:hover:text-[var(--kulv-primary,#A7C080)] hover:underline cursor-pointer bg-transparent border-0 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     <CloudSun size={13} aria-hidden="true" />
                     <span className="font-mono tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)]">
@@ -125,7 +125,7 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
                   <button
                     type="button"
                     onClick={onOpenClimateDrawer}
-                    className="inline-flex items-center min-h-[36px] sm:min-h-0 px-1.5 sm:px-0 -mx-1.5 sm:mx-0 text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] hover:underline cursor-pointer bg-transparent border-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                    className="inline-flex items-center min-h-[44px] px-2 -mx-2 text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] hover:underline cursor-pointer bg-transparent border-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     {isEn ? 'Frost caution' : 'Öökülmaoht'}
                   </button>

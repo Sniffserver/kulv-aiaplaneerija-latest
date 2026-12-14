@@ -405,7 +405,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
         {/* Row A: Environment Overlays & Live Sun Simulation */}
         <div className="flex items-center justify-between gap-2.5 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)] mr-1">
+            <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] mr-1">
               {isEn ? 'Overlays' : 'Kihid'}
             </span>
 
@@ -513,7 +513,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
 
         {/* Row B: Canvas Helpers, Templates, Cadastral, Print & Trash */}
         <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/65">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)] mr-1">
+          <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] mr-1">
             {isEn ? 'Plot & Setup' : 'Krunt ja seaded'}
           </span>
 

@@ -273,9 +273,9 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
 
   const subFilterOptions: { key: GrowingFilterKey; label: string }[] = [
     { key: 'all', label: language === 'en' ? 'All' : 'Kõik' },
-    { key: 'beds', label: language === 'en' ? 'Beds & Greenhouse' : 'Peenrad & Kasvuhoone' },
-    { key: 'trees_shrubs', label: language === 'en' ? 'Trees & Shrubs' : 'Puud & põõsad' },
-    { key: 'herbs_flowers', label: language === 'en' ? 'Herbs & Companions' : 'Ürdid & kaaslased' }
+    { key: 'beds', label: language === 'en' ? 'Beds & Greenhouse' : 'Peenrad ja kasvuhoone' },
+    { key: 'trees_shrubs', label: language === 'en' ? 'Trees & Shrubs' : 'Puud ja põõsad' },
+    { key: 'herbs_flowers', label: language === 'en' ? 'Herbs & Companions' : 'Ürdid ja seltsilistaimed' }
   ];
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentKey: TabKey) => {

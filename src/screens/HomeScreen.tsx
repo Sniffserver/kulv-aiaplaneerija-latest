@@ -1323,7 +1323,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         type="button"
                         data-testid="home_up_next_focus_btn"
                         onClick={() => handleLaunchTaskFocus(nextFocusTask.id)}
-                        className="kulv-spring-press min-h-[36px] px-2.5 py-1 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/75 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                        className="kulv-spring-press min-h-[44px] px-3 py-1.5 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/75 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                       >
                         <Focus size={13} aria-hidden="true" />
                         <span>
@@ -1394,7 +1394,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowCompletedList((prev) => !prev)}
-                        className="min-h-[36px] px-2 text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] hover:underline inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer"
+                        className="min-h-[44px] px-2 text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] hover:underline inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer"
                       >
                         <span>
                           {showCompletedList
@@ -1449,7 +1449,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToCalendar}
-                className="min-h-[36px] px-1 text-xs text-[var(--kulv-primary,#4F6B45)] font-semibold hover:underline inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-2 text-xs text-[var(--kulv-primary,#4F6B45)] font-semibold hover:underline inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer whitespace-nowrap"
               >
                 <span>{isEn ? 'Full Calendar' : 'Kogu kalender'}</span>
                 <ArrowRight size={12} aria-hidden="true" />
@@ -1528,7 +1528,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <button
             type="button"
             onClick={handleToggleCalmFocus}
-            className="min-h-[36px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap transition-colors"
+            className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap transition-colors"
           >
             {isEn ? 'Show full overview' : 'Näita kogu ülevaadet'}
           </button>

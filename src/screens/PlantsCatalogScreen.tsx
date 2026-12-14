@@ -45,7 +45,7 @@ const PlantsPanelFallback: React.FC = () => (
   <div
     role="status"
     aria-busy="true"
-    className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 space-y-3 animate-pulse"
+    className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 space-y-3 animate-pulse motion-reduce:animate-none"
   >
     <div className="h-5 w-48 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]" />
     <div className="h-28 w-full rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/70" />
@@ -465,7 +465,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as SortOption)}
                     aria-label={language === 'en' ? 'Sort plants' : 'Sorteeri taimi'}
-                    className="bg-transparent border-0 outline-none text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer py-2 w-full"
+                    className="bg-transparent border-0 outline-none text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer min-h-[44px] py-2 w-full"
                   >
                     <option value="name-asc">{language === 'en' ? 'Name (A–Z)' : 'Nimi (A–Z)'}</option>
                     <option value="name-desc">{language === 'en' ? 'Name (Z–A)' : 'Nimi (Z–A)'}</option>

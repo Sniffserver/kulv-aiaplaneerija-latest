@@ -417,6 +417,7 @@ export const AppShell: React.FC = () => {
     nonce: number;
   } | null>(null);
   const [calendarCareFocusRequest, setCalendarCareFocusRequest] = useState<{
+    subTab?: 'watering' | 'orchard' | 'soil';
     nonce: number;
   } | null>(null);
 
@@ -445,12 +446,15 @@ export const AppShell: React.FC = () => {
     navigateTo('calendar');
   }, [navigateTo]);
 
-  const openWateringPlanner = useCallback(() => {
-    setCalendarSeedFocusRequest(null);
-    setCalendarWeeklyFocusRequest(null);
-    setCalendarCareFocusRequest({ nonce: Date.now() });
-    navigateTo('calendar');
-  }, [navigateTo]);
+  const openWateringPlanner = useCallback(
+    (subTab: 'watering' | 'orchard' | 'soil' = 'watering') => {
+      setCalendarSeedFocusRequest(null);
+      setCalendarWeeklyFocusRequest(null);
+      setCalendarCareFocusRequest({ subTab, nonce: Date.now() });
+      navigateTo('calendar');
+    },
+    [navigateTo]
+  );
 
   const [journalClinicFocusRequest, setJournalClinicFocusRequest] = useState<{ nonce: number } | null>(null);
 
@@ -1363,6 +1367,7 @@ export const AppShell: React.FC = () => {
             onOpenSeedPlanner={(tab) => openSeedPlanner(tab)}
             onOpenPlantClinic={openPlantClinic}
             onOpenGardenAdvisor={() => openGardenAdvisor()}
+            onOpenCareWorkspace={(subTab) => openWateringPlanner(subTab)}
             onOpenSoilRecipes={() => setShowSoilRecipes(true)}
             onOpenBinder={() => setShowBinderDialog(true)}
             onOpenShareGarden={() => setShowShareDialog(true)}

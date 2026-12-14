@@ -820,7 +820,7 @@ export const BlogScreen: React.FC = () => {
             placeholder={language === 'en' ? 'Search articles, tips, folk lore...' : 'Otsi artiklit, nippi, rahvatarkust...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="border-none bg-transparent min-h-[40px] text-sm text-[var(--kulv-text,#2A2E24)] outline-none w-full min-w-0"
+            className="border-none bg-transparent min-h-[44px] text-sm text-[var(--kulv-text,#2A2E24)] outline-none w-full min-w-0"
           />
           {searchQuery && (
             <button

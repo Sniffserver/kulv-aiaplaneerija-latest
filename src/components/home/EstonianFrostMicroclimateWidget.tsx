@@ -180,8 +180,8 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
   const shortRegionName = (id: EstonianRegionId): string => {
     if (id === 'north_coast') return isEn ? 'North Coast (5b)' : 'Põhja-Eesti (5b)';
     if (id === 'central') return isEn ? 'Central (5a)' : 'Kesk-Eesti (5a)';
-    if (id === 'southeast') return isEn ? 'South / SE (5a)' : 'Lõuna- & Kagu (5a)';
-    return isEn ? 'West & Islands (6a)' : 'Lääne & Saared (6a)';
+    if (id === 'southeast') return isEn ? 'South / SE (5a)' : 'Lõuna- ja Kagu-Eesti (5a)';
+    return isEn ? 'West & Islands (6a)' : 'Lääne-Eesti ja saared (6a)';
   };
 
   const shortProtectionLabel = (type: CropProtectionType): string => {
@@ -918,7 +918,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
             onClick={onScrollToClimateDetails}
             className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border border-transparent bg-transparent text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
           >
-            <span>{isEn ? 'Solar, Greenhouse & GDD' : 'Päike, kasvuhoone & GDD'}</span>
+            <span>{isEn ? 'Solar, Greenhouse & GDD' : 'Päike, kasvuhoone ja GDD'}</span>
             <ArrowDown size={13} aria-hidden="true" />
           </button>
         )}

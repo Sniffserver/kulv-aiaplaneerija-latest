@@ -300,7 +300,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
                   {activeRecipe.category === 'muld'
                     ? isEn
                       ? 'Raised Bed & Pot Substrate'
-                      : 'Kõrgpeenra & potimuld'
+                      : 'Kõrgpeenra ja potimuld'
                     : isEn
                       ? 'Organic Liquid Fertilizer'
                       : 'Looduslik väetistee'}
@@ -485,7 +485,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
                   <div className="font-bold text-[var(--kulv-text,#2A2E24)] mb-1">
                     {isEn
                       ? 'Hügelkultur & Lasagna bed cross-section:'
-                      : 'Hügelkultur & lasanje peenra kihtide jaotus:'}
+                      : 'Hügelkultur ja lasanjepeenra kihtide jaotus:'}
                   </div>
                   <div className="bg-[#5c4033] text-white px-2.5 py-2 rounded-lg flex items-center justify-between gap-2">
                     <span>

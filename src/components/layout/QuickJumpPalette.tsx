@@ -49,6 +49,7 @@ export interface QuickJumpPaletteProps {
   onOpenSeedPlanner: (tab: 'ledger' | 'vault') => void;
   onOpenPlantClinic: () => void;
   onOpenGardenAdvisor?: () => void;
+  onOpenCareWorkspace?: (subTab: 'watering' | 'orchard' | 'soil') => void;
   onOpenSoilRecipes: () => void;
   onOpenBinder: () => void;
   onOpenShareGarden: () => void;
@@ -83,6 +84,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
   onOpenSeedPlanner,
   onOpenPlantClinic,
   onOpenGardenAdvisor,
+  onOpenCareWorkspace,
   onOpenSoilRecipes,
   onOpenBinder,
   onOpenShareGarden,
@@ -115,6 +117,10 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     if (onOpenGardenAdvisor) {
       map.set('tool:advisor', onOpenGardenAdvisor);
     }
+    if (onOpenCareWorkspace) {
+      map.set('tool:soil_compost', () => onOpenCareWorkspace('soil'));
+      map.set('tool:orchard_care', () => onOpenCareWorkspace('orchard'));
+    }
     map.set('tool:soil', onOpenSoilRecipes);
     map.set('tool:binder', onOpenBinder);
     map.set('tool:share', onOpenShareGarden);
@@ -142,6 +148,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     onOpenSeedPlanner,
     onOpenPlantClinic,
     onOpenGardenAdvisor,
+    onOpenCareWorkspace,
     onOpenSoilRecipes,
     onOpenBinder,
     onOpenShareGarden,
@@ -240,6 +247,56 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
                 ? 'Seasonal care, frost & companion guidance for your beds'
                 : 'Hooaja hooldus, öökülmanõu ja seltsilistaimed sinu peenardele',
               keywords: ['advisor', 'ai', 'help', 'frost', 'companion', 'noustaja', 'abi', 'ookulm']
+            }
+          ]
+        : []),
+      ...(onOpenCareWorkspace
+        ? [
+            {
+              id: 'tool:soil_compost',
+              group: 'tools' as const,
+              title: isEn ? 'Soil pH, Compost & Organic Fertilizers' : 'Muld, kompost ja maheväetised',
+              subtitle: isEn
+                ? 'Estonian pH diagnostics, C:N compost batches & organic recipes'
+                : 'Eesti mulla pH, dolomiidijahu, komposti C:N ja maheväetised',
+              keywords: [
+                'soil',
+                'ph',
+                'compost',
+                'lime',
+                'dolomite',
+                'fertilizer',
+                'nettle',
+                'ash',
+                'muld',
+                'kompost',
+                'lubi',
+                'dolomiit',
+                'mahevaetis',
+                'nogesevirts',
+                'puutuhk'
+              ]
+            },
+            {
+              id: 'tool:orchard_care',
+              group: 'tools' as const,
+              title: isEn ? 'Orchard & Berry Bush Care' : 'Viljapuud ja marjapõõsad',
+              subtitle: isEn
+                ? 'Four-season Estonian pruning, whitewashing & harvest planner'
+                : 'Eesti viljapuude lõikus, tüvede valgendamine ja püsikute hooldus',
+              keywords: [
+                'orchard',
+                'fruit',
+                'berry',
+                'pruning',
+                'apple',
+                'viljapuud',
+                'marjad',
+                'marjapoosad',
+                'ounapuu',
+                'loikus',
+                'pusikud'
+              ]
             }
           ]
         : []),
@@ -367,7 +424,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     });
 
     return [...baseItems, ...bedItems, ...plantItems];
-  }, [isEn, isDarkMode, comfortPrefs, beds, plants, isCloudAvailable, onOpenGardenAdvisor]);
+  }, [isEn, isDarkMode, comfortPrefs, beds, plants, isCloudAvailable, onOpenGardenAdvisor, onOpenCareWorkspace]);
 
   const filteredItems = useMemo(
     () => filterAndRankQuickJumpItems(allItems, query, 16),
@@ -467,7 +524,8 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     if (item.id === 'tool:vault') return <Package size={16} aria-hidden="true" />;
     if (item.id === 'tool:clinic') return <Stethoscope size={16} aria-hidden="true" />;
     if (item.id === 'tool:advisor') return <Compass size={16} aria-hidden="true" />;
-    if (item.id === 'tool:soil') return <FlaskConical size={16} aria-hidden="true" />;
+    if (item.id === 'tool:soil' || item.id === 'tool:soil_compost') return <FlaskConical size={16} aria-hidden="true" />;
+    if (item.id === 'tool:orchard_care') return <Sprout size={16} aria-hidden="true" />;
     if (item.id === 'tool:binder') return <Printer size={16} aria-hidden="true" />;
     if (item.id === 'tool:share') return <Share2 size={16} aria-hidden="true" />;
     if (item.id === 'tool:settings') return <Settings size={16} aria-hidden="true" />;
