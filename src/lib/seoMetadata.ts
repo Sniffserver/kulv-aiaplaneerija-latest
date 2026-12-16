@@ -23,10 +23,10 @@ interface SeoDescriptor {
 
 const SEO_DESCRIPTORS: Record<SeoViewKey, SeoDescriptor> = {
   landing: {
-    titleEt: 'KÜLV – Eesti külvikalender ja aia planeerija',
+    titleEt: 'KÜLV – Aia- ja taimekasvatuse planeerija',
     titleEn: 'KÜLV – Estonian Garden & Sowing Calendar Planner',
     descriptionEt:
-      'Planeeri Eesti kliimasse sobiv aed: peenraplaan, külvikalender, öökülmahoiatused, seemnevaru ja AI Taimekliinik ühes tasuta veebirakenduses.',
+      'Põhjamaine aia- ja taimekasvatuse planeerija: päikese simulatsioon, peenarde paigutus, külvikalender ning aiapäevik.',
     descriptionEn:
       'Plan your Nordic garden for Estonian climate zones: bed designer, sowing calendar, frost alerts, seed vault, and AI Plant Clinic in one free web app.'
   },

@@ -146,7 +146,9 @@ export function getAllowedOrigins(): Set<string> {
 
   const origins = new Set(configuredOrigins);
 
-  if (process.env.NODE_ENV === 'production' && origins.size === 0) {
+  const production = isProduction();
+
+  if (production && origins.size === 0) {
     console.warn(
       JSON.stringify({
         timestamp: new Date().toISOString(),
@@ -158,7 +160,7 @@ export function getAllowedOrigins(): Set<string> {
     );
   }
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (!production) {
     for (const origin of developmentOrigins) {
       origins.add(origin);
     }
@@ -648,7 +650,7 @@ export function createApp(deps: AppDependencies = {}): Express {
       ok: true,
       timestamp: new Date().toISOString(),
       version: '1.0.0',
-      environment: process.env.NODE_ENV ?? 'development'
+      environment: isProduction() ? 'production' : (process.env.NODE_ENV ?? 'development')
     });
   });
 

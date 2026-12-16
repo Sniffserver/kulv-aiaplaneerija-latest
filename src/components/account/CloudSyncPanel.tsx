@@ -495,7 +495,10 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
         </form>
       )}
 
-      <LivePaymentSetupKit language={language} />
+      {typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('setup') === 'payments' && (
+          <LivePaymentSetupKit language={language} />
+        )}
 
       {activeReceipt && (
         <React.Suspense fallback={null}>

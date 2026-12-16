@@ -17,7 +17,6 @@ import {
   formatEurCents,
   validateReferralCode
 } from '../../services/billingClient';
-import { LivePaymentSetupKit } from './LivePaymentSetupKit';
 import type {
   BillingCatalogResponse,
   BillingSellerProfile,
@@ -115,6 +114,14 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
   if (!isOpen) return null;
 
   const activeCatalog = catalog.plans.length > 0 ? catalog : DEFAULT_BILLING_CATALOG;
+  const monthlyPlan =
+    activeCatalog.plans.find((p) => p.id === 'pro_monthly') ?? DEFAULT_BILLING_CATALOG.plans[1];
+  const annualPlan =
+    activeCatalog.plans.find((p) => p.id === 'pro_annual') ?? DEFAULT_BILLING_CATALOG.plans[2];
+  const annualSavingsPercent =
+    monthlyPlan.priceCents > 0
+      ? Math.max(0, Math.round((1 - annualPlan.priceCents / (monthlyPlan.priceCents * 12)) * 100))
+      : 59;
   const selectedPlan =
     activeCatalog.plans.find((p) => p.id === planId) ?? DEFAULT_BILLING_CATALOG.plans[2];
 
@@ -256,8 +263,8 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
         setCheckoutError({
           code: 'GATEWAY_NOT_CONFIGURED',
           message: isEn
-            ? 'Live Montonio or MakeCommerce merchant credentials are not configured yet. Connect your merchant keys in server Settings > Secrets to activate Estonian bank links.'
-            : 'Montonio või MakeCommerce kaupmehe ühendus pole serveris veel seadistatud. Lisa oma kaupmehe võtmed serveri seadetesse (Settings > Secrets), et Eesti pangalingid aktiveerida.'
+            ? 'Online checkout via Montonio / MakeCommerce is opening soon. You can continue using your 14-day KÜLV Pro trial and Free plan right now — no payment card needed.'
+            : 'Montonio / MakeCommerce veebimaksed avanevad peagi. Saad praegu rahulikult edasi kasutada 14-päevast KÜLV Pro prooviperioodi ja tasuta paketti — pangakaarti pole vaja.'
         });
       } else {
         setCheckoutError({
@@ -359,8 +366,8 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
               <span className="leading-relaxed">
                 {!activeCatalog.gatewayConfigured
                   ? isEn
-                    ? 'Checkout preview: live Montonio / MakeCommerce keys are not connected yet. You can inspect 24% VAT pricing and test partner codes below.'
-                    : 'Kassa eelvaade: Montonio / MakeCommerce kaupmehe ühendus pole veel aktiveeritud. Saad allpool kontrollida 24% KM hindasid ja sooduskoode.'
+                    ? 'Checkout preview: live Montonio / MakeCommerce bank-link checkout is opening soon. Enjoy your full 14-day KÜLV Pro trial right now, or inspect 24% VAT pricing and partner codes below.'
+                    : 'Kassa eelvaade: Montonio / MakeCommerce pangalingi maksed avanevad peagi. Kasuta praegu 14-päevast KÜLV Pro prooviperioodi või kontrolli allpool 24% KM hindasid ja sooduskoode.'
                   : isEn
                     ? 'Sandbox test mode active: payments run against the Montonio / MakeCommerce test gateway — no real bank charge will occur.'
                     : 'Testrežiim (Sandbox) on aktiivne: maksed suunatakse Montonio / MakeCommerce testkeskkonda — reaalset raha ei broneerita.'}
@@ -391,7 +398,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
             >
               <div className="text-xs font-semibold">{isEn ? 'Monthly' : 'Kuumakse'}</div>
               <div className="mt-0.5 text-base font-bold font-mono tabular-nums">
-                {formatEurCents(490, language)}
+                {formatEurCents(monthlyPlan.priceCents, language)}
                 <span className="text-xs font-normal">/{isEn ? 'mo' : 'kuu'}</span>
               </div>
             </button>
@@ -413,12 +420,14 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
             >
               <div className="flex items-center justify-between gap-1 text-xs font-semibold">
                 <span>{isEn ? 'Annual Pass' : 'Aastapass'}</span>
-                <span className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold font-mono tabular-nums">
-                  -50%
-                </span>
+                {annualSavingsPercent > 0 && (
+                  <span className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold font-mono tabular-nums">
+                    -{annualSavingsPercent}%
+                  </span>
+                )}
               </div>
               <div className="mt-0.5 text-base font-bold font-mono tabular-nums">
-                {formatEurCents(2900, language)}
+                {formatEurCents(annualPlan.priceCents, language)}
                 <span className="text-xs font-normal">/{isEn ? 'yr' : 'aasta'}</span>
               </div>
             </button>
@@ -733,9 +742,6 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
                   <span className="leading-relaxed font-medium">{checkoutError.message}</span>
                 </div>
-                {checkoutError.code === 'GATEWAY_NOT_CONFIGURED' && (
-                  <LivePaymentSetupKit language={language} defaultOpen />
-                )}
               </div>
             )}
 

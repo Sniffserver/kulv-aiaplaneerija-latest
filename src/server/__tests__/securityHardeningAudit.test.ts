@@ -328,4 +328,41 @@ describe('Security Hardening Regression & PoC Verification', () => {
       expect(merchantReferenceParamSchema.safeParse(ref).success).toBe(true);
     });
   });
+
+  describe('PoC 4: Cloud Run Production Environment Parity', () => {
+    it('treats K_SERVICE Cloud Run deployments as production for /health and CORS origins', async () => {
+      const prevNodeEnv = process.env.NODE_ENV;
+      const prevKService = process.env.K_SERVICE;
+      const prevCors = process.env.CORS_ORIGINS;
+      try {
+        delete process.env.NODE_ENV;
+        process.env.K_SERVICE = 'kulv-prod';
+        process.env.CORS_ORIGINS = 'https://kulv.ee';
+
+        const app = createApp();
+        const healthRes = await request(app).get('/health');
+        expect(healthRes.status).toBe(200);
+        expect(healthRes.body.environment).toBe('production');
+
+        // Localhost development origin must NOT receive CORS allow header in Cloud Run production
+        const devOriginRes = await request(app)
+          .get('/api/billing/plans')
+          .set('Origin', 'http://localhost:3000');
+        expect(devOriginRes.headers['access-control-allow-origin']).toBeUndefined();
+
+        // Configured production origin IS allowed
+        const prodOriginRes = await request(app)
+          .get('/api/billing/plans')
+          .set('Origin', 'https://kulv.ee');
+        expect(prodOriginRes.headers['access-control-allow-origin']).toBe('https://kulv.ee');
+      } finally {
+        if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = prevNodeEnv;
+        if (prevKService === undefined) delete process.env.K_SERVICE;
+        else process.env.K_SERVICE = prevKService;
+        if (prevCors === undefined) delete process.env.CORS_ORIGINS;
+        else process.env.CORS_ORIGINS = prevCors;
+      }
+    });
+  });
 });
