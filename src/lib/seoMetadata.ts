@@ -34,9 +34,9 @@ const SEO_DESCRIPTORS: Record<SeoViewKey, SeoDescriptor> = {
     titleEt: 'KÜLV Pro hinnakiri – Eesti pangalingid ja aastapass',
     titleEn: 'KÜLV Pro Pricing – Estonian Bank Links & Annual Pass',
     descriptionEt:
-      'Alusta tasuta või vali KÜLV Pro kuumakse (€4.90) või aastapass (€29). Mugav tasumine Eesti pangalinkidega (Swedbank, SEB, LHV, Coop, Luminor).',
+      'Alusta tasuta või vali KÜLV Pro kuumakse (€5.90) või aastapass (€29). Mugav tasumine Eesti pangalinkidega (Swedbank, SEB, LHV, Coop, Luminor).',
     descriptionEn:
-      'Start free or upgrade to KÜLV Pro (€4.90/mo or €29/yr) with Estonian bank links, 24% VAT receipts, unlimited beds, rotation, and AI Clinic.'
+      'Start free or upgrade to KÜLV Pro (€5.90/mo or €29/yr) with Estonian bank links, 24% VAT receipts, unlimited beds, rotation, and AI Clinic.'
   },
   legal: {
     titleEt: 'Privaatsuspoliitika ja kasutustingimused – KÜLV',

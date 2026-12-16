@@ -480,10 +480,7 @@ service cloud.firestore {
           && incoming().taskId == existing().taskId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && (
-            incoming().diff(existing()).affectedKeys().hasOnly(['isCompleted', 'payload', 'updatedAt']) ||
-            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dueDate', 'category', 'isCompleted', 'payload', 'updatedAt'])
-          )
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dueDate', 'category', 'isCompleted', 'payload', 'updatedAt'])
           && hasOwnerParent(userId);
 
         allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(taskId) && hasOwnerParent(userId);

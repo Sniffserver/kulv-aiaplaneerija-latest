@@ -283,6 +283,18 @@ function resolveTrustedClientIp(req: Request, trustProxyHops: number): string {
   return '127.0.0.1';
 }
 
+function createTrustedIpKeyGenerator(trustProxyHops: number): (req: Request) => string {
+  return (req: Request) => ipKeyGenerator(resolveTrustedClientIp(req, trustProxyHops));
+}
+
+function resolveTrustedRequestHost(req: Request, trustProxyHops: number): string | undefined {
+  if (trustProxyHops > 0 && typeof req.headers['x-forwarded-host'] === 'string') {
+    const forwarded = req.headers['x-forwarded-host'].split(',')[0]?.trim();
+    if (forwarded) return forwarded;
+  }
+  return req.header('host');
+}
+
 function setClinicQuotaHeaders(res: Response, quota: PlantClinicQuotaSnapshot): void {
   res.setHeader('X-Kulv-Clinic-Plan', quota.plan);
   res.setHeader('X-Kulv-Clinic-Used', String(quota.used));
@@ -307,17 +319,7 @@ export function createWeatherLimiter(trustProxyHops: number = getTrustProxyHops(
     limit: 30,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    keyGenerator: (req: Request) => {
-      const forwardedIp = extractForwardedForIp(req, trustProxyHops);
-      const rawIp = forwardedIp ?? req.ip ?? req.socket?.remoteAddress ?? '127.0.0.1';
-      const clientIp =
-        isIP(rawIp) !== 0
-          ? rawIp
-          : req.socket?.remoteAddress && isIP(req.socket.remoteAddress) !== 0
-            ? req.socket.remoteAddress
-            : '127.0.0.1';
-      return ipKeyGenerator(clientIp);
-    },
+    keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
     handler: (req: Request, res: Response) => {
       const requestId =
         typeof res.locals.requestId === 'string'
@@ -349,17 +351,7 @@ export function createDiagnosisLimiter(trustProxyHops: number = getTrustProxyHop
     limit: 12,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    keyGenerator: (req: Request) => {
-      const forwardedIp = extractForwardedForIp(req, trustProxyHops);
-      const rawIp = forwardedIp ?? req.ip ?? req.socket?.remoteAddress ?? '127.0.0.1';
-      const clientIp =
-        isIP(rawIp) !== 0
-          ? rawIp
-          : req.socket?.remoteAddress && isIP(req.socket.remoteAddress) !== 0
-            ? req.socket.remoteAddress
-            : '127.0.0.1';
-      return ipKeyGenerator(clientIp);
-    },
+    keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
     handler: (req: Request, res: Response) => {
       const requestId =
         typeof res.locals.requestId === 'string'
@@ -392,17 +384,7 @@ export function createAdvisorLimiter(trustProxyHops: number = getTrustProxyHops(
     limit: 18,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    keyGenerator: (req: Request) => {
-      const forwardedIp = extractForwardedForIp(req, trustProxyHops);
-      const rawIp = forwardedIp ?? req.ip ?? req.socket?.remoteAddress ?? '127.0.0.1';
-      const clientIp =
-        isIP(rawIp) !== 0
-          ? rawIp
-          : req.socket?.remoteAddress && isIP(req.socket.remoteAddress) !== 0
-            ? req.socket.remoteAddress
-            : '127.0.0.1';
-      return ipKeyGenerator(clientIp);
-    },
+    keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
     handler: (req: Request, res: Response) => {
       const requestId =
         typeof res.locals.requestId === 'string'
@@ -435,17 +417,7 @@ export function createBillingLimiter(trustProxyHops: number = getTrustProxyHops(
     limit: 20,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    keyGenerator: (req: Request) => {
-      const forwardedIp = extractForwardedForIp(req, trustProxyHops);
-      const rawIp = forwardedIp ?? req.ip ?? req.socket?.remoteAddress ?? '127.0.0.1';
-      const clientIp =
-        isIP(rawIp) !== 0
-          ? rawIp
-          : req.socket?.remoteAddress && isIP(req.socket.remoteAddress) !== 0
-            ? req.socket.remoteAddress
-            : '127.0.0.1';
-      return ipKeyGenerator(clientIp);
-    },
+    keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
     handler: (_req: Request, res: Response) => {
       if (!res.getHeader('Retry-After')) {
         res.setHeader('Retry-After', '60');
@@ -465,17 +437,7 @@ export function createApiLimiter(trustProxyHops: number = getTrustProxyHops()): 
     limit: 120,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    keyGenerator: (req: Request) => {
-      const forwardedIp = extractForwardedForIp(req, trustProxyHops);
-      const rawIp = forwardedIp ?? req.ip ?? req.socket?.remoteAddress ?? '127.0.0.1';
-      const clientIp =
-        isIP(rawIp) !== 0
-          ? rawIp
-          : req.socket?.remoteAddress && isIP(req.socket.remoteAddress) !== 0
-            ? req.socket.remoteAddress
-            : '127.0.0.1';
-      return ipKeyGenerator(clientIp);
-    },
+    keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
     handler: (_req: Request, res: Response) => {
       if (!res.getHeader('Retry-After')) {
         res.setHeader('Retry-After', '60');
@@ -494,17 +456,7 @@ export function createWebhookLimiter(trustProxyHops: number = getTrustProxyHops(
     limit: 120,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    keyGenerator: (req: Request) => {
-      const forwardedIp = extractForwardedForIp(req, trustProxyHops);
-      const rawIp = forwardedIp ?? req.ip ?? req.socket?.remoteAddress ?? '127.0.0.1';
-      const clientIp =
-        isIP(rawIp) !== 0
-          ? rawIp
-          : req.socket?.remoteAddress && isIP(req.socket.remoteAddress) !== 0
-            ? req.socket.remoteAddress
-            : '127.0.0.1';
-      return ipKeyGenerator(clientIp);
-    },
+    keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
     handler: (_req: Request, res: Response) => {
       if (!res.getHeader('Retry-After')) {
         res.setHeader('Retry-After', '60');
@@ -721,14 +673,18 @@ export function createApp(deps: AppDependencies = {}): Express {
   });
 
   app.get('/robots.txt', (req: Request, res: Response) => {
-    const origin = resolvePublicOrigin(process.env, req);
+    const origin = resolvePublicOrigin(process.env, req, {
+      trustForwardedHeaders: trustProxyHops > 0
+    });
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
     return res.status(200).send(buildRobotsTxt(origin));
   });
 
   app.get('/sitemap.xml', (req: Request, res: Response) => {
-    const origin = resolvePublicOrigin(process.env, req);
+    const origin = resolvePublicOrigin(process.env, req, {
+      trustForwardedHeaders: trustProxyHops > 0
+    });
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
     return res.status(200).send(buildSitemapXml(origin));
@@ -1030,27 +986,28 @@ export function createApp(deps: AppDependencies = {}): Express {
       billingService,
       { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
     );
-    const currentQuota = plantClinicQuota.peek(quotaSubject, cloudUsedFloor);
-    if (currentQuota.remaining <= 0) {
-      setClinicQuotaHeaders(res, currentQuota);
+    const reservation = plantClinicQuota.tryReserve(quotaSubject, cloudUsedFloor);
+    if (!reservation.allowed) {
+      setClinicQuotaHeaders(res, reservation.snapshot);
       res.setHeader('Cache-Control', 'no-store');
       return res.status(429).json({
         error:
           parsed.data.language === 'en'
-            ? `Monthly Plant Clinic limit reached (${currentQuota.used}/${currentQuota.limit}). Upgrade to KÜLV Pro for 30 monthly photo diagnoses.`
-            : `Kuu taimekliiniku limiit on täis (${currentQuota.used}/${currentQuota.limit}). Uuenda KÜLV Pro paketile, et saada 30 fotoanalüüsi kuus.`,
+            ? `Monthly Plant Clinic limit reached (${reservation.snapshot.used}/${reservation.snapshot.limit}). Upgrade to KÜLV Pro for 30 monthly photo diagnoses.`
+            : `Kuu taimekliiniku limiit on täis (${reservation.snapshot.used}/${reservation.snapshot.limit}). Uuenda KÜLV Pro paketile, et saada 30 fotoanalüüsi kuus.`,
         code: 'CLINIC_QUOTA_EXCEEDED',
-        quota: currentQuota
+        quota: reservation.snapshot
       });
     }
 
     try {
       const result = await diagnosePlantHandler(parsed.data);
-      const updatedQuota = plantClinicQuota.recordUsage(quotaSubject, cloudUsedFloor);
+      const updatedQuota = reservation.commit();
       setClinicQuotaHeaders(res, updatedQuota);
       res.setHeader('Cache-Control', 'no-store');
       return res.json(result);
     } catch (error: unknown) {
+      reservation.release();
       if (error instanceof PlantDiagnosisServiceError) {
         console.warn(
           JSON.stringify({
@@ -1118,27 +1075,28 @@ export function createApp(deps: AppDependencies = {}): Express {
       billingService,
       { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
     );
-    const currentQuota = gardenAdvisorQuota.peek(quotaSubject);
-    if (currentQuota.remaining <= 0) {
-      setAdvisorQuotaHeaders(res, currentQuota);
+    const reservation = gardenAdvisorQuota.tryReserve(quotaSubject);
+    if (!reservation.allowed) {
+      setAdvisorQuotaHeaders(res, reservation.snapshot);
       res.setHeader('Cache-Control', 'no-store');
       return res.status(429).json({
         error:
           parsed.data.language === 'en'
-            ? `Monthly Garden Advisor limit reached (${currentQuota.used}/${currentQuota.limit}). Upgrade to KÜLV Season Pass for 50 monthly advisor questions.`
-            : `Kuu aianõustaja limiit on täis (${currentQuota.used}/${currentQuota.limit}). Uuenda KÜLV Hooajapassile, et saada 50 nõustamisküsimust kuus.`,
+            ? `Monthly Garden Advisor limit reached (${reservation.snapshot.used}/${reservation.snapshot.limit}). Upgrade to KÜLV Season Pass for 50 monthly advisor questions.`
+            : `Kuu aianõustaja limiit on täis (${reservation.snapshot.used}/${reservation.snapshot.limit}). Uuenda KÜLV Hooajapassile, et saada 50 nõustamisküsimust kuus.`,
         code: 'ADVISOR_QUOTA_EXCEEDED',
-        quota: currentQuota
+        quota: reservation.snapshot
       });
     }
 
     try {
       const result = await adviseGardenHandler(parsed.data);
-      const updatedQuota = gardenAdvisorQuota.recordUsage(quotaSubject);
+      const updatedQuota = reservation.commit();
       setAdvisorQuotaHeaders(res, updatedQuota);
       res.setHeader('Cache-Control', 'no-store');
       return res.json(result);
     } catch (error: unknown) {
+      reservation.release();
       if (error instanceof GardenAdvisorServiceError) {
         console.warn(
           JSON.stringify({
@@ -1203,11 +1161,8 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   app.get('/api/billing/readiness', billingLimiter, (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
-    const forwardedHost =
-      typeof req.headers['x-forwarded-host'] === 'string'
-        ? req.headers['x-forwarded-host'].split(',')[0]?.trim()
-        : req.header('host');
-    return res.json(billingService.getReadiness(forwardedHost));
+    const requestHost = resolveTrustedRequestHost(req, trustProxyHops);
+    return res.json(billingService.getReadiness(requestHost));
   });
 
   app.post('/api/billing/validate-code', billingLimiter, (req: Request, res: Response) => {
@@ -1242,11 +1197,8 @@ export function createApp(deps: AppDependencies = {}): Express {
     }
 
     try {
-      const forwardedHost =
-        typeof req.headers['x-forwarded-host'] === 'string'
-          ? req.headers['x-forwarded-host'].split(',')[0]?.trim()
-          : req.header('host');
-      const session = await billingService.initiateCheckout(parsed.data, forwardedHost);
+      const requestHost = resolveTrustedRequestHost(req, trustProxyHops);
+      const session = await billingService.initiateCheckout(parsed.data, requestHost);
       return res.status(201).json(session);
     } catch (error: unknown) {
       if (error instanceof BillingServiceError) {
@@ -1411,7 +1363,9 @@ export async function registerStaticServing(app: Express): Promise<void> {
           return next();
         }
 
-        const origin = resolvePublicOrigin(process.env, req);
+        const origin = resolvePublicOrigin(process.env, req, {
+          trustForwardedHeaders: getTrustProxyHops() > 0
+        });
         const chunks: Buffer[] = [];
         const origWrite = res.write.bind(res);
         const origEnd = res.end.bind(res);
@@ -1544,7 +1498,9 @@ export async function registerStaticServing(app: Express): Promise<void> {
     }
 
     const indexPath = path.join(distPath, 'index.html');
-    const origin = resolvePublicOrigin(process.env, req);
+    const origin = resolvePublicOrigin(process.env, req, {
+      trustForwardedHeaders: getTrustProxyHops() > 0
+    });
     try {
       const rawHtml = fs.readFileSync(indexPath, 'utf8');
       const html = injectAbsoluteSeoUrls(rawHtml, origin);

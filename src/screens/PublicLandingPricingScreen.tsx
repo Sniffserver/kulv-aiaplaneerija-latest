@@ -17,8 +17,11 @@ import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
 import { EstonianSeedStoreLinks } from '../components/monetization/EstonianSeedStoreLinks';
 import { EstonianCheckoutSheet } from '../components/monetization/EstonianCheckoutSheet';
 import { SocialSharePreviewCard } from '../components/monetization/SocialSharePreviewCard';
+import { DEFAULT_PLANTS } from '../data/defaultPlants';
+import { BLOG_ARTICLES } from '../data/blogArticles';
 import {
   DEFAULT_BILLING_CATALOG,
+  VERIFIED_PLAN_CHANGED_EVENT,
   fetchBillingCatalog,
   formatEurCents,
   getCachedBillingReadiness,
@@ -98,7 +101,19 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
   const [openFaqId, setOpenFaqId] = useState<string>('climate');
   const [seedSearchCrop, setSeedSearchCrop] = useState<string>('Tomat');
   const [flatlayImgFailed, setFlatlayImgFailed] = useState<boolean>(false);
-  const [verifiedPlan] = useState<StoredVerifiedPlan | null>(() => loadStoredVerifiedPlan());
+  const [verifiedPlan, setVerifiedPlan] = useState<StoredVerifiedPlan | null>(() =>
+    loadStoredVerifiedPlan()
+  );
+
+  useEffect(() => {
+    const syncPlan = () => setVerifiedPlan(loadStoredVerifiedPlan());
+    window.addEventListener(VERIFIED_PLAN_CHANGED_EVENT, syncPlan);
+    window.addEventListener('storage', syncPlan);
+    return () => {
+      window.removeEventListener(VERIFIED_PLAN_CHANGED_EVENT, syncPlan);
+      window.removeEventListener('storage', syncPlan);
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -269,7 +284,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 {isEn ? 'Nordic & Estonian crops' : 'Põhjamaiseid taimesorte'}
               </dt>
               <dd className="m-0 font-mono tabular-nums text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">
-                73
+                {DEFAULT_PLANTS.length}
               </dd>
               <dd className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Annuals, herbs, fruit trees & berries' : 'Köögiviljad, ürdid, viljapuud ja marjad'}
@@ -293,7 +308,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 {isEn ? 'Seasonal growing guides' : 'Eesti hooajajuhendit'}
               </dt>
               <dd className="m-0 font-mono tabular-nums text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">
-                13
+                {BLOG_ARTICLES.length}
               </dd>
               <dd className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Seed starting, blight, soil & winter prep' : 'Ettekülv, lehemädanik, muld ja talvekaitse'}
@@ -1118,7 +1133,10 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
         language={language}
         catalog={catalog}
         seller={seller}
-        onClose={() => setCheckoutSelection(null)}
+        onClose={() => {
+          setCheckoutSelection(null);
+          setVerifiedPlan(loadStoredVerifiedPlan());
+        }}
         onOpenLegal={(tab) => {
           setCheckoutSelection(null);
           onOpenLegal(tab);

@@ -1,6 +1,6 @@
 /**
  * Server-side monthly quota enforcement for KÜLV AI Plant Clinic.
- * Protects Gemini API spend by enforcing 3 diagnoses/month on Free tier
+ * Protects Gemini API spend by enforcing 2 diagnoses/month on Free tier
  * and 30 diagnoses/month only for server-verified paid KÜLV Pro orders.
  */
 
@@ -40,9 +40,21 @@ export function parseBoundedCloudUsedFloor(raw: string | undefined): number {
   return Math.min(PRO_MONTHLY_CLINIC_LIMIT, parsed);
 }
 
+export type PlantClinicQuotaReservation =
+  | {
+      allowed: false;
+      snapshot: PlantClinicQuotaSnapshot;
+    }
+  | {
+      allowed: true;
+      commit: () => PlantClinicQuotaSnapshot;
+      release: () => void;
+    };
+
 export function createPlantClinicQuotaStore(options: { now?: () => number } = {}) {
   const getNow = options.now ?? (() => Date.now());
   const usageMap = new Map<string, number>();
+  const inFlightMap = new Map<string, number>();
 
   const pruneIfNeeded = (activeMonthKey: string) => {
     if (usageMap.size < MAX_QUOTA_ENTRIES) return;
@@ -155,10 +167,65 @@ export function createPlantClinicQuotaStore(options: { now?: () => number } = {}
     };
   };
 
+  const tryReserve = (
+    subject: ResolvedQuotaSubject,
+    cloudUsedFloor?: number
+  ): PlantClinicQuotaReservation => {
+    const serverUsed = usageMap.get(subject.bucketKey) ?? 0;
+    const floor = normalizeFloor(subject, cloudUsedFloor);
+    const inFlight = inFlightMap.get(subject.bucketKey) ?? 0;
+    const effectiveUsed = Math.max(serverUsed, floor) + inFlight;
+
+    if (effectiveUsed >= subject.limit) {
+      return {
+        allowed: false,
+        snapshot: {
+          plan: subject.plan,
+          used: Math.min(subject.limit, effectiveUsed),
+          limit: subject.limit,
+          remaining: 0,
+          monthKey: subject.monthKey,
+          resetAt: subject.resetAt
+        }
+      };
+    }
+
+    inFlightMap.set(subject.bucketKey, inFlight + 1);
+    let settled = false;
+
+    const releaseSlot = () => {
+      const current = inFlightMap.get(subject.bucketKey) ?? 0;
+      if (current <= 1) {
+        inFlightMap.delete(subject.bucketKey);
+      } else {
+        inFlightMap.set(subject.bucketKey, current - 1);
+      }
+    };
+
+    return {
+      allowed: true,
+      commit: () => {
+        if (!settled) {
+          settled = true;
+          releaseSlot();
+          return recordUsage(subject, cloudUsedFloor);
+        }
+        return peek(subject, cloudUsedFloor);
+      },
+      release: () => {
+        if (!settled) {
+          settled = true;
+          releaseSlot();
+        }
+      }
+    };
+  };
+
   return {
     resolveSubject,
     peek,
-    recordUsage
+    recordUsage,
+    tryReserve
   };
 }
 

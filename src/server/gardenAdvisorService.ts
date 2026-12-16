@@ -306,6 +306,7 @@ export async function adviseGarden(req: GardenAdvisorRequest): Promise<GardenAdv
   }
 
   const ai = getAdvisorGeminiClient(apiKey);
+  const controller = new AbortController();
   let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
 
   try {
@@ -313,6 +314,7 @@ export async function adviseGarden(req: GardenAdvisorRequest): Promise<GardenAdv
       model: ADVISOR_MODEL,
       contents: buildUserPrompt(req),
       config: {
+        abortSignal: controller.signal,
         systemInstruction: buildSystemInstruction(req.language),
         responseMimeType: 'application/json',
         responseSchema: ADVISOR_RESPONSE_SCHEMA,
@@ -324,6 +326,7 @@ export async function adviseGarden(req: GardenAdvisorRequest): Promise<GardenAdv
 
     const timeoutPromise = new Promise<never>((_resolve, reject) => {
       timeoutHandle = setTimeout(() => {
+        controller.abort();
         reject(new Error('TIMEOUT'));
       }, ADVISOR_TIMEOUT_MS);
     });

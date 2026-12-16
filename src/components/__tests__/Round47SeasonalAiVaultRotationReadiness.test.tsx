@@ -24,30 +24,32 @@ import type { AppSettings, GardenBed, JournalEntry, WeatherInfo } from '../../ty
 
 vi.mock('../../services/gardenAdvisorClient', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/gardenAdvisorClient')>();
+  const mockAdvice = {
+    summary: 'Kata tomatid öösel kattelooriga ja tuuluta kasvuhoonet hommikul.',
+    actions: [
+      {
+        title: 'Kata tomatipeenar kahekordse kattelooriga',
+        rationale: 'Kaitseb õrnu lehti -1,5 °C öökülma eest.',
+        category: 'general' as const,
+        dueInDays: 0,
+        bedName: 'Kasvuhoone'
+      },
+      {
+        title: 'Kasta kasvuhoonet hommikul sooja veega',
+        rationale: 'Vähendab öist kondentsi ja lehehaiguste riski.',
+        category: 'water' as const,
+        dueInDays: 1,
+        bedName: 'Kasvuhoone'
+      }
+    ],
+    cautions: ['Öökülmaoht täna öösel (-1,5 °C)'],
+    followUpSuggestions: ['Millal on ohutu suvikõrvits avamaale istutada?'],
+    analyzedAt: '2026-05-14T10:00:00.000Z'
+  };
   return {
     ...actual,
-    requestGardenAdvice: vi.fn().mockResolvedValue({
-      summary: 'Kata tomatid öösel kattelooriga ja tuuluta kasvuhoonet hommikul.',
-      actions: [
-        {
-          title: 'Kata tomatipeenar kahekordse kattelooriga',
-          rationale: 'Kaitseb õrnu lehti -1,5 °C öökülma eest.',
-          category: 'general',
-          dueInDays: 0,
-          bedName: 'Kasvuhoone'
-        },
-        {
-          title: 'Kasta kasvuhoonet hommikul sooja veega',
-          rationale: 'Vähendab öist kondentsi ja lehehaiguste riski.',
-          category: 'water',
-          dueInDays: 1,
-          bedName: 'Kasvuhoone'
-        }
-      ],
-      cautions: ['Öökülmaoht täna öösel (-1,5 °C)'],
-      followUpSuggestions: ['Millal on ohutu suvikõrvits avamaale istutada?'],
-      analyzedAt: '2026-05-14T10:00:00.000Z'
-    })
+    requestGardenAdvice: vi.fn().mockResolvedValue(mockAdvice),
+    requestGardenAdviceWithQuota: vi.fn().mockResolvedValue({ advice: mockAdvice, quota: null })
   };
 });
 

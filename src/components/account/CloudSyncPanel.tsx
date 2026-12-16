@@ -125,6 +125,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
   void entitlementsRevision;
   const entitlements = getClientEntitlements();
   const isPro = entitlements.tier === 'pro';
+  const isTrial = entitlements.tier === 'trial';
   const storedPlan = loadStoredVerifiedPlan();
   const expiryLabel = formatExpiryDate(entitlements.expiresAt, language);
   const syncedTimeLabel = formatSyncTime(lastSyncedAt, language);
@@ -148,9 +149,13 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
       : isEn
         ? 'KÜLV Pro Annual'
         : 'KÜLV Pro Aastapass'
-    : isEn
-      ? 'KÜLV Free'
-      : 'KÜLV Tasuta';
+    : isTrial
+      ? isEn
+        ? `KÜLV Pro Trial (${entitlements.trialDaysRemaining}d left)`
+        : `KÜLV Pro Prooviperiood (${entitlements.trialDaysRemaining} p jäänud)`
+      : isEn
+        ? 'KÜLV Free'
+        : 'KÜLV Tasuta';
 
   const handleRestoreSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -319,26 +324,24 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
             <span data-testid="cloud_plan_label">{planNameLabel}</span>
           </div>
           <p className="m-0 mt-0.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
-            {isPro ? (
-              <>
-                {isEn ? 'Unlimited beds' : 'Piiramatu arv peenraid'}
-                {' · '}
-                {typeof cloudClinicUsed === 'number'
-                  ? `${cloudClinicUsed} / ${entitlements.monthlyClinicLimit} ${isEn ? 'AI scans this month' : 'AI analüüsi sel kuul'}`
-                  : `${entitlements.monthlyClinicLimit} ${isEn ? 'AI scans/mo' : 'AI analüüsi/kuu'}`}
-                {expiryLabel
-                  ? ` · ${isEn ? 'Valid until' : 'Kehtib kuni'} ${expiryLabel}`
-                  : ''}
-              </>
-            ) : (
-              <>
-                {isEn ? 'Up to 2 beds' : 'Kuni 2 peenart'}
-                {' · '}
-                {typeof cloudClinicUsed === 'number'
-                  ? `${cloudClinicUsed} / ${entitlements.monthlyClinicLimit} ${isEn ? 'AI scans this month' : 'AI analüüsi sel kuul'}`
-                  : `${entitlements.monthlyClinicLimit} ${isEn ? 'AI scans/mo' : 'AI analüüsi/kuu'}`}
-              </>
-            )}
+            {entitlements.maxBeds === null
+              ? isEn
+                ? 'Unlimited beds'
+                : 'Piiramatu arv peenraid'
+              : entitlements.maxBeds === 1
+                ? isEn
+                  ? '1 bed'
+                  : '1 peenar'
+                : isEn
+                  ? `Up to ${entitlements.maxBeds} beds`
+                  : `Kuni ${entitlements.maxBeds} peenart`}
+            {' · '}
+            {typeof cloudClinicUsed === 'number'
+              ? `${cloudClinicUsed} / ${entitlements.monthlyClinicLimit} ${isEn ? 'AI scans this month' : 'AI analüüsi sel kuul'}`
+              : `${entitlements.monthlyClinicLimit} ${isEn ? 'AI scans/mo' : 'AI analüüsi/kuu'}`}
+            {isPro && expiryLabel
+              ? ` · ${isEn ? 'Valid until' : 'Kehtib kuni'} ${expiryLabel}`
+              : ''}
           </p>
         </div>
 

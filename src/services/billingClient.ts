@@ -527,10 +527,13 @@ export function loadStoredVerifiedPlan(): StoredVerifiedPlan | null {
   }
 }
 
+export const VERIFIED_PLAN_CHANGED_EVENT = 'kulv-verified-plan-changed';
+
 export function saveStoredVerifiedPlan(plan: StoredVerifiedPlan): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(VERIFIED_PLAN_STORAGE_KEY, JSON.stringify(plan));
+    window.dispatchEvent(new Event(VERIFIED_PLAN_CHANGED_EVENT));
   } catch {
     // Ignore storage quota errors
   }
@@ -540,6 +543,7 @@ export function clearStoredVerifiedPlan(): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(VERIFIED_PLAN_STORAGE_KEY);
+    window.dispatchEvent(new Event(VERIFIED_PLAN_CHANGED_EVENT));
   } catch {
     // Ignore storage errors
   }

@@ -321,7 +321,7 @@ describe('Round 20 — Navigation Shell, Modals & Quick-Add Sheets Craft Polish'
 
     const { container: bedContainer } = render(
       <GardenProvider>
-        <AddBedDialog isOpen={true} onDismiss={vi.fn()} onConfirm={vi.fn()} currentBedCount={1} />
+        <AddBedDialog isOpen={true} onDismiss={vi.fn()} onConfirm={vi.fn()} currentBedCount={0} />
       </GardenProvider>
     );
     expect(screen.getByTestId('add_bed_dialog_backdrop').className).toContain('kulv-backdrop-enter');

@@ -174,27 +174,54 @@ describe('Round 34 — AI Garden Advisor, Harvest Insights, and Backup Safety', 
 
   it('GardenAdvisorDialog submits garden context, renders actionable steps, adds tasks in one tap, and passes axe', async () => {
     const onAddTask = vi.fn();
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          summary:
-            'Kuna järgmistel öödel langeb temperatuur 1°C-ni, kata kasvuhoone tomatid ööseks kattelooriga ja kasta hommikuti.',
-          actions: [
-            {
-              title: 'Pane ööseks kasvuhoonesse topelt katteloor',
-              rationale: 'Kaitseb noori tomatitaimi varajase öökülma eest.',
-              category: 'general',
-              dueInDays: 0,
-              bedName: 'Kasvuhoone lõunapeenar'
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/api/garden-advisor/quota')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              tier: 'free',
+              used: 0,
+              limit: 3,
+              remaining: 3,
+              monthKey: '2026-05'
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          )
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            summary:
+              'Kuna järgmistel öödel langeb temperatuur 1°C-ni, kata kasvuhoone tomatid ööseks kattelooriga ja kasta hommikuti.',
+            actions: [
+              {
+                title: 'Pane ööseks kasvuhoonesse topelt katteloor',
+                rationale: 'Kaitseb noori tomatitaimi varajase öökülma eest.',
+                category: 'general',
+                dueInDays: 0,
+                bedName: 'Kasvuhoone lõunapeenar'
+              }
+            ],
+            cautions: ['Väldi õhtust kastmist enne külma ööd.'],
+            followUpSuggestions: ['Millal tomatid kasvuhoones toestada?'],
+            analyzedAt: '2026-05-14T08:00:00.000Z'
+          }),
+          {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Kulv-Advisor-Tier': 'free',
+              'X-Kulv-Advisor-Used': '1',
+              'X-Kulv-Advisor-Limit': '3',
+              'X-Kulv-Advisor-Remaining': '2',
+              'X-Kulv-Advisor-Month': '2026-05'
             }
-          ],
-          cautions: ['Väldi õhtust kastmist enne külma ööd.'],
-          followUpSuggestions: ['Millal tomatid kasvuhoones toestada?'],
-          analyzedAt: '2026-05-14T08:00:00.000Z'
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      )
-    );
+          }
+        )
+      );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     const { container } = render(
@@ -243,15 +270,32 @@ describe('Round 34 — AI Garden Advisor, Harvest Insights, and Backup Safety', 
   it('GardenAdvisorDialog surfaces real API errors cleanly without fabricated advice', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            error: 'AI advisor quota was temporarily reached.',
-            code: 'QUOTA_EXCEEDED'
-          }),
-          { status: 429, headers: { 'Content-Type': 'application/json' } }
-        )
-      )
+      vi.fn().mockImplementation((input: RequestInfo | URL) => {
+        const url = typeof input === 'string' ? input : input.toString();
+        if (url.includes('/api/garden-advisor/quota')) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                tier: 'free',
+                used: 2,
+                limit: 3,
+                remaining: 1,
+                monthKey: '2026-05'
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } }
+            )
+          );
+        }
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              error: 'AI advisor quota was temporarily reached.',
+              code: 'QUOTA_EXCEEDED'
+            }),
+            { status: 429, headers: { 'Content-Type': 'application/json' } }
+          )
+        );
+      })
     );
 
     render(

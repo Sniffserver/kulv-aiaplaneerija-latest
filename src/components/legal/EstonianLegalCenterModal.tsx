@@ -426,8 +426,8 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                   <li>
                     <strong>{isEn ? 'Pricing & Estonian VAT:' : 'Hinnad ja käibemaks:'}</strong>{' '}
                     {isEn
-                      ? 'All prices are stated in Euros (EUR) and include 24% Estonian VAT. KÜLV Free is €0; KÜLV Pro is €4.90/month or €29.00/year.'
-                      : 'Kõik hinnad on esitatud eurodes (EUR) ja sisaldavad 24% Eesti käibemaksu. KÜLV Tasuta on 0 €, KÜLV Pro kuumakse 4,90 € või aastapass 29,00 €.'}
+                      ? 'All prices are stated in Euros (EUR) and include 24% Estonian VAT. KÜLV Free is €0; KÜLV Pro is €5.90/month or €29.00/year.'
+                      : 'Kõik hinnad on esitatud eurodes (EUR) ja sisaldavad 24% Eesti käibemaksu. KÜLV Tasuta on 0 €, KÜLV Pro kuumakse 5,90 € või aastapass 29,00 €.'}
                   </li>
                   <li>
                     <strong>{isEn ? 'Payment Methods:' : 'Makseviisid:'}</strong>{' '}

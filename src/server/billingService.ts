@@ -470,6 +470,32 @@ export interface BillingServiceConfig {
   now?: () => number;
 }
 
+function isTrustedBillingHostname(hostname: string, env: NodeJS.ProcessEnv): boolean {
+  const normalized = hostname.toLowerCase();
+  if (
+    normalized === 'localhost' ||
+    normalized === '127.0.0.1' ||
+    normalized === 'kulv.ee' ||
+    normalized.endsWith('.kulv.ee') ||
+    normalized.endsWith('.run.app')
+  ) {
+    return true;
+  }
+  const rawCors = env.CORS_ORIGINS?.trim();
+  if (!rawCors) return false;
+  for (const entry of rawCors.split(',')) {
+    try {
+      const parsed = new URL(entry.trim());
+      if (parsed.hostname.toLowerCase() === normalized) {
+        return true;
+      }
+    } catch {
+      // Ignore malformed CORS_ORIGINS entries
+    }
+  }
+  return false;
+}
+
 export function resolveSafePublicBaseUrl(env: NodeJS.ProcessEnv, fallbackHostHeader?: string): string {
   const configured = env.APP_URL?.trim();
   if (configured) {
@@ -493,13 +519,15 @@ export function resolveSafePublicBaseUrl(env: NodeJS.ProcessEnv, fallbackHostHea
       const portNum = match[2] ? Number(match[2]) : null;
       if (portNum === null || (portNum >= 1 && portNum <= 65535)) {
         const hostname = match[1].toLowerCase();
-        const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
-        return `${isLocal ? 'http' : 'https'}://${cleanHost}`;
+        if (isTrustedBillingHostname(hostname, env)) {
+          const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
+          return `${isLocal ? 'http' : 'https'}://${cleanHost}`;
+        }
       }
     }
   }
 
-  return 'http://localhost:3000';
+  return env.NODE_ENV === 'production' ? 'https://kulv.ee' : 'http://localhost:3000';
 }
 
 export function createBillingService(config: BillingServiceConfig = {}) {
@@ -584,9 +612,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       entitlementSecretConfigured &&
       seller.configured;
 
-    const geminiConfigured = Boolean(
-      (env.GEMINI_API_KEY?.trim() || env.API_KEY?.trim() || '').length > 0
-    );
+    const geminiConfigured = Boolean((env.GEMINI_API_KEY?.trim() || '').length > 0);
     const weatherConfigured = Boolean(env.OPENWEATHER_API_KEY?.trim());
     const corsConfigured = Boolean(env.CORS_ORIGINS?.trim());
     const sellerVatComplete = Boolean(
@@ -645,7 +671,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     const { provider, sandboxMode } = getActiveProvider();
     const env = getEnv();
     const nowMs = getNow();
-    const merchantReference = `KULV-${nowMs.toString(36).toUpperCase()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    const merchantReference = `KULV-${nowMs.toString(36).toUpperCase()}-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
 
     if (provider === 'unconfigured') {
       throw new BillingServiceError(

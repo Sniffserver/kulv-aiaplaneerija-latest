@@ -411,12 +411,14 @@ export async function diagnosePlantPhoto(
     text: buildUserPrompt(req)
   };
 
+  const controller = new AbortController();
   let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
   try {
     const responsePromise = ai.models.generateContent({
       model: DIAGNOSIS_MODEL,
       contents: { parts: [imagePart, textPart] },
       config: {
+        abortSignal: controller.signal,
         systemInstruction: buildSystemInstruction(req.language),
         responseMimeType: 'application/json',
         responseSchema: DIAGNOSIS_RESPONSE_SCHEMA,
@@ -428,6 +430,7 @@ export async function diagnosePlantPhoto(
 
     const timeoutPromise = new Promise<never>((_resolve, reject) => {
       timeoutHandle = setTimeout(() => {
+        controller.abort();
         reject(new Error('TIMEOUT'));
       }, DIAGNOSIS_TIMEOUT_MS);
     });

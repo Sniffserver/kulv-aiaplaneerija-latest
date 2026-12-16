@@ -22,7 +22,7 @@ import {
   buildGardenAdvisorContext,
   fetchGardenAdvisorQuota,
   GardenAdvisorClientError,
-  requestGardenAdvice
+  requestGardenAdviceWithQuota
 } from '../../services/gardenAdvisorClient';
 import { addCalendarDays, getTodayInTimeZone } from '../../logic/dateTime';
 import { pwaLifecycle } from '../../lib/pwa/registerSw';
@@ -246,7 +246,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
     setQuestion(trimmed);
 
     try {
-      const response = await requestGardenAdvice(
+      const { advice: response, quota: serverQuota } = await requestGardenAdviceWithQuota(
         {
           question: trimmed,
           language,
@@ -260,15 +260,22 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
         ...prev.filter((item) => item.question !== trimmed)
       ].slice(0, 4));
       setAddedTaskKeys({});
-      setQuota((prev) =>
-        prev
+      setQuota((prev) => {
+        if (serverQuota) {
+          return {
+            ...serverQuota,
+            monthKey: serverQuota.monthKey || prev?.monthKey || '',
+            resetAt: serverQuota.resetAt || prev?.resetAt || ''
+          };
+        }
+        return prev
           ? {
               ...prev,
               used: Math.min(prev.limit, prev.used + 1),
               remaining: Math.max(0, prev.remaining - 1)
             }
-          : prev
-      );
+          : prev;
+      });
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         return;

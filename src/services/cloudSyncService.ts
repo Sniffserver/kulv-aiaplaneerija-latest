@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -52,6 +53,7 @@ export interface CloudDocHashes {
 
 export interface CloudExistingIndex {
   profileExists: boolean;
+  profileHash?: string;
   coreExists: boolean;
   bedIds: Set<string>;
   taskIds: Set<string>;
@@ -59,6 +61,12 @@ export interface CloudExistingIndex {
   customPlantIds: Set<string>;
   journalPhotoIds?: Set<string>;
   docHashes?: CloudDocHashes;
+}
+
+function computeProfileHash(displayName?: string | null, email?: string | null): string {
+  const safeName = displayName?.trim().slice(0, 120) || '';
+  const safeEmail = email?.trim().slice(0, 254) || '';
+  return JSON.stringify([safeName, safeEmail, CLOUD_SCHEMA_VERSION]);
 }
 
 export interface GardenDomainCounts {
@@ -869,9 +877,17 @@ export async function fetchCloudGarden(
   const photosPath = `users/${uid}/journalPhotos`;
 
   let profileExists = false;
+  let profileHash: string | undefined;
   try {
     const profileSnap = await getDoc(doc(db, 'users', uid));
     profileExists = profileSnap.exists();
+    if (profileExists) {
+      const profileData = profileSnap.data() ?? {};
+      profileHash = computeProfileHash(
+        typeof profileData.displayName === 'string' ? profileData.displayName : null,
+        typeof profileData.email === 'string' ? profileData.email : null
+      );
+    }
   } catch (err) {
     handleFirestoreError(err, OperationType.GET, profilePath);
   }
@@ -929,6 +945,7 @@ export async function fetchCloudGarden(
 
   const existing: CloudExistingIndex = {
     profileExists,
+    ...(profileHash !== undefined ? { profileHash } : {}),
     coreExists: Boolean(coreData),
     bedIds: new Set(bedRows.map((r) => r.id)),
     taskIds: new Set(taskRows.map((r) => r.id)),
@@ -991,10 +1008,16 @@ export async function pushGardenToCloud(
   const nextPlantIds = new Set(bundle.customPlants.map((item) => item.docId));
   const nextPhotoIds = new Set(bundle.journalPhotos.map((item) => item.docId));
 
-  // If the profile already exists and zero garden documents changed, skip Firestore writes completely
-  if (existing.profileExists && diff.totalGardenOps === 0) {
+  const displayName = userProfile.displayName?.trim().slice(0, 120);
+  const email = userProfile.email?.trim().slice(0, 254);
+  const nextProfileHash = computeProfileHash(displayName, email);
+  const profileChanged = !existing.profileExists || existing.profileHash !== nextProfileHash;
+
+  // If the profile is unchanged and zero garden documents changed, skip Firestore writes completely
+  if (!profileChanged && diff.totalGardenOps === 0) {
     return {
       profileExists: true,
+      profileHash: nextProfileHash,
       coreExists: existing.coreExists,
       bedIds: nextBedIds,
       taskIds: nextTaskIds,
@@ -1007,24 +1030,11 @@ export async function pushGardenToCloud(
 
   const ops: PendingBatchOp[] = [];
 
-  // 1. User Profile MUST be written first so `existsAfter(/users/{uid})` Master Gate passes
+  // 1. User Profile MUST be written first on create so `existsAfter(/users/{uid})` Master Gate passes;
+  //    on subsequent syncs only update when profile attributes actually changed to preserve write quota.
   const profileRef = doc(db, 'users', uid);
-  const displayName = userProfile.displayName?.trim().slice(0, 120);
-  const email = userProfile.email?.trim().slice(0, 254);
 
-  if (existing.profileExists) {
-    ops.push({
-      kind: 'update',
-      path: `users/${uid}`,
-      ref: profileRef,
-      data: {
-        ...(displayName ? { displayName } : {}),
-        ...(email ? { email } : {}),
-        schemaVersion: CLOUD_SCHEMA_VERSION,
-        updatedAt: serverTimestamp()
-      }
-    });
-  } else {
+  if (!existing.profileExists) {
     ops.push({
       kind: 'set',
       path: `users/${uid}`,
@@ -1038,6 +1048,18 @@ export async function pushGardenToCloud(
         updatedAt: serverTimestamp()
       }
     });
+  } else if (profileChanged) {
+    ops.push({
+      kind: 'update',
+      path: `users/${uid}`,
+      ref: profileRef,
+      data: {
+        displayName: displayName ? displayName : deleteField(),
+        email: email ? email : deleteField(),
+        schemaVersion: CLOUD_SCHEMA_VERSION,
+        updatedAt: serverTimestamp()
+      }
+    });
   }
 
   // 2. Core Garden State (`users/{uid}/gardenState/core`)
@@ -1046,19 +1068,13 @@ export async function pushGardenToCloud(
     const coreUpdate: Record<string, unknown> = {
       schemaVersion: bundle.core.schemaVersion,
       settings: bundle.core.settings,
+      yardPlan: bundle.core.yardPlan ?? deleteField(),
+      cropRotation: bundle.core.cropRotation ?? deleteField(),
+      microclimateProfile: bundle.core.microclimateProfile ?? deleteField(),
+      soilCare: bundle.core.soilCare ?? deleteField(),
+      seedInventory: bundle.core.seedInventory ?? deleteField(),
       updatedAt: serverTimestamp()
     };
-    if (bundle.core.yardPlan) coreUpdate.yardPlan = bundle.core.yardPlan;
-    if (bundle.core.cropRotation) coreUpdate.cropRotation = bundle.core.cropRotation;
-    if (bundle.core.microclimateProfile) {
-      coreUpdate.microclimateProfile = bundle.core.microclimateProfile;
-    }
-    if (bundle.core.soilCare) {
-      coreUpdate.soilCare = bundle.core.soilCare;
-    }
-    if (bundle.core.seedInventory) {
-      coreUpdate.seedInventory = bundle.core.seedInventory;
-    }
     ops.push({
       kind: 'update',
       path: `users/${uid}/gardenState/core`,
@@ -1115,12 +1131,12 @@ export async function pushGardenToCloud(
   for (const item of diff.tasksToUpdate) {
     const taskUpdate: Record<string, unknown> = {
       title: item.data.title,
+      dueDate: item.data.dueDate !== undefined ? item.data.dueDate : deleteField(),
+      category: item.data.category !== undefined ? item.data.category : deleteField(),
       isCompleted: item.data.isCompleted,
       payload: item.data.payload,
       updatedAt: serverTimestamp()
     };
-    if (item.data.dueDate !== undefined) taskUpdate.dueDate = item.data.dueDate;
-    if (item.data.category !== undefined) taskUpdate.category = item.data.category;
     ops.push({
       kind: 'update',
       path: `users/${uid}/tasks/${item.docId}`,
@@ -1271,6 +1287,7 @@ export async function pushGardenToCloud(
 
   return {
     profileExists: true,
+    profileHash: nextProfileHash,
     coreExists: true,
     bedIds: nextBedIds,
     taskIds: nextTaskIds,

@@ -171,10 +171,41 @@ export async function fetchGardenAdvisorQuota(
   }
 }
 
-export async function requestGardenAdvice(
+export interface GardenAdviceWithQuotaResult {
+  advice: GardenAdvisorResponse;
+  quota: GardenAdvisorQuotaSnapshot | null;
+}
+
+function parseAdvisorQuotaHeaders(response: Response): GardenAdvisorQuotaSnapshot | null {
+  const usedRaw = response.headers.get('X-Kulv-Advisor-Used');
+  const limitRaw = response.headers.get('X-Kulv-Advisor-Limit');
+  const remainingRaw = response.headers.get('X-Kulv-Advisor-Remaining');
+  if (usedRaw === null || limitRaw === null || remainingRaw === null) {
+    return null;
+  }
+  const used = Number.parseInt(usedRaw, 10);
+  const limit = Number.parseInt(limitRaw, 10);
+  const remaining = Number.parseInt(remainingRaw, 10);
+  if (!Number.isFinite(used) || !Number.isFinite(limit) || !Number.isFinite(remaining)) {
+    return null;
+  }
+  const planRaw = response.headers.get('X-Kulv-Advisor-Plan');
+  const plan: GardenAdvisorQuotaSnapshot['plan'] =
+    planRaw === 'pro' ? 'pro' : planRaw === 'trial' ? 'trial' : 'free';
+  return {
+    plan,
+    used,
+    limit,
+    remaining,
+    monthKey: response.headers.get('X-Kulv-Advisor-Month') || '',
+    resetAt: response.headers.get('X-Kulv-Advisor-Reset') || ''
+  };
+}
+
+export async function requestGardenAdviceWithQuota(
   payload: GardenAdvisorRequest,
   signal?: AbortSignal
-): Promise<GardenAdvisorResponse> {
+): Promise<GardenAdviceWithQuotaResult> {
   let response: Response;
   try {
     response = await fetch('/api/garden-advisor', {
@@ -227,5 +258,16 @@ export async function requestGardenAdvice(
     );
   }
 
-  return body as unknown as GardenAdvisorResponse;
+  return {
+    advice: body as unknown as GardenAdvisorResponse,
+    quota: parseAdvisorQuotaHeaders(response)
+  };
+}
+
+export async function requestGardenAdvice(
+  payload: GardenAdvisorRequest,
+  signal?: AbortSignal
+): Promise<GardenAdvisorResponse> {
+  const { advice } = await requestGardenAdviceWithQuota(payload, signal);
+  return advice;
 }

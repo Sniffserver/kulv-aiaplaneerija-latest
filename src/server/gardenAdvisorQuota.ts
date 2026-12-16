@@ -20,9 +20,21 @@ export interface ResolvedAdvisorQuotaSubject {
   resetAt: string;
 }
 
+export type GardenAdvisorQuotaReservation =
+  | {
+      allowed: false;
+      snapshot: GardenAdvisorQuotaSnapshot;
+    }
+  | {
+      allowed: true;
+      commit: () => GardenAdvisorQuotaSnapshot;
+      release: () => void;
+    };
+
 export function createGardenAdvisorQuotaStore(options: { now?: () => number } = {}) {
   const getNow = options.now ?? (() => Date.now());
   const usageMap = new Map<string, number>();
+  const inFlightMap = new Map<string, number>();
 
   const pruneIfNeeded = (activeMonthKey: string) => {
     if (usageMap.size < MAX_QUOTA_ENTRIES) return;
@@ -118,10 +130,61 @@ export function createGardenAdvisorQuotaStore(options: { now?: () => number } = 
     };
   };
 
+  const tryReserve = (subject: ResolvedAdvisorQuotaSubject): GardenAdvisorQuotaReservation => {
+    const serverUsed = usageMap.get(subject.bucketKey) ?? 0;
+    const inFlight = inFlightMap.get(subject.bucketKey) ?? 0;
+    const effectiveUsed = serverUsed + inFlight;
+
+    if (effectiveUsed >= subject.limit) {
+      return {
+        allowed: false,
+        snapshot: {
+          plan: subject.plan,
+          used: Math.min(subject.limit, effectiveUsed),
+          limit: subject.limit,
+          remaining: 0,
+          monthKey: subject.monthKey,
+          resetAt: subject.resetAt
+        }
+      };
+    }
+
+    inFlightMap.set(subject.bucketKey, inFlight + 1);
+    let settled = false;
+
+    const releaseSlot = () => {
+      const current = inFlightMap.get(subject.bucketKey) ?? 0;
+      if (current <= 1) {
+        inFlightMap.delete(subject.bucketKey);
+      } else {
+        inFlightMap.set(subject.bucketKey, current - 1);
+      }
+    };
+
+    return {
+      allowed: true,
+      commit: () => {
+        if (!settled) {
+          settled = true;
+          releaseSlot();
+          return recordUsage(subject);
+        }
+        return peek(subject);
+      },
+      release: () => {
+        if (!settled) {
+          settled = true;
+          releaseSlot();
+        }
+      }
+    };
+  };
+
   return {
     resolveSubject,
     peek,
-    recordUsage
+    recordUsage,
+    tryReserve
   };
 }
 

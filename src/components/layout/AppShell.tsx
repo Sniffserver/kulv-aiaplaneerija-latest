@@ -311,11 +311,14 @@ export const AppShell: React.FC = () => {
     syncSeoMetadata(seoKey, isEn ? 'en' : 'et');
   }, [legalModalTab, publicView, currentScreen, isEn]);
 
+  const currentScreenRef = useRef<NavigationScreen>(currentScreen);
+  currentScreenRef.current = currentScreen;
+
   useEffect(() => {
     if (import.meta.env.MODE === 'test' || typeof window === 'undefined') return;
     const warmScreens = () => {
       (['garden', 'plants', 'calendar', 'journal'] as NavigationScreen[]).forEach((s) => {
-        if (s !== currentScreen) prefetchScreenChunk(s);
+        if (s !== currentScreenRef.current) prefetchScreenChunk(s);
       });
     };
     if (typeof window.requestIdleCallback === 'function') {
@@ -873,7 +876,7 @@ export const AppShell: React.FC = () => {
               type="button"
               data-testid="sidebar_cloud_sync_btn"
               onClick={() => openSettingsTab('data')}
-              className={`kulv-spring-press w-full min-h-[38px] px-2.5 py-1.5 rounded-xl border text-left text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer ${
+              className={`kulv-spring-press w-full min-h-[40px] px-2.5 py-1.5 rounded-xl border text-left text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer ${
                 cloudStatus === 'needs_choice'
                   ? 'border-[var(--kulv-warning,#B7791F)] bg-[var(--kulv-warning-bg,#FEF3C7)] text-[var(--kulv-warning-text,#7A4B00)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -901,7 +904,7 @@ export const AppShell: React.FC = () => {
               type="button"
               data-testid="sidebar_open_pricing_btn"
               onClick={() => openPublicView('pricing')}
-              className="kulv-spring-press w-full min-h-[34px] px-2.5 py-1 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold flex items-center justify-between gap-1.5 cursor-pointer whitespace-nowrap"
+              className="kulv-spring-press w-full min-h-[40px] px-2.5 py-1.5 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold flex items-center justify-between gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <span className="inline-flex items-center gap-1">
                 {entitlements.tier === 'pro' ? (
@@ -940,7 +943,7 @@ export const AppShell: React.FC = () => {
                 type="button"
                 data-testid="sidebar_open_landing_btn"
                 onClick={() => openPublicView('landing')}
-                className="min-h-[30px] px-1.5 py-1 rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="min-h-[40px] px-2 py-1.5 rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <span>{isEn ? 'Public page' : 'Avaleht'}</span>
               </button>
@@ -948,7 +951,7 @@ export const AppShell: React.FC = () => {
                 type="button"
                 data-testid="sidebar_open_legal_btn"
                 onClick={() => setLegalModalTab('privacy')}
-                className="min-h-[30px] px-1.5 py-1 rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="min-h-[40px] px-2 py-1.5 rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <ShieldCheck size={12} aria-hidden="true" />
                 <span>{isEn ? 'Privacy & Terms' : 'Privaatsus'}</span>
@@ -1024,7 +1027,7 @@ export const AppShell: React.FC = () => {
                       ? 'Switch to dark mode'
                       : 'Lülitu tumedasse režiimi'
                 }
-                className="kulv-spring-press min-w-[34px] min-h-[34px] inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer"
+                className="kulv-spring-press min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer"
               >
                 {isDarkMode ? (
                   <Sun size={14} aria-hidden="true" />
@@ -1038,7 +1041,7 @@ export const AppShell: React.FC = () => {
                 type="button"
                 onClick={() => setLanguage(language === 'et' ? 'en' : 'et')}
                 aria-label="Keel / Language"
-                className="kulv-spring-press min-h-[34px] px-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer"
+                className="kulv-spring-press min-w-[40px] min-h-[40px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer"
               >
                 {language === 'et' ? 'ET' : 'EN'}
               </button>

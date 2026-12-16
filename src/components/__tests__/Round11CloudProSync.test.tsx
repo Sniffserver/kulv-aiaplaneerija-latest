@@ -83,7 +83,8 @@ describe('Round 11: Cloud Pro Sync, Order Reference Restore & Persistent AI Clin
     );
 
     expect(screen.getByTestId('cloud_plan_label')).toHaveTextContent('KÜLV Tasuta');
-    expect(screen.getByTestId('cloud_subscription_section')).toHaveTextContent('2 / 3 AI analüüsi sel kuul');
+    expect(screen.getByTestId('cloud_subscription_section')).toHaveTextContent('2 / 2 AI analüüsi sel kuul');
+    expect(screen.getByTestId('cloud_subscription_section')).toHaveTextContent('1 peenar');
 
     // Open restore order reference form
     fireEvent.click(screen.getByTestId('cloud_restore_order_toggle'));

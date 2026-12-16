@@ -31,9 +31,47 @@ function pickHeaderValue(value: string | string[] | undefined): string {
   return (first || '').split(',')[0].trim();
 }
 
+export interface ResolvePublicOriginOptions {
+  trustForwardedHeaders?: boolean;
+}
+
+function getAllowedCorsHostnames(env: NodeJS.ProcessEnv): Set<string> {
+  const hosts = new Set<string>();
+  const raw = env.CORS_ORIGINS?.trim();
+  if (!raw) return hosts;
+  for (const entry of raw.split(',')) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.hostname) {
+        hosts.add(parsed.hostname.toLowerCase());
+      }
+    } catch {
+      // Ignore malformed CORS_ORIGINS entries
+    }
+  }
+  return hosts;
+}
+
+export function isTrustedPublicHostname(hostname: string, env: NodeJS.ProcessEnv): boolean {
+  const normalized = hostname.toLowerCase();
+  if (
+    normalized === 'localhost' ||
+    normalized === '127.0.0.1' ||
+    normalized === 'kulv.ee' ||
+    normalized.endsWith('.kulv.ee') ||
+    normalized.endsWith('.run.app')
+  ) {
+    return true;
+  }
+  return getAllowedCorsHostnames(env).has(normalized);
+}
+
 export function resolvePublicOrigin(
   env: NodeJS.ProcessEnv = process.env,
-  req?: SeoOriginRequestLike
+  req?: SeoOriginRequestLike,
+  options: ResolvePublicOriginOptions = {}
 ): string {
   const configuredAppUrl = env.APP_URL?.trim();
   if (configuredAppUrl) {
@@ -47,23 +85,26 @@ export function resolvePublicOrigin(
     }
   }
 
+  const trustForwarded = Boolean(options.trustForwardedHeaders);
   const rawHost =
-    pickHeaderValue(req?.headers?.['x-forwarded-host']) ||
+    (trustForwarded ? pickHeaderValue(req?.headers?.['x-forwarded-host']) : '') ||
     pickHeaderValue(req?.headers?.host);
 
   if (rawHost && isSafeHostHeader(rawHost)) {
-    const forwardedProto = pickHeaderValue(req?.headers?.['x-forwarded-proto']).toLowerCase();
-    const isLocalHost =
-      rawHost.startsWith('localhost') ||
-      rawHost.startsWith('127.0.0.1') ||
-      rawHost.startsWith('0.0.0.0');
-    const protocol =
-      forwardedProto === 'http' || forwardedProto === 'https'
-        ? forwardedProto
-        : isLocalHost
-          ? 'http'
-          : 'https';
-    return `${protocol}://${rawHost}`;
+    const hostname = rawHost.split(':')[0].toLowerCase();
+    if (isTrustedPublicHostname(hostname, env)) {
+      const forwardedProto = trustForwarded
+        ? pickHeaderValue(req?.headers?.['x-forwarded-proto']).toLowerCase()
+        : '';
+      const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
+      const protocol =
+        forwardedProto === 'http' || forwardedProto === 'https'
+          ? forwardedProto
+          : isLocalHost
+            ? 'http'
+            : 'https';
+      return `${protocol}://${rawHost}`;
+    }
   }
 
   return 'https://kulv.ee';
