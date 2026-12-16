@@ -338,6 +338,9 @@ service cloud.firestore {
           'shareId',
           'title',
           'regionLabel',
+          'familyNote',
+          'includeCareChecklist',
+          'allowPlanCopy',
           'seasonYear',
           'bedCount',
           'plantCount',
@@ -355,6 +358,9 @@ service cloud.firestore {
         && data.title.size() >= 1
         && data.title.size() <= 120
         && (!('regionLabel' in data) || (data.regionLabel is string && data.regionLabel.size() <= 80))
+        && (!('familyNote' in data) || (data.familyNote is string && data.familyNote.size() <= 400))
+        && (!('includeCareChecklist' in data) || data.includeCareChecklist is bool)
+        && (!('allowPlanCopy' in data) || data.allowPlanCopy is bool)
         && data.seasonYear is number
         && data.seasonYear >= 2000
         && data.seasonYear <= 2100
@@ -365,6 +371,7 @@ service cloud.firestore {
         && data.plantCount >= 0
         && data.plantCount <= 2000
         && data.snapshot is map
+        && (!('careTasks' in data.snapshot) || (data.snapshot.careTasks is list && data.snapshot.careTasks.size() <= 40 && (data.snapshot.careTasks.size() == 0 || data.snapshot.careTasks[0] is map)))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -657,6 +664,9 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'title',
           'regionLabel',
+          'familyNote',
+          'includeCareChecklist',
+          'allowPlanCopy',
           'seasonYear',
           'bedCount',
           'plantCount',

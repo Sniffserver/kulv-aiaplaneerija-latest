@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GardenBed, HarvestQuality, JournalEntry, Plant } from '../../types';
 import { getTodayInTimeZone } from '../../logic/dateTime';
-import { Check, Minus, Plus, RotateCcw, Scale, X } from 'lucide-react';
+import { Check, Camera, ImagePlus, Minus, Plus, RotateCcw, Scale, Trash2, X } from 'lucide-react';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import { formatEtCount } from '../../i18n/estonianGrammar';
+import { compressImageFile } from '../../logic/imageCompressor';
 
 const HARVEST_PREFS_KEY = 'kulv_quick_harvest_prefs_v1';
 
@@ -106,12 +107,17 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
   const [quality, setQuality] = useState<HarvestQuality>('excellent');
   const [date, setDate] = useState<string>(() => getTodayInTimeZone(timezone));
   const [notes, setNotes] = useState<string>('');
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [isCompressingPhoto, setIsCompressingPhoto] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loggedBanner, setLoggedBanner] = useState<string | null>(null);
   const [sessionCount, setSessionCount] = useState<number>(0);
   const [sessionTotalKg, setSessionTotalKg] = useState<number>(0);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
 
   const selectedBed = useMemo(
     () => beds.find((b) => b.id === selectedBedId) || null,
@@ -146,6 +152,8 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
     setUnit(resolvedUnit);
     setQuantityStr(UNIT_DEFAULT_QTY[resolvedUnit]);
     setDate(getTodayInTimeZone(timezone));
+    setPhotoUrl(null);
+    setPhotoError(null);
     setErrorMsg(null);
     setLoggedBanner(null);
     setSessionCount(0);
@@ -224,6 +232,28 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
     setQuantityStr(UNIT_DEFAULT_QTY[unit]);
   };
 
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoError(null);
+    try {
+      setIsCompressingPhoto(true);
+      const res = await compressImageFile(file, 960, 960, 0.78);
+      setPhotoUrl(res.dataUrl);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : null;
+      setPhotoError(
+        msg ||
+          (isEn
+            ? 'Could not process image. Use JPEG, PNG, or WebP.'
+            : 'Pildi töötlemine ebaõnnestus. Kasuta JPEG, PNG või WebP vormingut.')
+      );
+    } finally {
+      setIsCompressingPhoto(false);
+      e.target.value = '';
+    }
+  };
+
   const buildAndSubmit = (keepOpen: boolean) => {
     const numericQty = parseFloat(quantityStr.replace(',', '.'));
     if (!Number.isFinite(numericQty) || numericQty <= 0) {
@@ -261,6 +291,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
           : `Korjatud ${numericQty} ${unit} (${chosenPlant.name}) peenralt "${bedLabel}".`),
       category: 'harvest',
       date: date || getTodayInTimeZone(timezone),
+      photoUrl: photoUrl || null,
       plantId: chosenPlant.id,
       plantName: chosenPlant.name,
       yieldAmount: numericQty,
@@ -275,6 +306,8 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
     setErrorMsg(null);
     setNotes('');
     setOptionalWeightKgStr('');
+    setPhotoUrl(null);
+    setPhotoError(null);
 
     if (keepOpen) {
       const nextCount = sessionCount + 1;
@@ -646,6 +679,96 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                 className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)]"
               />
             </div>
+          </div>
+
+          {/* 5. Quick Harvest Photo (Camera-first + Gallery) */}
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? '5. Harvest Photo (optional)' : '5. Saagi foto (valikuline)'}
+            </span>
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              capture="environment"
+              onChange={handlePhotoChange}
+              data-testid="quick_harvest_camera_input"
+              aria-label={isEn ? 'Take harvest photo with camera' : 'Tee saagist foto kaameraga'}
+              tabIndex={-1}
+              className="hidden"
+            />
+            <input
+              ref={galleryInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              onChange={handlePhotoChange}
+              data-testid="quick_harvest_gallery_input"
+              aria-label={isEn ? 'Choose harvest photo from gallery' : 'Vali saagi foto galeriist'}
+              tabIndex={-1}
+              className="hidden"
+            />
+
+            {photoUrl ? (
+              <div className="relative inline-block w-44 aspect-[4/3] overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]">
+                <img
+                  src={photoUrl}
+                  alt={isEn ? 'Attached harvest photo' : 'Lisatud saagi foto'}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  data-testid="quick_harvest_photo_preview"
+                  className="w-full h-full object-cover"
+                />
+                <button
+                  type="button"
+                  data-testid="quick_harvest_remove_photo_btn"
+                  onClick={() => {
+                    setPhotoUrl(null);
+                    setPhotoError(null);
+                  }}
+                  aria-label={isEn ? 'Remove harvest photo' : 'Eemalda saagi foto'}
+                  className="absolute top-1.5 right-1.5 min-w-[44px] min-h-[44px] rounded-full border-none bg-black/75 text-white inline-flex items-center justify-center cursor-pointer"
+                >
+                  <Trash2 size={15} aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  data-testid="quick_harvest_take_photo_btn"
+                  disabled={isCompressingPhoto}
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="kulv-spring-press min-h-[44px] px-3 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Camera size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    {isCompressingPhoto
+                      ? isEn
+                        ? 'Processing...'
+                        : 'Töötlen...'
+                      : isEn
+                        ? 'Take photo'
+                        : 'Tee foto'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="quick_harvest_choose_photo_btn"
+                  disabled={isCompressingPhoto}
+                  onClick={() => galleryInputRef.current?.click()}
+                  className="kulv-spring-press min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <ImagePlus size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                  <span className="truncate">{isEn ? 'Choose photo' : 'Vali galeriist'}</span>
+                </button>
+              </div>
+            )}
+            {photoError && (
+              <div role="alert" data-testid="quick_harvest_photo_error" className="text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+                {photoError}
+              </div>
+            )}
           </div>
 
           {errorMsg && (

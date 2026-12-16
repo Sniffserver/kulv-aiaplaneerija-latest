@@ -209,7 +209,7 @@ describe('Round 46 — Performance, PWA, Print/Share & Yard Ergonomics', () => {
 
     fireEvent.click(copyBtn);
     await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('#share/kulv-demo-2026'));
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('#share=kulv-demo-2026'));
     });
 
     fireEvent.click(printBtn);

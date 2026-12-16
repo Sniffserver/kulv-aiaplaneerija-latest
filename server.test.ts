@@ -50,8 +50,9 @@ describe('KÜLV server', () => {
     expect(response.status).toBe(200);
     expect(response.body.ok).toBe(true);
     expect(response.body.version).toBe('1.0.0');
+    expect(response.headers['cache-control']).toBe('no-store');
     expect(response.headers['permissions-policy']).toBe(
-      'camera=(), microphone=(), geolocation=(self)'
+      'camera=(self), microphone=(), geolocation=(self)'
     );
   });
 
@@ -61,6 +62,7 @@ describe('KÜLV server', () => {
     const response = await request(createApp()).get('/readyz');
 
     expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
     expect(response.body.status).toBe('ready');
     expect(response.body.checks.server).toBe('ok');
     expect(response.body.checks.weatherConfigured).toBe(true);

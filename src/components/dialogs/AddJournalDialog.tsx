@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Camera, Trash2, Sprout, Scale } from 'lucide-react';
+import { X, Camera, ImagePlus, Trash2, Sprout, Scale } from 'lucide-react';
 import { JournalEntry } from '../../types';
 import { useGarden } from '../../context/GardenContext';
 import { compressImageFile } from '../../logic/imageCompressor';
@@ -23,7 +23,8 @@ interface AddJournalDialogProps {
     yieldAmount?: number | null,
     yieldUnit?: 'kg' | 'g' | 'tk' | null,
     growthStage?: string | null,
-    growthProgressPct?: number | null
+    growthProgressPct?: number | null,
+    bedMeta?: { bedId?: string | null; bedName?: string | null }
   ) => void;
 }
 
@@ -43,6 +44,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
   const [category, setCategory] = useState<JournalEntry['category']>('observation');
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [selectedPlantId, setSelectedPlantId] = useState<string>('');
+  const [selectedBedId, setSelectedBedId] = useState<string>('');
   const [yieldAmount, setYieldAmount] = useState<string>('');
   const [yieldUnit, setYieldUnit] = useState<'kg' | 'g' | 'tk'>('kg');
   const [growthStage, setGrowthStage] = useState<string>('Idanemine');
@@ -51,6 +53,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const previousActiveRef = useRef<HTMLElement | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
 
@@ -121,6 +124,9 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
+      if (cameraInputRef.current) {
+        cameraInputRef.current.value = '';
+      }
     }
   };
 
@@ -133,6 +139,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
     e.preventDefault();
     if (title.trim()) {
       const selectedPlant = plantOptions.find((p) => p.id === selectedPlantId);
+      const selectedBed = beds.find((b) => b.id === selectedBedId);
       const numYield = yieldAmount ? parseFloat(yieldAmount.replace(',', '.')) : null;
 
       onConfirm(
@@ -146,12 +153,14 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
         !isNaN(numYield as number) && numYield !== null ? numYield : null,
         yieldUnit,
         growthStage,
-        growthProgressPct
+        growthProgressPct,
+        selectedBed ? { bedId: selectedBed.id, bedName: selectedBed.name } : undefined
       );
 
       setTitle('');
       setContent('');
       setSelectedPlantId('');
+      setSelectedBedId('');
       setYieldAmount('');
       setPhotoUrl(null);
     }
@@ -299,6 +308,27 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
             </label>
           </div>
 
+          {beds.length > 0 && (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? 'Garden bed (optional)' : 'Aiapeenar (valikuline)'}
+              </span>
+              <select
+                data-testid="add_journal_bed_select"
+                value={selectedBedId}
+                onChange={(e) => setSelectedBedId(e.target.value)}
+                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+              >
+                <option value="">{isEn ? '-- General / Any bed --' : '-- Üldine / Määramata peenar --'}</option>
+                {beds.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
               {isEn ? 'Category' : 'Kategooria'}
@@ -425,8 +455,20 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              capture="environment"
+              ref={cameraInputRef}
+              onChange={handlePhotoSelect}
+              data-testid="add_journal_camera_input"
+              aria-label={isEn ? 'Take photo with camera' : 'Tee foto kaameraga'}
+              tabIndex={-1}
+              className="hidden"
+            />
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
               ref={fileInputRef}
               onChange={handlePhotoSelect}
+              data-testid="add_journal_gallery_input"
               aria-label={isEn ? 'Choose photo file' : 'Vali fotofail'}
               tabIndex={-1}
               className="hidden"
@@ -437,6 +479,8 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
                 <img
                   src={photoUrl}
                   alt={isEn ? 'Attached photo' : 'Lisatud pilt'}
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
@@ -450,23 +494,36 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isCompressing}
-                className={`kulv-spring-press w-full min-h-[44px] px-4 py-2 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${FOCUS_RING_CLASS}`}
-              >
-                <Camera size={16} aria-hidden="true" />
-                <span>
-                  {isCompressing
-                    ? isEn
-                      ? 'Compressing photo...'
-                      : 'Tihendan pilti...'
-                    : isEn
-                      ? 'Attach photo to entry'
-                      : 'Lisa foto päevikukirjele'}
-                </span>
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  data-testid="add_journal_camera_btn"
+                  onClick={() => cameraInputRef.current?.click()}
+                  disabled={isCompressing}
+                  className={`kulv-spring-press w-full min-h-[44px] px-3 py-2 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${FOCUS_RING_CLASS}`}
+                >
+                  <Camera size={16} aria-hidden="true" />
+                  <span>
+                    {isCompressing
+                      ? isEn
+                        ? 'Compressing...'
+                        : 'Tihendan...'
+                      : isEn
+                        ? 'Take photo'
+                        : 'Tee foto'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="add_journal_gallery_btn"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isCompressing}
+                  className={`kulv-spring-press w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${FOCUS_RING_CLASS}`}
+                >
+                  <ImagePlus size={16} aria-hidden="true" />
+                  <span>{isEn ? 'Choose photo' : 'Vali fail'}</span>
+                </button>
+              </div>
             )}
             {photoError && (
               <div role="alert" className="text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">

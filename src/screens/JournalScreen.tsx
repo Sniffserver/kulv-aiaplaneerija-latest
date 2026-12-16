@@ -14,7 +14,8 @@ import {
   ChevronDown,
   ChevronUp,
   History,
-  Stethoscope
+  Stethoscope,
+  Camera
 } from 'lucide-react';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
@@ -57,6 +58,7 @@ const JournalPanelFallback: React.FC = () => (
 interface JournalScreenProps {
   onOpenAddEntry: () => void;
   onOpenQuickHarvest?: (bedId?: string) => void;
+  onOpenFieldMode?: () => void;
   clinicFocusRequest?: { nonce: number } | null;
   onOpenPricing?: () => void;
 }
@@ -64,6 +66,7 @@ interface JournalScreenProps {
 export const JournalScreen: React.FC<JournalScreenProps> = ({
   onOpenAddEntry,
   onOpenQuickHarvest,
+  onOpenFieldMode,
   clinicFocusRequest,
   onOpenPricing
 }) => {
@@ -307,6 +310,18 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                 <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
               </button>
 
+              {onOpenFieldMode && (
+                <button
+                  type="button"
+                  onClick={onOpenFieldMode}
+                  data-testid="journal_field_mode_btn"
+                  className="kulv-spring-press min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
+                >
+                  <Camera size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                  <span>{isEn ? 'Field Mode' : 'Põllurežiim'}</span>
+                </button>
+              )}
+
               {/* Quiet Export Menu (folds Backup JSON & Harvests CSV cleanly) */}
               <div ref={exportMenuRef} className="relative">
                 <button
@@ -515,6 +530,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
         <Suspense fallback={<JournalPanelFallback />}>
           <HarvestArchivePanel
             entries={journal}
+            plants={plants}
             language={isEn ? 'en' : 'et'}
             onLogHarvest={() => handleOpenQuickHarvest()}
           />
@@ -794,6 +810,8 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                       <img
                         src={entry.photoUrl}
                         alt={entry.title}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
@@ -840,6 +858,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             <img
               src={selectedPhotoModal.url}
               alt={selectedPhotoModal.title}
+              decoding="async"
               referrerPolicy="no-referrer"
               className="max-w-[90vw] max-h-[80vh] object-contain rounded-2xl"
             />
@@ -883,7 +902,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                 entry.content,
                 'harvest',
                 entry.date,
-                null,
+                entry.photoUrl ?? null,
                 entry.plantId || null,
                 entry.plantName || null,
                 entry.yieldAmount ?? null,

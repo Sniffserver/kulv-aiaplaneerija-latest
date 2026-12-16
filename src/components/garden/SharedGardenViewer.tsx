@@ -1,12 +1,32 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Calendar, Check, Copy, Grid, MapPin, Printer, Sprout } from 'lucide-react';
-import { fetchSharedGarden, type SharedGardenRecord } from '../../services/sharedGardenService';
+import {
+  ArrowLeft,
+  Calendar,
+  Check,
+  ClipboardList,
+  Copy,
+  CopyPlus,
+  Grid,
+  MapPin,
+  MessageSquareText,
+  Printer,
+  RotateCcw,
+  Sprout
+} from 'lucide-react';
+import {
+  buildShareUrl,
+  fetchSharedGarden,
+  getHelperCheckedTaskIds,
+  setHelperCheckedTaskIds,
+  type SharedGardenRecord
+} from '../../services/sharedGardenService';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 
 export interface SharedGardenViewerProps {
   shareId: string;
   language: 'et' | 'en';
   onExitShare: () => void;
+  onImportSharedPlan?: (record: SharedGardenRecord) => number;
   initialRecord?: SharedGardenRecord | null;
 }
 
@@ -14,6 +34,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
   shareId,
   language,
   onExitShare,
+  onImportSharedPlan,
   initialRecord
 }) => {
   const isEn = language === 'en';
@@ -21,9 +42,22 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
   const [loading, setLoading] = useState<boolean>(initialRecord === undefined);
   const [notFound, setNotFound] = useState<boolean>(initialRecord === null);
   const [selectedBedId, setSelectedBedId] = useState<string | null>(null);
+  const [focusedBedId, setFocusedBedId] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
+  const [liveStatus, setLiveStatus] = useState<string>('');
+  const [checkedTaskIds, setCheckedTaskIds] = useState<string[]>(() =>
+    getHelperCheckedTaskIds(shareId)
+  );
+  const [confirmCopyBeds, setConfirmCopyBeds] = useState<boolean>(false);
+  const [copiedBedsCount, setCopiedBedsCount] = useState<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const bedCardRefs = useRef<Record<string, HTMLElement | null>>({});
+
+  useEffect(() => {
+    setCheckedTaskIds(getHelperCheckedTaskIds(shareId));
+    setConfirmCopyBeds(false);
+    setCopiedBedsCount(null);
+  }, [shareId]);
 
   useEffect(() => {
     return () => {
@@ -35,12 +69,15 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
 
   const handleCopyShareLink = async () => {
     if (typeof window === 'undefined') return;
-    const shareUrl = `${window.location.origin}${window.location.pathname}#share/${encodeURIComponent(shareId)}`;
+    const shareUrl = buildShareUrl(shareId);
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareUrl);
       }
       setCopiedLink(true);
+      setLiveStatus(
+        isEn ? 'Share link copied to clipboard.' : 'Jagamislink kopeeritud lõikelauale.'
+      );
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
@@ -48,6 +85,35 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
     } catch {
       // Ignore clipboard permission errors in restricted contexts
     }
+  };
+
+  const handleToggleHelperTask = (taskId: string) => {
+    setCheckedTaskIds((prev) => {
+      const exists = prev.includes(taskId);
+      const next = exists ? prev.filter((id) => id !== taskId) : [...prev, taskId];
+      setHelperCheckedTaskIds(shareId, next);
+      return next;
+    });
+  };
+
+  const handleResetHelperTasks = () => {
+    setCheckedTaskIds([]);
+    setHelperCheckedTaskIds(shareId, []);
+    setLiveStatus(
+      isEn ? 'Checklist marks cleared.' : 'Tööde nimekirja märked tühjendatud.'
+    );
+  };
+
+  const handleConfirmCopyBeds = () => {
+    if (!record || !onImportSharedPlan) return;
+    const importedCount = onImportSharedPlan(record);
+    setCopiedBedsCount(importedCount);
+    setConfirmCopyBeds(false);
+    setLiveStatus(
+      isEn
+        ? `Copied ${importedCount} beds into your garden workspace.`
+        : `Kopeeriti ${importedCount} peenart Sinu aeda.`
+    );
   };
 
   const handleSelectBedFromMap = (bedId: string) => {
@@ -134,23 +200,50 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
 
   const coverLabel = (coverType: string) => {
     if (coverType === 'greenhouse') return isEn ? 'Greenhouse' : 'Kasvuhoone';
-    if (coverType === 'tunnel') return isEn ? 'Polytunnel' : 'Kiletunnel';
-    if (coverType === 'cold_frame') return isEn ? 'Cold frame' : 'Külmlava';
+    if (coverType === 'tunnel' || coverType === 'fleece') return isEn ? 'Polytunnel' : 'Kiletunnel';
+    if (coverType === 'cold_frame' || coverType === 'coldFrame') return isEn ? 'Cold frame' : 'Külmlava';
     return isEn ? 'Open air' : 'Avamaa';
   };
+
+  const taskCategoryLabel = (category: string) => {
+    if (category === 'water') return isEn ? 'Watering' : 'Kastmine';
+    if (category === 'sow') return isEn ? 'Sowing' : 'Külv';
+    if (category === 'plant') return isEn ? 'Planting' : 'Istutamine';
+    if (category === 'harvest') return isEn ? 'Harvest' : 'Koristus';
+    if (category === 'feed') return isEn ? 'Feeding' : 'Väetamine';
+    return isEn ? 'Garden care' : 'Hooldus';
+  };
+
+  const careTasks = record?.snapshot.careTasks ?? [];
+  const completedCareCount = careTasks.filter((t) => checkedTaskIds.includes(t.id)).length;
+  const canCopyPlan =
+    Boolean(record) &&
+    record?.allowPlanCopy !== false &&
+    (record?.snapshot.beds.length ?? 0) > 0 &&
+    typeof onImportSharedPlan === 'function';
 
   return (
     <div
       data-testid="shared_garden_viewer"
       className="min-h-screen bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] flex flex-col"
     >
+      {/* Polite screen-reader announcement region */}
+      <span
+        role="status"
+        aria-live="polite"
+        data-testid="shared_garden_live_status"
+        className="sr-only"
+      >
+        {liveStatus}
+      </span>
+
       {/* Calm Read-Only Archival Top Bar */}
       <header
         data-testid="shared_garden_header"
-        className="kulv-no-print kulv-herbarium-surface sticky top-0 z-20 border-b border-[var(--kulv-border,#C9BFA9)] backdrop-blur-xs px-4 sm:px-6 py-3"
+        className="kulv-no-print kulv-herbarium-surface sticky top-0 z-20 border-b border-[var(--kulv-border,#C9BFA9)] backdrop-blur-xs px-4 sm:px-6 py-2.5 sm:py-3"
       >
-        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 min-w-0">
             <span className="font-serif-display text-lg font-bold text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] tracking-tight shrink-0">
               KÜLV
             </span>
@@ -158,11 +251,11 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
               /
             </span>
             <span className="text-xs sm:text-sm font-medium text-[var(--kulv-text-muted,#5F675A)] truncate">
-              {isEn ? 'Shared read-only garden plan' : 'Jagatud kirjutuskaitstud aiaplaan'}
+              {isEn ? 'Shared family garden' : 'Jagatud pere aiaplaan'}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {record && !notFound && (
               <>
                 <button
@@ -172,7 +265,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                     void handleCopyShareLink();
                   }}
                   aria-label={isEn ? 'Copy share link' : 'Kopeeri jagamislink'}
-                  className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  className="kulv-spring-press min-w-[44px] min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   {copiedLink ? (
                     <Check size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
@@ -194,7 +287,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                   data-testid="shared_garden_print_btn"
                   onClick={() => window.print()}
                   aria-label={isEn ? 'Print or save PDF' : 'Prindi või salvesta PDF'}
-                  className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  className="kulv-spring-press min-w-[44px] min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <Printer size={15} aria-hidden="true" />
                   <span className="hidden sm:inline">{isEn ? 'Print / PDF' : 'Prindi'}</span>
@@ -205,7 +298,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
               type="button"
               data-testid="shared_garden_back_btn"
               onClick={onExitShare}
-              className="kulv-spring-press min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="kulv-spring-press min-h-[44px] px-3 sm:px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <ArrowLeft size={15} aria-hidden="true" />
               <span>{isEn ? 'Open my garden' : 'Ava minu aed'}</span>
@@ -242,63 +335,150 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
             <button
               type="button"
               onClick={onExitShare}
-              className="kulv-spring-press mt-2 min-h-[44px] px-5 py-2.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
+              className="kulv-spring-press mt-2 min-h-[44px] px-5 py-2.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               {isEn ? 'Return to my garden' : 'Tagasi minu aeda'}
             </button>
           </section>
         ) : (
           <>
-            {/* Plan Header */}
-            <section className="kulv-organic-enter flex flex-col gap-2">
-              <h1
-                data-testid="shared_garden_title"
-                className="font-serif-display text-balance m-0 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--kulv-text,#2A2E24)]"
-              >
-                {record.title}
-              </h1>
+            {/* Plan Header + Optional Copy Beds Action */}
+            <section className="kulv-organic-enter flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="flex flex-col gap-2 min-w-0">
+                <h1
+                  data-testid="shared_garden_title"
+                  className="font-serif-display text-balance m-0 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--kulv-text,#2A2E24)]"
+                >
+                  {record.title}
+                </h1>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-[var(--kulv-text-muted,#5F675A)]">
-                {record.regionLabel && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-[var(--kulv-text-muted,#5F675A)]">
+                  {record.regionLabel && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <MapPin
+                        size={14}
+                        className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+                        aria-hidden="true"
+                      />
+                      <span>{record.regionLabel}</span>
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                    <Calendar
                       size={14}
                       className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
                       aria-hidden="true"
                     />
-                    <span>{record.regionLabel}</span>
+                    <span>{record.seasonYear}</span>
                   </span>
-                )}
-                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-                  <Calendar
-                    size={14}
-                    className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
-                    aria-hidden="true"
-                  />
-                  <span>{record.seasonYear}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-                  <Grid
-                    size={14}
-                    className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {record.bedCount} {isEn ? 'beds' : 'peenart'}
+                  <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                    <Grid
+                      size={14}
+                      className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {record.bedCount} {isEn ? 'beds' : 'peenart'}
+                    </span>
                   </span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-                  <Sprout
-                    size={14}
-                    className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {record.plantCount} {isEn ? 'plants' : 'taime'}
+                  <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                    <Sprout
+                      size={14}
+                      className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {record.plantCount} {isEn ? 'plants' : 'taime'}
+                    </span>
                   </span>
-                </span>
+                </div>
               </div>
+
+              {canCopyPlan && copiedBedsCount === null && (
+                <div className="kulv-no-print flex flex-wrap items-center gap-2 shrink-0">
+                  {!confirmCopyBeds ? (
+                    <button
+                      type="button"
+                      data-testid="shared_garden_copy_beds_btn"
+                      onClick={() => setConfirmCopyBeds(true)}
+                      className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                    >
+                      <CopyPlus size={15} aria-hidden="true" />
+                      <span>
+                        {isEn ? 'Copy beds to my garden' : 'Kopeeri peenrad minu aeda'}
+                      </span>
+                    </button>
+                  ) : (
+                    <div className="kulv-organic-enter flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        data-testid="shared_garden_confirm_copy_beds_btn"
+                        onClick={handleConfirmCopyBeds}
+                        className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                      >
+                        <Check size={14} aria-hidden="true" />
+                        <span>
+                          {isEn
+                            ? `Confirm copy (${record.snapshot.beds.length} beds)`
+                            : `Kinnita (${record.snapshot.beds.length} peenart)`}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmCopyBeds(false)}
+                        className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                      >
+                        {isEn ? 'Cancel' : 'Loobu'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
+
+            {/* Copy Confirmation Banner */}
+            {copiedBedsCount !== null && (
+              <section
+                data-testid="shared_garden_copy_beds_success"
+                role="status"
+                className="kulv-no-print kulv-organic-enter p-4 rounded-2xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] flex flex-wrap items-center justify-between gap-3"
+              >
+                <p className="m-0 text-xs sm:text-sm font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                  {isEn
+                    ? `Added ${copiedBedsCount} shared beds to your local garden workspace without overwriting existing beds.`
+                    : `Lisati ${copiedBedsCount} jagatud peenart Sinu aeda ilma olemasolevaid peenraid üle kirjutamata.`}
+                </p>
+                <button
+                  type="button"
+                  onClick={onExitShare}
+                  className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                >
+                  {isEn ? 'View in my garden' : 'Vaata minu aias'}
+                </button>
+              </section>
+            )}
+
+            {/* Editorial Family Care Note */}
+            {record.familyNote && (
+              <section
+                data-testid="shared_garden_family_note"
+                className="kulv-organic-enter p-4 sm:p-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex items-start gap-3"
+              >
+                <MessageSquareText
+                  size={18}
+                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 flex flex-col gap-1">
+                  <h2 className="font-serif-display m-0 text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                    {isEn ? 'Family care note' : 'Märkus perele ja abilisele'}
+                  </h2>
+                  <p className="m-0 text-sm text-[var(--kulv-text,#2A2E24)] leading-relaxed whitespace-pre-line">
+                    {record.familyNote}
+                  </p>
+                </div>
+              </section>
+            )}
 
             {/* Scaled Interactive Read-Only SVG Yard Map */}
             <section className="kulv-organic-enter p-4 sm:p-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3">
@@ -335,6 +515,9 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                     {record.snapshot.beds.map((bed) => {
                       const isGreenhouse = bed.coverType === 'greenhouse';
                       const isSelected = selectedBedId === bed.id;
+                      const isFocused = focusedBedId === bed.id;
+                      const bedW = Math.max(0.5, bed.length);
+                      const bedH = Math.max(0.5, bed.width);
                       return (
                         <g
                           key={bed.id}
@@ -344,6 +527,8 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                           aria-label={`${bed.name} (${bed.width}×${bed.length} m)`}
                           data-testid={`shared_map_bed_${bed.id}`}
                           onClick={() => handleSelectBedFromMap(bed.id)}
+                          onFocus={() => setFocusedBedId(bed.id)}
+                          onBlur={() => setFocusedBedId((prev) => (prev === bed.id ? null : prev))}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
@@ -353,11 +538,25 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                           className="cursor-pointer focus:outline-none"
                           transform={`rotate(${bed.rotation || 0} ${bed.x + bed.length / 2} ${bed.y + bed.width / 2})`}
                         >
+                          {isFocused && (
+                            <rect
+                              x={bed.x - 0.14}
+                              y={bed.y - 0.14}
+                              width={bedW + 0.28}
+                              height={bedH + 0.28}
+                              rx={0.28}
+                              fill="none"
+                              stroke="var(--kulv-accent, #C26D3D)"
+                              strokeWidth={0.12}
+                              strokeDasharray="0.22 0.12"
+                              pointerEvents="none"
+                            />
+                          )}
                           <rect
                             x={bed.x}
                             y={bed.y}
-                            width={Math.max(0.5, bed.length)}
-                            height={Math.max(0.5, bed.width)}
+                            width={bedW}
+                            height={bedH}
                             rx={0.18}
                             fill={
                               isSelected
@@ -392,6 +591,84 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
               )}
             </section>
 
+            {/* Optional Family Care Checklist (Local Helper Check-Off) */}
+            {careTasks.length > 0 && (
+              <section
+                data-testid="shared_garden_care_checklist"
+                className="kulv-organic-enter p-4 sm:p-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ClipboardList
+                      size={17}
+                      className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <h2 className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]">
+                      {isEn ? 'Seasonal care checklist' : 'Aiatööde kontrollnimekiri'}
+                    </h2>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                      {completedCareCount} / {careTasks.length} {isEn ? 'done locally' : 'tehtud'}
+                    </span>
+                    {completedCareCount > 0 && (
+                      <button
+                        type="button"
+                        data-testid="shared_care_reset_btn"
+                        onClick={handleResetHelperTasks}
+                        className="kulv-no-print min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                      >
+                        <RotateCcw size={13} aria-hidden="true" />
+                        <span>{isEn ? 'Reset' : 'Lähtesta'}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn
+                    ? 'Checkmarks are saved on this device to help you track watering and harvest rounds.'
+                    : 'Märked salvestuvad ainult selles seadmes, et abilisel oleks lihtne järge pidada.'}
+                </p>
+
+                <ul className="m-0 p-0 list-none flex flex-col divide-y divide-[var(--kulv-border,#C9BFA9)]/60">
+                  {careTasks.map((task) => {
+                    const isDone = checkedTaskIds.includes(task.id);
+                    return (
+                      <li key={task.id}>
+                        <label className="min-h-[48px] py-2 flex items-start gap-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            data-testid={`shared_care_task_${task.id}`}
+                            checked={isDone}
+                            onChange={() => handleToggleHelperTask(task.id)}
+                            className="mt-1 w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] cursor-pointer shrink-0"
+                          />
+                          <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                            <span
+                              className={`text-sm font-medium ${
+                                isDone
+                                  ? 'line-through text-[var(--kulv-text-muted,#5F675A)]'
+                                  : 'text-[var(--kulv-text,#2A2E24)]'
+                              }`}
+                            >
+                              {task.title}
+                            </span>
+                            <span className="text-xs text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
+                              {taskCategoryLabel(task.category)}
+                              {task.bedName ? ` · ${task.bedName}` : ''}
+                              {task.dueDate ? ` · ${task.dueDate}` : ''}
+                            </span>
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+
             {/* Bed & Crop Breakdown */}
             <section className="kulv-organic-enter flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
@@ -403,7 +680,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                     type="button"
                     data-testid="shared_clear_bed_selection_btn"
                     onClick={() => setSelectedBedId(null)}
-                    className="kulv-no-print kulv-spring-press min-h-[44px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors"
+                    className="kulv-no-print kulv-spring-press min-h-[44px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     {isEn ? 'Clear highlight' : 'Tühjenda valik'}
                   </button>

@@ -307,6 +307,19 @@
           "type": "string",
           "maxLength": 80
         },
+        "familyNote": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional short care or watering note written by the owner for family helpers (strictly PII-free)."
+        },
+        "includeCareChecklist": {
+          "type": "boolean",
+          "description": "Whether sanitized upcoming seasonal care tasks are included in snapshot.careTasks."
+        },
+        "allowPlanCopy": {
+          "type": "boolean",
+          "description": "Whether recipients can copy the shared bed layout into their own garden workspace."
+        },
         "seasonYear": {
           "type": "number"
         },
@@ -318,7 +331,7 @@
         },
         "snapshot": {
           "type": "object",
-          "description": "PII-free yard geometry, bed layouts, and planted crops."
+          "description": "PII-free yard geometry, bed layouts, planted crops, and optional bounded seasonal care tasks."
         },
         "createdAt": {
           "type": "string",

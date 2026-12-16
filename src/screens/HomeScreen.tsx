@@ -128,6 +128,7 @@ interface HomeScreenProps {
   onOpenAddTask: () => void;
   onOpenAddJournal: () => void;
   onOpenQuickHarvest?: (bedId?: string) => void;
+  onOpenFieldMode?: () => void;
   onOpenRotation?: (bedId?: string) => void;
   onOpenSeedPlanner?: (tab?: 'ledger' | 'vault' | 'schedule') => void;
   onOpenWeeklyScheduler?: () => void;
@@ -150,6 +151,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenAddTask,
   onOpenAddJournal,
   onOpenQuickHarvest,
+  onOpenFieldMode,
   onOpenRotation,
   onOpenSeedPlanner,
   onOpenWeeklyScheduler,
@@ -976,6 +978,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         onToggleCalmFocus={handleToggleCalmFocus}
         onOpenAddTask={onOpenAddTask}
         onOpenQuickHarvest={onOpenQuickHarvest ? () => onOpenQuickHarvest() : undefined}
+        onOpenFieldMode={onOpenFieldMode}
         onOpenClimateDrawer={() => openDeepDiveTab('climate')}
       />
 

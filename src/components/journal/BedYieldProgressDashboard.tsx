@@ -55,6 +55,7 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
   const isEn = language === 'en';
   const defaultYear = useMemo(() => new Date().getFullYear(), []);
   const [selectedYear, setSelectedYear] = useState<number>(defaultYear);
+  const [compareYear, setCompareYear] = useState<number>(defaultYear - 1);
   const [showCompareYear, setShowCompareYear] = useState<boolean>(false);
   const [bedQuery, setBedQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<'weight' | 'efficiency' | 'progress'>('weight');
@@ -67,10 +68,18 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
         journal,
         allPlants: plants,
         year: selectedYear,
-        compareYear: selectedYear - 1
+        compareYear
       }),
-    [beds, journal, plants, selectedYear]
+    [beds, journal, plants, selectedYear, compareYear]
   );
+
+  const compareYearOptions = useMemo(() => {
+    const others = report.availableYears.filter((yr) => yr !== selectedYear);
+    if (!others.includes(compareYear) && compareYear !== selectedYear) {
+      others.push(compareYear);
+    }
+    return others.length > 0 ? others.sort((a, b) => b - a) : [selectedYear - 1];
+  }, [report.availableYears, selectedYear, compareYear]);
 
   const filteredBeds = useMemo(() => {
     const q = normalizeEstonianSearch(bedQuery);
@@ -167,7 +176,13 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
             aria-label={isEn ? 'Harvest season year' : 'Saagiaasta'}
             data-testid="yield_year_select"
             value={selectedYear}
-            onChange={(e) => setSelectedYear(Number(e.target.value))}
+            onChange={(e) => {
+              const nextYear = Number(e.target.value);
+              setSelectedYear(nextYear);
+              if (compareYear === nextYear) {
+                setCompareYear(nextYear - 1);
+              }
+            }}
             className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
           >
             {report.availableYears.map((yr) => (
@@ -188,8 +203,24 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
                 : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text-muted,#5F675A)]'
             }`}
           >
-            {isEn ? `Compare ${selectedYear - 1}` : `Võrdle ${selectedYear - 1}`}
+            {isEn ? `Compare ${compareYear}` : `Võrdle ${compareYear}`}
           </button>
+
+          {showCompareYear && (
+            <select
+              aria-label={isEn ? 'Comparison season year' : 'Võrdlushooaeg'}
+              data-testid="yield_compare_year_select"
+              value={compareYear}
+              onChange={(e) => setCompareYear(Number(e.target.value))}
+              className="min-h-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+            >
+              {compareYearOptions.map((yr) => (
+                <option key={yr} value={yr}>
+                  {isEn ? `vs ${yr}` : `vs ${yr}`}
+                </option>
+              ))}
+            </select>
+          )}
 
           <div className="relative flex-1 min-w-[160px] max-w-xs">
             <Search
@@ -253,9 +284,9 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
             type="button"
             onClick={() => setCsvNotice(null)}
             aria-label={isEn ? 'Dismiss notice' : 'Sulge teade'}
-            className="w-7 h-7 rounded-lg border-none bg-transparent text-current inline-flex items-center justify-center cursor-pointer shrink-0"
+            className="min-w-[44px] min-h-[44px] -mr-2 rounded-xl border-none bg-transparent text-current inline-flex items-center justify-center cursor-pointer shrink-0"
           >
-            <X size={13} aria-hidden="true" />
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -542,7 +573,7 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
               data-testid="yield_sort_select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'weight' | 'efficiency' | 'progress')}
-              className="min-h-[40px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+              className="min-h-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
             >
               <option value="weight">{isEn ? 'Sort: Total kg' : 'Järjesta: kogukaal (kg)'}</option>
               <option value="efficiency">{isEn ? 'Sort: kg/m²' : 'Järjesta: saagikus (kg/m²)'}</option>

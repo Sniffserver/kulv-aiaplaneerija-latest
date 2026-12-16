@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar as CalendarIcon, Plus, Scale, CloudSun, CheckCircle2, Focus } from 'lucide-react';
+import { Calendar as CalendarIcon, Camera, Plus, Scale, CloudSun, CheckCircle2, Focus } from 'lucide-react';
 import { HerbariumPlateFrame } from '../common/HerbariumPlateFrame';
 
 export interface CalmTodayHeaderProps {
@@ -15,6 +15,7 @@ export interface CalmTodayHeaderProps {
   onToggleCalmFocus?: () => void;
   onOpenAddTask: () => void;
   onOpenQuickHarvest?: () => void;
+  onOpenFieldMode?: () => void;
   onOpenClimateDrawer: () => void;
 }
 
@@ -31,6 +32,7 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
   onToggleCalmFocus,
   onOpenAddTask,
   onOpenQuickHarvest,
+  onOpenFieldMode,
   onOpenClimateDrawer
 }) => {
   const isEn = language === 'en';
@@ -165,6 +167,22 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
                   aria-hidden="true"
                 />
                 <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
+              </button>
+            )}
+
+            {onOpenFieldMode && (
+              <button
+                type="button"
+                data-testid="home_field_mode_btn"
+                onClick={onOpenFieldMode}
+                className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Camera
+                  size={15}
+                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+                  aria-hidden="true"
+                />
+                <span>{isEn ? 'Field Mode' : 'Põllurežiim'}</span>
               </button>
             )}
 

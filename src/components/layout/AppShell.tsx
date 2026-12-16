@@ -47,7 +47,11 @@ import {
   updateComfortPreferences,
   type ComfortPreferences
 } from '../../logic/comfortPreferences';
-import { parseShareIdFromHash } from '../../services/sharedGardenService';
+import {
+  buildImportedBedsFromSharedSnapshot,
+  parseShareIdFromHash,
+  type SharedGardenRecord
+} from '../../services/sharedGardenService';
 import { syncSeoMetadata } from '../../lib/seoMetadata';
 import {
   getClientEntitlements,
@@ -101,6 +105,9 @@ const SoilRecipesDialog = lazyWithRetry(() =>
 );
 const QuickHarvestSheet = lazyWithRetry(() =>
   import('../dialogs/QuickHarvestSheet').then((m) => ({ default: m.QuickHarvestSheet }))
+);
+const MobileFieldModeSheet = lazyWithRetry(() =>
+  import('../dialogs/MobileFieldModeSheet').then((m) => ({ default: m.MobileFieldModeSheet }))
 );
 const GardenAdvisorDialog = lazyWithRetry(() =>
   import('../dialogs/GardenAdvisorDialog').then((m) => ({ default: m.GardenAdvisorDialog }))
@@ -197,10 +204,13 @@ export const AppShell: React.FC = () => {
   const {
     beds,
     plants,
+    tasks,
     journal,
     weather,
     addBed,
+    replaceBedPlantings,
     addTask,
+    toggleTask,
     addPlant,
     addJournalEntry,
     settings,
@@ -227,7 +237,7 @@ export const AppShell: React.FC = () => {
     const rawHash = window.location.hash;
     const explicitPublic = parsePublicViewFromHash(rawHash);
     if (explicitPublic) return explicitPublic;
-    if (parseShareIdFromHash(rawHash) || parseCheckoutReturnRef(rawHash) || rawHash === '#legal') {
+    if (parseShareIdFromHash(rawHash) || parseCheckoutReturnRef(rawHash) || rawHash === '#legal' || rawHash === '#field') {
       return null;
     }
     return shouldShowFirstVisitLanding({ hash: rawHash }) ? 'landing' : null;
@@ -327,6 +337,12 @@ export const AppShell: React.FC = () => {
 
       if (rawHash === '#legal') {
         setLegalModalTab('privacy');
+        return;
+      }
+
+      if (rawHash === '#field') {
+        setPublicView(null);
+        setFieldModeState({ isOpen: true, initialTab: 'photo', bedId: null });
         return;
       }
 
@@ -517,6 +533,15 @@ export const AppShell: React.FC = () => {
     isOpen: false,
     bedId: null
   });
+  const [fieldModeState, setFieldModeState] = useState<{
+    isOpen: boolean;
+    initialTab: 'photo' | 'harvest' | 'tasks';
+    bedId: string | null;
+  }>(() => ({
+    isOpen: typeof window !== 'undefined' && window.location.hash === '#field',
+    initialTab: 'photo',
+    bedId: null
+  }));
   const [selectedPlantDetail, setSelectedPlantDetail] = useState<Plant | null>(null);
   const [onboardingPrefs, setOnboardingPrefs] = useState<OnboardingPreferences>(() =>
     loadOnboardingPrefs()
@@ -525,6 +550,13 @@ export const AppShell: React.FC = () => {
   const openQuickHarvest = useCallback((bedId?: string) => {
     setQuickHarvestState({ isOpen: true, bedId: bedId || null });
   }, []);
+
+  const openFieldMode = useCallback(
+    (initialTab: 'photo' | 'harvest' | 'tasks' = 'photo', bedId?: string) => {
+      setFieldModeState({ isOpen: true, initialTab, bedId: bedId || null });
+    },
+    []
+  );
 
   const desktopNavRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const mobileNavRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -660,6 +692,33 @@ export const AppShell: React.FC = () => {
             shareId={activeShareId}
             language={isEn ? 'en' : 'et'}
             onExitShare={() => navigateTo('home')}
+            onImportSharedPlan={(sharedRecord: SharedGardenRecord) => {
+              const drafts = buildImportedBedsFromSharedSnapshot(
+                sharedRecord,
+                plants,
+                isEn ? 'en' : 'et'
+              );
+              let createdCount = 0;
+              for (const draft of drafts) {
+                const newBedId = addBed(
+                  draft.name,
+                  draft.type,
+                  draft.width,
+                  draft.length,
+                  draft.coverType,
+                  draft.notes
+                );
+                if (newBedId && draft.plantings.length > 0) {
+                  replaceBedPlantings(
+                    newBedId,
+                    draft.plantings.map((cell) => ({ ...cell, bedId: newBedId })),
+                    'grid'
+                  );
+                }
+                createdCount += 1;
+              }
+              return createdCount;
+            }}
           />
         </Suspense>
       </ScreenErrorBoundary>
@@ -1156,6 +1215,7 @@ export const AppShell: React.FC = () => {
                   onOpenAddTask={() => setShowAddTask(true)}
                   onOpenAddJournal={() => setShowAddJournal(true)}
                   onOpenQuickHarvest={openQuickHarvest}
+                  onOpenFieldMode={() => openFieldMode('photo')}
                   onOpenRotation={openGardenRotation}
                   onOpenSeedPlanner={openSeedPlanner}
                   onOpenWeeklyScheduler={openWeeklyScheduler}
@@ -1202,6 +1262,7 @@ export const AppShell: React.FC = () => {
                 <JournalScreen
                   onOpenAddEntry={() => setShowAddJournal(true)}
                   onOpenQuickHarvest={openQuickHarvest}
+                  onOpenFieldMode={() => openFieldMode('photo')}
                   clinicFocusRequest={journalClinicFocusRequest}
                   onOpenPricing={() => openPublicView('pricing')}
                 />
@@ -1316,7 +1377,7 @@ export const AppShell: React.FC = () => {
 
       {/* Lazy Dialogs, Sheets & Overlays Boundary */}
       <ScreenErrorBoundary
-        resetKey={`${currentScreen}-${showMoreSheet}-${showQuickJump}-${showGuidedTour}-${legalModalTab ?? 'none'}-${showAddBed}-${showAddTask}-${showAddPlant}-${showAddJournal}-${advisorLaunch.isOpen}-${showSettings}-${showBinderDialog}-${showShareDialog}-${showSoilRecipes}-${quickHarvestState.isOpen}-${Boolean(selectedPlantDetail)}`}
+        resetKey={`${currentScreen}-${showMoreSheet}-${showQuickJump}-${showGuidedTour}-${legalModalTab ?? 'none'}-${showAddBed}-${showAddTask}-${showAddPlant}-${showAddJournal}-${advisorLaunch.isOpen}-${showSettings}-${showBinderDialog}-${showShareDialog}-${showSoilRecipes}-${quickHarvestState.isOpen}-${fieldModeState.isOpen}-${Boolean(selectedPlantDetail)}`}
         language={isEn ? 'en' : 'et'}
       >
         <Suspense fallback={null}>
@@ -1329,6 +1390,7 @@ export const AppShell: React.FC = () => {
             isDarkMode={isDarkMode}
             onClose={() => setShowMoreSheet(false)}
             onNavigate={(screen) => navigateTo(screen)}
+            onOpenFieldMode={() => openFieldMode('photo')}
             onOpenPlantClinic={openPlantClinic}
             onOpenGardenAdvisor={() => openGardenAdvisor()}
             onOpenSoilRecipes={() => setShowSoilRecipes(true)}
@@ -1441,7 +1503,8 @@ export const AppShell: React.FC = () => {
               yieldAmount,
               yieldUnit,
               growthStage,
-              growthProgressPct
+              growthProgressPct,
+              bedMeta
             ) => {
               addJournalEntry(
                 title,
@@ -1454,7 +1517,8 @@ export const AppShell: React.FC = () => {
                 yieldAmount,
                 yieldUnit,
                 growthStage,
-                growthProgressPct
+                growthProgressPct,
+                bedMeta
               );
               setShowAddJournal(false);
             }}
@@ -1476,7 +1540,7 @@ export const AppShell: React.FC = () => {
                 entry.content,
                 'harvest',
                 entry.date,
-                null,
+                entry.photoUrl ?? null,
                 entry.plantId || null,
                 entry.plantName || null,
                 entry.yieldAmount ?? null,
@@ -1491,6 +1555,42 @@ export const AppShell: React.FC = () => {
                 }
               );
             }}
+          />
+        )}
+
+        {fieldModeState.isOpen && (
+          <MobileFieldModeSheet
+            isOpen={fieldModeState.isOpen}
+            onClose={() => setFieldModeState((prev) => ({ ...prev, isOpen: false }))}
+            initialTab={fieldModeState.initialTab}
+            initialBedId={fieldModeState.bedId}
+            beds={beds}
+            plants={plants}
+            tasks={tasks}
+            journal={journal}
+            timezone={weather.timezone}
+            language={language}
+            onSavePhotoNote={(entry) => {
+              addJournalEntry(
+                entry.title,
+                entry.content,
+                entry.category,
+                entry.date,
+                entry.photoUrl,
+                entry.plantId,
+                entry.plantName,
+                null,
+                null,
+                null,
+                null,
+                {
+                  bedId: entry.bedId,
+                  bedName: entry.bedName
+                }
+              );
+            }}
+            onToggleTask={toggleTask}
+            onLaunchQuickHarvest={(bedId) => openQuickHarvest(bedId)}
           />
         )}
 

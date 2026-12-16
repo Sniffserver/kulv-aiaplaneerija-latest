@@ -612,7 +612,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   );
 
   app.use((_req: Request, res: Response, next: NextFunction) => {
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(self)');
     next();
   });
 
@@ -647,6 +647,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/health', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       ok: true,
       timestamp: new Date().toISOString(),
@@ -656,6 +657,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   });
 
   app.get('/readyz', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
     const weatherConfigured = Boolean(process.env.OPENWEATHER_API_KEY);
     const geminiConfigured = Boolean(process.env.GEMINI_API_KEY);
     const billingReadiness = billingService.getReadiness();

@@ -59,6 +59,11 @@ describe('Firestore Security Rules & Blueprint Invariants', () => {
     expect(rules).toContain('data.photoData.size() <= 260000');
     expect(blueprint.entities.SharedGardenDoc.properties.shareId.minLength).toBe(16);
     expect(rules).toContain('id.size() >= 16 && id.size() <= 64');
+    expect(blueprint.entities.SharedGardenDoc.properties.familyNote.maxLength).toBe(400);
+    expect(rules).toContain('data.familyNote.size() <= 400');
+    expect(rules).toContain('data.includeCareChecklist is bool');
+    expect(rules).toContain('data.allowPlanCopy is bool');
+    expect(rules).toContain('data.snapshot.careTasks.size() <= 40');
     expect(blueprint.entities.CloudSubscriptionDoc.properties.entitlementToken.maxLength).toBe(2048);
     expect(rules).toContain('data.entitlementToken.size() <= 2048');
     expect(blueprint.entities.CloudSubscriptionDoc.properties.amountCents.maximum).toBe(100000);

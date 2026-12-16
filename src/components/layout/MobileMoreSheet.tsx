@@ -19,6 +19,7 @@ import {
   Focus,
   Type,
   Wind,
+  Camera,
   X
 } from 'lucide-react';
 import { NavigationScreen } from './AppShell';
@@ -33,6 +34,7 @@ export interface MobileMoreSheetProps {
   isDarkMode?: boolean;
   onClose: () => void;
   onNavigate: (screen: NavigationScreen) => void;
+  onOpenFieldMode?: () => void;
   onOpenPlantClinic?: () => void;
   onOpenGardenAdvisor?: () => void;
   onOpenSoilRecipes: () => void;
@@ -61,6 +63,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   isDarkMode = false,
   onClose,
   onNavigate,
+  onOpenFieldMode,
   onOpenPlantClinic,
   onOpenGardenAdvisor,
   onOpenSoilRecipes,
@@ -172,6 +175,27 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
 
         {/* Scrollable Sheet Body */}
         <div className="flex-1 overflow-y-auto px-4 pt-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] flex flex-col gap-4">
+        {onOpenFieldMode && (
+          <button
+            type="button"
+            onClick={() => runAndClose(onOpenFieldMode)}
+            data-testid="more_action_field_mode"
+            className="kulv-spring-press min-h-[52px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-left flex items-center gap-3 cursor-pointer"
+          >
+            <Camera size={18} className="shrink-0" aria-hidden="true" />
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-bold">
+                {isEn ? 'Field Mode · Quick Photo & Tasks' : 'Põllurežiim · Kiirfoto ja tööd'}
+              </div>
+              <div className="text-xs opacity-90 truncate">
+                {isEn
+                  ? 'One-handed outdoor camera notes, harvest & task check-off'
+                  : 'Ühe käega fotomärkmed, saak ja tänased aiatööd'}
+              </div>
+            </div>
+          </button>
+        )}
+
         {onOpenQuickJump && (
           <button
             type="button"
@@ -492,7 +516,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                 type="button"
                 onClick={() => runAndClose(onOpenLanding)}
                 data-testid="more_action_landing"
-                className="kulv-spring-press min-h-[38px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="kulv-spring-press min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <span>{isEn ? 'About KÜLV & Public Home' : 'KÜLV avaleht ja ülevaade'}</span>
               </button>
