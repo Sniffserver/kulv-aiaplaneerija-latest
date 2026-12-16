@@ -40,6 +40,7 @@ import {
 import { getClientEntitlements } from '../../lib/entitlements';
 import { useCloudSync } from '../../context/CloudSyncContext';
 import { pwaLifecycle } from '../../lib/pwa/registerSw';
+import { EstonianSeedStoreLinks } from '../monetization/EstonianSeedStoreLinks';
 
 export interface PlantClinicPanelProps {
   beds: GardenBed[];
@@ -74,7 +75,7 @@ function buildDefaultQuotaSnapshot(): PlantClinicQuotaSnapshot {
   const month = now.getUTCMonth();
   const nextMonthStart = new Date(Date.UTC(year, month + 1, 1, 0, 0, 0, 0));
   return {
-    plan: ent.tier,
+    plan: ent.tier === 'pro' ? 'pro' : 'free',
     used: 0,
     limit: ent.monthlyClinicLimit,
     remaining: ent.monthlyClinicLimit,
@@ -961,8 +962,8 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                 <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3.5 flex flex-col gap-2 text-xs text-[var(--kulv-text,#2A2E24)]">
                   <div className="font-bold">
                     {isEn
-                      ? 'Upgrade to KÜLV Pro (€4.90/mo or €29/year)'
-                      : 'Uuenda KÜLV Pro paketile (4,90 € / kuu või 29 € / aasta)'}
+                      ? 'Upgrade to KÜLV Season Pass (€29/year or €5.90/mo)'
+                      : 'Uuenda KÜLV Hooajapassile (29 € / aasta või 5,90 € / kuu)'}
                   </div>
                   <ul className="m-0 pl-4 space-y-1 text-[var(--kulv-text-muted,#5F675A)]">
                     <li>
@@ -1154,6 +1155,33 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                   </div>
                 )}
               </div>
+
+              {/* Estonian Organic Remedy & Plant-Care Partner Links */}
+              {result.status !== 'unclear_photo' && result.organicTreatments.length > 0 && (
+                <div
+                  data-testid="plant_clinic_remedy_store_links"
+                  className="pt-1"
+                >
+                  <EstonianSeedStoreLinks
+                    cropQuery={
+                      result.organicTreatments[0]?.title ||
+                      result.conditionName ||
+                      (isEn ? 'organic plant care' : 'mahe taimekaitse')
+                    }
+                    language={language}
+                    medium="plant_clinic"
+                    category="remedies"
+                    storeIds={['gardest', 'hansaplant', 'bauhof']}
+                    compact
+                    useAffiliateRedirect
+                    headingOverride={
+                      isEn
+                        ? 'Find organic care supplies in Estonia:'
+                        : 'Leia mahedad hooldusvahendid Eestis:'
+                    }
+                  />
+                </div>
+              )}
 
               {/* 1-Click Follow-Through Actions */}
               <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]">

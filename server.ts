@@ -32,12 +32,21 @@ import {
   parseBoundedCloudUsedFloor,
   type PlantClinicQuotaStore
 } from './src/server/plantClinicQuota.ts';
+import {
+  createGardenAdvisorQuotaStore,
+  type GardenAdvisorQuotaStore
+} from './src/server/gardenAdvisorQuota.ts';
+import {
+  createAffiliateService,
+  type AffiliateService
+} from './src/server/affiliateService.ts';
 import type {
   PlantClinicQuotaSnapshot,
   PlantDiagnosisRequest,
   PlantDiagnosisResult
 } from './src/types/plantDiagnosis.ts';
 import type {
+  GardenAdvisorQuotaSnapshot,
   GardenAdvisorRequest,
   GardenAdvisorResponse
 } from './src/types/gardenAdvisor.ts';
@@ -168,13 +177,34 @@ export function isProduction(): boolean {
   return Boolean(process.env.K_SERVICE) || Boolean(process.env.K_REVISION);
 }
 
-export function getHost(): string {
-  const envHost = process.env.HOST?.trim();
-  if (envHost && envHost !== 'das') {
+export function getHost(env: NodeJS.ProcessEnv = process.env): string {
+  // Cloud Run containers must always listen on all interfaces (0.0.0.0) so the
+  // platform TCP startup probe and ingress proxy can reach PORT, even if HOST
+  // contains a placeholder (e.g. '-', 'das') or loopback address.
+  if (env.K_SERVICE || env.K_REVISION) {
+    return '0.0.0.0';
+  }
+
+  const envHost = env.HOST?.trim();
+  if (envHost && (isIP(envHost) !== 0 || envHost === 'localhost')) {
     return envHost;
   }
 
   return '0.0.0.0';
+}
+
+export function getPort(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.PORT?.trim();
+  if (!raw) {
+    return 3000;
+  }
+
+  const parsed = Number(raw);
+  if (Number.isInteger(parsed) && parsed >= 0 && parsed <= 65535) {
+    return parsed;
+  }
+
+  return 3000;
 }
 
 function getTrustProxyHops(): number {
@@ -260,6 +290,15 @@ function setClinicQuotaHeaders(res: Response, quota: PlantClinicQuotaSnapshot): 
   res.setHeader('X-Kulv-Clinic-Remaining', String(quota.remaining));
   res.setHeader('X-Kulv-Clinic-Month', quota.monthKey);
   res.setHeader('X-Kulv-Clinic-Reset', quota.resetAt);
+}
+
+function setAdvisorQuotaHeaders(res: Response, quota: GardenAdvisorQuotaSnapshot): void {
+  res.setHeader('X-Kulv-Advisor-Plan', quota.plan);
+  res.setHeader('X-Kulv-Advisor-Used', String(quota.used));
+  res.setHeader('X-Kulv-Advisor-Limit', String(quota.limit));
+  res.setHeader('X-Kulv-Advisor-Remaining', String(quota.remaining));
+  res.setHeader('X-Kulv-Advisor-Month', quota.monthKey);
+  res.setHeader('X-Kulv-Advisor-Reset', quota.resetAt);
 }
 
 export function createWeatherLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
@@ -546,6 +585,8 @@ export interface AppDependencies {
   adviseGarden?: (input: GardenAdvisorRequest) => Promise<GardenAdvisorResponse>;
   billingService?: BillingService;
   plantClinicQuota?: PlantClinicQuotaStore;
+  gardenAdvisorQuota?: GardenAdvisorQuotaStore;
+  affiliateService?: AffiliateService;
   now?: () => number;
 }
 
@@ -564,6 +605,9 @@ export function createApp(deps: AppDependencies = {}): Express {
   const getNow = deps.now ?? (() => Date.now());
   const billingService = deps.billingService ?? createBillingService({ now: getNow });
   const plantClinicQuota = deps.plantClinicQuota ?? createPlantClinicQuotaStore({ now: getNow });
+  const gardenAdvisorQuota =
+    deps.gardenAdvisorQuota ?? createGardenAdvisorQuotaStore({ now: getNow });
+  const affiliateService = deps.affiliateService ?? createAffiliateService({ now: getNow });
 
   app.set('trust proxy', trustProxyHops);
   app.disable('x-powered-by');
@@ -631,7 +675,7 @@ export function createApp(deps: AppDependencies = {}): Express {
       );
       res.setHeader(
         'Access-Control-Expose-Headers',
-        'X-Kulv-Clinic-Plan, X-Kulv-Clinic-Used, X-Kulv-Clinic-Limit, X-Kulv-Clinic-Remaining, X-Kulv-Clinic-Month, X-Kulv-Clinic-Reset'
+        'X-Kulv-Clinic-Plan, X-Kulv-Clinic-Used, X-Kulv-Clinic-Limit, X-Kulv-Clinic-Remaining, X-Kulv-Clinic-Month, X-Kulv-Clinic-Reset, X-Kulv-Advisor-Plan, X-Kulv-Advisor-Used, X-Kulv-Advisor-Limit, X-Kulv-Advisor-Remaining, X-Kulv-Advisor-Month, X-Kulv-Advisor-Reset'
       );
     }
 
@@ -1039,6 +1083,20 @@ export function createApp(deps: AppDependencies = {}): Express {
     }
   });
 
+  app.get('/api/garden-advisor/quota', billingLimiter, (req: Request, res: Response) => {
+    const clientIp = resolveTrustedClientIp(req, trustProxyHops);
+    const subject = gardenAdvisorQuota.resolveSubject(
+      clientIp,
+      req.header('x-kulv-order-ref'),
+      billingService,
+      { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
+    );
+    const snapshot = gardenAdvisorQuota.peek(subject);
+    setAdvisorQuotaHeaders(res, snapshot);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json(snapshot);
+  });
+
   app.post('/api/garden-advisor', advisorLimiter, async (req: Request, res: Response) => {
     const requestId =
       typeof res.locals.requestId === 'string'
@@ -1053,8 +1111,31 @@ export function createApp(deps: AppDependencies = {}): Express {
       });
     }
 
+    const clientIp = resolveTrustedClientIp(req, trustProxyHops);
+    const quotaSubject = gardenAdvisorQuota.resolveSubject(
+      clientIp,
+      req.header('x-kulv-order-ref'),
+      billingService,
+      { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
+    );
+    const currentQuota = gardenAdvisorQuota.peek(quotaSubject);
+    if (currentQuota.remaining <= 0) {
+      setAdvisorQuotaHeaders(res, currentQuota);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(429).json({
+        error:
+          parsed.data.language === 'en'
+            ? `Monthly Garden Advisor limit reached (${currentQuota.used}/${currentQuota.limit}). Upgrade to KÜLV Season Pass for 50 monthly advisor questions.`
+            : `Kuu aianõustaja limiit on täis (${currentQuota.used}/${currentQuota.limit}). Uuenda KÜLV Hooajapassile, et saada 50 nõustamisküsimust kuus.`,
+        code: 'ADVISOR_QUOTA_EXCEEDED',
+        quota: currentQuota
+      });
+    }
+
     try {
       const result = await adviseGardenHandler(parsed.data);
+      const updatedQuota = gardenAdvisorQuota.recordUsage(quotaSubject);
+      setAdvisorQuotaHeaders(res, updatedQuota);
       res.setHeader('Cache-Control', 'no-store');
       return res.json(result);
     } catch (error: unknown) {
@@ -1088,6 +1169,31 @@ export function createApp(deps: AppDependencies = {}): Express {
         code: 'UPSTREAM_ERROR'
       });
     }
+  });
+
+  // Strictly allowlisted Estonian garden-store affiliate redirect gateway (zero open-redirect risk)
+  app.get('/go/store/:storeId', billingLimiter, (req: Request, res: Response) => {
+    const rawStoreId = typeof req.params.storeId === 'string' ? req.params.storeId : '';
+    const resolved = affiliateService.resolveRedirectUrl({
+      storeId: rawStoreId,
+      query: typeof req.query.q === 'string' ? req.query.q : undefined,
+      medium: typeof req.query.medium === 'string' ? req.query.medium : undefined,
+      category: typeof req.query.category === 'string' ? req.query.category : undefined
+    });
+
+    if (!resolved.ok) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(404).json({ error: 'Unknown store partner', code: 'UNKNOWN_STORE' });
+    }
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Referrer-Policy', 'strict-origin');
+    return res.redirect(302, resolved.url);
+  });
+
+  app.get('/api/affiliate/metrics', billingLimiter, (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json(affiliateService.getMetrics());
   });
 
   app.get('/api/billing/plans', billingLimiter, (_req: Request, res: Response) => {
@@ -1295,6 +1401,7 @@ export async function registerStaticServing(app: Express): Promise<void> {
         if (
           (req.method !== 'GET' && req.method !== 'HEAD') ||
           req.path.startsWith('/api') ||
+          req.path.startsWith('/go/') ||
           req.path === '/health' ||
           req.path === '/readyz' ||
           req.path === '/robots.txt' ||
@@ -1367,6 +1474,7 @@ export async function registerStaticServing(app: Express): Promise<void> {
       app.use((req: Request, res: Response, next: NextFunction) => {
         if (
           req.path.startsWith('/api') ||
+          req.path.startsWith('/go/') ||
           req.path === '/health' ||
           req.path === '/readyz' ||
           req.path === '/robots.txt' ||
@@ -1421,6 +1529,7 @@ export async function registerStaticServing(app: Express): Promise<void> {
 
     if (
       req.path.startsWith('/api') ||
+      req.path.startsWith('/go/') ||
       req.path === '/health' ||
       req.path === '/readyz' ||
       req.path === '/robots.txt' ||
@@ -1566,31 +1675,33 @@ export async function startServer(): Promise<http.Server> {
 
   await registerStaticServing(app);
 
-  const port = Number(process.env.PORT) || 3000;
+  const port = getPort();
   const host = getHost();
+  const server = http.createServer(app);
 
   return new Promise((resolve, reject) => {
     const onError = (error: Error) => {
       reject(error);
     };
 
-    const server = app.listen(port, host, () => {
+    server.once('error', onError);
+    server.listen(port, host, () => {
       server.off('error', onError);
+      const address = server.address();
+      const boundPort = address && typeof address === 'object' ? address.port : port;
       console.log(
         JSON.stringify({
           timestamp: new Date().toISOString(),
           level: 'info',
           message: 'Server started',
           host,
-          port,
+          port: boundPort,
           environment: isProduction() ? 'production' : (process.env.NODE_ENV ?? 'development')
         })
       );
       setupGracefulShutdown(server);
       resolve(server);
     });
-
-    server.once('error', onError);
   });
 }
 

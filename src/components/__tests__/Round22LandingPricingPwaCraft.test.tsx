@@ -57,7 +57,7 @@ describe('Round 22 — Public Landing, Pricing Cards, Seed/Share Cards & PWA Her
     const monthlyBtn = screen.getByTestId('pricing_toggle_monthly');
     expect(monthlyBtn.className).toContain('min-h-[44px]');
     fireEvent.click(monthlyBtn);
-    expect(screen.getByTestId('pricing_pro_price_display').textContent).toContain('4.90');
+    expect(screen.getByTestId('pricing_pro_price_display').textContent).toContain('5.90');
 
     // Crop search input supports one-tap clear
     const cropInput = screen.getByTestId('landing_partner_crop_input') as HTMLInputElement;

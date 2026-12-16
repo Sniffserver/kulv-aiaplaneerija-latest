@@ -54,12 +54,14 @@ import {
 } from '../../services/sharedGardenService';
 import { syncSeoMetadata } from '../../lib/seoMetadata';
 import {
+  ensureTrialStarted,
   getClientEntitlements,
   markLandingSeen,
   shouldShowFirstVisitLanding
 } from '../../lib/entitlements';
 import type { LegalTabId } from '../legal/EstonianLegalCenterModal';
 import { PrivacyStorageNoticeBar } from '../legal/PrivacyStorageNoticeBar';
+import { TrialAndRenewalBanner } from '../monetization/TrialAndRenewalBanner';
 
 // Lazy-loaded secondary screens with automatic retry on transient module load errors
 const GardenCanvasScreen = lazyWithRetry(() =>
@@ -270,8 +272,16 @@ export const AppShell: React.FC = () => {
     return 'home';
   });
 
+  useEffect(() => {
+    if (!publicView && !activeShareId) {
+      ensureTrialStarted();
+      setEntitlementsTick((n) => n + 1);
+    }
+  }, [publicView, activeShareId]);
+
   const navigateTo = useCallback((screen: NavigationScreen) => {
     markLandingSeen();
+    ensureTrialStarted();
     setActiveShareId(null);
     setPublicView(null);
     setCurrentScreen(screen);
@@ -901,12 +911,14 @@ export const AppShell: React.FC = () => {
                 )}
                 <span>
                   {entitlements.tier === 'pro'
-                    ? isEn
-                      ? 'KÜLV Pro'
-                      : 'KÜLV Pro'
-                    : isEn
-                      ? 'KÜLV Free'
-                      : 'KÜLV Tasuta'}
+                    ? 'KÜLV Pro'
+                    : entitlements.tier === 'trial'
+                      ? isEn
+                        ? '14d Trial'
+                        : '14 p proov'
+                      : isEn
+                        ? 'KÜLV Free'
+                        : 'KÜLV Tasuta'}
                 </span>
               </span>
               <span className="font-mono tabular-nums text-[10.5px] opacity-85">
@@ -914,9 +926,13 @@ export const AppShell: React.FC = () => {
                   ? isEn
                     ? 'Active'
                     : 'Aktiivne'
-                  : isEn
-                    ? 'Upgrade'
-                    : 'Pro'}
+                  : entitlements.tier === 'trial'
+                    ? isEn
+                      ? `${entitlements.trialDaysRemaining}d left`
+                      : `${entitlements.trialDaysRemaining} p`
+                    : isEn
+                      ? 'Upgrade'
+                      : 'Pro'}
               </span>
             </button>
             <div className="flex items-center justify-between gap-1">
@@ -1196,6 +1212,12 @@ export const AppShell: React.FC = () => {
 
         {/* Main Content Area with Skip-Link Target, Error Boundary & Suspense */}
         <main id="main-content" tabIndex={-1} className="app-main-content" style={{ flex: 1 }}>
+          <TrialAndRenewalBanner
+            entitlements={entitlements}
+            bedCount={beds.length}
+            language={isEn ? 'en' : 'et'}
+            onOpenPricing={() => openPublicView('pricing')}
+          />
           <ScreenErrorBoundary
             resetKey={currentScreen}
             language={isEn ? 'en' : 'et'}
@@ -1607,6 +1629,7 @@ export const AppShell: React.FC = () => {
             initialPrompt={advisorLaunch.initialPrompt}
             focusBedId={advisorLaunch.focusBedId}
             onAddTask={addTask}
+            onOpenPricing={() => openPublicView('pricing')}
           />
         )}
 

@@ -28,6 +28,8 @@ export interface BillingPlanSpec {
   interval: 'forever' | 'month' | 'year';
   monthlyEquivalentCents: number;
   aiClinicMonthlyLimit: number;
+  aiAdvisorMonthlyLimit?: number;
+  trialDays?: number;
   maxBeds: number | null;
 }
 

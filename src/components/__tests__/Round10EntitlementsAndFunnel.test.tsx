@@ -95,8 +95,8 @@ describe('Round 10: Free vs. Pro Entitlements & First-Visit Landing Funnel', () 
     expect(freeEnt.tier).toBe('free');
     expect(freeEnt.maxBeds).toBe(FREE_MAX_BEDS);
     expect(freeEnt.monthlyClinicLimit).toBe(FREE_MONTHLY_CLINIC_SCANS);
-    expect(canAddAnotherBed(1, freeEnt).allowed).toBe(true);
-    expect(canAddAnotherBed(2, freeEnt).allowed).toBe(false);
+    expect(canAddAnotherBed(0, freeEnt).allowed).toBe(true);
+    expect(canAddAnotherBed(1, freeEnt).allowed).toBe(false);
 
     const activePro = getClientEntitlements(
       {
@@ -125,17 +125,17 @@ describe('Round 10: Free vs. Pro Entitlements & First-Visit Landing Funnel', () 
     expect(canAddAnotherBed(2, expiredPro).allowed).toBe(false);
   });
 
-  it('allows bed #2 on Free, gates bed #3 with respectful Pro callout, and unlocks bed #3 for verified Pro users with 0 axe violations', async () => {
+  it('allows bed #1 on Free, gates bed #2 with respectful Pro callout, and unlocks bed #2+ for verified Pro users with 0 axe violations', async () => {
     const onConfirm = vi.fn();
     const onDismiss = vi.fn();
     const onOpenPricing = vi.fn();
 
-    // Bed #2 allowed on Free
+    // Bed #1 allowed on Free (0 / 1)
     const { rerender, container } = render(
       <GardenProvider>
         <AddBedDialog
           isOpen
-          currentBedCount={1}
+          currentBedCount={0}
           onDismiss={onDismiss}
           onConfirm={onConfirm}
           onOpenPricing={onOpenPricing}
@@ -143,16 +143,16 @@ describe('Round 10: Free vs. Pro Entitlements & First-Visit Landing Funnel', () 
       </GardenProvider>
     );
 
-    expect(screen.getByTestId('add_bed_capacity_subtitle')).toHaveTextContent(/1 \/ 2/);
+    expect(screen.getByTestId('add_bed_capacity_subtitle')).toHaveTextContent(/0 \/ 1/);
     expect(screen.getByTestId('confirm_add_bed_btn')).toBeInTheDocument();
     expect(screen.queryByTestId('add_bed_pro_gate')).toBeNull();
 
-    // Bed #3 gated on Free
+    // Bed #2 gated on Free (1 / 1 reached)
     rerender(
       <GardenProvider>
         <AddBedDialog
           isOpen
-          currentBedCount={2}
+          currentBedCount={1}
           onDismiss={onDismiss}
           onConfirm={onConfirm}
           onOpenPricing={onOpenPricing}

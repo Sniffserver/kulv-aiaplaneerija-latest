@@ -33,11 +33,21 @@ export interface GardenAdvisorResponse {
   analyzedAt: string;
 }
 
+export interface GardenAdvisorQuotaSnapshot {
+  plan: 'free' | 'trial' | 'pro';
+  used: number;
+  limit: number;
+  remaining: number;
+  monthKey: string;
+  resetAt: string;
+}
+
 export type GardenAdvisorErrorCode =
   | 'INVALID_INPUT'
   | 'API_KEY_MISSING'
   | 'API_KEY_INVALID'
   | 'QUOTA_EXCEEDED'
+  | 'ADVISOR_QUOTA_EXCEEDED'
   | 'RATE_LIMITED'
   | 'TIMEOUT'
   | 'UPSTREAM_ERROR'

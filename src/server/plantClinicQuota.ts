@@ -7,7 +7,7 @@
 import type { PlantClinicQuotaSnapshot } from '../types/plantDiagnosis.ts';
 import { merchantReferenceParamSchema, type BillingService } from './billingService.ts';
 
-export const FREE_MONTHLY_CLINIC_LIMIT = 3;
+export const FREE_MONTHLY_CLINIC_LIMIT = 2;
 export const PRO_MONTHLY_CLINIC_LIMIT = 30;
 const MAX_QUOTA_ENTRIES = 5_000;
 

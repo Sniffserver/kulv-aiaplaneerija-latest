@@ -272,7 +272,7 @@ describe('Round 21 — Account, Billing, Sharing & Onboarding Herbarium Craft', 
     const footerTotal = screen.getByTestId('checkout_footer_total_eur');
     expect(footerTotal.textContent).toContain('29');
     fireEvent.click(screen.getByTestId('checkout_select_monthly'));
-    expect(footerTotal.textContent).toContain('4.90');
+    expect(footerTotal.textContent).toContain('5.90');
     fireEvent.click(screen.getByTestId('checkout_select_annual'));
     expect(footerTotal.textContent).toContain('29');
 

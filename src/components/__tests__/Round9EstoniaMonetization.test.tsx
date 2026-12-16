@@ -161,7 +161,7 @@ describe('Round 9: Estonia Monetization, Seed Partners & GDPR Legal QA', () => {
 
     // Switch to monthly pricing
     fireEvent.click(screen.getByTestId('pricing_toggle_monthly'));
-    expect(screen.getByTestId('pricing_pro_price_display')).toHaveTextContent('4,90 €');
+    expect(screen.getByTestId('pricing_pro_price_display')).toHaveTextContent('5,90 €');
 
     // Switch back to annual and open Estonian checkout modal
     fireEvent.click(screen.getByTestId('pricing_toggle_annual'));

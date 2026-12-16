@@ -138,13 +138,13 @@ describe('Round 11: Server-signed Pro entitlement tokens & persistent clinic quo
     expect(forgedRes.body.valid).toBe(false);
     expect(forgedRes.body.reason).toBe('INVALID_SIGNATURE');
 
-    // Forged token falls back to Free tier (limit 3) on Plant Clinic quota
+    // Forged token falls back to Free tier (limit 2) on Plant Clinic quota
     const forgedQuota = await request(app)
       .get('/api/diagnose-plant/quota')
       .set('X-Kulv-Entitlement-Token', forgedToken);
     expect(forgedQuota.status).toBe(200);
     expect(forgedQuota.body.plan).toBe('free');
-    expect(forgedQuota.body.limit).toBe(3);
+    expect(forgedQuota.body.limit).toBe(2);
 
     // Expired token signed with real secret
     const expiredToken = signHs256Jwt(
@@ -170,21 +170,21 @@ describe('Round 11: Server-signed Pro entitlement tokens & persistent clinic quo
       now: () => FIXED_NOW
     });
 
-    // Fresh server instance with cloud floor = 2 -> peek shows 2/3 used (1 remaining)
+    // Fresh server instance with cloud floor = 1 -> peek shows 1/2 used (1 remaining)
     const peek1 = await request(app)
       .get('/api/diagnose-plant/quota')
-      .set('X-Kulv-Cloud-Used', '2');
+      .set('X-Kulv-Cloud-Used', '1');
     expect(peek1.status).toBe(200);
-    expect(peek1.body.used).toBe(2);
+    expect(peek1.body.used).toBe(1);
     expect(peek1.body.remaining).toBe(1);
 
-    // Execute 3rd scan -> server records used = 3, remaining = 0
+    // Execute 2nd scan -> server records used = 2, remaining = 0
     const diag1 = await request(app)
       .post('/api/diagnose-plant')
-      .set('X-Kulv-Cloud-Used', '2')
+      .set('X-Kulv-Cloud-Used', '1')
       .send(VALID_IMAGE_BODY);
     expect(diag1.status).toBe(200);
-    expect(diag1.headers['x-kulv-clinic-used']).toBe('3');
+    expect(diag1.headers['x-kulv-clinic-used']).toBe('2');
     expect(diag1.headers['x-kulv-clinic-remaining']).toBe('0');
 
     // Client tries to send X-Kulv-Cloud-Used: 0 -> server MUST ignore lower value and block with 429!
@@ -194,7 +194,7 @@ describe('Round 11: Server-signed Pro entitlement tokens & persistent clinic quo
       .send(VALID_IMAGE_BODY);
     expect(diagBlocked.status).toBe(429);
     expect(diagBlocked.body.code).toBe('CLINIC_QUOTA_EXCEEDED');
-    expect(diagBlocked.body.quota.used).toBe(3);
+    expect(diagBlocked.body.quota.used).toBe(2);
     expect(diagnoseMock).toHaveBeenCalledTimes(1);
   });
 });

@@ -47,31 +47,35 @@ export const DEFAULT_BILLING_CATALOG: BillingCatalogResponse = {
       vatRatePercent: 24,
       interval: 'forever',
       monthlyEquivalentCents: 0,
-      aiClinicMonthlyLimit: 3,
-      maxBeds: 2
+      aiClinicMonthlyLimit: 2,
+      aiAdvisorMonthlyLimit: 3,
+      trialDays: 14,
+      maxBeds: 1
     },
     {
       id: 'pro_monthly',
       nameEt: 'KÜLV Pro Kuumakse',
       nameEn: 'KÜLV Pro Monthly',
-      priceCents: 490,
+      priceCents: 590,
       currency: 'EUR',
       vatRatePercent: 24,
       interval: 'month',
-      monthlyEquivalentCents: 490,
+      monthlyEquivalentCents: 590,
       aiClinicMonthlyLimit: 30,
+      aiAdvisorMonthlyLimit: 50,
       maxBeds: null
     },
     {
       id: 'pro_annual',
-      nameEt: 'KÜLV Pro Aastapass',
-      nameEn: 'KÜLV Pro Annual',
+      nameEt: 'KÜLV Hooajapass (Aasta)',
+      nameEn: 'KÜLV Season Pass (Annual)',
       priceCents: 2900,
       currency: 'EUR',
       vatRatePercent: 24,
       interval: 'year',
       monthlyEquivalentCents: 242,
       aiClinicMonthlyLimit: 30,
+      aiAdvisorMonthlyLimit: 50,
       maxBeds: null
     }
   ],
@@ -385,7 +389,7 @@ export function buildReceiptFromStoredPlan(
   plan: StoredVerifiedPlan,
   sellerOverride?: BillingSellerProfile
 ): BillingReceiptSummary {
-  const defaultGross = plan.planId === 'pro_monthly' ? 490 : 2900;
+  const defaultGross = plan.planId === 'pro_monthly' ? 590 : 2900;
   const vatRatePercent = plan.receipt?.vatRatePercent ?? 24;
   const grossCents = plan.receipt?.amountCents ?? defaultGross;
   const netCents =

@@ -45,7 +45,7 @@ const VALID_BODY = {
 };
 
 describe('AI Plant Clinic Server-Side Monthly Quota Enforcement', () => {
-  it('enforces 3 monthly scans on Free tier and returns 429 CLINIC_QUOTA_EXCEEDED on the 4th scan', async () => {
+  it('enforces 2 monthly scans on Free tier and returns 429 CLINIC_QUOTA_EXCEEDED on the 3rd scan', async () => {
     const fixedNow = () => Date.UTC(2026, 4, 15, 10, 0, 0);
     const diagnosePlant = vi.fn().mockResolvedValue(SAMPLE_DIAGNOSIS);
     const app = createApp({
@@ -60,36 +60,36 @@ describe('AI Plant Clinic Server-Side Monthly Quota Enforcement', () => {
     expect(initialQuota.body).toEqual({
       plan: 'free',
       used: 0,
-      limit: 3,
-      remaining: 3,
+      limit: 2,
+      remaining: 2,
       monthKey: '2026-05',
       resetAt: '2026-06-01T00:00:00.000Z'
     });
 
-    for (let i = 1; i <= 3; i += 1) {
+    for (let i = 1; i <= 2; i += 1) {
       const res = await request(app).post('/api/diagnose-plant').send(VALID_BODY);
       expect(res.status).toBe(200);
       expect(res.headers['x-kulv-clinic-plan']).toBe('free');
       expect(res.headers['x-kulv-clinic-used']).toBe(String(i));
-      expect(res.headers['x-kulv-clinic-limit']).toBe('3');
-      expect(res.headers['x-kulv-clinic-remaining']).toBe(String(3 - i));
+      expect(res.headers['x-kulv-clinic-limit']).toBe('2');
+      expect(res.headers['x-kulv-clinic-remaining']).toBe(String(2 - i));
     }
 
-    expect(diagnosePlant).toHaveBeenCalledTimes(3);
+    expect(diagnosePlant).toHaveBeenCalledTimes(2);
 
-    // 4th scan must be blocked BEFORE calling Gemini
+    // 3rd scan must be blocked BEFORE calling Gemini
     const blocked = await request(app).post('/api/diagnose-plant').send(VALID_BODY);
     expect(blocked.status).toBe(429);
     expect(blocked.body.code).toBe('CLINIC_QUOTA_EXCEEDED');
     expect(blocked.body.quota).toEqual({
       plan: 'free',
-      used: 3,
-      limit: 3,
+      used: 2,
+      limit: 2,
       remaining: 0,
       monthKey: '2026-05',
       resetAt: '2026-06-01T00:00:00.000Z'
     });
-    expect(diagnosePlant).toHaveBeenCalledTimes(3);
+    expect(diagnosePlant).toHaveBeenCalledTimes(2);
   });
 
   it('ignores forged X-Kulv-Order-Ref headers and only unlocks 30/month for server-verified paid Pro orders', async () => {
@@ -123,13 +123,13 @@ describe('AI Plant Clinic Server-Side Monthly Quota Enforcement', () => {
       plantClinicQuota: createPlantClinicQuotaStore({ now: fixedNow })
     });
 
-    // Forged order ref stays on Free tier (limit: 3)
+    // Forged order ref stays on Free tier (limit: 2)
     const forgedRes = await request(app)
       .get('/api/diagnose-plant/quota')
       .set('X-Kulv-Order-Ref', 'KULV-FORGED-999999');
     expect(forgedRes.status).toBe(200);
     expect(forgedRes.body.plan).toBe('free');
-    expect(forgedRes.body.limit).toBe(3);
+    expect(forgedRes.body.limit).toBe(2);
 
     // Create a real checkout session (still pending -> must remain Free tier!)
     const checkoutRes = await request(app).post('/api/billing/checkout').send({
@@ -147,7 +147,7 @@ describe('AI Plant Clinic Server-Side Monthly Quota Enforcement', () => {
       .get('/api/diagnose-plant/quota')
       .set('X-Kulv-Order-Ref', merchantReference);
     expect(pendingQuota.body.plan).toBe('free');
-    expect(pendingQuota.body.limit).toBe(3);
+    expect(pendingQuota.body.limit).toBe(2);
 
     // Confirm order via signed Montonio webhook
     const orderToken = signHs256Jwt(
@@ -209,11 +209,11 @@ describe('AI Plant Clinic Server-Side Monthly Quota Enforcement', () => {
 
     const quotaAfterFailure = await request(app).get('/api/diagnose-plant/quota');
     expect(quotaAfterFailure.body.used).toBe(0);
-    expect(quotaAfterFailure.body.remaining).toBe(3);
+    expect(quotaAfterFailure.body.remaining).toBe(2);
 
     const okRes = await request(app).post('/api/diagnose-plant').send(VALID_BODY);
     expect(okRes.status).toBe(200);
     expect(okRes.headers['x-kulv-clinic-used']).toBe('1');
-    expect(okRes.headers['x-kulv-clinic-remaining']).toBe('2');
+    expect(okRes.headers['x-kulv-clinic-remaining']).toBe('1');
   });
 });

@@ -47,7 +47,16 @@ describe('Estonia Billing & Webhook Express Endpoints', () => {
     });
     expect(annualOnlyOnMonthly.status).toBe(200);
     expect(annualOnlyOnMonthly.body.valid).toBe(false);
-    expect(annualOnlyOnMonthly.body.finalCents).toBe(490);
+    expect(annualOnlyOnMonthly.body.finalCents).toBe(590);
+
+    const trialCodeRes = await request(app).post('/api/billing/validate-code').send({
+      planId: 'pro_annual',
+      referralCode: 'TRIAL15'
+    });
+    expect(trialCodeRes.status).toBe(200);
+    expect(trialCodeRes.body.valid).toBe(true);
+    expect(trialCodeRes.body.discountPercent).toBe(15);
+    expect(trialCodeRes.body.finalCents).toBe(2465);
   });
 
   it('rejects incomplete checkout payloads with 400 and returns honest 503 when merchant keys are unset', async () => {

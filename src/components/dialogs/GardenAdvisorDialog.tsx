@@ -1,19 +1,26 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
   Check,
   Compass,
   Loader2,
   Plus,
   RefreshCw,
   Send,
+  ShieldAlert,
   WifiOff,
   X
 } from 'lucide-react';
 import type { AppSettings, GardenBed, JournalEntry, Plant, WeatherInfo } from '../../types';
-import type { GardenAdvisorAction, GardenAdvisorResponse } from '../../types/gardenAdvisor';
+import type {
+  GardenAdvisorAction,
+  GardenAdvisorQuotaSnapshot,
+  GardenAdvisorResponse
+} from '../../types/gardenAdvisor';
 import {
   buildGardenAdvisorContext,
+  fetchGardenAdvisorQuota,
   GardenAdvisorClientError,
   requestGardenAdvice
 } from '../../services/gardenAdvisorClient';
@@ -37,6 +44,7 @@ export interface GardenAdvisorDialogProps {
     category: 'sow' | 'water' | 'plant' | 'feed' | 'harvest' | 'general',
     meta?: { bedName?: string | null }
   ) => void;
+  onOpenPricing?: () => void;
 }
 
 const QUICK_PROMPTS: Array<{ id: string; et: string; en: string }> = [
@@ -77,13 +85,16 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
   language,
   initialPrompt,
   focusBedId,
-  onAddTask
+  onAddTask,
+  onOpenPricing
 }) => {
   const isEn = language === 'en';
   const [question, setQuestion] = useState(() => initialPrompt?.trim() || '');
   const [lastAsked, setLastAsked] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [quota, setQuota] = useState<GardenAdvisorQuotaSnapshot | null>(null);
+  const [quotaExceeded, setQuotaExceeded] = useState(false);
   const [result, setResult] = useState<GardenAdvisorResponse | null>(null);
   const [sessionHistory, setSessionHistory] = useState<
     Array<{ id: string; question: string; response: GardenAdvisorResponse }>
@@ -118,6 +129,18 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
       setErrorMsg(null);
       setTaskNotice(null);
     }
+    const controller = new AbortController();
+    fetchGardenAdvisorQuota(controller.signal)
+      .then((snapshot) => {
+        if (!controller.signal.aborted && snapshot) {
+          setQuota(snapshot);
+          setQuotaExceeded(snapshot.remaining <= 0);
+        }
+      })
+      .catch(() => {
+        // Offline or unavailable: keep UI quiet without blocking the dialog
+      });
+    return () => controller.abort();
   }, [isOpen, initialPrompt]);
 
   const focusedBed = useMemo(
@@ -217,6 +240,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
 
     setLoading(true);
     setErrorMsg(null);
+    setQuotaExceeded(false);
     setTaskNotice(null);
     setLastAsked(trimmed);
     setQuestion(trimmed);
@@ -236,11 +260,26 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
         ...prev.filter((item) => item.question !== trimmed)
       ].slice(0, 4));
       setAddedTaskKeys({});
+      setQuota((prev) =>
+        prev
+          ? {
+              ...prev,
+              used: Math.min(prev.limit, prev.used + 1),
+              remaining: Math.max(0, prev.remaining - 1)
+            }
+          : prev
+      );
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         return;
       }
       if (err instanceof GardenAdvisorClientError) {
+        if (err.quota) {
+          setQuota(err.quota);
+        }
+        if (err.code === 'ADVISOR_QUOTA_EXCEEDED') {
+          setQuotaExceeded(true);
+        }
         setErrorMsg(err.message);
       } else {
         setErrorMsg(
@@ -397,14 +436,26 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
 
           {/* Question Form */}
           <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
-            <label
-              htmlFor="garden-advisor-input"
-              className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
-            >
-              {isEn
-                ? 'Ask about your beds, frost window, companions, or seasonal care'
-                : 'Küsi oma peenarde, öökülma, seltsilistaimede või hooaja hoolduse kohta'}
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="garden-advisor-input"
+                className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+              >
+                {isEn
+                  ? 'Ask about your beds, frost window, companions, or seasonal care'
+                  : 'Küsi oma peenarde, öökülma, seltsilistaimede või hooaja hoolduse kohta'}
+              </label>
+              {quota && (
+                <span
+                  data-testid="garden_advisor_quota_badge"
+                  className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]"
+                >
+                  {isEn
+                    ? `${quota.remaining}/${quota.limit} questions left`
+                    : `${quota.remaining}/${quota.limit} küsimust alles`}
+                </span>
+              )}
+            </div>
 
             <div className="flex items-center gap-2">
               <input
@@ -536,8 +587,53 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
             </div>
           )}
 
+          {/* Quota Exhausted Upgrade Gate */}
+          {(quotaExceeded || (quota !== null && quota.remaining <= 0)) && !loading && (
+            <div
+              role="status"
+              data-testid="advisor_quota_upgrade_banner"
+              className="rounded-xl border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-bg,#F7F1E8)] p-4 flex flex-col gap-3"
+            >
+              <div className="flex items-start gap-2.5">
+                <ShieldAlert
+                  size={18}
+                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                    {isEn
+                      ? `Monthly AI Garden Advisor limit reached (${quota?.limit ?? 3}/month)`
+                      : `Selle kuu AI aianõustaja limiit on täis (${quota?.limit ?? 3}/kuus)`}
+                  </div>
+                  <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+                    {isEn
+                      ? 'Upgrade to KÜLV Season Pass (€29/year or €5.90/mo) for 50 AI advisor questions/month, 30 Plant Clinic photo diagnoses/month, and unlimited beds.'
+                      : 'Uuenda KÜLV Hooajapassile (29 €/aasta või 5,90 €/kuu), et saada 50 AI aianõustaja küsimust kuus, 30 Taimekliiniku fotoanalüüsi ja piiramatu arv peenraid.'}
+                  </p>
+                </div>
+              </div>
+              {onOpenPricing && (
+                <div>
+                  <button
+                    type="button"
+                    data-testid="advisor_quota_upgrade_cta"
+                    onClick={() => {
+                      onClose();
+                      onOpenPricing();
+                    }}
+                    className="kulv-spring-press min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
+                  >
+                    <span>{isEn ? 'See KÜLV Season Pass' : 'Vaata KÜLV Hooajapassi'}</span>
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Error State */}
-          {errorMsg && !loading && (
+          {errorMsg && !loading && !quotaExceeded && (
             <div
               role="alert"
               data-testid="garden_advisor_error"

@@ -51,7 +51,7 @@ export interface MobileMoreSheetProps {
   onOpenQuickJump?: () => void;
   comfortPrefs?: ComfortPreferences;
   onToggleComfort?: (key: 'calmFocusMode' | 'easyReadMode' | 'reducedMotion') => void;
-  planTier?: 'free' | 'pro';
+  planTier?: 'free' | 'trial' | 'pro';
   cloudAccountLabel?: string | null;
 }
 
@@ -493,9 +493,13 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                       ? isEn
                         ? 'KÜLV Pro active'
                         : 'KÜLV Pro aktiivne'
-                      : isEn
-                        ? 'Free · Upgrade Pro'
-                        : 'Tasuta · KÜLV Pro'}
+                      : planTier === 'trial'
+                        ? isEn
+                          ? '14d Trial · Season Pass'
+                          : '14 p proov · Hooajapass'
+                        : isEn
+                          ? 'Free · Upgrade Pro'
+                          : 'Tasuta · KÜLV Pro'}
                   </span>
                 </button>
               )}

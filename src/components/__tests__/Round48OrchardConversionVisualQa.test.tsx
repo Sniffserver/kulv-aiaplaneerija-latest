@@ -283,7 +283,7 @@ describe('Round 48: Estonian Orchard Planner, Conversion Polish & Visual QA', ()
       expect(matrix.textContent).toContain('29,00');
 
       fireEvent.click(screen.getByTestId('pricing_toggle_monthly'));
-      expect(matrix.textContent).toContain('4,90');
+      expect(matrix.textContent).toContain('5,90');
 
       const results = await axe(container);
       expect(results.violations).toHaveLength(0);

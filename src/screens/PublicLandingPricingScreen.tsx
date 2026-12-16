@@ -62,8 +62,8 @@ const FEATURE_FAQ_ITEMS = [
     id: 'free-tier',
     qEt: 'Kas saan KÜLV-i tasuta kasutada ilma pangakaardita?',
     qEn: 'Can I use KÜLV for free without entering a card?',
-    aEt: 'Jah. KÜLV Tasuta pakett ei nõua pangakaarti ega kontot. Saad planeerida kuni 2 peenart, kasutada täielikku Eesti külvikalendrit, öökülmahoiatusi, seemnevaru ning kuni 3 AI Taimekliiniku fotoanalüüsi kuus.',
-    aEn: 'Yes. KÜLV Free requires no credit card or account. You get up to 2 beds, the full Estonian sowing calendar, frost alerts, seed vault tracking, and 3 AI Plant Clinic photo diagnoses per month.'
+    aEt: 'Jah. Alustad 14-päevase täisfunktsionaalse prooviperioodiga ilma pangakaardita. Pärast seda jääb 1 peenar, kogu Eesti külvikalender, öökülmahoiatused, seemnevaru, 2 AI Taimekliiniku fotoanalüüsi ja 3 AI aianõustaja küsimust kuus igavesti tasuta.',
+    aEn: 'Yes. You start with a 14-day full-feature trial with no credit card required. Afterwards, 1 bed, the full Estonian sowing calendar, frost alerts, seed vault, 2 AI Plant Clinic scans/month, and 3 AI Garden Advisor questions/month stay free forever.'
   },
   {
     id: 'gdpr',
@@ -130,7 +130,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
 
   const activePaidPlanId: PaidBillingPlanId =
     billingCycle === 'annual' ? 'pro_annual' : 'pro_monthly';
-  const proPriceCents = billingCycle === 'annual' ? 2900 : 490;
+  const proPriceCents = billingCycle === 'annual' ? 2900 : 590;
 
   return (
     <div
@@ -234,7 +234,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                   href="#kulv-pricing-section"
                   className={`min-h-[44px] px-2 inline-flex items-center text-sm font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline underline-offset-4 no-underline whitespace-nowrap rounded-lg ${FOCUS_RING_CLASS}`}
                 >
-                  {isEn ? 'See Pro pricing (€4.90/mo)' : 'Vaata KÜLV Pro hinnakirja'}
+                  {isEn ? 'See Season Pass (€29/yr)' : 'Vaata Hooajapassi (29 €/a)'}
                 </a>
               </div>
 
@@ -466,8 +466,8 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               </h2>
               <p className="m-0 mt-2 text-sm text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn
-                  ? 'Start free forever. Upgrade to KÜLV Pro during the growing season or save 50% with an Annual Pass. Prices include 24% Estonian VAT.'
-                  : 'Alusta tasuta ilma ajapiiranguta. Täienda KÜLV Pro paketile aktiivseks hooajaks kuumaksega või säästa 50% aastapassiga. Hinnad sisaldavad 24% käibemaksu.'}
+                  ? 'Start with a 14-day full-feature trial (no card needed), then keep 1 bed free forever. Save 59% with the Annual Season Pass. Prices include 24% Estonian VAT.'
+                  : 'Alusta 14-päevase täisfunktsionaalse prooviperioodiga ilma pangakaardita, seejärel jääb 1 peenar igavesti tasuta. Aastase Hooajapassiga säästad 59%. Hinnad sisaldavad 24% käibemaksu.'}
               </p>
             </div>
 
@@ -501,7 +501,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
                 }`}
               >
-                {isEn ? 'Annual · Save 50%' : 'Aastapass · Säästa 50%'}
+                {isEn ? 'Season Pass · Save 59%' : 'Hooajapass · Säästa 59%'}
               </button>
             </div>
           </div>
@@ -526,7 +526,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
             <div className="kulv-spring-card rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 sm:p-7 flex flex-col justify-between gap-6">
               <div>
                 <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
-                  {isEn ? 'Hobby & balcony gardens' : 'Koduaia ja rõdu alustajale'}
+                  {isEn ? '14-day full trial · then 1 bed free' : '14 p täisproov · seejärel 1 peenar tasuta'}
                 </div>
                 <h3 className="font-serif-display m-0 mt-1 text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">
                   {isEn ? 'KÜLV Free' : 'KÜLV Tasuta'}
@@ -543,19 +543,19 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 <ul className="mt-6 space-y-2.5 p-0 list-none text-sm text-[var(--kulv-text,#2A2E24)]">
                   {(isEn
                     ? [
-                        'Up to 2 raised beds or greenhouse plots',
-                        'Full Estonian sowing calendar & Nordic crop catalog',
+                        '14-day full-feature trial (no card), then 1 garden bed free forever',
+                        'Full Estonian sowing calendar & 73-crop Nordic catalog',
                         'Live frost alerts & rainfall-tuned watering hints',
                         'Seed inventory, expiry warnings & Estonian shop links',
-                        '3 AI Plant Clinic photo diagnoses per month',
+                        '2 AI Plant Clinic scans & 3 AI Garden Advisor questions/month',
                         'Offline-first PWA on mobile and desktop'
                       ]
                     : [
-                        'Kuni 2 kõrgpeenart või kasvuhooneala',
-                        'Täielik Eesti külvikalender ja taimekataloog',
+                        '14-päevane täisproov (kaardivaba), seejärel 1 peenar igavesti tasuta',
+                        'Täielik Eesti külvikalender ja 73 kultuuriga taimekataloog',
                         'Öökülmahoiatused ja sademepõhine kastmisplaan',
                         'Seemnevaru, aegumishoiatused ja Eesti poelingid',
-                        '3 AI Taimekliiniku fotoanalüüsi kuus',
+                        '2 AI Taimekliiniku fotoanalüüsi ja 3 AI aianõustaja küsimust kuus',
                         'Võrguühenduseta PWA telefonis ja arvutis'
                       ]
                   ).map((item) => (
@@ -577,7 +577,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 onClick={onEnterApp}
                 className={`kulv-spring-press min-h-[48px] w-full px-5 py-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] text-sm font-bold cursor-pointer ${FOCUS_RING_CLASS}`}
               >
-                {isEn ? 'Start Free' : 'Alusta tasuta'}
+                {isEn ? 'Start 14-Day Free Trial' : 'Alusta 14-päevast proovi'}
               </button>
             </div>
 
@@ -597,8 +597,8 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 <h3 className="font-serif-display m-0 mt-1 text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">
                   {billingCycle === 'annual'
                     ? isEn
-                      ? 'KÜLV Pro Annual'
-                      : 'KÜLV Pro Aastapass'
+                      ? 'KÜLV Season Pass (Annual)'
+                      : 'KÜLV Hooajapass (Aasta)'
                     : isEn
                       ? 'KÜLV Pro Monthly'
                       : 'KÜLV Pro Kuumakse'}
@@ -629,18 +629,18 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     ? [
                         'Unlimited garden beds, greenhouses & yard plans',
                         'Next-year bed cloning & automatic crop rotation wizard',
-                        '30 AI Plant Clinic pest & disease photo diagnoses/month',
+                        '30 AI Plant Clinic diagnoses & 50 AI Garden Advisor questions/month',
                         'Firebase Cloud Sync & compressed journal photo backup',
-                        'Printable PDF Seasonal Garden Health Report & bed labels',
-                        'Partner & garden-club discount codes accepted at checkout'
+                        'Printable PDF Seasonal Garden Binder, health report & bed labels',
+                        'Partner & trial-conversion discount codes (incl. TRIAL15)'
                       ]
                     : [
                         'Piiramatu arv peenraid, kasvuhooneid ja krundiplaane',
                         'Järgmise aasta peenarde kloonimine ja automaatne külvikord',
-                        '30 AI Taimekliiniku fotoanalüüsi kuus',
+                        '30 AI Taimekliiniku fotoanalüüsi ja 50 AI aianõustaja küsimust kuus',
                         'Pilvesünkroonimine seadmete vahel ja fotode pilvevarundus',
-                        'Prinditav hooaja terviseraport (PDF) ja peenrasildid',
-                        'Partnerite ja aiaklubide sooduskoodide tugi kassas'
+                        'Prinditav hooaja aiamapp (PDF), terviseraport ja peenrasildid',
+                        'Partnerite ja prooviperioodi sooduskoodid (sh TRIAL15)'
                       ]
                   ).map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
@@ -681,11 +681,11 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
                 {billingCycle === 'annual'
                   ? isEn
-                    ? `Annual Pro: ${formatEurCents(2900, language)}/yr (incl. 24% VAT)`
-                    : `Aastapass: ${formatEurCents(2900, language)}/aasta (sh 24% KM)`
+                    ? `Season Pass: ${formatEurCents(2900, language)}/yr (incl. 24% VAT)`
+                    : `Hooajapass: ${formatEurCents(2900, language)}/aasta (sh 24% KM)`
                   : isEn
-                    ? `Monthly Pro: ${formatEurCents(490, language)}/mo (incl. 24% VAT)`
-                    : `Kuumakse: ${formatEurCents(490, language)}/kuu (sh 24% KM)`}
+                    ? `Monthly Pro: ${formatEurCents(590, language)}/mo (incl. 24% VAT)`
+                    : `Kuumakse: ${formatEurCents(590, language)}/kuu (sh 24% KM)`}
               </span>
             </div>
             <div className="overflow-x-auto">
@@ -704,11 +704,11 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     >
                       {billingCycle === 'annual'
                         ? isEn
-                          ? `KÜLV Pro (${formatEurCents(2900, language)}/yr)`
-                          : `KÜLV Pro (${formatEurCents(2900, language)}/a)`
+                          ? `Season Pass (${formatEurCents(2900, language)}/yr)`
+                          : `Hooajapass (${formatEurCents(2900, language)}/a)`
                         : isEn
-                          ? `KÜLV Pro (${formatEurCents(490, language)}/mo)`
-                          : `KÜLV Pro (${formatEurCents(490, language)}/kuu)`}
+                          ? `KÜLV Pro (${formatEurCents(590, language)}/mo)`
+                          : `KÜLV Pro (${formatEurCents(590, language)}/kuu)`}
                     </th>
                   </tr>
                 </thead>
@@ -718,8 +718,8 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                       {
                         featureEt: 'Peenrad, kasvuhooned ja aiaplaan',
                         featureEn: 'Garden beds, greenhouses & yard plots',
-                        freeEt: 'Kuni 2 peenart',
-                        freeEn: 'Up to 2 beds',
+                        freeEt: '14 p proov · seejärel 1 peenar',
+                        freeEn: '14d trial · then 1 bed free',
                         proEt: 'Piiramatu arv peenraid',
                         proEn: 'Unlimited beds & plots'
                       },
@@ -734,10 +734,18 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                       {
                         featureEt: 'AI Taimekliiniku fotoanalüüs',
                         featureEn: 'AI Plant Clinic photo diagnosis',
-                        freeEt: '3 analüüsi / kuus',
-                        freeEn: '3 diagnoses / month',
+                        freeEt: '2 analüüsi / kuus',
+                        freeEn: '2 diagnoses / month',
                         proEt: '30 analüüsi / kuus',
                         proEn: '30 diagnoses / month'
+                      },
+                      {
+                        featureEt: 'Põhjamaine AI aianõustaja',
+                        featureEn: 'Nordic AI Garden Advisor',
+                        freeEt: '3 küsimust / kuus',
+                        freeEn: '3 questions / month',
+                        proEt: '50 küsimust / kuus',
+                        proEn: '50 questions / month'
                       },
                       {
                         featureEt: 'Mitmeaastane külvikord',
@@ -875,8 +883,14 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                   {
                     code: 'KEVAD2026',
                     planId: 'pro_annual' as PaidBillingPlanId,
-                    labelEt: '-25% aastapassilt',
-                    labelEn: '25% off Annual Pass'
+                    labelEt: '-25% Hooajapassilt',
+                    labelEn: '25% off Season Pass'
+                  },
+                  {
+                    code: 'TRIAL15',
+                    planId: 'pro_annual' as PaidBillingPlanId,
+                    labelEt: '-15% 14 p proovi lõpetajale',
+                    labelEn: '15% off Season Pass (trial)'
                   },
                   {
                     code: 'MAAKODU20',

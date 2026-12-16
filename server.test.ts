@@ -7,11 +7,14 @@ import { pathToFileURL } from 'node:url';
 import {
   createApp,
   createWeatherLimiter,
+  getHost,
+  getPort,
   isModuleOrAssetPath,
   sanitizeRequestId,
   setWeatherCache,
   setupGracefulShutdown,
   shouldAutoStartServer,
+  startServer,
   type CacheEntry
 } from './server';
 import { GardenAdvisorServiceError } from './src/server/gardenAdvisorService';
@@ -646,5 +649,61 @@ describe('KÜLV server', () => {
         { NODE_ENV: 'production' }
       )
     ).toBe(false);
+  });
+
+  it('always binds to 0.0.0.0 on Cloud Run and rejects invalid HOST placeholders everywhere', () => {
+    expect(getHost({ HOST: '-', K_SERVICE: 'kulv-aiaplaneerija' })).toBe('0.0.0.0');
+    expect(getHost({ HOST: '127.0.0.1', K_SERVICE: 'kulv-aiaplaneerija' })).toBe('0.0.0.0');
+    expect(getHost({ HOST: 'localhost', K_REVISION: 'kulv-00002' })).toBe('0.0.0.0');
+
+    expect(getHost({ HOST: '-' })).toBe('0.0.0.0');
+    expect(getHost({ HOST: 'das' })).toBe('0.0.0.0');
+    expect(getHost({ HOST: 'not-a-valid-host' })).toBe('0.0.0.0');
+    expect(getHost({ HOST: '' })).toBe('0.0.0.0');
+    expect(getHost({})).toBe('0.0.0.0');
+
+    expect(getHost({ HOST: '127.0.0.1' })).toBe('127.0.0.1');
+    expect(getHost({ HOST: 'localhost' })).toBe('localhost');
+    expect(getHost({ HOST: '::' })).toBe('::');
+  });
+
+  it('validates PORT values and falls back to 3000 on invalid placeholders', () => {
+    expect(getPort({ PORT: '3000' })).toBe(3000);
+    expect(getPort({ PORT: '8080' })).toBe(8080);
+    expect(getPort({ PORT: '0' })).toBe(0);
+    expect(getPort({ PORT: '-' })).toBe(3000);
+    expect(getPort({ PORT: 'abc' })).toBe(3000);
+    expect(getPort({ PORT: '-1' })).toBe(3000);
+    expect(getPort({ PORT: '70000' })).toBe(3000);
+    expect(getPort({})).toBe(3000);
+  });
+
+  it('starts listening on Cloud Run even with HOST=- and rejects cleanly on bind errors', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.K_SERVICE = 'kulv-aiaplaneerija';
+    process.env.HOST = '-';
+    process.env.PORT = '0';
+
+    const server = await startServer();
+    try {
+      expect(server.listening).toBe(true);
+      const address = server.address();
+      expect(address && typeof address === 'object').toBe(true);
+      const boundPort = address && typeof address === 'object' ? address.port : 0;
+      expect(boundPort).toBeGreaterThan(0);
+
+      const healthRes = await fetch(`http://127.0.0.1:${boundPort}/health`);
+      expect(healthRes.status).toBe(200);
+      const payload = (await healthRes.json()) as { ok: boolean };
+      expect(payload.ok).toBe(true);
+
+      // Attempting to start a second server on the same port must reject rather than swallow EADDRINUSE
+      process.env.PORT = String(boundPort);
+      await expect(startServer()).rejects.toThrow();
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((err) => (err ? reject(err) : resolve()));
+      });
+    }
   });
 });

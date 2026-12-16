@@ -1,26 +1,47 @@
 /**
  * Browser-side client for KÜLV AI Garden Advisor.
- * Never imports @google/genai or touches API keys — communicates solely with POST /api/garden-advisor.
+ * Never imports @google/genai or touches API keys — communicates solely with /api/garden-advisor*.
  */
 
 import type { AppSettings, GardenBed, JournalEntry, Plant, WeatherInfo } from '../types';
 import type {
   GardenAdvisorBedContext,
   GardenAdvisorErrorCode,
+  GardenAdvisorQuotaSnapshot,
   GardenAdvisorRequest,
   GardenAdvisorResponse
 } from '../types/gardenAdvisor';
+import { loadStoredVerifiedPlan } from './billingClient';
 
 export class GardenAdvisorClientError extends Error {
   readonly code: GardenAdvisorErrorCode;
   readonly status: number;
+  readonly quota?: GardenAdvisorQuotaSnapshot;
 
-  constructor(message: string, code: GardenAdvisorErrorCode, status: number) {
+  constructor(
+    message: string,
+    code: GardenAdvisorErrorCode,
+    status: number,
+    quota?: GardenAdvisorQuotaSnapshot
+  ) {
     super(message);
     this.name = 'GardenAdvisorClientError';
     this.code = code;
     this.status = status;
+    this.quota = quota;
   }
+}
+
+function buildAdvisorAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {};
+  const verified = loadStoredVerifiedPlan();
+  if (verified?.merchantReference) {
+    headers['X-Kulv-Order-Ref'] = verified.merchantReference;
+  }
+  if (verified?.entitlementToken) {
+    headers['X-Kulv-Entitlement-Token'] = verified.entitlementToken;
+  }
+  return headers;
 }
 
 export function buildGardenAdvisorContext(params: {
@@ -116,6 +137,40 @@ export function buildGardenAdvisorContext(params: {
   };
 }
 
+export async function fetchGardenAdvisorQuota(
+  signal?: AbortSignal
+): Promise<GardenAdvisorQuotaSnapshot | null> {
+  try {
+    const response = await fetch('/api/garden-advisor/quota', {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+        ...buildAdvisorAuthHeaders()
+      },
+      signal
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as Partial<GardenAdvisorQuotaSnapshot>;
+    if (
+      typeof data.used === 'number' &&
+      typeof data.limit === 'number' &&
+      typeof data.remaining === 'number'
+    ) {
+      return {
+        plan: data.plan === 'pro' ? 'pro' : data.plan === 'trial' ? 'trial' : 'free',
+        used: data.used,
+        limit: data.limit,
+        remaining: data.remaining,
+        monthKey: typeof data.monthKey === 'string' ? data.monthKey : '',
+        resetAt: typeof data.resetAt === 'string' ? data.resetAt : ''
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function requestGardenAdvice(
   payload: GardenAdvisorRequest,
   signal?: AbortSignal
@@ -125,7 +180,8 @@ export async function requestGardenAdvice(
     response = await fetch('/api/garden-advisor', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        ...buildAdvisorAuthHeaders()
       },
       body: JSON.stringify(payload),
       signal
@@ -155,6 +211,10 @@ export async function requestGardenAdvice(
     const serverCode = (typeof body?.code === 'string'
       ? body.code
       : 'UPSTREAM_ERROR') as GardenAdvisorErrorCode;
+    const serverQuota =
+      body?.quota && typeof body.quota === 'object'
+        ? (body.quota as GardenAdvisorQuotaSnapshot)
+        : undefined;
 
     throw new GardenAdvisorClientError(
       serverMessage ||
@@ -162,7 +222,8 @@ export async function requestGardenAdvice(
           ? 'Could not get garden advice right now. Please try again.'
           : 'Aianõu küsimine ebaõnnestus. Palun proovi uuesti.'),
       serverCode,
-      response.status
+      response.status,
+      serverQuota
     );
   }
 

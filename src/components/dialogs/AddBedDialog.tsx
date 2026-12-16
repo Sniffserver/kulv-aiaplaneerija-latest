@@ -179,9 +179,13 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   ? isEn
                     ? `Beds: ${effectiveBedCount} / ${bedAllowance.maxBeds} · KÜLV Free`
                     : `Peenraid: ${effectiveBedCount} / ${bedAllowance.maxBeds} · KÜLV Tasuta`
-                  : isEn
-                    ? `Beds: ${effectiveBedCount} · Unlimited (KÜLV Pro)`
-                    : `Peenraid: ${effectiveBedCount} · Piiramatu (KÜLV Pro)`}
+                  : entitlements.tier === 'trial'
+                    ? isEn
+                      ? `Beds: ${effectiveBedCount} · Unlimited (14-day trial · ${entitlements.trialDaysRemaining}d left)`
+                      : `Peenraid: ${effectiveBedCount} · Piiramatu (14-p prooviperiood · ${entitlements.trialDaysRemaining} p jäänud)`
+                    : isEn
+                      ? `Beds: ${effectiveBedCount} · Unlimited (KÜLV Pro)`
+                      : `Peenraid: ${effectiveBedCount} · Piiramatu (KÜLV Pro)`}
               </p>
             </div>
             <button
@@ -211,13 +215,13 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                 <div className="space-y-1">
                   <h3 className="font-serif-display text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0">
                     {isEn
-                      ? '2-bed free allowance reached'
-                      : 'Tasuta paketi 2 peenra piir on käes'}
+                      ? '1-bed free allowance reached'
+                      : 'Tasuta paketi 1 peenra piir on käes'}
                   </h3>
                   <p className="text-xs sm:text-sm text-[var(--kulv-text-muted,#5F675A)] m-0 leading-relaxed">
                     {isEn
-                      ? 'Your existing garden beds, crop layouts, harvest logs, and exports remain 100% accessible. Upgrade to KÜLV Pro to add unlimited beds and greenhouses.'
-                      : 'Sinu olemasolevad peenrad, istutused, päevikumärkmed ja eksport jäävad alati 100% kättesaadavaks. Piiramatu arvu peenarde ja kasvuhoonete lisamiseks uuenda KÜLV Pro paketile.'}
+                      ? 'Your existing garden beds, crop layouts, harvest logs, and exports remain 100% accessible. Upgrade to KÜLV Season Pass (Pro) to add unlimited beds and greenhouses.'
+                      : 'Sinu olemasolevad peenrad, istutused, päevikumärkmed ja eksport jäävad alati 100% kättesaadavaks. Piiramatu arvu peenarde ja kasvuhoonete lisamiseks uuenda KÜLV Hooajapassile (Pro).'}
                   </p>
                 </div>
               </div>
@@ -225,10 +229,10 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
               <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-4 flex flex-col gap-2.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
-                    KÜLV Pro
+                    {isEn ? 'KÜLV Season Pass (Pro)' : 'KÜLV Hooajapass (Pro)'}
                   </span>
                   <span className="text-xs font-mono tabular-nums font-semibold text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080]">
-                    {isEn ? '€4.90/mo · €29/year' : '4,90 € / kuu · 29 € / aasta'}
+                    {isEn ? '€29/year · or €5.90/mo' : '29 € / aasta · või 5,90 € / kuu'}
                   </span>
                 </div>
                 <ul className="m-0 p-0 list-none space-y-2 text-xs text-[var(--kulv-text-muted,#5F675A)]">

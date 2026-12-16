@@ -84,10 +84,20 @@ export const ESTONIAN_SEED_STORES: EstonianSeedStore[] = [
 
 const ALLOWLISTED_ORIGINS = new Set(ESTONIAN_SEED_STORES.map((s) => s.origin));
 
+export type EstonianStoreMedium =
+  | 'plant_detail'
+  | 'shopping_list'
+  | 'landing'
+  | 'yard_bom'
+  | 'plant_clinic';
+
+export type EstonianStoreCategory = 'seeds' | 'materials' | 'remedies';
+
 export function buildEstonianStoreSearchUrl(
   storeId: EstonianStoreId,
   cropQuery: string,
-  medium: 'plant_detail' | 'shopping_list' | 'landing' = 'plant_detail'
+  medium: EstonianStoreMedium = 'plant_detail',
+  category: EstonianStoreCategory = 'seeds'
 ): string {
   const store = ESTONIAN_SEED_STORES.find((s) => s.id === storeId) ?? ESTONIAN_SEED_STORES[0];
   const safeQuery = cropQuery.trim().slice(0, 80) || 'seemned';
@@ -100,8 +110,27 @@ export function buildEstonianStoreSearchUrl(
   url.searchParams.set(store.queryParam, safeQuery);
   url.searchParams.set('utm_source', 'kulv');
   url.searchParams.set('utm_medium', medium);
-  url.searchParams.set('utm_campaign', 'estonia_seeds');
+  url.searchParams.set('utm_campaign', category === 'seeds' ? 'estonia_seeds' : `estonia_${category}`);
   return url.toString();
+}
+
+/**
+ * Builds a first-party server redirect URL (`/go/store/:storeId`) so server-configured
+ * affiliate partner tags and anonymized click analytics apply cleanly without leaking PII.
+ */
+export function buildAffiliateStoreRedirectUrl(
+  storeId: EstonianStoreId,
+  cropQuery: string,
+  medium: EstonianStoreMedium = 'plant_detail',
+  category: EstonianStoreCategory = 'seeds'
+): string {
+  const safeQuery = cropQuery.trim().slice(0, 80) || (category === 'materials' ? 'kasvuturvas' : 'seemned');
+  const params = new URLSearchParams({
+    q: safeQuery,
+    medium,
+    category
+  });
+  return `/go/store/${encodeURIComponent(storeId)}?${params.toString()}`;
 }
 
 const OUTBOUND_CLICKS_KEY = 'kulv_estonian_store_clicks_v1';

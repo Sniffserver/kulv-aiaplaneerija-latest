@@ -16,6 +16,7 @@ import {
   Layers,
   Shield
 } from 'lucide-react';
+import { EstonianSeedStoreLinks } from '../../monetization/EstonianSeedStoreLinks';
 
 interface YardMaterialsBomPanelProps {
   activeBed: GardenBed;
@@ -441,6 +442,26 @@ export const YardMaterialsBomPanel: React.FC<YardMaterialsBomPanelProps> = ({
             )}
           </div>
         )}
+
+        {/* 5. High-Ticket Estonian Materials & Soil Store Links */}
+        <div
+          data-testid="bom_affiliate_materials_section"
+          className="px-3.5 py-3"
+        >
+          <EstonianSeedStoreLinks
+            cropQuery={report.totalWallSurfaceM2 > 0 ? 'kõrgpeenar kasvuturvas' : 'kasvuturvas kompost'}
+            language={language}
+            medium="yard_bom"
+            category="materials"
+            storeIds={['bauhof', 'krauta', 'gardest']}
+            useAffiliateRedirect
+            headingOverride={
+              isEn
+                ? 'Check soil, compost & raised-bed timber prices in Estonia'
+                : 'Vaata mulla, komposti ja kõrgpeenra materjalide hindu Eestis'
+            }
+          />
+        </div>
       </div>
     </section>
   );

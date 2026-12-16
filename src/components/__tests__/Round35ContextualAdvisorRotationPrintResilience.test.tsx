@@ -262,7 +262,8 @@ describe('Round 35 — Contextual Advisor, Rotation Polish, Printable Field Shee
     const input = screen.getByTestId('garden_advisor_input') as HTMLInputElement;
     expect(input.value).toBe('How should I protect Herb Box tonight?');
     expect(screen.getByTestId('garden_advisor_context_line').textContent).toContain('Focus: Herb Box');
-    expect(fetchSpy).not.toHaveBeenCalled();
+    const advisorPostCalls = fetchSpy.mock.calls.filter(([url]) => String(url) === '/api/garden-advisor');
+    expect(advisorPostCalls).toHaveLength(0);
 
     // Simulate going offline — drafted question stays intact, offline notice renders, submit disabled
     Object.defineProperty(window.navigator, 'onLine', {

@@ -1,16 +1,30 @@
 /**
- * Client-side Free vs. KÜLV Pro entitlement helpers and first-visit landing funnel detection.
- * Note: Server-side AI Plant Clinic quotas are always authoritatively verified on the backend
- * via X-Kulv-Order-Ref; client entitlements only reflect verified receipts for calm UX guidance.
+ * Client-side 14-day Trial, 1-Bed Free, and KÜLV Season Pass (Pro) entitlement helpers,
+ * plus renewal reminder detection and first-visit landing funnel rules.
+ * Note: Server-side AI quotas are always authoritatively verified on the backend
+ * via X-Kulv-Entitlement-Token / X-Kulv-Order-Ref; client entitlements guide calm UX.
  */
 
 import { loadStoredVerifiedPlan, type StoredVerifiedPlan } from '../services/billingClient';
 import type { BillingPlanId } from '../types/billing';
 
-export const FREE_MAX_BEDS = 2;
-export const FREE_MONTHLY_CLINIC_SCANS = 3;
+export const FREE_MAX_BEDS = 1;
+export const TRIAL_DURATION_DAYS = 14;
+export const RENEWAL_REMINDER_DAYS = 30;
+export const GRACE_PERIOD_DAYS = 7;
+
+export const FREE_MONTHLY_CLINIC_SCANS = 2;
+export const TRIAL_MONTHLY_CLINIC_SCANS = 5;
 export const PRO_MONTHLY_CLINIC_SCANS = 30;
+
+export const FREE_MONTHLY_ADVISOR_QUERIES = 3;
+export const TRIAL_MONTHLY_ADVISOR_QUERIES = 10;
+export const PRO_MONTHLY_ADVISOR_QUERIES = 50;
+
 export const LANDING_SEEN_KEY = 'kulv_landing_seen_v1';
+export const TRIAL_STARTED_AT_KEY = 'kulv_trial_started_at_v1';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const EXISTING_GARDEN_STORAGE_KEYS = [
   'kulv_beds',
@@ -21,36 +35,191 @@ const EXISTING_GARDEN_STORAGE_KEYS = [
   'kulv_verified_plan_v1'
 ] as const;
 
+export interface TrialStatus {
+  active: boolean;
+  expired: boolean;
+  startedAt: string | null;
+  endsAt: string | null;
+  daysRemaining: number;
+  isUrgentWindow: boolean;
+}
+
 export interface ClientEntitlements {
-  tier: 'free' | 'pro';
+  tier: 'free' | 'trial' | 'pro';
   planId: BillingPlanId;
   maxBeds: number | null;
   monthlyClinicLimit: number;
+  monthlyAdvisorLimit: number;
   orderReference: string | null;
   expiresAt: string | null;
+  trialStartedAt: string | null;
+  trialEndsAt: string | null;
+  trialDaysRemaining: number;
+  isTrialUrgent: boolean;
+  isRenewalSoon: boolean;
+  daysUntilRenewal: number | null;
+  isInGracePeriod: boolean;
+}
+
+export function loadTrialStartedAt(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(TRIAL_STARTED_AT_KEY);
+    if (!raw) return null;
+    const parsed = Date.parse(raw);
+    return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function ensureTrialStarted(nowMs: number = Date.now()): string | null {
+  const existing = loadTrialStartedAt();
+  if (existing) return existing;
+  const iso = new Date(nowMs).toISOString();
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(TRIAL_STARTED_AT_KEY, iso);
+    } catch {
+      // Ignore storage quota or private mode restrictions
+    }
+  }
+  return iso;
+}
+
+export function clearTrialStartedAt(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(TRIAL_STARTED_AT_KEY);
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+export function getTrialStatus(
+  trialStartedAt: string | null = loadTrialStartedAt(),
+  nowMs: number = Date.now()
+): TrialStatus {
+  if (!trialStartedAt) {
+    return {
+      active: false,
+      expired: false,
+      startedAt: null,
+      endsAt: null,
+      daysRemaining: 0,
+      isUrgentWindow: false
+    };
+  }
+
+  const startMs = Date.parse(trialStartedAt);
+  if (!Number.isFinite(startMs)) {
+    return {
+      active: false,
+      expired: false,
+      startedAt: null,
+      endsAt: null,
+      daysRemaining: 0,
+      isUrgentWindow: false
+    };
+  }
+
+  const endMs = startMs + TRIAL_DURATION_DAYS * DAY_MS;
+  const remainingMs = endMs - nowMs;
+  const active = remainingMs > 0;
+  const daysRemaining = active ? Math.max(1, Math.ceil(remainingMs / DAY_MS)) : 0;
+
+  return {
+    active,
+    expired: !active,
+    startedAt: new Date(startMs).toISOString(),
+    endsAt: new Date(endMs).toISOString(),
+    daysRemaining,
+    isUrgentWindow: active && daysRemaining <= 4
+  };
 }
 
 export function getClientEntitlements(
-  storedPlan: StoredVerifiedPlan | null = loadStoredVerifiedPlan(),
-  nowMs: number = Date.now()
+  storedPlan?: StoredVerifiedPlan | null,
+  nowMs: number = Date.now(),
+  trialStartedAtOverride?: string | null
 ): ClientEntitlements {
-  if (storedPlan && storedPlan.merchantReference) {
-    const expiresAt = typeof storedPlan.expiresAt === 'string' ? storedPlan.expiresAt : null;
-    const isExpired =
-      expiresAt !== null &&
-      Number.isFinite(Date.parse(expiresAt)) &&
-      Date.parse(expiresAt) <= nowMs;
+  const resolvedPlan = storedPlan === undefined ? loadStoredVerifiedPlan() : storedPlan;
+  const resolvedTrialStart =
+    trialStartedAtOverride !== undefined
+      ? trialStartedAtOverride
+      : storedPlan === undefined
+        ? loadTrialStartedAt()
+        : null;
+
+  if (resolvedPlan && resolvedPlan.merchantReference) {
+    const expiresAt = typeof resolvedPlan.expiresAt === 'string' ? resolvedPlan.expiresAt : null;
+    const expiryMs = expiresAt !== null ? Date.parse(expiresAt) : Number.NaN;
+    const hasValidExpiry = Number.isFinite(expiryMs);
+    const isExpired = hasValidExpiry && expiryMs <= nowMs;
 
     if (!isExpired) {
+      const daysUntilRenewal = hasValidExpiry
+        ? Math.max(0, Math.ceil((expiryMs - nowMs) / DAY_MS))
+        : null;
+      const isRenewalSoon =
+        daysUntilRenewal !== null && daysUntilRenewal <= RENEWAL_REMINDER_DAYS;
+
       return {
         tier: 'pro',
-        planId: storedPlan.planId,
+        planId: resolvedPlan.planId,
         maxBeds: null,
         monthlyClinicLimit: PRO_MONTHLY_CLINIC_SCANS,
-        orderReference: storedPlan.merchantReference,
-        expiresAt
+        monthlyAdvisorLimit: PRO_MONTHLY_ADVISOR_QUERIES,
+        orderReference: resolvedPlan.merchantReference,
+        expiresAt,
+        trialStartedAt: null,
+        trialEndsAt: null,
+        trialDaysRemaining: 0,
+        isTrialUrgent: false,
+        isRenewalSoon,
+        daysUntilRenewal,
+        isInGracePeriod: false
       };
     }
+
+    const graceEndMs = expiryMs + GRACE_PERIOD_DAYS * DAY_MS;
+    const isInGracePeriod = hasValidExpiry && nowMs > expiryMs && nowMs <= graceEndMs;
+    return {
+      tier: 'free',
+      planId: 'free',
+      maxBeds: FREE_MAX_BEDS,
+      monthlyClinicLimit: FREE_MONTHLY_CLINIC_SCANS,
+      monthlyAdvisorLimit: FREE_MONTHLY_ADVISOR_QUERIES,
+      orderReference: resolvedPlan.merchantReference,
+      expiresAt,
+      trialStartedAt: null,
+      trialEndsAt: null,
+      trialDaysRemaining: 0,
+      isTrialUrgent: false,
+      isRenewalSoon: true,
+      daysUntilRenewal: 0,
+      isInGracePeriod
+    };
+  }
+
+  const trial = getTrialStatus(resolvedTrialStart, nowMs);
+  if (trial.active) {
+    return {
+      tier: 'trial',
+      planId: 'free',
+      maxBeds: null,
+      monthlyClinicLimit: TRIAL_MONTHLY_CLINIC_SCANS,
+      monthlyAdvisorLimit: TRIAL_MONTHLY_ADVISOR_QUERIES,
+      orderReference: null,
+      expiresAt: null,
+      trialStartedAt: trial.startedAt,
+      trialEndsAt: trial.endsAt,
+      trialDaysRemaining: trial.daysRemaining,
+      isTrialUrgent: trial.isUrgentWindow,
+      isRenewalSoon: false,
+      daysUntilRenewal: null,
+      isInGracePeriod: false
+    };
   }
 
   return {
@@ -58,8 +227,16 @@ export function getClientEntitlements(
     planId: 'free',
     maxBeds: FREE_MAX_BEDS,
     monthlyClinicLimit: FREE_MONTHLY_CLINIC_SCANS,
+    monthlyAdvisorLimit: FREE_MONTHLY_ADVISOR_QUERIES,
     orderReference: null,
-    expiresAt: null
+    expiresAt: null,
+    trialStartedAt: trial.startedAt,
+    trialEndsAt: trial.endsAt,
+    trialDaysRemaining: 0,
+    isTrialUrgent: false,
+    isRenewalSoon: false,
+    daysUntilRenewal: null,
+    isInGracePeriod: false
   };
 }
 
@@ -119,12 +296,6 @@ export interface FirstVisitLandingOptions {
 /**
  * Determines whether a visitor arriving at KÜLV should start on the public Estonian
  * landing page (`PublicLandingPricingScreen`) before entering `#home`.
- *
- * Returns `true` strictly when:
- * 1. No URL hash route is present (deep links like `#home`, `#garden`, `#share=...`,
- *    `#checkout-return?...`, `#pricing`, `#legal` always resolve directly).
- * 2. The visitor has not already entered the planner (`kulv_landing_seen_v1 !== '1'`).
- * 3. No prior saved local garden workspace keys exist in `localStorage`.
  */
 export function shouldShowFirstVisitLanding(options: FirstVisitLandingOptions = {}): boolean {
   const rawHash =

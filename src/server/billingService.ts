@@ -38,31 +38,35 @@ export const BILLING_PLANS: BillingPlanSpec[] = [
     vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
     interval: 'forever',
     monthlyEquivalentCents: 0,
-    aiClinicMonthlyLimit: 3,
-    maxBeds: 2
+    aiClinicMonthlyLimit: 2,
+    aiAdvisorMonthlyLimit: 3,
+    trialDays: 14,
+    maxBeds: 1
   },
   {
     id: 'pro_monthly',
     nameEt: 'KÜLV Pro Kuumakse',
     nameEn: 'KÜLV Pro Monthly',
-    priceCents: 490,
+    priceCents: 590,
     currency: 'EUR',
     vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
     interval: 'month',
-    monthlyEquivalentCents: 490,
+    monthlyEquivalentCents: 590,
     aiClinicMonthlyLimit: 30,
+    aiAdvisorMonthlyLimit: 50,
     maxBeds: null
   },
   {
     id: 'pro_annual',
-    nameEt: 'KÜLV Pro Aastapass',
-    nameEn: 'KÜLV Pro Annual',
+    nameEt: 'KÜLV Hooajapass (Aasta)',
+    nameEn: 'KÜLV Season Pass (Annual)',
     priceCents: 2900,
     currency: 'EUR',
     vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
     interval: 'year',
     monthlyEquivalentCents: 242,
     aiClinicMonthlyLimit: 30,
+    aiAdvisorMonthlyLimit: 50,
     maxBeds: null
   }
 ];
@@ -152,6 +156,13 @@ const PARTNER_REFERRAL_REGISTRY: PartnerReferralRule[] = [
     code: 'KEVAD2026',
     partnerName: 'Kevadine avamispakkumine',
     discountPercent: 25,
+    applicablePlans: ['pro_annual'],
+    active: true
+  },
+  {
+    code: 'TRIAL15',
+    partnerName: '14-päevase prooviperioodi eripakkumine',
+    discountPercent: 15,
     applicablePlans: ['pro_annual'],
     active: true
   }
