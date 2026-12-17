@@ -77,21 +77,21 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
   return (
     <header
       data-testid="home_calm_header"
-      className="p-4 sm:p-6 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-5 kulv-organic-enter"
+      className="p-3.5 sm:p-6 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3.5 sm:gap-5 kulv-organic-enter"
     >
       <div
-        className={`grid grid-cols-1 gap-5 ${
+        className={`grid grid-cols-1 gap-3.5 sm:gap-5 ${
           calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
         }`}
       >
         <div
-          className={`min-w-0 flex flex-col gap-4 ${
+          className={`min-w-0 flex flex-col gap-3 sm:gap-4 ${
             calmFocusMode ? 'w-full' : 'lg:col-span-8'
           }`}
         >
           <div className="min-w-0">
             {/* Quiet unboxed date, location & live weather glance */}
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--kulv-text-muted,#5F675A)] mb-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] mb-1.5 sm:mb-2">
               <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                 <CalendarIcon size={13} aria-hidden="true" />
                 <span>{formattedDate}</span>
@@ -144,11 +144,11 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
           </div>
 
           {/* Single Dominant Primary CTA + Calm Secondary Actions */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={onOpenAddTask}
-              className="kulv-spring-press flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[var(--kulv-primary-hover,#3D5636)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] cursor-pointer whitespace-nowrap shrink-0"
+              className="kulv-spring-press flex-1 sm:flex-initial justify-center min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[var(--kulv-primary-hover,#3D5636)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] cursor-pointer whitespace-nowrap shrink-0"
             >
               <Plus size={16} aria-hidden="true" />
               <span>{isEn ? 'Add Task' : 'Lisa aiatöö'}</span>
@@ -159,7 +159,7 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
                 type="button"
                 data-testid="home_quick_harvest_btn"
                 onClick={onOpenQuickHarvest}
-                className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                className="kulv-spring-press min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Scale
                   size={15}
@@ -175,7 +175,7 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
                 type="button"
                 data-testid="home_field_mode_btn"
                 onClick={onOpenFieldMode}
-                className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                className="kulv-spring-press min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Camera
                   size={15}
@@ -197,7 +197,7 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
                     ? 'Toggle Calm Focus mode to hide secondary garden panels'
                     : 'Lülita sisse rahulik fookus, et peita lisapaneelid'
                 }
-                className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                className={`kulv-spring-press min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                   calmFocusMode
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -227,7 +227,7 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
       {/* Gentle Daily Progress Bar (ADHD-friendly momentum feedback) */}
       <div
         data-testid="home_daily_progress_section"
-        className="pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/65 flex flex-col gap-2"
+        className="pt-3 sm:pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/65 flex flex-col gap-1.5 sm:gap-2"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 text-[var(--kulv-text-muted,#5F675A)] font-medium">

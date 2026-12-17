@@ -533,10 +533,10 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
   return (
     <div
       data-testid="admin_metrics_widget"
-      className="flex flex-col gap-4 text-[var(--kulv-text,#2A2E24)]"
+      className="flex flex-col gap-3 sm:gap-4 text-[var(--kulv-text,#2A2E24)]"
     >
       {/* Dashboard Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--kulv-border,#C9BFA9)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-[var(--kulv-border,#C9BFA9)]">
         <div className="min-w-0">
           <h3 className="m-0 text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
             {isEn
@@ -625,7 +625,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
         data-polling-state={livePollingMeta.state}
         role="status"
         aria-live="polite"
-        className="px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs"
+        className="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-wrap items-center justify-between gap-x-3 sm:gap-x-4 gap-y-1.5 text-xs"
       >
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center">
@@ -692,7 +692,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
         <div
           role="alert"
           data-testid="admin_metrics_error"
-          className="p-3.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-wrap items-center justify-between gap-3"
+          className="p-3 sm:p-3.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-wrap items-center justify-between gap-2.5 sm:gap-3"
         >
           <div className="flex items-start gap-2 min-w-0 flex-1 text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
             <AlertCircle size={15} className="shrink-0 mt-0.5" aria-hidden="true" />
@@ -713,12 +713,12 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
 
       {/* Loading Skeleton */}
       {loading && !data && (
-        <div data-testid="admin_metrics_loading" className="flex flex-col gap-4" aria-busy="true">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div data-testid="admin_metrics_loading" className="flex flex-col gap-3 sm:gap-4" aria-busy="true">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
             {[0, 1, 2, 3].map((slot) => (
               <div
                 key={slot}
-                className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 flex flex-col gap-2"
+                className="p-3 sm:p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 flex flex-col gap-2"
               >
                 <div className="h-3 w-20 rounded bg-[var(--kulv-border,#C9BFA9)]/55" />
                 <div className="h-6 w-16 rounded bg-[var(--kulv-border,#C9BFA9)]/70" />
@@ -740,15 +740,15 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
           {/* 4-Column Flat KPI Strip */}
           <div
             data-testid="admin_metrics_kpi_grid"
-            className="grid grid-cols-2 lg:grid-cols-4 gap-2.5"
+            className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5"
           >
-            <div className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-1">
+            <div className="p-3 sm:p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-1">
               <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Active Season Passes' : 'Aktiivsed hooajapassid'}
               </span>
               <span
                 data-testid="admin_kpi_season_passes"
-                className="text-xl font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                className="text-lg sm:text-xl font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
               >
                 {data.billing.activeSeasonPasses}
               </span>
@@ -758,13 +758,13 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
               </span>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-1">
+            <div className="p-3 sm:p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-1">
               <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Monthly Recurring (MRR)' : 'Kuine püsitulu (MRR)'}
               </span>
               <span
                 data-testid="admin_kpi_mrr"
-                className="text-xl font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
+                className="text-lg sm:text-xl font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
               >
                 {formatEurCents(data.billing.mrrCents, language)}
               </span>
@@ -774,13 +774,13 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
               </span>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-1">
+            <div className="p-3 sm:p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-1">
               <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Plan Split & Revenue' : 'Paketid ja kogutulu'}
               </span>
               <span
                 data-testid="admin_kpi_revenue"
-                className="text-xl font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                className="text-lg sm:text-xl font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
               >
                 {formatEurCents(data.billing.totalRevenueCents, language)}
               </span>
@@ -790,7 +790,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
               </span>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-1">
+            <div className="p-3 sm:p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-1">
               <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Cloud SQL Health' : 'Cloud SQL olek'}
               </span>
@@ -818,7 +818,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
             aria-labelledby="admin-regional-heading"
             className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
           >
-            <div className="px-4 py-3 border-b border-[var(--kulv-border,#C9BFA9)] flex flex-wrap items-center justify-between gap-2.5">
+            <div className="px-3 py-2.5 sm:px-4 sm:py-3 border-b border-[var(--kulv-border,#C9BFA9)] flex flex-wrap items-center justify-between gap-2 sm:gap-2.5">
               <div className="flex items-center gap-1.5 min-w-0">
                 <MapPin
                   size={15}
@@ -877,19 +877,19 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
                 >
                   <thead>
                     <tr className="border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
-                      <th scope="col" className="text-left px-4 py-2.5">
+                      <th scope="col" className="text-left px-3 py-2 sm:px-4 sm:py-2.5">
                         {isEn ? 'County' : 'Maakond'}
                       </th>
-                      <th scope="col" className="text-right px-3 py-2.5 font-mono tabular-nums">
+                      <th scope="col" className="text-right px-2 py-2 sm:px-3 sm:py-2.5 font-mono tabular-nums">
                         {isEn ? 'Active' : 'Aktiivseid'}
                       </th>
-                      <th scope="col" className="text-right px-3 py-2.5 font-mono tabular-nums">
+                      <th scope="col" className="text-right px-2 py-2 sm:px-3 sm:py-2.5 font-mono tabular-nums">
                         {isEn ? 'Season Pass' : 'Hooajapass'}
                       </th>
-                      <th scope="col" className="text-right px-3 py-2.5 font-mono tabular-nums">
+                      <th scope="col" className="text-right px-2 py-2 sm:px-3 sm:py-2.5 font-mono tabular-nums">
                         {isEn ? 'Monthly' : 'Kuumakse'}
                       </th>
-                      <th scope="col" className="text-right px-4 py-2.5 font-mono tabular-nums">
+                      <th scope="col" className="text-right px-3 py-2 sm:px-4 sm:py-2.5 font-mono tabular-nums">
                         MRR
                       </th>
                     </tr>
@@ -900,19 +900,19 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
                         key={row.region}
                         className="border-b last:border-b-0 border-[var(--kulv-border,#C9BFA9)]/65 hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/30"
                       >
-                        <td className="text-left px-4 py-2.5 font-medium text-[var(--kulv-text,#2A2E24)]">
+                        <td className="text-left px-3 py-2 sm:px-4 sm:py-2.5 font-medium text-[var(--kulv-text,#2A2E24)]">
                           {formatRegionLabel(row.region, language)}
                         </td>
-                        <td className="text-right px-3 py-2.5 font-mono tabular-nums font-bold">
+                        <td className="text-right px-2 py-2 sm:px-3 sm:py-2.5 font-mono tabular-nums font-bold">
                           {row.activeSubscribers}
                         </td>
-                        <td className="text-right px-3 py-2.5 font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                        <td className="text-right px-2 py-2 sm:px-3 sm:py-2.5 font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
                           {row.seasonPasses}
                         </td>
-                        <td className="text-right px-3 py-2.5 font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                        <td className="text-right px-2 py-2 sm:px-3 sm:py-2.5 font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
                           {row.monthlyPasses}
                         </td>
-                        <td className="text-right px-4 py-2.5 font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                        <td className="text-right px-3 py-2 sm:px-4 sm:py-2.5 font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                           {formatEurCents(row.mrrCents, language)}
                         </td>
                       </tr>
@@ -923,7 +923,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
             )}
 
             {data.billing.byPaymentMethod.length > 0 && (
-              <div className="px-4 py-2.5 border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/35 text-[11px] text-[var(--kulv-text-muted,#5F675A)] flex flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="px-3 py-2 sm:px-4 sm:py-2.5 border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/35 text-[11px] text-[var(--kulv-text-muted,#5F675A)] flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">
                   {isEn ? 'Payment channels:' : 'Maksekanalid:'}
                 </span>
@@ -938,11 +938,11 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
           </section>
 
           {/* 2-Column Infrastructure & Hybrid Sync Operations */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
             {/* Cloud SQL & PostgreSQL Pool Statistics */}
             <section
               data-testid="admin_pool_stats_panel"
-              className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3"
+              className="p-3 sm:p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2.5 sm:gap-3"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
@@ -1038,7 +1038,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
             {/* Firestore Hybrid Synchronization Status */}
             <section
               data-testid="admin_firestore_sync_panel"
-              className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3"
+              className="p-3 sm:p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2.5 sm:gap-3"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
@@ -1126,9 +1126,9 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
           <section
             data-testid="admin_snapshot_panel"
             aria-labelledby="admin-snapshot-heading"
-            className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3.5"
+            className="p-3 sm:p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2.5 sm:gap-3.5"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--kulv-border,#C9BFA9)]/75">
+            <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3 pb-2.5 sm:pb-3 border-b border-[var(--kulv-border,#C9BFA9)]/75">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <FileJson

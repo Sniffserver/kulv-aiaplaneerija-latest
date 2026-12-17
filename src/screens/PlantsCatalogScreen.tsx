@@ -306,16 +306,16 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
   ]);
 
   return (
-    <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
+    <div className="flex flex-col gap-3.5 sm:gap-5 p-3 sm:p-6 max-w-7xl mx-auto w-full">
       {/* Modern Botanical Herbarium Encyclopedia Masthead */}
-      <header className="p-4 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-4 kulv-organic-enter">
+      <header className="p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3 sm:gap-4 kulv-organic-enter">
         <div
-          className={`grid grid-cols-1 gap-5 ${
+          className={`grid grid-cols-1 gap-3.5 sm:gap-5 ${
             comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
           }`}
         >
           <div
-            className={`min-w-0 flex flex-col gap-3.5 ${
+            className={`min-w-0 flex flex-col gap-2.5 sm:gap-3.5 ${
               comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'
             }`}
           >
@@ -429,7 +429,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
       ) : (
         <>
           {/* Unified Calm Search, Sort & Filter Drawer Toolbar */}
-          <div className="flex flex-col gap-3 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-3.5">
+          <div className="flex flex-col gap-2.5 sm:gap-3 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-3 sm:p-3.5">
             <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
               {/* Search Field */}
               <div className="relative flex-1 min-w-0">
@@ -894,7 +894,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
               testId="plants-catalog-empty"
             />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
               {filteredPlants.map((plant) => (
                 <PlantCard
                   key={plant.id}

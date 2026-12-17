@@ -236,16 +236,16 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
   ];
 
   return (
-    <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
+    <div className="flex flex-col gap-3.5 sm:gap-5 p-3 sm:p-6 max-w-7xl mx-auto w-full">
       {/* Modern Botanical Herbarium Fieldbook Masthead */}
-      <header className="p-4 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-4 kulv-organic-enter">
+      <header className="p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3 sm:gap-4 kulv-organic-enter">
         <div
-          className={`grid grid-cols-1 gap-5 ${
+          className={`grid grid-cols-1 gap-3.5 sm:gap-5 ${
             comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
           }`}
         >
           <div
-            className={`min-w-0 flex flex-col gap-3.5 ${
+            className={`min-w-0 flex flex-col gap-2.5 sm:gap-3.5 ${
               comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'
             }`}
           >
@@ -530,7 +530,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
               data-testid="journal_timeline_drawer_toggle"
               aria-expanded={showTimelineDrawer}
               onClick={() => setShowTimelineDrawer((prev) => !prev)}
-              className="w-full min-h-[48px] px-4 py-3 bg-transparent border-0 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/45 transition-colors"
+              className="w-full min-h-[48px] px-3.5 sm:px-4 py-2.5 sm:py-3 bg-transparent border-0 flex items-center justify-between gap-2.5 sm:gap-3 text-left cursor-pointer hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/45 transition-colors"
             >
               <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
                 <BarChart3
@@ -562,7 +562,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             </button>
 
             {showTimelineDrawer && (
-              <div className="px-4 pb-4 pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/65">
+              <div className="px-3 sm:px-4 pb-3.5 sm:pb-4 pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/65">
                 <Suspense fallback={<JournalPanelFallback />}>
                   <JournalTimelineChart entries={journal} plants={plants} />
                 </Suspense>
@@ -679,7 +679,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
           testId="journal-empty-state"
         />
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2.5 sm:gap-3">
           {filteredJournal.map((entry) => {
             const cat = getCategoryInfo(entry.category);
             const plantObj = plants.find((p) => p.id === entry.plantId);
@@ -688,7 +688,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
               <article
                 key={entry.id}
                 data-testid={`journal_card_${entry.id}`}
-                className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-4 sm:p-5 flex flex-col gap-2"
+                className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-3.5 sm:p-5 flex flex-col gap-2"
               >
                 {/* Header row */}
                 <div className="flex justify-between items-start gap-3">

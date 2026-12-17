@@ -61,7 +61,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
     return (
       <div
         data-testid={`task_card_${task.id}`}
-        className={`kulv-spring-card rounded-xl border px-3 py-2.5 flex items-start sm:items-center gap-2.5 transition-colors shadow-xs ${
+        className={`kulv-spring-card rounded-xl border px-2.5 py-2 sm:px-3 sm:py-2.5 flex items-start sm:items-center gap-2 sm:gap-2.5 transition-colors shadow-xs ${
           isSelectableInBulk && isSelected
             ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/45'
             : task.completed

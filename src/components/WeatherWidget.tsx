@@ -171,7 +171,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
       className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-xs overflow-hidden flex flex-col"
     >
       {/* Archival Vellum Header: Location, Coordinates & Refresh */}
-      <div className="kulv-herbarium-surface px-4 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex items-start justify-between gap-3">
+      <div className="kulv-herbarium-surface px-3.5 py-2.5 sm:px-4 sm:py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex items-start justify-between gap-2.5 sm:gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <MapPin
@@ -224,12 +224,12 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
       </div>
 
       {/* Main Content Stack */}
-      <div className="p-4 flex flex-col gap-3">
+      <div className="p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3">
         {/* Main Temperature & Weather State */}
-        <div className="flex items-center justify-between gap-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] px-3.5 py-3 border border-[var(--kulv-border,#C9BFA9)]/50">
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] px-3 py-2.5 sm:px-3.5 sm:py-3 border border-[var(--kulv-border,#C9BFA9)]/50">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-baseline gap-2 font-mono tabular-nums">
-              <span className="text-4xl font-extrabold text-[var(--kulv-text,#2A2E24)] leading-none">
+            <div className="flex flex-wrap items-baseline gap-1.5 sm:gap-2 font-mono tabular-nums">
+              <span className="text-3xl sm:text-4xl font-extrabold text-[var(--kulv-text,#2A2E24)] leading-none">
                 {weather.temperature.toFixed(1)}°C
               </span>
               {weather.apparentTemperature !== undefined && (
@@ -247,14 +247,14 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
 
           <div
             aria-hidden="true"
-            className="w-12 h-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/70 bg-[var(--kulv-surface,#FFFDF8)] inline-flex items-center justify-center shrink-0"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/70 bg-[var(--kulv-surface,#FFFDF8)] inline-flex items-center justify-center shrink-0"
           >
-            {renderWeatherIcon(weather.icon, 28)}
+            {renderWeatherIcon(weather.icon, 26)}
           </div>
         </div>
 
         {/* Weather Metrics Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 font-mono tabular-nums">
           <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-2 py-2 text-center">
             <div className="text-[10px] font-sans text-[var(--kulv-text-muted,#5F675A)] flex items-center justify-center gap-1">
               <Thermometer size={11} aria-hidden="true" />
@@ -345,7 +345,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                     aria-label={daySpokenLabel}
                     onClick={() => setSelectedDayIndex(idx)}
                     onKeyDown={(e) => handleForecastKeyDown(e, idx)}
-                    className={`kulv-spring-press snap-start min-w-[74px] min-h-[84px] px-1.5 py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                    className={`kulv-spring-press snap-start min-w-[66px] sm:min-w-[74px] min-h-[76px] sm:min-h-[84px] px-1.5 py-1.5 sm:py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                       isSelected
                         ? 'border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-accent-soft,#F3D8C2)]/75 dark:bg-[var(--kulv-primary-soft,#24382A)] shadow-xs'
                         : isFreezing

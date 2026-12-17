@@ -496,16 +496,16 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
   }, [allTimelineRows, searchQuery, monthWindow, activeFocusMonth, selectedCategory, selectedFrostFilter]);
 
   return (
-    <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
+    <div className="flex flex-col gap-3.5 sm:gap-5 p-3 sm:p-6 max-w-7xl mx-auto w-full">
       {/* Modern Botanical Herbarium Sowing Almanac Masthead */}
-      <header className="p-4 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-4 kulv-organic-enter">
+      <header className="p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3 sm:gap-4 kulv-organic-enter">
         <div
-          className={`grid grid-cols-1 gap-5 ${
+          className={`grid grid-cols-1 gap-3.5 sm:gap-5 ${
             comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
           }`}
         >
           <div
-            className={`min-w-0 flex flex-col gap-3.5 ${
+            className={`min-w-0 flex flex-col gap-2.5 sm:gap-3.5 ${
               comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'
             }`}
           >
@@ -653,7 +653,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
       {/* CALM WEATHER & FROST RADAR SUMMARY + EXPANDABLE 7-DAY DRAWER */}
       <section
         data-testid="weather_calendar_section"
-        className="kulv-organic-enter rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-4 flex flex-col gap-3.5"
+        className="kulv-organic-enter rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3.5"
       >
         {/* Always-Visible Compact Summary Bar */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -1753,7 +1753,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
 
           {/* VIEW 2: ZERO-PILL, SCHEDULE-READY CARDS LIST */}
           {viewMode === 'cards' && (
-            <div data-testid="calendar_cards_view" className="kulv-organic-enter grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div data-testid="calendar_cards_view" className="kulv-organic-enter grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3.5">
               {filteredTimelines.map((entry) => {
                 const { rowKey, timeline, bedName, coverType } = entry;
                 const { plant } = timeline;
@@ -1767,7 +1767,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                   <article
                     key={rowKey}
                     data-testid={`calendar_card_${rowKey}`}
-                    className="kulv-spring-card rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-4 flex flex-col gap-3"
+                    className="kulv-spring-card rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <button

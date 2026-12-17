@@ -1091,23 +1091,13 @@ export const AppShell: React.FC = () => {
         {/* Contextual Top Bar */}
         <header
           data-testid="contextual_top_bar"
-          className="app-header"
-          style={{
-            minHeight: '54px',
-            padding: '6px 14px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
-            borderBottom: '1px solid var(--kulv-border, #C9BFA9)'
-          }}
+          className="app-header px-3 py-1.5 sm:px-4 sm:py-1.5 min-h-[50px] sm:min-h-[54px] flex items-center justify-between gap-2 sm:gap-2.5 border-b border-[var(--kulv-border,#C9BFA9)]"
         >
           {/* Left: Mobile Brand + Active Screen Context */}
           <div
-            className="kulv-mobile-only-flex"
-            style={{ alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}
+            className="kulv-mobile-only-flex items-center gap-2 min-w-0 flex-1"
           >
-            <KulvBrandEmblem size={28} testId="mobile_brand_emblem" className="rounded-md" />
+            <KulvBrandEmblem size={26} testId="mobile_brand_emblem" className="rounded-md" />
             <div style={{ minWidth: 0 }}>
               <div
                 data-testid="mobile_contextual_screen_title"
@@ -1168,7 +1158,7 @@ export const AppShell: React.FC = () => {
           </div>
 
           {/* Right: Quick Jump Trigger + Screen-Contextual Primary Action + Desktop Secondary Tools */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setShowQuickJump(true)}
@@ -1383,19 +1373,19 @@ export const AppShell: React.FC = () => {
                   flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '3px',
+                  gap: '2px',
                   cursor: 'pointer',
                   color: active ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text-muted, #5F675A)',
-                  padding: '6px 8px',
+                  padding: '4px 4px',
                   minWidth: '44px',
-                  minHeight: '48px',
+                  minHeight: '46px',
                   flex: '1 1 0'
                 }}
               >
                 {tab.icon}
                 <span
                   className="truncate max-w-[64px] text-center"
-                  style={{ fontSize: '10.5px', fontWeight: active ? 700 : 500 }}
+                  style={{ fontSize: '10px', lineHeight: 1.15, fontWeight: active ? 700 : 500 }}
                 >
                   {tab.label}
                 </span>
@@ -1422,21 +1412,21 @@ export const AppShell: React.FC = () => {
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '3px',
+              gap: '2px',
               cursor: 'pointer',
               color: isMoreActive
                 ? 'var(--kulv-primary, #4F6B45)'
                 : 'var(--kulv-text-muted, #5F675A)',
-              padding: '6px 8px',
+              padding: '4px 4px',
               minWidth: '44px',
-              minHeight: '48px',
+              minHeight: '46px',
               flex: '1 1 0'
             }}
           >
             <MoreHorizontal size={18} aria-hidden="true" />
             <span
               className="truncate max-w-[64px] text-center"
-              style={{ fontSize: '10.5px', fontWeight: isMoreActive ? 700 : 500 }}
+              style={{ fontSize: '10px', lineHeight: 1.15, fontWeight: isMoreActive ? 700 : 500 }}
             >
               {isEn ? 'More' : 'Rohkem'}
             </span>

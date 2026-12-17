@@ -595,15 +595,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       >
         {/* Archival Vellum Modal Header + Mobile Grab Handle */}
         <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] shrink-0">
-          <div className="sm:hidden flex justify-center pt-2.5 pb-0.5" aria-hidden="true">
+          <div className="sm:hidden flex justify-center pt-2 pb-0.5" aria-hidden="true">
             <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
           </div>
 
-          <div className="flex items-center justify-between gap-3 px-5 py-3.5">
+          <div className="flex items-center justify-between gap-2.5 sm:gap-3 px-3.5 sm:px-5 py-2.5 sm:py-3.5">
             <div className="min-w-0">
               <h2
                 id="settings-title"
-                className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)] truncate"
+                className="font-serif-display m-0 text-lg sm:text-xl font-bold text-[var(--kulv-text,#2A2E24)] truncate"
               >
                 {t('settings_title')}
               </h2>
@@ -627,7 +627,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Calm 3-Tab Switcher */}
-        <div className="px-5 pt-3 pb-2 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]">
+        <div className="px-3.5 sm:px-5 pt-2.5 sm:pt-3 pb-2 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]">
           <div
             role="tablist"
             aria-label={isEn ? 'Settings sections' : 'Seadete jaotised'}
@@ -660,7 +660,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       tabBtnRefs.current[nextIdx]?.focus();
                     }
                   }}
-                  className={`kulv-spring-press min-h-[44px] px-2.5 py-1.5 rounded-lg border-none text-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
+                  className={`kulv-spring-press min-h-[44px] px-1.5 sm:px-2.5 py-1.5 rounded-lg border-none text-xs flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                     active
                       ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold shadow-xs'
                       : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
@@ -695,7 +695,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Scrollable Tab Body */}
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 flex flex-col gap-5">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-3.5 sm:px-5 py-3 sm:py-4 flex flex-col gap-3.5 sm:gap-5">
           {/* TAB 1: General & Appearance (default — keeps primary toggles & E2E targets immediate) */}
           {activeTab === 'general' && (
             <>
@@ -820,7 +820,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Focus & Sensory Comfort (ADHD-Friendly Controls) */}
               <section
                 data-testid="settings_comfort_section"
-                className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 flex flex-col gap-3"
+                className="p-3 sm:p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 flex flex-col gap-2.5 sm:gap-3"
               >
                 <div>
                   <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
@@ -880,7 +880,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         data-testid={item.testId}
                         aria-label={item.title}
                         onClick={() => toggleComfortSetting(item.key)}
-                        className={`kulv-spring-press min-h-[36px] min-w-[60px] px-2.5 rounded-lg border text-xs font-semibold cursor-pointer shrink-0 ${
+                        className={`kulv-spring-press min-h-[44px] min-w-[60px] px-2.5 rounded-lg border text-xs font-semibold cursor-pointer shrink-0 ${
                           active
                             ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                             : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -894,7 +894,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </section>
 
               {/* Workspace Complexity (Simple vs Advanced) */}
-              <section className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex items-center justify-between gap-3">
+              <section className="p-3 sm:p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex items-center justify-between gap-2.5 sm:gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
                     {isEn ? 'Advanced workspace tools' : 'Täiustatud režiim'}
@@ -931,7 +931,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {(onLaunchTour || onRestoreChecklist) && (
                 <section
                   data-testid="settings_onboarding_section"
-                  className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex flex-wrap items-center justify-between gap-3"
+                  className="p-3 sm:p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3"
                 >
                   <div className="min-w-[180px] flex-1">
                     <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
@@ -1048,7 +1048,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => handleSelectPreset(preset)}
-                        className={`kulv-spring-press min-h-[40px] px-3 py-1.5 rounded-xl border text-xs cursor-pointer whitespace-nowrap ${
+                        className={`kulv-spring-press min-h-[44px] px-3 py-1.5 rounded-xl border text-xs cursor-pointer whitespace-nowrap ${
                           active
                             ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                             : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -1149,7 +1149,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Calm Frost Alerts & Seasonal Reminders */}
               <section
                 data-testid="settings_frost_reminders_section"
-                className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-col gap-3"
+                className="p-3 sm:p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-col gap-2.5 sm:gap-3"
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
@@ -1206,7 +1206,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           aria-pressed={active}
                           data-testid={`frost_threshold_${temp}`}
                           onClick={() => updateReminderPrefs({ frostThresholdC: temp })}
-                          className={`kulv-spring-press min-h-[36px] px-3 py-1 rounded-lg border-none text-xs font-mono tabular-nums cursor-pointer ${
+                          className={`kulv-spring-press min-h-[44px] px-3 py-1 rounded-lg border-none text-xs font-mono tabular-nums cursor-pointer ${
                             active
                               ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                               : 'bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
@@ -1300,7 +1300,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {onOpenShareGarden && (
                 <section
                   data-testid="settings_share_garden_section"
-                  className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-wrap items-center justify-between gap-3"
+                  className="p-3 sm:p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3"
                 >
                   <div className="min-w-[200px] flex-1">
                     <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
@@ -1335,7 +1335,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               )}
 
               {/* JSON Backup & Restore */}
-              <section className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-col gap-3">
+              <section className="p-3 sm:p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-col gap-2.5 sm:gap-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
                     {isEn ? 'Backup & restore (JSON)' : 'Varukoopia ja andmehaldus (JSON)'}
@@ -1479,7 +1479,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </section>
 
               {/* Local Offline Storage Info (clean text, zero decorative status dot) */}
-              <section className="p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2">
+              <section className="p-3 sm:p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
                     {isEn ? 'Local device storage' : 'Lokaalne salvestusmälu'}
@@ -1527,7 +1527,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </section>
 
               {/* Danger Zone: Two-Step Reset */}
-              <section className="p-4 rounded-xl border border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3">
+              <section className="p-3 sm:p-4 rounded-xl border border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2.5 sm:gap-3">
                 <div className="text-sm font-bold text-[var(--kulv-danger-text,#8C1D18)]">
                   {isEn ? 'Reset garden to defaults' : 'Taasta aia algandmed'}
                 </div>
@@ -1586,7 +1586,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Sticky Thumb-Zone Footer */}
-        <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-3.5 sm:px-5 pt-2.5 sm:pt-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-wrap items-center justify-between gap-2 sm:gap-2.5">
           <span
             data-testid="settings_footer_hint"
             className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]"

@@ -303,7 +303,7 @@ export const BlogScreen: React.FC = () => {
     const tips = language === 'en' ? activeArticle.tipsAndTricksEn : activeArticle.tipsAndTricksEt;
 
     return (
-      <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-4xl mx-auto w-full">
+      <div className="flex flex-col gap-3.5 sm:gap-5 p-3 sm:p-6 max-w-4xl mx-auto w-full">
         {/* Reading Progress Bar */}
         <div
           aria-hidden="true"
@@ -316,7 +316,7 @@ export const BlogScreen: React.FC = () => {
           />
         </div>
 
-        <article className="kulv-organic-enter rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-5 sm:p-8 shadow-sm flex flex-col gap-6">
+        <article className="kulv-organic-enter rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-4 sm:p-8 shadow-sm flex flex-col gap-4 sm:gap-6">
           {/* Top Action & Reading Mode Controls */}
           <div className="flex items-center justify-between gap-3 flex-wrap print:hidden">
             <button
@@ -717,16 +717,16 @@ export const BlogScreen: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
+    <div className="flex flex-col gap-3.5 sm:gap-5 p-3 sm:p-6 max-w-7xl mx-auto w-full">
       {/* Modern Botanical Herbarium Editorial Masthead */}
-      <header className="p-5 sm:p-6 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-4 kulv-organic-enter">
+      <header className="p-3.5 sm:p-6 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3 sm:gap-4 kulv-organic-enter">
         <div
-          className={`grid grid-cols-1 gap-5 ${
+          className={`grid grid-cols-1 gap-3.5 sm:gap-5 ${
             comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
           }`}
         >
           <div
-            className={`min-w-0 flex flex-col gap-3 ${
+            className={`min-w-0 flex flex-col gap-2.5 sm:gap-3 ${
               comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'
             }`}
           >
@@ -888,7 +888,7 @@ export const BlogScreen: React.FC = () => {
         </div>
       ) : (
         /* Illustrated Editorial Article Grid */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
           {filteredArticles.map((article) => {
             const isFolk = article.sourceKind === 'folk_wisdom';
             return (
@@ -913,7 +913,7 @@ export const BlogScreen: React.FC = () => {
                   </div>
 
                   {/* Card Body */}
-                  <div className="p-4 sm:p-5 flex flex-col gap-2.5">
+                  <div className="p-3.5 sm:p-5 flex flex-col gap-2 sm:gap-2.5">
                     {/* Unboxed Metadata Line (Zero Pills) */}
                     <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)] flex-wrap">
                       {isFolk ? (
@@ -947,7 +947,7 @@ export const BlogScreen: React.FC = () => {
                 </div>
 
                 {/* Card Footer */}
-                <div className="w-full px-4 sm:px-5 pb-4 pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/50 flex flex-col gap-2">
+                <div className="w-full px-3.5 sm:px-5 pb-3.5 sm:pb-4 pt-2.5 sm:pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/50 flex flex-col gap-1.5 sm:gap-2">
                   <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
                     <strong className="text-[var(--kulv-text,#2A2E24)]">
                       {isFolk ? (language === 'en' ? 'Estonian Folk Lore' : 'Eesti rahvatarkus') : article.author}

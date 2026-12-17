@@ -167,10 +167,10 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
   );
 
   return (
-    <div className="flex flex-col h-full p-4 sm:p-6 gap-5 max-w-7xl mx-auto w-full">
+    <div className="flex flex-col h-full p-3 sm:p-6 gap-3.5 sm:gap-5 max-w-7xl mx-auto w-full">
       {/* Calm Workspace Header & Planner Mode Switcher */}
-      <header className="p-4 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3.5 kulv-organic-enter">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+      <header className="p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-2.5 sm:gap-3.5 kulv-organic-enter">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2.5 sm:gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
               <h1

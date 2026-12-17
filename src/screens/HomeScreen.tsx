@@ -988,7 +988,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const shouldCollapseCompleted = completedTasks.length > 2 && !showCompletedList && !isBulkMode;
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 max-w-6xl mx-auto">
+    <div className="flex flex-col gap-3.5 sm:gap-6 p-3 sm:p-6 max-w-6xl mx-auto">
       {/* Calm Polite Status Toast: the live region stays mounted (empty) so text updates are announced */}
       <div
         role="status"
@@ -999,7 +999,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {feedbackToast && (
         <div
           data-testid="home_calm_feedback_toast"
-          className="p-3.5 px-4 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-between gap-3 transition-opacity duration-200"
+          className="p-3 sm:p-3.5 sm:px-4 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-between gap-2.5 sm:gap-3 transition-opacity duration-200"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-full bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] flex items-center justify-center shrink-0">
@@ -1049,7 +1049,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           role="region"
           data-testid="home_frost_reminder_banner"
           aria-label={isEn ? 'Upcoming frost reminder' : 'Öökülma meelespea'}
-          className="p-3.5 px-4 rounded-xl border border-[var(--kulv-info,#2B6CB0)]/45 bg-[var(--kulv-info-bg,#E0F2FE)]/70 dark:bg-[#17283A]/75 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+          className="p-3 sm:p-3.5 sm:px-4 rounded-xl border border-[var(--kulv-info,#2B6CB0)]/45 bg-[var(--kulv-info-bg,#E0F2FE)]/70 dark:bg-[#17283A]/75 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs"
         >
           <div className="flex items-start sm:items-center gap-2.5 min-w-0">
             <Snowflake
@@ -1104,7 +1104,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           role="note"
           data-testid="home_rotation_conflict_banner"
           aria-label={isEn ? 'Crop rotation conflict alert' : 'Külvikorra konflikti hoiatus'}
-          className="p-3.5 px-4 rounded-xl border border-[var(--kulv-danger,#B85C33)]/45 bg-[var(--kulv-surface,#FFFDF8)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+          className="p-3 sm:p-3.5 sm:px-4 rounded-xl border border-[var(--kulv-danger,#B85C33)]/45 bg-[var(--kulv-surface,#FFFDF8)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 text-xs"
         >
           <div className="flex items-start sm:items-center gap-2.5 min-w-0">
             <AlertTriangle
@@ -1172,11 +1172,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       )}
 
       {/* ZONE 2: Today's Focus Workspace (Tasks First on Left, Garden Glance Rail on Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-6 items-start">
         {/* Left Primary Column: Today's Focus Tasks & Upcoming Sowing Windows */}
         <section
           id="today-tasks-section"
-          className={`${calmFocusMode ? 'lg:col-span-12' : 'lg:col-span-7 xl:col-span-8'} p-5 sm:p-6 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-5`}
+          className={`${calmFocusMode ? 'lg:col-span-12' : 'lg:col-span-7 xl:col-span-8'} p-3.5 sm:p-6 rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3.5 sm:gap-5`}
           aria-labelledby="tasks-heading"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1367,7 +1367,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     data-testid="home_focus_toggle_remaining_btn"
                     aria-expanded={showFocusRemainingList}
                     onClick={() => setShowFocusRemainingList((prev) => !prev)}
-                    className="min-h-[40px] px-2 self-start text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 bg-transparent border-0 cursor-pointer"
+                    className="min-h-[44px] px-2 self-start text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 bg-transparent border-0 cursor-pointer"
                   >
                     <span>
                       {showFocusRemainingList
@@ -1534,8 +1534,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
           {/* Slim Upcoming Sowing Windows Footer (hidden during Calm Focus to minimize visual noise) */}
           {!calmFocusMode && (
-          <div className="pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/70">
-            <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="pt-3 sm:pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/70">
+            <div className="flex items-center justify-between gap-2 mb-2 sm:mb-3">
               <div className="flex items-center gap-2">
                 <CalendarClock
                   size={15}
@@ -1559,12 +1559,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <div
               data-testid="home_upcoming_sowings_list"
               data-live-schedule={hasLiveSchedule ? 'true' : 'false'}
-              className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+              className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5"
             >
               {upcomingSowings.map((item) => (
                 <div
                   key={item.id}
-                  className="p-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2.5"
+                  className="p-2.5 sm:p-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2.5"
                 >
                   <span
                     className="w-8 h-8 flex items-center justify-center shrink-0"
@@ -1668,7 +1668,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         aria-labelledby="home-season-overview-heading"
         className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
       >
-        <div className="px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2.5 bg-[var(--kulv-surface,#FFFDF8)]">
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2 sm:gap-2.5 bg-[var(--kulv-surface,#FFFDF8)]">
           <div className="min-w-0">
             <h2
               id="home-season-overview-heading"
@@ -1717,7 +1717,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               role="note"
               data-testid="home_seed_readiness_banner"
               aria-label={isEn ? 'Seed readiness summary' : 'Seemnevaru ja ostuvalmiduse kokkuvõte'}
-              className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+              className="p-3.5 sm:p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs"
             >
               <div className="flex items-start sm:items-center gap-3 min-w-0">
                 <Package
@@ -1807,7 +1807,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     ? 'This week planting schedule summary'
                     : 'Selle nädala külvi- ja töökava kokkuvõte'
                 }
-                className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                className="p-3.5 sm:p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs"
               >
                 <div className="flex items-start sm:items-center gap-3 min-w-0">
                   <ListChecks
@@ -1876,7 +1876,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               aria-label={
                 isEn ? 'Watering balance and seasonal health report' : 'Kastmisplaan ja hooaja terviseraport'
               }
-              className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+              className="p-3.5 sm:p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs"
             >
               <div className="flex items-start sm:items-center gap-3 min-w-0">
                 <Droplets

@@ -105,14 +105,14 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
   }, [beds]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5 sm:gap-5">
       {/* Unified Garden & Climate Glance Card */}
       <section
         data-testid="home_garden_glance_card"
         aria-labelledby="home-garden-glance-title"
         className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] shadow-xs overflow-hidden flex flex-col"
       >
-        <div className="kulv-herbarium-surface px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex items-center justify-between gap-2">
+        <div className="kulv-herbarium-surface px-3.5 py-2.5 sm:px-5 sm:py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h2
               id="home-garden-glance-title"
@@ -128,16 +128,16 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
           <button
             type="button"
             onClick={onOpenGarden}
-            className="kulv-spring-press min-h-[44px] px-3 rounded-xl text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer border-0 bg-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            className="kulv-spring-press min-h-[44px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer border-0 bg-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             <span>{isEn ? 'Yard Plan' : 'Aiaplaan'}</span>
             <ArrowRight size={13} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="p-5 flex flex-col gap-4">
+        <div className="p-3.5 sm:p-5 flex flex-col gap-3 sm:gap-4">
           {/* Clean Unboxed Stat Trio */}
-          <dl className="grid grid-cols-3 gap-3 m-0 pb-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/65">
+          <dl className="grid grid-cols-3 gap-2 sm:gap-3 m-0 pb-2.5 sm:pb-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/65">
             <div>
               <dt className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Beds' : 'Peenrad'}
@@ -257,7 +257,7 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
         aria-labelledby="quick-actions-title"
         className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] shadow-xs overflow-hidden flex flex-col"
       >
-        <div className="kulv-herbarium-surface px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex items-baseline justify-between gap-2">
+        <div className="kulv-herbarium-surface px-3.5 py-2.5 sm:px-5 sm:py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex items-baseline justify-between gap-2">
           <h2
             id="quick-actions-title"
             className="font-serif-display text-base font-bold text-[var(--kulv-text,#2A2E24)] m-0"
@@ -269,17 +269,17 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
           </span>
         </div>
 
-        <div className="p-5 flex flex-col gap-3.5">
+        <div className="p-3.5 sm:p-5 flex flex-col gap-2.5 sm:gap-3.5">
           <div
             data-testid="quick_actions_section"
-            className="grid grid-cols-2 gap-2.5"
+            className="grid grid-cols-2 gap-2 sm:gap-2.5"
           >
             <button
               type="button"
               onClick={onQuickWater}
               data-testid="quick_action_water_plants"
               aria-label={isEn ? 'Water plants' : 'Kasta taimi'}
-              className="kulv-spring-press min-h-[44px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="kulv-spring-press min-h-[44px] px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-1.5 sm:gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <Droplets
                 size={15}
@@ -294,7 +294,7 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
               onClick={onNavigateToCalendar}
               data-testid="quick_action_check_calendar"
               aria-label={isEn ? 'View sowing calendar' : 'Vaata külvikalendrit'}
-              className="kulv-spring-press min-h-[44px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="kulv-spring-press min-h-[44px] px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-1.5 sm:gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <CalendarIcon
                 size={15}
@@ -309,7 +309,7 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
               onClick={onOpenFrostDrawer}
               data-testid="quick_action_frost_alerts"
               aria-label={isEn ? 'Frost alerts and microclimate' : 'Öökülma hoiatused ja mikrokliima'}
-              className="kulv-spring-press min-h-[44px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="kulv-spring-press min-h-[44px] px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-1.5 sm:gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <Snowflake
                 size={15}
@@ -324,7 +324,7 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
               onClick={onOpenAddJournal}
               data-testid="quick_action_add_journal"
               aria-label={isEn ? 'Add journal entry' : 'Lisa päeviku märge'}
-              className="kulv-spring-press min-h-[44px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="kulv-spring-press min-h-[44px] px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-1.5 sm:gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <BookOpen
                 size={15}

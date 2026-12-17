@@ -128,7 +128,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         className="kulv-sheet-enter w-full max-w-[560px] mx-auto rounded-t-3xl border-t border-x border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl flex flex-col max-h-[84vh] overflow-hidden"
       >
         {/* Archival Vellum Sheet Header + Drag Handle */}
-        <div className="kulv-herbarium-surface px-4 pt-3 pb-3.5 border-b border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-2.5 shrink-0">
+        <div className="kulv-herbarium-surface px-3.5 sm:px-4 pt-2.5 pb-2.5 sm:pt-3 sm:pb-3.5 border-b border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-2 shrink-0">
           <div
             aria-hidden="true"
             className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)] mx-auto shrink-0"
@@ -138,7 +138,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
             <div className="min-w-0">
               <h2
                 id="mobile-more-sheet-title"
-                className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)]"
+                className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)]"
               >
                 {isEn ? 'More Garden Tools' : 'Rohkem vaateid ja tööriistu'}
               </h2>
@@ -167,13 +167,13 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         </div>
 
         {/* Scrollable Sheet Body */}
-        <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-3.5 sm:px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] flex flex-col gap-3">
         {onOpenFieldMode && (
           <button
             type="button"
             onClick={() => runAndClose(onOpenFieldMode)}
             data-testid="more_action_field_mode"
-            className="kulv-spring-press min-h-[52px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-left flex items-center gap-3 cursor-pointer"
+            className="kulv-spring-press min-h-[48px] px-3 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-left flex items-center gap-2.5 cursor-pointer"
           >
             <Camera size={18} className="shrink-0" aria-hidden="true" />
             <div className="flex-1 min-w-0">
@@ -270,17 +270,17 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         )}
 
         {/* Section 1: Secondary Screens */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
           <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] px-1">
             {isEn ? 'Notebook & Guides' : 'Märkmik ja juhendid'}
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             <button
               type="button"
               onClick={() => runAndClose(() => onNavigate('journal'))}
               data-testid="more_nav_journal"
               aria-current={currentScreen === 'journal' ? 'page' : undefined}
-              className={`kulv-spring-press min-h-[52px] px-3.5 py-2.5 rounded-xl border text-left flex items-center gap-3 cursor-pointer ${
+              className={`kulv-spring-press min-h-[48px] px-3 py-2 rounded-xl border text-left flex items-center gap-2.5 cursor-pointer ${
                 currentScreen === 'journal'
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -378,16 +378,16 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         </div>
 
         {/* Section 2: Field Tools */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
           <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] px-1">
             {isEn ? 'Field Tools' : 'Aiatööriistad'}
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               onClick={() => runAndClose(onOpenSoilRecipes)}
               data-testid="more_action_soil_recipes"
-              className="kulv-spring-press min-h-[48px] px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold flex items-center gap-2 cursor-pointer"
+              className="kulv-spring-press min-h-[44px] px-2.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold flex items-center gap-2 cursor-pointer"
             >
               <FlaskConical
                 size={16}
