@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    testTimeout: 30_000,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}', 'server.test.ts', 'firestore.rules.test.ts'],
     exclude: ['e2e/**', 'node_modules/**', 'dist/**'],

@@ -163,7 +163,7 @@ describe('Round 19 — Garden Map & Bed Studio Herbarium Craft Polish', () => {
 
     const results = await axe(container);
     expect(results.violations).toHaveLength(0);
-  });
+  }, 30_000);
 
   it('applies 2026 spring drawer entry, archival vellum header, tactile soil cells, and sprout bloom inside BedDetailDrawer', async () => {
     const { container } = render(

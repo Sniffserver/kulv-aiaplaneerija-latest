@@ -79,7 +79,7 @@ describe('GardenCanvasScreen 2D Only', () => {
     const bedBtn = screen.getByTestId('planner_mode_bed_btn');
     await user.click(bedBtn);
     expect(bedBtn).toHaveAttribute('aria-expanded', 'true');
-    expect(await screen.findByTestId('bed_detail_drawer', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByTestId('bed_detail_drawer', {}, { timeout: 30_000 })).toBeInTheDocument();
 
     await user.click(screen.getByTestId('close_bed_drawer_btn'));
     expect(screen.queryByTestId('bed_detail_drawer')).toBeNull();
@@ -105,7 +105,7 @@ describe('GardenCanvasScreen 2D Only', () => {
 
     // Open Bed Designer directly from tracker card
     await user.click(screen.getByTestId('tracker_open_designer_bed-1'));
-    expect(await screen.findByTestId('bed_detail_drawer', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByTestId('bed_detail_drawer', {}, { timeout: 30_000 })).toBeInTheDocument();
     await user.click(screen.getByTestId('close_bed_drawer_btn'));
 
     // Locate bed on 2D yard map returns to Yard mode

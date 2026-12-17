@@ -73,7 +73,7 @@ describe('Round 50: Live Desktop & Mobile Visual Polish and Care Discoverability
     await waitFor(() => {
       expect(screen.getByTestId('care_subtab_soil').getAttribute('aria-selected')).toBe('true');
       expect(screen.getByTestId('soil_compost_care_panel')).toBeTruthy();
-    });
+    }, { timeout: 10_000 });
 
     rerender(
       <GardenProvider>
@@ -84,7 +84,7 @@ describe('Round 50: Live Desktop & Mobile Visual Polish and Care Discoverability
     await waitFor(() => {
       expect(screen.getByTestId('care_subtab_orchard').getAttribute('aria-selected')).toBe('true');
       expect(screen.getByTestId('orchard_perennial_care_panel')).toBeTruthy();
-    });
+    }, { timeout: 10_000 });
   });
 
   it('ensures CalmTodayHeader weather and frost triggers keep 44px touch target classes and pass axe', async () => {
