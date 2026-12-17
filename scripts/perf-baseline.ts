@@ -239,7 +239,7 @@ function measureEndToEndFrames(objectCount: number, durationSeconds = 10): EndTo
     for (const ent of entities) {
       if (ent.shadowCasting) {
         const vec = SolarEngine.getCachedShadowVector(ent.heightM, solarAltitude, effAzimuth);
-        shadows.push({ id: ent.id, dx: vec.dx, dy: vec.dy, len: vec.lengthM });
+        shadows.push({ id: ent.id, dx: vec.dx, dy: vec.dy, len: vec.length });
       }
     }
 

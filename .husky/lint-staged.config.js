@@ -1,3 +1,3 @@
 export default {
-  "*.{ts,tsx}": "eslint --max-warnings=0",
+  "*.{ts,tsx}": "eslint --no-warn-ignored --max-warnings=0",
 };

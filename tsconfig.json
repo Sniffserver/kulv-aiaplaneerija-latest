@@ -16,5 +16,6 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "server.ts", "vite.config.ts", "vite.helpers.ts"]
+  "include": ["src", "server.ts", "vite.config.ts", "vite.helpers.ts"],
+  "exclude": ["node_modules", "dist", "coverage", "playwright-report", "test-results"]
 }

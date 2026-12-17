@@ -1,4 +1,27 @@
 {
+    "cSpell.enabled": false,
+    "cSpell.ignorePaths": [
+        "node_modules/**",
+        "dist/**",
+        "coverage/**",
+        "playwright-report/**",
+        "test-results/**",
+        "package-lock.json"
+    ],
+    "css.lint.unknownAtRules": "ignore",
+    "tailwindCSS.lint.suggestCanonicalClasses": "ignore",
+    "files.watcherExclude": {
+        "**/dist/**": true,
+        "**/coverage/**": true,
+        "**/playwright-report/**": true,
+        "**/test-results/**": true
+    },
+    "search.exclude": {
+        "**/dist/**": true,
+        "**/coverage/**": true,
+        "**/playwright-report/**": true,
+        "**/test-results/**": true
+    },
     "cSpell.words": [
         "Agrokliima",
         "agrotehniline",
