@@ -21,7 +21,13 @@ import {
   SoilCareSnapshot
 } from '../types';
 import { DEFAULT_PLANTS } from '../data/defaultPlants';
-import { INITIAL_BEDS, INITIAL_TASKS, INITIAL_JOURNAL, INITIAL_SETTINGS, INITIAL_YARD_PLAN } from '../data/defaultData';
+import {
+  INITIAL_BEDS,
+  INITIAL_TASKS,
+  INITIAL_JOURNAL,
+  INITIAL_SETTINGS,
+  INITIAL_YARD_PLAN
+} from '../data/defaultData';
 import { fetchLiveWeather, getFallbackWeather, localizeWeatherInfo } from '../logic/weatherService';
 import { readStoredEntry, runStorageMigrationAndRecovery } from '../logic/storageDb';
 import { formatTimeInTimeZone, getTodayInTimeZone } from '../logic/dateTime';
@@ -34,17 +40,35 @@ import {
 import { MicroclimateEngine, MicroclimateProfile } from '../logic/microclimateEngine';
 import { migratePlan } from '../lib/migrations';
 import { syncThemeColorMeta } from '../lib/theme';
-import { useYardStore, readLegacyYardStorePlan, clearLegacyYardStorePlan } from '../stores/yardStore';
+import {
+  useYardStore,
+  readLegacyYardStorePlan,
+  clearLegacyYardStorePlan
+} from '../stores/yardStore';
 import {
   useCropRotationStore,
   readLegacyCropRotationSnapshot,
   clearLegacyCropRotationSnapshot,
   createInitialCropRotationSnapshot
 } from '../stores/cropRotationStore';
-import { useSeedInventoryStore, createInitialSeedInventorySnapshot } from '../stores/seedInventoryStore';
-import { useSoilCareStore, createInitialSoilCareSnapshot } from '../stores/soilCareStore';
-import { replaceGardenState, subscribeGardenReplaced, mergeCustomWithDefaultPlants } from '../services/gardenState';
-import { persistenceCoordinator, SaveStatus, SaveStateSnapshot } from '../services/persistenceCoordinator';
+import {
+  useSeedInventoryStore,
+  createInitialSeedInventorySnapshot
+} from '../stores/seedInventoryStore';
+import {
+  useSoilCareStore,
+  createInitialSoilCareSnapshot
+} from '../stores/soilCareStore';
+import {
+  replaceGardenState,
+  subscribeGardenReplaced,
+  mergeCustomWithDefaultPlants
+} from '../services/gardenState';
+import {
+  persistenceCoordinator,
+  SaveStatus,
+  SaveStateSnapshot
+} from '../services/persistenceCoordinator';
 import { Language, getTranslation } from '../i18n/translations';
 
 interface GardenContextType {
@@ -435,7 +459,9 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (plantsEntry.found && Array.isArray(plantsEntry.value)) {
       const customOnly = plantsEntry.value.filter((p) => p?.isCustom);
       const nextPlants =
-        plantsEntry.value.length < DEFAULT_PLANTS.length ? mergeCustomWithDefaultPlants(customOnly) : plantsEntry.value;
+        plantsEntry.value.length < DEFAULT_PLANTS.length
+          ? mergeCustomWithDefaultPlants(customOnly)
+          : plantsEntry.value;
       markCommitted('plants', nextPlants);
       setPlants(nextPlants);
     } else if (isInitialBoot) {
@@ -966,7 +992,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       height:
         config?.dimensions?.wallHeightCm !== undefined
           ? Math.max(0.05, (config.dimensions.wallHeightCm + (config.dimensions.legHeightCm || 0)) / 100)
-          : (config?.height ?? 0.35),
+          : config?.height ?? 0.35,
       rotation: config?.rotation ?? 0,
       coverType,
       notes,
@@ -1066,14 +1092,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const now = new Date().toISOString();
 
       if (sourceEnt) {
-        const nextX = Math.max(
-          0,
-          Math.min(storePlan.widthM - sourceEnt.width, Math.round((sourceEnt.x + 0.6) * 100) / 100)
-        );
-        const nextY = Math.max(
-          0,
-          Math.min(storePlan.lengthM - sourceEnt.length, Math.round((sourceEnt.y + 0.6) * 100) / 100)
-        );
+        const nextX = Math.max(0, Math.min(storePlan.widthM - sourceEnt.width, Math.round((sourceEnt.x + 0.6) * 100) / 100));
+        const nextY = Math.max(0, Math.min(storePlan.lengthM - sourceEnt.length, Math.round((sourceEnt.y + 0.6) * 100) / 100));
         const clonedEntity: GardenEntity = {
           ...sourceEnt,
           id: cloneId,
@@ -1201,7 +1221,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                     : preset.subType === 'inGroundBed'
                       ? 'inGroundBed'
                       : 'raisedBed'),
-              coverType: preset.bedData?.coverType || (preset.subType === 'greenhouse' ? 'greenhouse' : 'none'),
+              coverType:
+                preset.bedData?.coverType || (preset.subType === 'greenhouse' ? 'greenhouse' : 'none'),
               plantings: [],
               calculatedSunHours: preset.bedData?.calculatedSunHours ?? 8.0,
               notes: preset.description
@@ -1473,7 +1494,9 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       source?: 'manual' | 'milestone';
     }
   ): string => {
-    const existingByKey = meta?.milestoneKey ? tasks.find((t) => t.milestoneKey === meta.milestoneKey) : undefined;
+    const existingByKey = meta?.milestoneKey
+      ? tasks.find((t) => t.milestoneKey === meta.milestoneKey)
+      : undefined;
     if (existingByKey) {
       return existingByKey.id;
     }
@@ -1733,7 +1756,10 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   };
 
-  const localizedWeather = useMemo(() => localizeWeatherInfo(weather, language), [weather, language]);
+  const localizedWeather = useMemo(
+    () => localizeWeatherInfo(weather, language),
+    [weather, language]
+  );
 
   const contextValue = useMemo<GardenContextType>(
     () => ({

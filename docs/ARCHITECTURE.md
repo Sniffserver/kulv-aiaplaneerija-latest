@@ -22,15 +22,12 @@ flowchart TD
 ```
 
 ### 1.1 Local-first PWA boundary
-
 - **Authoritative state:** All active garden plans, planting history, bed configurations, seed inventory, soil care, and user diary records are stored in browser IndexedDB (`storageDb.ts`, schema version 3).
 - **Offline operation:** The application shell, compiled code, styles, and primary fonts are pre-cached by the Service Worker (`public/sw.js`). A loss of internet connectivity never prevents the gardener from creating or editing beds, consulting planting calendars, or taking notes.
 - **Data sovereignty:** No telemetry or user garden geometry is transmitted to external servers without an explicit user export, AI request, or authenticated Firebase Cloud Sync operation.
 
 ### 1.2 Node.js Express 5 server (`server.ts`)
-
 In Node-hosted environments (e.g., Cloud Run / Docker `node:22-alpine`), `server.ts` provides a hardened Express 5 server that:
-
 - Serves the static PWA build (`dist/`) with cached `index.html` SEO injection and strict production security headers (CSP `script-src 'self' https://apis.google.com`, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, HSTS).
 - Mediates weather requests via `/api/weather` to prevent leaking third-party API keys (`OPENWEATHER_API_KEY`) to the client.
 - Provides Gemini AI endpoints (`/api/diagnose-plant`, `/api/garden-advisor`) with server-side monthly quota enforcement (`src/server/monthlyQuotaStore.ts`), Estonian bank-link billing (`/api/billing/*`, `/api/webhooks/montonio`, `/api/webhooks/makecommerce`), and affiliate redirects (`/go/store/:storeId`).
@@ -40,9 +37,7 @@ In Node-hosted environments (e.g., Cloud Run / Docker `node:22-alpine`), `server
 - Executes graceful shutdown handling `SIGTERM` and `SIGINT` signals by closing the listener, waiting for in-flight requests, and enforcing a maximum 10-second drain deadline.
 
 ### 1.3 Weather proxy caching and eviction boundary
-
 To protect upstream weather rate limits, user privacy, and network bandwidth, the Node proxy implements an in-memory cache boundary:
-
 - **Coordinate Privacy Rounding:** Client latitudes and longitudes are rounded to 2 decimal places (`Math.round(coord * 100) / 100`, ~1.1 km spatial bins) before both cache lookup and upstream OpenWeatherMap requests.
 - **Cache TTL:** Weather records are retained for 5 minutes (`5 * 60 * 1000` ms), with stale fallback during upstream `429` cooldowns.
 - **Eviction Boundary (`MAX_WEATHER_CACHE_SIZE = 500`):**
@@ -51,7 +46,6 @@ To protect upstream weather rate limits, user privacy, and network bandwidth, th
 - **Rate Limiting:** A dedicated rate limiter (`express-rate-limit`) permits 30 requests per 1 minute per trusted client IP (`req.ip`).
 
 ### 1.4 Home Assistant and device sync separation
-
 - **Decoupled Architecture:** Live telemetry from Home Assistant or microcontrollers (ESP32) is treated strictly as an ephemeral auxiliary data stream.
 - **Fault Tolerance:** If Home Assistant or the device telemetry endpoint becomes unavailable, times out, or returns corrupted data, the garden planner's local storage, geometry calculations, planting calendars, and UI remain 100% operational.
 - **No Direct Hardware Coupling:** The browser client never opens raw socket or GPIO connections; any sensor observation is received through validated, typed schema payloads.
@@ -136,7 +130,7 @@ npm run test:e2e
 ## 12. Crop-rotation rule provenance
 
 - **Provenance:** Rules based on Eesti Maaülikooli mahepõllumajanduse külvikorrajuhis ja FIBL Nordic standards.
-- **Rules:**
+- **Rules:** 
   - `ROT-SOLANACEAE-01` (v1.2.0): 4-year interval for Solanaceae (tomatoes, potatoes, peppers).
   - `ROT-BRASSICACEAE-01` (v1.2.0): 4-year interval for Brassicaceae (cabbages, radishes).
   - `ROT-FABACEAE-01` (v1.2.0): 3-year interval for Fabaceae (peas, beans).

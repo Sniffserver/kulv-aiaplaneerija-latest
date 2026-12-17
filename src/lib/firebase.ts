@@ -1,6 +1,11 @@
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
-import { getFirestore, doc, getDocFromServer, type Firestore } from 'firebase/firestore';
+import {
+  getFirestore,
+  doc,
+  getDocFromServer,
+  type Firestore
+} from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 export enum OperationType {
@@ -38,10 +43,10 @@ let firebaseDb: Firestore | null = null;
 function isFirebaseConfigured(): boolean {
   return Boolean(
     firebaseConfig &&
-    typeof firebaseConfig.apiKey === 'string' &&
-    firebaseConfig.apiKey.length > 0 &&
-    typeof firebaseConfig.projectId === 'string' &&
-    firebaseConfig.projectId.length > 0
+      typeof firebaseConfig.apiKey === 'string' &&
+      firebaseConfig.apiKey.length > 0 &&
+      typeof firebaseConfig.projectId === 'string' &&
+      firebaseConfig.projectId.length > 0
   );
 }
 
@@ -61,7 +66,11 @@ export const isCloudSyncAvailable = Boolean(firebaseApp && firebaseAuth && fireb
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null): never {
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
   const errInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {

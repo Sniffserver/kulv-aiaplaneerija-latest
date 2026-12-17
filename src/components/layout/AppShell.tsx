@@ -77,10 +77,14 @@ const CalendarScreen = lazyWithRetry(() =>
 const JournalScreen = lazyWithRetry(() =>
   import('../../screens/JournalScreen').then((m) => ({ default: m.JournalScreen }))
 );
-const BlogScreen = lazyWithRetry(() => import('../../screens/BlogScreen').then((m) => ({ default: m.BlogScreen })));
+const BlogScreen = lazyWithRetry(() =>
+  import('../../screens/BlogScreen').then((m) => ({ default: m.BlogScreen }))
+);
 
 // Lazy-loaded on-demand dialogs with automatic retry on transient module load errors
-const AddBedDialog = lazyWithRetry(() => import('../dialogs/AddBedDialog').then((m) => ({ default: m.AddBedDialog })));
+const AddBedDialog = lazyWithRetry(() =>
+  import('../dialogs/AddBedDialog').then((m) => ({ default: m.AddBedDialog }))
+);
 const AddTaskDialog = lazyWithRetry(() =>
   import('../dialogs/AddTaskDialog').then((m) => ({ default: m.AddTaskDialog }))
 );
@@ -93,7 +97,9 @@ const AddJournalDialog = lazyWithRetry(() =>
 const PlantDetailDialog = lazyWithRetry(() =>
   import('../dialogs/PlantDetailDialog').then((m) => ({ default: m.PlantDetailDialog }))
 );
-const SettingsModal = lazyWithRetry(() => import('../SettingsModal').then((m) => ({ default: m.SettingsModal })));
+const SettingsModal = lazyWithRetry(() =>
+  import('../SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
 const GardenBinderPrintDialog = lazyWithRetry(() =>
   import('../dialogs/GardenBinderPrintDialog').then((m) => ({ default: m.GardenBinderPrintDialog }))
 );
@@ -234,12 +240,7 @@ export const AppShell: React.FC = () => {
     const rawHash = window.location.hash;
     const explicitPublic = parsePublicViewFromHash(rawHash);
     if (explicitPublic) return explicitPublic;
-    if (
-      parseShareIdFromHash(rawHash) ||
-      parseCheckoutReturnRef(rawHash) ||
-      rawHash === '#legal' ||
-      rawHash === '#field'
-    ) {
+    if (parseShareIdFromHash(rawHash) || parseCheckoutReturnRef(rawHash) || rawHash === '#legal' || rawHash === '#field') {
       return null;
     }
     return shouldShowFirstVisitLanding({ hash: rawHash }) ? 'landing' : null;
@@ -412,7 +413,9 @@ export const AppShell: React.FC = () => {
   }, [navigateTo]);
 
   // App-wide sensory & focus comfort preferences
-  const [comfortPrefs, setComfortPrefs] = useState<ComfortPreferences>(() => loadComfortPreferences());
+  const [comfortPrefs, setComfortPrefs] = useState<ComfortPreferences>(() =>
+    loadComfortPreferences()
+  );
   const [showQuickJump, setShowQuickJump] = useState(false);
 
   useEffect(() => {
@@ -426,11 +429,14 @@ export const AppShell: React.FC = () => {
     return () => window.removeEventListener(COMFORT_PREFS_EVENT, handleComfortEvent);
   }, []);
 
-  const handleToggleComfortPref = useCallback((key: 'calmFocusMode' | 'easyReadMode' | 'reducedMotion') => {
-    const current = loadComfortPreferences();
-    const next = updateComfortPreferences({ [key]: !current[key] });
-    setComfortPrefs(next);
-  }, []);
+  const handleToggleComfortPref = useCallback(
+    (key: 'calmFocusMode' | 'easyReadMode' | 'reducedMotion') => {
+      const current = loadComfortPreferences();
+      const next = updateComfortPreferences({ [key]: !current[key] });
+      setComfortPrefs(next);
+    },
+    []
+  );
 
   // Modals, mobile sheet & onboarding state
   const [showAddBed, setShowAddBed] = useState(false);
@@ -499,13 +505,16 @@ export const AppShell: React.FC = () => {
     initialPrompt?: string | null;
     focusBedId?: string | null;
   }>({ isOpen: false });
-  const openGardenAdvisor = useCallback((opts?: { initialPrompt?: string; focusBedId?: string }) => {
-    setAdvisorLaunch({
-      isOpen: true,
-      initialPrompt: opts?.initialPrompt ?? null,
-      focusBedId: opts?.focusBedId ?? null
-    });
-  }, []);
+  const openGardenAdvisor = useCallback(
+    (opts?: { initialPrompt?: string; focusBedId?: string }) => {
+      setAdvisorLaunch({
+        isOpen: true,
+        initialPrompt: opts?.initialPrompt ?? null,
+        focusBedId: opts?.focusBedId ?? null
+      });
+    },
+    []
+  );
   const [showSoilRecipes, setShowSoilRecipes] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabId>('general');
@@ -554,15 +563,20 @@ export const AppShell: React.FC = () => {
     bedId: null
   }));
   const [selectedPlantDetail, setSelectedPlantDetail] = useState<Plant | null>(null);
-  const [onboardingPrefs, setOnboardingPrefs] = useState<OnboardingPreferences>(() => loadOnboardingPrefs());
+  const [onboardingPrefs, setOnboardingPrefs] = useState<OnboardingPreferences>(() =>
+    loadOnboardingPrefs()
+  );
 
   const openQuickHarvest = useCallback((bedId?: string) => {
     setQuickHarvestState({ isOpen: true, bedId: bedId || null });
   }, []);
 
-  const openFieldMode = useCallback((initialTab: 'photo' | 'harvest' | 'tasks' = 'photo', bedId?: string) => {
-    setFieldModeState({ isOpen: true, initialTab, bedId: bedId || null });
-  }, []);
+  const openFieldMode = useCallback(
+    (initialTab: 'photo' | 'harvest' | 'tasks' = 'photo', bedId?: string) => {
+      setFieldModeState({ isOpen: true, initialTab, bedId: bedId || null });
+    },
+    []
+  );
 
   const desktopNavRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const mobileNavRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -689,7 +703,9 @@ export const AppShell: React.FC = () => {
       >
         <Suspense
           fallback={
-            <ScreenSkeletonFallback label={isEn ? 'Loading shared garden plan...' : 'Laadin jagatud aiaplaani...'} />
+            <ScreenSkeletonFallback
+              label={isEn ? 'Loading shared garden plan...' : 'Laadin jagatud aiaplaani...'}
+            />
           }
         >
           <SharedGardenViewer
@@ -697,7 +713,11 @@ export const AppShell: React.FC = () => {
             language={isEn ? 'en' : 'et'}
             onExitShare={() => navigateTo('home')}
             onImportSharedPlan={(sharedRecord: SharedGardenRecord) => {
-              const drafts = buildImportedBedsFromSharedSnapshot(sharedRecord, plants, isEn ? 'en' : 'et');
+              const drafts = buildImportedBedsFromSharedSnapshot(
+                sharedRecord,
+                plants,
+                isEn ? 'en' : 'et'
+              );
               let createdCount = 0;
               for (const draft of drafts) {
                 const newBedId = addBed(
@@ -732,7 +752,13 @@ export const AppShell: React.FC = () => {
         language={isEn ? 'en' : 'et'}
         onGoHome={() => navigateTo('home')}
       >
-        <Suspense fallback={<ScreenSkeletonFallback label={isEn ? 'Loading KÜLV...' : 'Laadin KÜLV avalehte...'} />}>
+        <Suspense
+          fallback={
+            <ScreenSkeletonFallback
+              label={isEn ? 'Loading KÜLV...' : 'Laadin KÜLV avalehte...'}
+            />
+          }
+        >
           <PublicLandingPricingScreen
             language={isEn ? 'en' : 'et'}
             isDarkMode={isDarkMode}
@@ -743,7 +769,10 @@ export const AppShell: React.FC = () => {
             onToggleLanguage={() => setLanguage(language === 'et' ? 'en' : 'et')}
             onToggleDarkMode={toggleDarkMode}
           />
-          <PrivacyStorageNoticeBar language={isEn ? 'en' : 'et'} onOpenLegal={(tab) => setLegalModalTab(tab)} />
+          <PrivacyStorageNoticeBar
+            language={isEn ? 'en' : 'et'}
+            onOpenLegal={(tab) => setLegalModalTab(tab)}
+          />
           {legalModalTab !== null && (
             <EstonianLegalCenterModal
               isOpen={true}
@@ -861,8 +890,14 @@ export const AppShell: React.FC = () => {
               }`}
             >
               <span className="inline-flex items-center gap-1.5 min-w-0">
-                <Cloud size={14} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-                <span className="truncate">{cloudAccountLabel || (isEn ? 'Cloud sync' : 'Pilvesünk')}</span>
+                <Cloud
+                  size={14}
+                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  {cloudAccountLabel || (isEn ? 'Cloud sync' : 'Pilvesünk')}
+                </span>
               </span>
               {!user && (
                 <span className="text-[11px] font-medium text-[var(--kulv-text-muted,#5F675A)] shrink-0">
@@ -1001,7 +1036,11 @@ export const AppShell: React.FC = () => {
                 }
                 className="kulv-spring-press min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer"
               >
-                {isDarkMode ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
+                {isDarkMode ? (
+                  <Sun size={14} aria-hidden="true" />
+                ) : (
+                  <Moon size={14} aria-hidden="true" />
+                )}
               </button>
 
               {/* Language toggle */}
@@ -1019,7 +1058,10 @@ export const AppShell: React.FC = () => {
       </aside>
 
       {/* Main View Area */}
-      <div className="overflow-x-clip" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <div
+        className="overflow-x-clip"
+        style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}
+      >
         {/* Contextual Top Bar */}
         <header
           data-testid="contextual_top_bar"
@@ -1035,7 +1077,10 @@ export const AppShell: React.FC = () => {
           }}
         >
           {/* Left: Mobile Brand + Active Screen Context */}
-          <div className="kulv-mobile-only-flex" style={{ alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+          <div
+            className="kulv-mobile-only-flex"
+            style={{ alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}
+          >
             <KulvBrandEmblem size={28} testId="mobile_brand_emblem" className="rounded-md" />
             <div style={{ minWidth: 0 }}>
               <div
@@ -1068,7 +1113,10 @@ export const AppShell: React.FC = () => {
           </div>
 
           {/* Left: Desktop Active Screen Title & Location Breadcrumb */}
-          <div className="kulv-desktop-only-flex" style={{ alignItems: 'center', gap: '10px', minWidth: 0 }}>
+          <div
+            className="kulv-desktop-only-flex"
+            style={{ alignItems: 'center', gap: '10px', minWidth: 0 }}
+          >
             <span
               data-testid="desktop_contextual_screen_title"
               className="font-serif-display"
@@ -1199,7 +1247,11 @@ export const AppShell: React.FC = () => {
             language={isEn ? 'en' : 'et'}
             onGoHome={currentScreen !== 'home' ? () => navigateTo('home') : undefined}
           >
-            <Suspense fallback={<ScreenSkeletonFallback label={isEn ? 'Loading view...' : 'Laadin vaadet...'} />}>
+            <Suspense
+              fallback={
+                <ScreenSkeletonFallback label={isEn ? 'Loading view...' : 'Laadin vaadet...'} />
+              }
+            >
               {currentScreen === 'home' && (
                 <HomeScreen
                   onNavigateToGarden={() => navigateTo('garden')}
@@ -1266,7 +1318,10 @@ export const AppShell: React.FC = () => {
             </Suspense>
           </ScreenErrorBoundary>
           {!checkoutReturnRef && (
-            <PrivacyStorageNoticeBar language={isEn ? 'en' : 'et'} onOpenLegal={(tab) => setLegalModalTab(tab)} />
+            <PrivacyStorageNoticeBar
+              language={isEn ? 'en' : 'et'}
+              onOpenLegal={(tab) => setLegalModalTab(tab)}
+            />
           )}
         </main>
 
@@ -1342,7 +1397,9 @@ export const AppShell: React.FC = () => {
               justifyContent: 'center',
               gap: '3px',
               cursor: 'pointer',
-              color: isMoreActive ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text-muted, #5F675A)',
+              color: isMoreActive
+                ? 'var(--kulv-primary, #4F6B45)'
+                : 'var(--kulv-text-muted, #5F675A)',
               padding: '6px 8px',
               minWidth: '44px',
               minHeight: '48px',
@@ -1366,118 +1423,132 @@ export const AppShell: React.FC = () => {
         language={isEn ? 'en' : 'et'}
       >
         <Suspense fallback={null}>
-          {showMoreSheet && (
-            <MobileMoreSheet
-              isOpen={showMoreSheet}
-              currentScreen={currentScreen}
-              language={isEn ? 'en' : 'et'}
-              advancedMode={Boolean(settings.advancedMode)}
-              isDarkMode={isDarkMode}
-              onClose={() => setShowMoreSheet(false)}
-              onNavigate={(screen) => navigateTo(screen)}
-              onOpenFieldMode={() => openFieldMode('photo')}
-              onOpenPlantClinic={openPlantClinic}
-              onOpenGardenAdvisor={() => openGardenAdvisor()}
-              onOpenSoilRecipes={() => setShowSoilRecipes(true)}
-              onOpenBinder={() => setShowBinderDialog(true)}
-              onOpenTour={() => setShowGuidedTour(true)}
-              onOpenShareGarden={isCloudAvailable ? () => setShowShareDialog(true) : undefined}
-              onToggleLanguage={() => setLanguage(language === 'et' ? 'en' : 'et')}
-              onToggleDarkMode={toggleDarkMode}
-              onOpenSettings={() => openSettingsTab('general')}
-              onOpenCloudSync={isCloudAvailable ? () => openSettingsTab('data') : undefined}
-              onOpenPricing={() => openPublicView('pricing')}
-              onOpenLanding={() => openPublicView('landing')}
-              onOpenLegal={() => setLegalModalTab('privacy')}
-              onOpenQuickJump={() => setShowQuickJump(true)}
-              comfortPrefs={comfortPrefs}
-              onToggleComfort={handleToggleComfortPref}
-              planTier={entitlements.tier}
-              cloudAccountLabel={cloudAccountLabel}
-            />
-          )}
+        {showMoreSheet && (
+          <MobileMoreSheet
+            isOpen={showMoreSheet}
+            currentScreen={currentScreen}
+            language={isEn ? 'en' : 'et'}
+            advancedMode={Boolean(settings.advancedMode)}
+            isDarkMode={isDarkMode}
+            onClose={() => setShowMoreSheet(false)}
+            onNavigate={(screen) => navigateTo(screen)}
+            onOpenFieldMode={() => openFieldMode('photo')}
+            onOpenPlantClinic={openPlantClinic}
+            onOpenGardenAdvisor={() => openGardenAdvisor()}
+            onOpenSoilRecipes={() => setShowSoilRecipes(true)}
+            onOpenBinder={() => setShowBinderDialog(true)}
+            onOpenTour={() => setShowGuidedTour(true)}
+            onOpenShareGarden={isCloudAvailable ? () => setShowShareDialog(true) : undefined}
+            onToggleLanguage={() => setLanguage(language === 'et' ? 'en' : 'et')}
+            onToggleDarkMode={toggleDarkMode}
+            onOpenSettings={() => openSettingsTab('general')}
+            onOpenCloudSync={isCloudAvailable ? () => openSettingsTab('data') : undefined}
+            onOpenPricing={() => openPublicView('pricing')}
+            onOpenLanding={() => openPublicView('landing')}
+            onOpenLegal={() => setLegalModalTab('privacy')}
+            onOpenQuickJump={() => setShowQuickJump(true)}
+            comfortPrefs={comfortPrefs}
+            onToggleComfort={handleToggleComfortPref}
+            planTier={entitlements.tier}
+            cloudAccountLabel={cloudAccountLabel}
+          />
+        )}
 
-          {showQuickJump && (
-            <QuickJumpPalette
-              isOpen={showQuickJump}
-              language={isEn ? 'en' : 'et'}
-              isDarkMode={isDarkMode}
-              comfortPrefs={comfortPrefs}
-              beds={beds}
-              plants={plants}
-              isCloudAvailable={isCloudAvailable}
-              onClose={() => setShowQuickJump(false)}
-              onNavigate={navigateTo}
-              onSelectPlant={(plant) => setSelectedPlantDetail(plant)}
-              onOpenAddTask={() => setShowAddTask(true)}
-              onOpenAddBed={() => setShowAddBed(true)}
-              onOpenSeedPlanner={(tab) => openSeedPlanner(tab)}
-              onOpenPlantClinic={openPlantClinic}
-              onOpenGardenAdvisor={() => openGardenAdvisor()}
-              onOpenCareWorkspace={(subTab) => openWateringPlanner(subTab)}
-              onOpenSoilRecipes={() => setShowSoilRecipes(true)}
-              onOpenBinder={() => setShowBinderDialog(true)}
-              onOpenShareGarden={() => setShowShareDialog(true)}
-              onOpenSettings={() => openSettingsTab('general')}
-              onOpenDataSync={() => openSettingsTab('data')}
-              onToggleDarkMode={toggleDarkMode}
-              onToggleCalmFocus={() => handleToggleComfortPref('calmFocusMode')}
-              onToggleEasyRead={() => handleToggleComfortPref('easyReadMode')}
-              onToggleReducedMotion={() => handleToggleComfortPref('reducedMotion')}
-            />
-          )}
+        {showQuickJump && (
+          <QuickJumpPalette
+            isOpen={showQuickJump}
+            language={isEn ? 'en' : 'et'}
+            isDarkMode={isDarkMode}
+            comfortPrefs={comfortPrefs}
+            beds={beds}
+            plants={plants}
+            isCloudAvailable={isCloudAvailable}
+            onClose={() => setShowQuickJump(false)}
+            onNavigate={navigateTo}
+            onSelectPlant={(plant) => setSelectedPlantDetail(plant)}
+            onOpenAddTask={() => setShowAddTask(true)}
+            onOpenAddBed={() => setShowAddBed(true)}
+            onOpenSeedPlanner={(tab) => openSeedPlanner(tab)}
+            onOpenPlantClinic={openPlantClinic}
+            onOpenGardenAdvisor={() => openGardenAdvisor()}
+            onOpenCareWorkspace={(subTab) => openWateringPlanner(subTab)}
+            onOpenSoilRecipes={() => setShowSoilRecipes(true)}
+            onOpenBinder={() => setShowBinderDialog(true)}
+            onOpenShareGarden={() => setShowShareDialog(true)}
+            onOpenSettings={() => openSettingsTab('general')}
+            onOpenDataSync={() => openSettingsTab('data')}
+            onToggleDarkMode={toggleDarkMode}
+            onToggleCalmFocus={() => handleToggleComfortPref('calmFocusMode')}
+            onToggleEasyRead={() => handleToggleComfortPref('easyReadMode')}
+            onToggleReducedMotion={() => handleToggleComfortPref('reducedMotion')}
+          />
+        )}
 
-          {showGuidedTour && (
-            <GuidedTourModal
-              isOpen={showGuidedTour}
-              language={isEn ? 'en' : 'et'}
-              onClose={() => setShowGuidedTour(false)}
-              onComplete={() => {
-                setOnboardingPrefs((prev) => markGuidedTourCompleted(prev));
-                setShowGuidedTour(false);
-              }}
-            />
-          )}
-          {showAddBed && (
-            <AddBedDialog
-              isOpen={showAddBed}
-              currentBedCount={beds.length}
-              onOpenPricing={() => openPublicView('pricing')}
-              onDismiss={() => setShowAddBed(false)}
-              onConfirm={(name, type, w, l, cover, notes, config) => {
-                addBed(name, type, w, l, cover, notes, config);
-                setShowAddBed(false);
-              }}
-            />
-          )}
+        {showGuidedTour && (
+          <GuidedTourModal
+            isOpen={showGuidedTour}
+            language={isEn ? 'en' : 'et'}
+            onClose={() => setShowGuidedTour(false)}
+            onComplete={() => {
+              setOnboardingPrefs((prev) => markGuidedTourCompleted(prev));
+              setShowGuidedTour(false);
+            }}
+          />
+        )}
+        {showAddBed && (
+          <AddBedDialog
+            isOpen={showAddBed}
+            currentBedCount={beds.length}
+            onOpenPricing={() => openPublicView('pricing')}
+            onDismiss={() => setShowAddBed(false)}
+            onConfirm={(name, type, w, l, cover, notes, config) => {
+              addBed(name, type, w, l, cover, notes, config);
+              setShowAddBed(false);
+            }}
+          />
+        )}
 
-          {showAddTask && (
-            <AddTaskDialog
-              isOpen={showAddTask}
-              onDismiss={() => setShowAddTask(false)}
-              onConfirm={(title, dueDate, category) => {
-                addTask(title, dueDate, category);
-                setShowAddTask(false);
-              }}
-            />
-          )}
+        {showAddTask && (
+          <AddTaskDialog
+            isOpen={showAddTask}
+            onDismiss={() => setShowAddTask(false)}
+            onConfirm={(title, dueDate, category) => {
+              addTask(title, dueDate, category);
+              setShowAddTask(false);
+            }}
+          />
+        )}
 
-          {showAddPlant && (
-            <AddPlantDialog
-              isOpen={showAddPlant}
-              onDismiss={() => setShowAddPlant(false)}
-              onConfirm={(name, fam, icon, days, space, depth, desc) => {
-                addPlant(name, fam, icon, days, space, depth, desc);
-                setShowAddPlant(false);
-              }}
-            />
-          )}
+        {showAddPlant && (
+          <AddPlantDialog
+            isOpen={showAddPlant}
+            onDismiss={() => setShowAddPlant(false)}
+            onConfirm={(name, fam, icon, days, space, depth, desc) => {
+              addPlant(name, fam, icon, days, space, depth, desc);
+              setShowAddPlant(false);
+            }}
+          />
+        )}
 
-          {showAddJournal && (
-            <AddJournalDialog
-              isOpen={showAddJournal}
-              onDismiss={() => setShowAddJournal(false)}
-              onConfirm={(
+        {showAddJournal && (
+          <AddJournalDialog
+            isOpen={showAddJournal}
+            onDismiss={() => setShowAddJournal(false)}
+            onConfirm={(
+              title,
+              content,
+              category,
+              date,
+              photoUrl,
+              plantId,
+              plantName,
+              yieldAmount,
+              yieldUnit,
+              growthStage,
+              growthProgressPct,
+              bedMeta
+            ) => {
+              addJournalEntry(
                 title,
                 content,
                 category,
@@ -1490,172 +1561,164 @@ export const AppShell: React.FC = () => {
                 growthStage,
                 growthProgressPct,
                 bedMeta
-              ) => {
-                addJournalEntry(
-                  title,
-                  content,
-                  category,
-                  date,
-                  photoUrl,
-                  plantId,
-                  plantName,
-                  yieldAmount,
-                  yieldUnit,
-                  growthStage,
-                  growthProgressPct,
-                  bedMeta
-                );
-                setShowAddJournal(false);
-              }}
-            />
-          )}
+              );
+              setShowAddJournal(false);
+            }}
+          />
+        )}
 
-          {quickHarvestState.isOpen && (
-            <QuickHarvestSheet
-              isOpen={quickHarvestState.isOpen}
-              onClose={() => setQuickHarvestState({ isOpen: false, bedId: null })}
-              beds={beds}
-              plants={plants}
-              initialBedId={quickHarvestState.bedId}
-              timezone={weather.timezone}
-              language={language}
-              onSaveHarvest={(entry) => {
-                addJournalEntry(
-                  entry.title,
-                  entry.content,
-                  'harvest',
-                  entry.date,
-                  entry.photoUrl ?? null,
-                  entry.plantId || null,
-                  entry.plantName || null,
-                  entry.yieldAmount ?? null,
-                  entry.yieldUnit || 'kg',
-                  null,
-                  null,
-                  {
-                    bedId: entry.bedId || null,
-                    bedName: entry.bedName || null,
-                    harvestWeightKg: entry.harvestWeightKg ?? null,
-                    harvestQuality: entry.harvestQuality || null
-                  }
-                );
-              }}
-            />
-          )}
+        {quickHarvestState.isOpen && (
+          <QuickHarvestSheet
+            isOpen={quickHarvestState.isOpen}
+            onClose={() => setQuickHarvestState({ isOpen: false, bedId: null })}
+            beds={beds}
+            plants={plants}
+            initialBedId={quickHarvestState.bedId}
+            timezone={weather.timezone}
+            language={language}
+            onSaveHarvest={(entry) => {
+              addJournalEntry(
+                entry.title,
+                entry.content,
+                'harvest',
+                entry.date,
+                entry.photoUrl ?? null,
+                entry.plantId || null,
+                entry.plantName || null,
+                entry.yieldAmount ?? null,
+                entry.yieldUnit || 'kg',
+                null,
+                null,
+                {
+                  bedId: entry.bedId || null,
+                  bedName: entry.bedName || null,
+                  harvestWeightKg: entry.harvestWeightKg ?? null,
+                  harvestQuality: entry.harvestQuality || null
+                }
+              );
+            }}
+          />
+        )}
 
-          {fieldModeState.isOpen && (
-            <MobileFieldModeSheet
-              isOpen={fieldModeState.isOpen}
-              onClose={() => setFieldModeState((prev) => ({ ...prev, isOpen: false }))}
-              initialTab={fieldModeState.initialTab}
-              initialBedId={fieldModeState.bedId}
-              beds={beds}
-              plants={plants}
-              tasks={tasks}
-              journal={journal}
-              timezone={weather.timezone}
-              language={language}
-              onSavePhotoNote={(entry) => {
-                addJournalEntry(
-                  entry.title,
-                  entry.content,
-                  entry.category,
-                  entry.date,
-                  entry.photoUrl,
-                  entry.plantId,
-                  entry.plantName,
-                  null,
-                  null,
-                  null,
-                  null,
-                  {
-                    bedId: entry.bedId,
-                    bedName: entry.bedName
-                  }
-                );
-              }}
-              onToggleTask={toggleTask}
-              onLaunchQuickHarvest={(bedId) => openQuickHarvest(bedId)}
-            />
-          )}
+        {fieldModeState.isOpen && (
+          <MobileFieldModeSheet
+            isOpen={fieldModeState.isOpen}
+            onClose={() => setFieldModeState((prev) => ({ ...prev, isOpen: false }))}
+            initialTab={fieldModeState.initialTab}
+            initialBedId={fieldModeState.bedId}
+            beds={beds}
+            plants={plants}
+            tasks={tasks}
+            journal={journal}
+            timezone={weather.timezone}
+            language={language}
+            onSavePhotoNote={(entry) => {
+              addJournalEntry(
+                entry.title,
+                entry.content,
+                entry.category,
+                entry.date,
+                entry.photoUrl,
+                entry.plantId,
+                entry.plantName,
+                null,
+                null,
+                null,
+                null,
+                {
+                  bedId: entry.bedId,
+                  bedName: entry.bedName
+                }
+              );
+            }}
+            onToggleTask={toggleTask}
+            onLaunchQuickHarvest={(bedId) => openQuickHarvest(bedId)}
+          />
+        )}
 
-          {advisorLaunch.isOpen && (
-            <GardenAdvisorDialog
-              isOpen={advisorLaunch.isOpen}
-              onClose={() => setAdvisorLaunch({ isOpen: false })}
-              beds={beds}
-              plants={plants}
-              journal={journal}
-              settings={settings}
-              weather={weather}
-              language={isEn ? 'en' : 'et'}
-              initialPrompt={advisorLaunch.initialPrompt}
-              focusBedId={advisorLaunch.focusBedId}
-              onAddTask={addTask}
-              onOpenPricing={() => openPublicView('pricing')}
-            />
-          )}
+        {advisorLaunch.isOpen && (
+          <GardenAdvisorDialog
+            isOpen={advisorLaunch.isOpen}
+            onClose={() => setAdvisorLaunch({ isOpen: false })}
+            beds={beds}
+            plants={plants}
+            journal={journal}
+            settings={settings}
+            weather={weather}
+            language={isEn ? 'en' : 'et'}
+            initialPrompt={advisorLaunch.initialPrompt}
+            focusBedId={advisorLaunch.focusBedId}
+            onAddTask={addTask}
+            onOpenPricing={() => openPublicView('pricing')}
+          />
+        )}
 
-          {showSoilRecipes && (
-            <SoilRecipesDialog isOpen={showSoilRecipes} onDismiss={() => setShowSoilRecipes(false)} />
-          )}
-          {showBinderDialog && (
-            <GardenBinderPrintDialog
-              isOpen={showBinderDialog}
-              onClose={() => setShowBinderDialog(false)}
-              language={language}
-              initialMode={binderInitialMode}
-              onJumpToRotation={() => openGardenRotation()}
-              onJumpToSeeds={() => openSeedPlanner('ledger')}
-              onJumpToWatering={openWateringPlanner}
-              onJumpToGarden={() => navigateTo('garden')}
-            />
-          )}
+        {showSoilRecipes && (
+          <SoilRecipesDialog
+            isOpen={showSoilRecipes}
+            onDismiss={() => setShowSoilRecipes(false)}
+          />
+        )}
+        {showBinderDialog && (
+          <GardenBinderPrintDialog
+            isOpen={showBinderDialog}
+            onClose={() => setShowBinderDialog(false)}
+            language={language}
+            initialMode={binderInitialMode}
+            onJumpToRotation={() => openGardenRotation()}
+            onJumpToSeeds={() => openSeedPlanner('ledger')}
+            onJumpToWatering={openWateringPlanner}
+            onJumpToGarden={() => navigateTo('garden')}
+          />
+        )}
 
-          {showShareDialog && (
-            <ShareGardenModal
-              isOpen={showShareDialog}
-              onClose={() => setShowShareDialog(false)}
-              onPreviewShare={openSharePreview}
-            />
-          )}
+        {showShareDialog && (
+          <ShareGardenModal
+            isOpen={showShareDialog}
+            onClose={() => setShowShareDialog(false)}
+            onPreviewShare={openSharePreview}
+          />
+        )}
 
-          {selectedPlantDetail && (
-            <PlantDetailDialog plant={selectedPlantDetail} onDismiss={() => setSelectedPlantDetail(null)} />
-          )}
+        {selectedPlantDetail && (
+          <PlantDetailDialog
+            plant={selectedPlantDetail}
+            onDismiss={() => setSelectedPlantDetail(null)}
+          />
+        )}
 
-          {showSettings && (
-            <SettingsModal
-              isOpen={showSettings}
-              onClose={() => setShowSettings(false)}
-              initialTab={settingsInitialTab}
-              locationName={settings.locationName}
-              springFrostDate={settings.springFrostDate}
-              autumnFrostDate={settings.autumnFrostDate}
-              advancedMode={Boolean(settings.advancedMode)}
-              onLaunchTour={() => setShowGuidedTour(true)}
-              onboardingChecklistDismissed={onboardingPrefs.checklistDismissed}
-              onRestoreChecklist={() => {
-                setOnboardingPrefs((prev) => restoreOnboardingChecklist(prev));
-              }}
-              onOpenShareGarden={isCloudAvailable ? () => setShowShareDialog(true) : undefined}
-              onOpenPricing={() => openPublicView('pricing')}
-              onSaveSettings={handleSaveSettings}
-            />
-          )}
-          {legalModalTab !== null && (
-            <EstonianLegalCenterModal
-              isOpen={true}
-              activeTab={legalModalTab}
-              language={isEn ? 'en' : 'et'}
-              onSelectTab={(tab) => setLegalModalTab(tab)}
-              onOpenDataSettings={() => {
-                setSettingsInitialTab('data');
-                setShowSettings(true);
-              }}
-              onClose={() => setLegalModalTab(null)}
-            />
-          )}
+        {showSettings && (
+          <SettingsModal
+            isOpen={showSettings}
+            onClose={() => setShowSettings(false)}
+            initialTab={settingsInitialTab}
+            locationName={settings.locationName}
+            springFrostDate={settings.springFrostDate}
+            autumnFrostDate={settings.autumnFrostDate}
+            advancedMode={Boolean(settings.advancedMode)}
+            onLaunchTour={() => setShowGuidedTour(true)}
+            onboardingChecklistDismissed={onboardingPrefs.checklistDismissed}
+            onRestoreChecklist={() => {
+              setOnboardingPrefs((prev) => restoreOnboardingChecklist(prev));
+            }}
+            onOpenShareGarden={isCloudAvailable ? () => setShowShareDialog(true) : undefined}
+            onOpenPricing={() => openPublicView('pricing')}
+            onSaveSettings={handleSaveSettings}
+          />
+        )}
+        {legalModalTab !== null && (
+          <EstonianLegalCenterModal
+            isOpen={true}
+            activeTab={legalModalTab}
+            language={isEn ? 'en' : 'et'}
+            onSelectTab={(tab) => setLegalModalTab(tab)}
+            onOpenDataSettings={() => {
+              setSettingsInitialTab('data');
+              setShowSettings(true);
+            }}
+            onClose={() => setLegalModalTab(null)}
+          />
+        )}
         </Suspense>
       </ScreenErrorBoundary>
     </div>

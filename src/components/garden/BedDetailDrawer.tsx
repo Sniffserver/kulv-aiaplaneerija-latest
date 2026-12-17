@@ -56,7 +56,9 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
 
   const currentBedSummary = useMemo(() => {
     if (!currentBed) {
-      return language === 'en' ? 'Pick a plant, then tap any open soil slot' : 'Vali taim ja puuduta vaba mullapesa';
+      return language === 'en'
+        ? 'Pick a plant, then tap any open soil slot'
+        : 'Vali taim ja puuduta vaba mullapesa';
     }
     const cols = Math.max(3, Math.round(currentBed.length / 0.5));
     const rows = Math.max(2, Math.round(currentBed.width / 0.5));
@@ -129,7 +131,11 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
                 id="bed-detail-drawer-title"
                 className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate"
               >
-                {currentBed ? currentBed.name : language === 'en' ? 'Bed Designer' : 'Peenra kujundaja'}
+                {currentBed
+                  ? currentBed.name
+                  : language === 'en'
+                    ? 'Bed Designer'
+                    : 'Peenra kujundaja'}
               </h2>
               <div
                 data-testid="bed_drawer_plain_summary"
@@ -170,7 +176,9 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
                 data-testid="bed_drawer_ask_advisor_btn"
                 aria-label={language === 'en' ? 'Ask Nordic Garden Advisor' : 'Küsi põhjamaiselt aianõustajalt'}
                 onClick={() => {
-                  const uniqueCrops = Array.from(new Set(currentBed.plantings.map((p) => p.plantName))).slice(0, 5);
+                  const uniqueCrops = Array.from(
+                    new Set(currentBed.plantings.map((p) => p.plantName))
+                  ).slice(0, 5);
                   const isEn = language === 'en';
                   const prompt = isEn
                     ? uniqueCrops.length > 0
@@ -183,11 +191,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
                 }}
                 className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
               >
-                <Compass
-                  size={15}
-                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
-                  aria-hidden="true"
-                />
+                <Compass size={15} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]" aria-hidden="true" />
                 <span className="hidden sm:inline">{language === 'en' ? 'Ask Advisor' : 'Küsi nõustajalt'}</span>
               </button>
             )}
@@ -233,7 +237,11 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
                 >
                   {isSelected && <Sun size={13} aria-hidden="true" />}
                   <span>{bed.name}</span>
-                  <span className={`font-mono tabular-nums text-[11px] ${isSelected ? 'opacity-90' : 'opacity-75'}`}>
+                  <span
+                    className={`font-mono tabular-nums text-[11px] ${
+                      isSelected ? 'opacity-90' : 'opacity-75'
+                    }`}
+                  >
                     · {bed.plantings.length}
                   </span>
                 </button>

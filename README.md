@@ -18,7 +18,6 @@ Põhjamaine aia- ja taimekasvatuse planeerija veebirakendus (React + Vite + Type
 ## Nõuded ja Pakitihaldur (Package Manager Requirement)
 
 **TÄHTIS / IMPORTANT**: KÜLV kasutab kanoonilise ja ainsa paketihaldurina **`npm`**-i (`package-lock.json`).
-
 - Teised paketihaldurid (`bun`, `yarn`, `pnpm`) on repositooriumis keelatud.
 - Lock-faili `bun.lock` ega `yarn.lock` ei tohi repositooriumi lisada.
 - Node.js versioon: **22.x LTS** (või uuem).
@@ -74,13 +73,13 @@ npm run test:e2e
 
 Kõik serveri seadistused toimuvad läbi keskkonnamuutujate. Klientrakendus (Vite SPA) ei oma ligipääsu serveri saladustele.
 
-| Muutuja (Variable)    | Tüüp / Vaikimisi                        | Kirjeldus / Otstarve                                                                                                                                           |
-| :-------------------- | :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                | `number` (vaikimisi `3000`)             | HTTP serveri kuulamisport.                                                                                                                                     |
-| `HOST`                | `string` (vaikimisi `0.0.0.0`)          | Serveri võrguliidese aadress.                                                                                                                                  |
-| `CORS_ORIGINS`        | `string` (komaeraldusega)               | Lubatud CORS päringute domeenid (nt `https://app.kulv.ee,http://localhost:3000`).                                                                              |
-| `OPENWEATHER_API_KEY` | `string` (valikuline)                   | OpenWeatherMap API võti ilmapäringute vahendamiseks (`/api/weather`). Kui puudub, tagastab API mõistliku ja ohutu lokaalse tagavaravastuse (offline/fallback). |
-| `NODE_ENV`            | `string` (`production` / `development`) | Tootmisrežiimi lipp. Määrab karmi CSP, HSTS päised ja staatilise `dist/` serveerimise.                                                                         |
+| Muutuja (Variable) | Tüüp / Vaikimisi | Kirjeldus / Otstarve |
+| :--- | :--- | :--- |
+| `PORT` | `number` (vaikimisi `3000`) | HTTP serveri kuulamisport. |
+| `HOST` | `string` (vaikimisi `0.0.0.0`) | Serveri võrguliidese aadress. |
+| `CORS_ORIGINS` | `string` (komaeraldusega) | Lubatud CORS päringute domeenid (nt `https://app.kulv.ee,http://localhost:3000`). |
+| `OPENWEATHER_API_KEY` | `string` (valikuline) | OpenWeatherMap API võti ilmapäringute vahendamiseks (`/api/weather`). Kui puudub, tagastab API mõistliku ja ohutu lokaalse tagavaravastuse (offline/fallback). |
+| `NODE_ENV` | `string` (`production` / `development`) | Tootmisrežiimi lipp. Määrab karmi CSP, HSTS päised ja staatilise `dist/` serveerimise. |
 
 Vaata ka näidisfaili `.env.example`.
 

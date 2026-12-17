@@ -12,7 +12,10 @@ import {
   ShieldCheck,
   X
 } from 'lucide-react';
-import { getCachedBillingReadiness, getSafeSupportEmail } from '../../services/billingClient';
+import {
+  getCachedBillingReadiness,
+  getSafeSupportEmail
+} from '../../services/billingClient';
 import type { BillingSellerProfile } from '../../types/billing';
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 
@@ -113,12 +116,11 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
   const isSellerConfigured = Boolean(activeSeller?.configured);
   const supportEmail = getSafeSupportEmail(activeSeller?.supportEmail);
 
-  const displayEntityName =
-    isSellerConfigured && activeSeller
-      ? activeSeller.name
-      : isEn
-        ? 'KÜLV Aiandus OÜ (registration details placeholder)'
-        : 'KÜLV Aiandus OÜ (registriandmete kohatäide)';
+  const displayEntityName = isSellerConfigured && activeSeller
+    ? activeSeller.name
+    : isEn
+      ? 'KÜLV Aiandus OÜ (registration details placeholder)'
+      : 'KÜLV Aiandus OÜ (registriandmete kohatäide)';
   const displayRegCode = isSellerConfigured && activeSeller ? activeSeller.regCode : '—';
   const displayVatNumber =
     isSellerConfigured && activeSeller
@@ -126,12 +128,11 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
       : isEn
         ? 'Provided on verified VAT receipt'
         : 'Esitatakse kinnitatud käibemaksukviitungil';
-  const displayAddress =
-    isSellerConfigured && activeSeller
-      ? activeSeller.address
-      : isEn
-        ? 'Tallinn / Tartu, Estonia'
-        : 'Tallinn / Tartu, Eesti';
+  const displayAddress = isSellerConfigured && activeSeller
+    ? activeSeller.address
+    : isEn
+      ? 'Tallinn / Tartu, Estonia'
+      : 'Tallinn / Tartu, Eesti';
 
   const withdrawalTemplate = buildWithdrawalTemplate(isEn, displayEntityName);
   const withdrawalMailto = `mailto:${supportEmail}?subject=${encodeURIComponent(
@@ -229,7 +230,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                 id="estonian-legal-center-title"
                 className="font-serif-display m-0 text-xl sm:text-2xl font-bold text-[var(--kulv-text,#2A2E24)]"
               >
-                {isEn ? 'Legal, GDPR Privacy & Consumer Rights' : 'Õigusteave, GDPR privaatsus ja tarbijaõigused'}
+                {isEn
+                  ? 'Legal, GDPR Privacy & Consumer Rights'
+                  : 'Õigusteave, GDPR privaatsus ja tarbijaõigused'}
               </h2>
               <p className="m-0 mt-1 text-xs text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn
@@ -298,7 +301,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                 className="space-y-4"
               >
                 <h3 className="font-serif-display m-0 text-lg font-bold">
-                  {isEn ? 'Privacy Policy (EU GDPR & Estonian AKI)' : 'Privaatsuspoliitika (EL GDPR ja AKI)'}
+                  {isEn
+                    ? 'Privacy Policy (EU GDPR & Estonian AKI)'
+                    : 'Privaatsuspoliitika (EL GDPR ja AKI)'}
                 </h3>
                 <p className="m-0 text-[var(--kulv-text-muted,#5F675A)]">
                   {isEn
@@ -333,7 +338,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
 
                 <div className="space-y-1.5">
                   <h4 className="m-0 text-sm font-bold">
-                    {isEn ? '2. Your GDPR rights & supervisory authority' : '2. Sinu õigused ja järelevalveasutus'}
+                    {isEn
+                      ? '2. Your GDPR rights & supervisory authority'
+                      : '2. Sinu õigused ja järelevalveasutus'}
                   </h4>
                   <p className="m-0 text-[var(--kulv-text-muted,#5F675A)]">
                     {isEn
@@ -385,7 +392,11 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                       className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS}`}
                     >
                       <Database size={14} aria-hidden="true" />
-                      <span>{isEn ? 'Open Data Export & Deletion' : 'Ava eksport ja kustutamine'}</span>
+                      <span>
+                        {isEn
+                          ? 'Open Data Export & Deletion'
+                          : 'Ava eksport ja kustutamine'}
+                      </span>
                     </button>
                   </div>
                 )}
@@ -420,7 +431,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                   </li>
                   <li>
                     <strong>
-                      {isEn ? '14-Day Withdrawal Right (Estonian VÕS § 53):' : '14-päevane taganemisõigus (VÕS § 53):'}
+                      {isEn
+                        ? '14-Day Withdrawal Right (Estonian VÕS § 53):'
+                        : '14-päevane taganemisõigus (VÕS § 53):'}
                     </strong>{' '}
                     {isEn
                       ? 'EU consumers normally have a 14-day withdrawal right for distance contracts. By requesting immediate access to KÜLV Pro digital tools during checkout, you acknowledge that immediate digital performance starts upon payment confirmation; however, if you encounter a technical issue or unused pass within 14 days, contact our support email for a fair refund review.'
@@ -452,7 +465,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                   className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55 p-3.5 flex flex-col gap-2.5 text-xs"
                 >
                   <div className="font-bold text-[var(--kulv-text,#2A2E24)]">
-                    {isEn ? '14-Day Withdrawal or Refund Request' : '14-päevase taganemisavalduse esitamine'}
+                    {isEn
+                      ? '14-Day Withdrawal or Refund Request'
+                      : '14-päevase taganemisavalduse esitamine'}
                   </div>
                   <p className="m-0 text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                     {isEn
@@ -466,7 +481,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                       className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 no-underline transition-colors ${FOCUS_RING_CLASS}`}
                     >
                       <Mail size={14} aria-hidden="true" />
-                      <span>{isEn ? 'Email withdrawal request' : 'Saada taganemisavaldus'}</span>
+                      <span>
+                        {isEn ? 'Email withdrawal request' : 'Saada taganemisavaldus'}
+                      </span>
                     </a>
                     <button
                       type="button"
@@ -525,7 +542,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                   <table className="w-full text-xs border-collapse text-left">
                     <thead>
                       <tr className="border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70">
-                        <th className="p-2.5 font-bold">{isEn ? 'Storage Key / Tech' : 'Salvestuskoht'}</th>
+                        <th className="p-2.5 font-bold">
+                          {isEn ? 'Storage Key / Tech' : 'Salvestuskoht'}
+                        </th>
                         <th className="p-2.5 font-bold">{isEn ? 'Purpose' : 'Eesmärk'}</th>
                         <th className="p-2.5 font-bold">{isEn ? 'Category' : 'Kategooria'}</th>
                       </tr>
@@ -538,7 +557,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                             ? 'Offline garden beds, tasks, harvests & photos'
                             : 'Võrguühenduseta peenrad, tööd, saak ja fotod'}
                         </td>
-                        <td className="p-2.5 font-semibold">{isEn ? 'Strictly necessary' : 'Hädavajalik'}</td>
+                        <td className="p-2.5 font-semibold">
+                          {isEn ? 'Strictly necessary' : 'Hädavajalik'}
+                        </td>
                       </tr>
                       <tr>
                         <td className="p-2.5 font-mono">localStorage</td>
@@ -547,7 +568,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                             ? 'Theme (light/dark), ET/EN language, seed vault & notice dismissal'
                             : 'Teema (hele/tume), keel (ET/EN), seemnevaru ja teavituse olek'}
                         </td>
-                        <td className="p-2.5 font-semibold">{isEn ? 'Strictly necessary' : 'Hädavajalik'}</td>
+                        <td className="p-2.5 font-semibold">
+                          {isEn ? 'Strictly necessary' : 'Hädavajalik'}
+                        </td>
                       </tr>
                       <tr>
                         <td className="p-2.5 font-mono">Firebase Auth</td>
@@ -556,7 +579,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                             ? 'Only when you opt in to Google sign-in & cloud sync'
                             : 'Ainult siis, kui lülitad sisse Google konto pilvesünkroonimise'}
                         </td>
-                        <td className="p-2.5 font-semibold">{isEn ? 'User-requested' : 'Kasutaja valikul'}</td>
+                        <td className="p-2.5 font-semibold">
+                          {isEn ? 'User-requested' : 'Kasutaja valikul'}
+                        </td>
                       </tr>
                     </tbody>
                   </table>
@@ -574,7 +599,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-serif-display m-0 text-lg font-bold">
-                    {isEn ? 'Operator & Merchant Information (Estonia)' : 'Teenusepakkuja ja kaupmehe andmed (Eesti)'}
+                    {isEn
+                      ? 'Operator & Merchant Information (Estonia)'
+                      : 'Teenusepakkuja ja kaupmehe andmed (Eesti)'}
                   </h3>
                   {isSellerConfigured && (
                     <span
@@ -582,7 +609,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
                     >
                       <CheckCircle2 size={14} aria-hidden="true" />
-                      <span>{isEn ? 'Configured on server' : 'Serveris kinnitatud'}</span>
+                      <span>
+                        {isEn ? 'Configured on server' : 'Serveris kinnitatud'}
+                      </span>
                     </span>
                   )}
                 </div>
@@ -597,12 +626,19 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
 
                 <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55 p-4 text-xs space-y-2">
                   <div className="flex justify-between gap-4 border-b border-[var(--kulv-border,#C9BFA9)]/50 pb-1.5">
-                    <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Brand' : 'Kaubamärk'}</span>
+                    <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? 'Brand' : 'Kaubamärk'}
+                    </span>
                     <span className="font-bold">KÜLV</span>
                   </div>
                   <div className="flex justify-between gap-4 border-b border-[var(--kulv-border,#C9BFA9)]/50 pb-1.5">
-                    <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Legal Entity' : 'Ärinimi'}</span>
-                    <span data-testid="legal_seller_name" className="font-semibold text-right">
+                    <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn ? 'Legal Entity' : 'Ärinimi'}
+                    </span>
+                    <span
+                      data-testid="legal_seller_name"
+                      className="font-semibold text-right"
+                    >
                       {displayEntityName}
                     </span>
                   </div>
@@ -610,7 +646,10 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                     <span className="text-[var(--kulv-text-muted,#5F675A)]">
                       {isEn ? 'Estonian Registry Code' : 'Registrikood'}
                     </span>
-                    <span data-testid="legal_seller_reg_code" className="font-mono tabular-nums">
+                    <span
+                      data-testid="legal_seller_reg_code"
+                      className="font-mono tabular-nums"
+                    >
                       {displayRegCode}
                     </span>
                   </div>
@@ -618,7 +657,10 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                     <span className="text-[var(--kulv-text-muted,#5F675A)]">
                       {isEn ? 'Estonian VAT ID (KMKR)' : 'KMKR number'}
                     </span>
-                    <span data-testid="legal_seller_vat_number" className="font-mono tabular-nums">
+                    <span
+                      data-testid="legal_seller_vat_number"
+                      className="font-mono tabular-nums"
+                    >
                       {displayVatNumber}
                     </span>
                   </div>
@@ -626,7 +668,10 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
                     <span className="text-[var(--kulv-text-muted,#5F675A)]">
                       {isEn ? 'Location / Address' : 'Asukoht / aadress'}
                     </span>
-                    <span data-testid="legal_seller_address" className="font-semibold text-right">
+                    <span
+                      data-testid="legal_seller_address"
+                      className="font-semibold text-right"
+                    >
                       {displayAddress}
                     </span>
                   </div>

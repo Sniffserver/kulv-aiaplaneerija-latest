@@ -4,7 +4,15 @@
  */
 
 export type SeoViewKey =
-  'landing' | 'pricing' | 'legal' | 'home' | 'garden' | 'plants' | 'calendar' | 'journal' | 'blog';
+  | 'landing'
+  | 'pricing'
+  | 'legal'
+  | 'home'
+  | 'garden'
+  | 'plants'
+  | 'calendar'
+  | 'journal'
+  | 'blog';
 
 interface SeoDescriptor {
   titleEt: string;
@@ -203,7 +211,9 @@ export function syncArticleSeoMetadata(article: ArticleSeoInput): void {
       name: 'KÜLV',
       url: `${origin}/`
     },
-    ...(article.keywords && article.keywords.length > 0 ? { keywords: article.keywords.join(', ') } : {})
+    ...(article.keywords && article.keywords.length > 0
+      ? { keywords: article.keywords.join(', ') }
+      : {})
   };
 
   let scriptEl = document.getElementById(ARTICLE_JSONLD_ID) as HTMLScriptElement | null;
@@ -225,3 +235,4 @@ export function clearArticleSeoMetadata(language: 'et' | 'en'): void {
   upsertMeta('meta[property="og:type"]', 'property', 'og:type', 'website');
   syncSeoMetadata('blog', language);
 }
+

@@ -4,8 +4,8 @@
 
 KÜLV projekti arendatakse aktiivselt. Turvauuendusi pakutakse uusimale stabiilsele versioonile.
 
-| Versioon | Toetatud  |
-| :------- | :-------- |
+| Versioon | Toetatud |
+| :--- | :--- |
 | 1.1.x    | Jah (Yes) |
 | 1.0.x    | Jah (Yes) |
 | < 1.0.0  | Ei (No)   |
@@ -32,9 +32,7 @@ Kui avastate projektis turvaprobleemi (nt andmelekke, autentimise puuduse, XSS n
 ## Turvalisuse arhitektuur ja reeglid (Security Model & Policies)
 
 ### 1. Sisuturvalisuse poliitika (Content Security Policy - CSP)
-
 Toodangukeskkonnas (nii Node.js Helmet kui ka Nginx pöördproxy tasemel) rakendatakse ranget CSP-d:
-
 - `default-src 'self'`
 - `script-src 'self' https://apis.google.com` — **Kõik inline-skriptid on eemaldatud**. Skriptid peavad laaduma ainult kompileeritud moodulitena (`boot-theme.ts`, `main.tsx`).
 - `style-src 'self' 'unsafe-inline'` — Lubatud ajutiselt aialõuendi ja teemade dünaamiliste CSS muutujate jaoks. Jälgitakse piletiga `KULV-CSP-2026` inline-stiilide asendamiseks CSS klassidega.
@@ -44,15 +42,12 @@ Toodangukeskkonnas (nii Node.js Helmet kui ka Nginx pöördproxy tasemel) rakend
 - `frame-ancestors 'none'` ja `X-Frame-Options: DENY` — Kaitseb klikkide kaaperdamise (clickjacking) eest.
 
 ### 2. Päringupiirangud (Rate Limiting Policy)
-
 Serveri `/api/weather` otspunktil on rakendatud IP-põhine päringulagi:
-
 - **Limiit**: 30 päringut minutis kliendi IP-aadressi kohta.
 - **Päised**: Standardiseeritud IETF Draft-7 päised (`RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`).
 - **Ületamisel**: Tagastatakse HTTP 429 Too Many Requests ja logitakse struktureeritud turvahoiatus (`rate_limit_exceeded`), ilma kliendi koordinaate või žetoone logimata.
 
 ### 3. Saladuste ja võtmete käsitlemine (Secrets & Token Handling)
-
 - **Local-First eraldatus**: Kliendipoolne PWA ei oma ligipääsu kolmandate osapoolte API võtmetele.
 - **Välistatud failid**: `.env`, `.env.local` ja `.env.production` on lisatud `.gitignore` ja `.dockerignore` failidesse.
 - **Automaatne kontroll**:
@@ -60,6 +55,5 @@ Serveri `/api/weather` otspunktil on rakendatud IP-põhine päringulagi:
   - Toodangukeskkonna telemeetria logib sündmusi ainult struktureeritud JSON-ina ilma API võtmeid, täispikki URL-e või kasutaja täpseid koordinaate sisaldamata.
 
 ### 4. Konteinerite turvalisus (Container Security)
-
 - Tootmiskonteiner töötab minimaalsel `node:22-alpine` baasil mitte-juurkasutajana (`USER node`) ilma kirjutamisõiguseta `/app` koodikaustale.
 - CI torujuhe sisaldab **Trivy** haavatavuste skaneerimist `CRITICAL` ja `HIGH` rangusastmega, blokeerides nõrkustega tõmmiste levitamise.

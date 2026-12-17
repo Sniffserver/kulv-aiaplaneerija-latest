@@ -85,7 +85,8 @@ function viteModuleMimePlugin(): Plugin {
           nonceStore.getOrCreate(req, undefined, { isDocumentRequest: false });
 
           // Vite compiles CSS imported inside JS modules into JS unless ?direct is requested
-          const isCssModuleImport = pathname.toLowerCase().endsWith('.css') && !query.includes('direct');
+          const isCssModuleImport =
+            pathname.toLowerCase().endsWith('.css') && !query.includes('direct');
           if (!isCssModuleImport) {
             res.setHeader('Content-Type', expectedMime);
           }
@@ -127,13 +128,21 @@ function viteModuleMimePlugin(): Plugin {
               return true;
             }) as typeof res.write;
 
-            res.end = ((chunk?: any, encodingOrCb?: BufferEncoding | (() => void), cb?: () => void) => {
+            res.end = ((
+              chunk?: any,
+              encodingOrCb?: BufferEncoding | (() => void),
+              cb?: () => void
+            ) => {
               if (chunk !== undefined && chunk !== null && typeof chunk !== 'function') {
                 const enc = typeof encodingOrCb === 'string' ? encodingOrCb : 'utf8';
                 chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), enc));
               }
               const callback =
-                typeof chunk === 'function' ? chunk : typeof encodingOrCb === 'function' ? encodingOrCb : cb;
+                typeof chunk === 'function'
+                  ? chunk
+                  : typeof encodingOrCb === 'function'
+                    ? encodingOrCb
+                    : cb;
 
               const bodyBuf = Buffer.concat(chunks);
               const contentType = String(res.getHeader('content-type') || '');
@@ -206,7 +215,9 @@ function viteBuildCspSanitizePlugin(): Plugin {
           .replace(/\s+nonce="__KULV_CSP_NONCE__"/g, '');
         return cleaned.replace(
           /\s*<meta\s+http-equiv="Content-Security-Policy"\s+content="[^"]*"\s*\/?>/gi,
-          useStaticCsp ? `\n    <meta http-equiv="Content-Security-Policy" content="${staticProdCsp}" />` : ''
+          useStaticCsp
+            ? `\n    <meta http-equiv="Content-Security-Policy" content="${staticProdCsp}" />`
+            : ''
         );
       }
     }
@@ -307,3 +318,4 @@ export default defineConfig({
     }
   }
 });
+

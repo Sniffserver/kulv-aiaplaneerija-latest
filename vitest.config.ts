@@ -20,7 +20,13 @@ export default defineConfig({
         'src/context/**/*.{ts,tsx}',
         'src/lib/**/*.ts'
       ],
-      exclude: ['**/*.test.ts', '**/*.test.tsx', '**/*.d.ts', 'src/main.tsx', 'src/test/**'],
+      exclude: [
+        '**/*.test.ts',
+        '**/*.test.tsx',
+        '**/*.d.ts',
+        'src/main.tsx',
+        'src/test/**'
+      ],
       thresholds: {
         statements: 70,
         branches: 55,

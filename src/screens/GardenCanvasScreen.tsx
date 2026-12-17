@@ -55,7 +55,9 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     rotationFocusRequest ? 'timeline' : 'yard'
   );
   const [rotationSubMode, setRotationSubMode] = useState<'matrix' | 'gantt'>('matrix');
-  const [focusedRotationBedId, setFocusedRotationBedId] = useState<string | null>(rotationFocusRequest?.bedId ?? null);
+  const [focusedRotationBedId, setFocusedRotationBedId] = useState<string | null>(
+    rotationFocusRequest?.bedId ?? null
+  );
   const [isBedDrawerOpen, setIsBedDrawerOpen] = useState(false);
   const [selectedBedId, setSelectedBedId] = useState<string>(() => beds[0]?.id || '');
   const [bedToDelete, setBedToDelete] = useState<GardenBed | null>(null);
@@ -124,7 +126,10 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     setPlannerMode('timeline');
   };
 
-  const totalPlantedCount = useMemo(() => beds.reduce((sum, bed) => sum + (bed.plantings?.length || 0), 0), [beds]);
+  const totalPlantedCount = useMemo(
+    () => beds.reduce((sum, bed) => sum + (bed.plantings?.length || 0), 0),
+    [beds]
+  );
 
   const isEn = language === 'en';
 
@@ -158,14 +163,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                       : '2D aiaplaan'}
               </h1>
               <span className="font-mono text-xs font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                ·{' '}
-                {isEn
-                  ? `${beds.length} ${beds.length === 1 ? 'bed' : 'beds'}`
-                  : formatEtCount(beds.length, 'peenar', 'peenart')}{' '}
-                ·{' '}
-                {isEn
-                  ? `${totalPlantedCount} ${totalPlantedCount === 1 ? 'planting' : 'plantings'}`
-                  : formatEtCount(totalPlantedCount, 'taim', 'taime')}
+                · {isEn ? `${beds.length} ${beds.length === 1 ? 'bed' : 'beds'}` : formatEtCount(beds.length, 'peenar', 'peenart')} ·{' '}
+                {isEn ? `${totalPlantedCount} ${totalPlantedCount === 1 ? 'planting' : 'plantings'}` : formatEtCount(totalPlantedCount, 'taim', 'taime')}
               </span>
             </div>
             <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0">
@@ -270,7 +269,9 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             }`}
           >
             <ClipboardList size={15} aria-hidden="true" />
-            <span>{isEn ? `Beds & Tracker (${beds.length})` : `Peenrad ja ülevaade (${beds.length})`}</span>
+            <span>
+              {isEn ? `Beds & Tracker (${beds.length})` : `Peenrad ja ülevaade (${beds.length})`}
+            </span>
           </button>
 
           {/* Crop Rotation & Succession Timeline Button */}

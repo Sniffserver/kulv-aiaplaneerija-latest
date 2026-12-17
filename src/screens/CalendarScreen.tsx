@@ -234,7 +234,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
   const [viewMode, setViewMode] = useState<'gantt' | 'weekly' | 'care' | 'cards' | 'seeds'>(() =>
     careFocusRequest ? 'care' : weeklyFocusRequest ? 'weekly' : seedFocusRequest ? 'seeds' : 'gantt'
   );
-  const [careSubMode, setCareSubMode] = useState<CareWorkspaceSubTab>(() => careFocusRequest?.subTab ?? 'watering');
+  const [careSubMode, setCareSubMode] = useState<CareWorkspaceSubTab>(
+    () => careFocusRequest?.subTab ?? 'watering'
+  );
   const [ganttScope, setGanttScope] = useState<'all' | 'beds'>('all');
   const [monthWindow, setMonthWindow] = useState<'all' | 'this_month' | 'next_month'>('all');
   const [ganttScheduleNotice, setGanttScheduleNotice] = useState<string | null>(null);
@@ -393,7 +395,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
       const upcoming = rowMilestones.find((m) => m.date >= tallinnToday.isoDate && !m.isSynced);
       const anyUnsynced = rowMilestones.find((m) => !m.isSynced);
       const fallback =
-        rowMilestones.find((m) => m.stage === 'transplant' || m.stage === 'direct_sow') || rowMilestones[0] || null;
+        rowMilestones.find((m) => m.stage === 'transplant' || m.stage === 'direct_sow') ||
+        rowMilestones[0] ||
+        null;
       nextByRow.set(key, upcoming || anyUnsynced || fallback);
     });
 
@@ -424,7 +428,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
     });
     const label = isEn ? milestone.titleEn : milestone.titleEt;
     setGanttScheduleNotice(
-      isEn ? `Scheduled "${label}" for ${milestone.date}.` : `Lisatud töödesse: "${label}" (${milestone.date}).`
+      isEn
+        ? `Scheduled "${label}" for ${milestone.date}.`
+        : `Lisatud töödesse: "${label}" (${milestone.date}).`
     );
   };
 
@@ -494,9 +500,15 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
       {/* Modern Botanical Herbarium Sowing Almanac Masthead */}
       <header className="p-4 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-4 kulv-organic-enter">
         <div
-          className={`grid grid-cols-1 gap-5 ${comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'}`}
+          className={`grid grid-cols-1 gap-5 ${
+            comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
+          }`}
         >
-          <div className={`min-w-0 flex flex-col gap-3.5 ${comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'}`}>
+          <div
+            className={`min-w-0 flex flex-col gap-3.5 ${
+              comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'
+            }`}
+          >
             <div className="min-w-0">
               <h1
                 data-testid="calendar_screen_title"
@@ -667,7 +679,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
-                <span>{isEn ? '7-Day Weather Forecast & Frost Radar' : '7 päeva ilmaprognoos ja öökülmaradar'}</span>
+                <span>
+                  {isEn
+                    ? '7-Day Weather Forecast & Frost Radar'
+                    : '7 päeva ilmaprognoos ja öökülmaradar'}
+                </span>
                 <span aria-hidden="true" className="text-[var(--kulv-border,#C9BFA9)] font-normal">
                   ·
                 </span>
@@ -706,7 +722,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                       )}
                       <span className="inline-flex items-center gap-1 font-mono tabular-nums">
                         <span aria-hidden="true">{day.icon}</span>
-                        <span className="font-sans font-semibold text-[var(--kulv-text,#2A2E24)]">{day.dayName}</span>
+                        <span className="font-sans font-semibold text-[var(--kulv-text,#2A2E24)]">
+                          {day.dayName}
+                        </span>
                         <span>
                           {day.tempMax}°/{day.tempMin}°
                         </span>
@@ -746,7 +764,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               aria-label={isEn ? 'Refresh 7-day forecast' : 'Värskenda 7-päevast prognoosi'}
               className="kulv-spring-press min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-60"
             >
-              <RefreshCw size={13} aria-hidden="true" className={isWeatherLoading ? 'animate-spin' : ''} />
+              <RefreshCw
+                size={13}
+                aria-hidden="true"
+                className={isWeatherLoading ? 'animate-spin' : ''}
+              />
               <span>{isEn ? 'Refresh' : 'Värskenda'}</span>
             </button>
 
@@ -816,7 +838,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                   />
                 )}
                 <div>
-                  <strong className="font-semibold">{isEn ? 'Sowing advice:' : 'Külvisoovitus:'}</strong>{' '}
+                  <strong className="font-semibold">
+                    {isEn ? 'Sowing advice:' : 'Külvisoovitus:'}
+                  </strong>{' '}
                   {hasLightFrost
                     ? isEn
                       ? `Light ground frost possible (${lightFrostDays.map((d) => `${d.dayName} ${d.tempMin}°C`).join(', ')}). Hardy crops (peas, carrots, radish, chard) tolerate it well; tender seedlings need fleece protection.`
@@ -850,7 +874,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                               : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)]'
                         }`}
                       >
-                        <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">{day.dayName}</div>
+                        <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                          {day.dayName}
+                        </div>
                         <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
                           {formatDateDisplay(day.date)}
                         </div>
@@ -858,7 +884,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                           {day.icon}
                         </div>
                         <div className="flex items-center gap-1.5 font-mono tabular-nums">
-                          <span className="text-[13px] font-bold text-[var(--kulv-text,#2A2E24)]">{day.tempMax}°</span>
+                          <span className="text-[13px] font-bold text-[var(--kulv-text,#2A2E24)]">
+                            {day.tempMax}°
+                          </span>
                           <span
                             className={`text-xs font-semibold ${
                               isFreezing
@@ -919,8 +947,8 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                     </div>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-[var(--kulv-text,#2A2E24)] font-mono tabular-nums">
                       <span>
-                        <strong className="font-sans">{isEn ? 'Temp:' : 'Temp:'}</strong> {selectedDay.tempMax}°C /{' '}
-                        {selectedDay.tempMin}°C
+                        <strong className="font-sans">{isEn ? 'Temp:' : 'Temp:'}</strong>{' '}
+                        {selectedDay.tempMax}°C / {selectedDay.tempMin}°C
                         {selectedDay.apparentTempMin != null &&
                           (isEn
                             ? ` (feels ${selectedDay.apparentTempMin}°C)`
@@ -929,7 +957,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                       <span>
                         <strong className="font-sans">{isEn ? 'Rain:' : 'Sademed:'}</strong>{' '}
                         {selectedDay.precipitationSum} mm
-                        {selectedDay.precipitationProbability ? ` (${selectedDay.precipitationProbability}%)` : ''}
+                        {selectedDay.precipitationProbability
+                          ? ` (${selectedDay.precipitationProbability}%)`
+                          : ''}
                       </span>
                     </div>
                     <div className="text-[var(--kulv-text,#2A2E24)] leading-relaxed mt-0.5">
@@ -1041,7 +1071,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <h2 className="m-0 text-sm font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5">
                   <CalendarIcon size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-                  <span>{isEn ? `Active in ${activeFocusMonthFull}` : `Aktiivne: ${activeFocusMonthFull}`}</span>
+                  <span>
+                    {isEn
+                      ? `Active in ${activeFocusMonthFull}`
+                      : `Aktiivne: ${activeFocusMonthFull}`}
+                  </span>
                 </h2>
                 <span className="font-mono text-xs font-semibold tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                   · {monthlySummary.totalActiveCount}{' '}
@@ -1150,7 +1184,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-primary,#4F6B45)]'
                 }`}
               >
-                {isEn ? `My Planted Beds (${plantedBedRows.length})` : `Minu peenrad (${plantedBedRows.length})`}
+                {isEn
+                  ? `My Planted Beds (${plantedBedRows.length})`
+                  : `Minu peenrad (${plantedBedRows.length})`}
               </button>
             </div>
 
@@ -1185,19 +1221,31 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               </div>
 
               <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3 min-h-[44px]">
-                <Filter size={14} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
+                <Filter
+                  size={14}
+                  className="text-[var(--kulv-text-muted,#5F675A)] shrink-0"
+                  aria-hidden="true"
+                />
                 <select
                   aria-label={isEn ? 'Filter by frost hardiness' : 'Filtreeri külmakindluse järgi'}
                   value={selectedFrostFilter}
                   onChange={(e) =>
-                    setSelectedFrostFilter(e.target.value as 'all' | 'safe_now' | 'fleece_needed' | 'warm_only')
+                    setSelectedFrostFilter(
+                      e.target.value as 'all' | 'safe_now' | 'fleece_needed' | 'warm_only'
+                    )
                   }
                   className="bg-transparent border-0 outline-none text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer min-h-[44px] py-2"
                 >
                   <option value="all">{isEn ? 'All hardiness' : 'Kõik taimed'}</option>
-                  <option value="safe_now">{isEn ? 'Hardy (safe now)' : 'Külmakindlad (ohutu külvata)'}</option>
-                  <option value="fleece_needed">{isEn ? 'Greenhouse / Fleece' : 'Kasvuhoone / katteloor'}</option>
-                  <option value="warm_only">{isEn ? 'Frost-tender' : 'Öökülmatundlikud'}</option>
+                  <option value="safe_now">
+                    {isEn ? 'Hardy (safe now)' : 'Külmakindlad (ohutu külvata)'}
+                  </option>
+                  <option value="fleece_needed">
+                    {isEn ? 'Greenhouse / Fleece' : 'Kasvuhoone / katteloor'}
+                  </option>
+                  <option value="warm_only">
+                    {isEn ? 'Frost-tender' : 'Öökülmatundlikud'}
+                  </option>
                 </select>
               </div>
             </div>
@@ -1211,7 +1259,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               className="rounded-xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-primary,#4F6B45)] p-3 px-4 flex flex-wrap justify-between items-center gap-2.5 text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
             >
               <span className="inline-flex items-center gap-2">
-                <CheckCircle2 size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                <CheckCircle2
+                  size={16}
+                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                  aria-hidden="true"
+                />
                 <span>{ganttScheduleNotice}</span>
               </span>
               <button
@@ -1236,11 +1288,17 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 <span>{isEn ? 'Greenhouse' : 'Kasvuhoone'}</span>
               </span>
               <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                <span
+                  className="w-2.5 h-2.5 rounded-xs bg-[var(--kulv-primary,#4F6B45)]"
+                  aria-hidden="true"
+                />
                 <span>{isEn ? 'Outdoor planting' : 'Avamaale istutus'}</span>
               </span>
               <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[var(--kulv-accent,#D97A3D)]" aria-hidden="true" />
+                <span
+                  className="w-2.5 h-2.5 rounded-xs bg-[var(--kulv-accent,#D97A3D)]"
+                  aria-hidden="true"
+                />
                 <span>{isEn ? 'Harvest' : 'Saagikoristus'}</span>
               </span>
             </div>
@@ -1459,7 +1517,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 <div className="min-w-[880px]">
                   {/* Timeline Month Header */}
                   <div className="grid grid-cols-[216px_repeat(12,minmax(0,1fr))_128px] bg-[var(--kulv-surface-muted,#EFE6D4)] border-b-2 border-[var(--kulv-border,#C9BFA9)] text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] text-center py-2">
-                    <div className="text-left pl-3.5">{language === 'en' ? 'Crop & bed' : 'Taim ja peenar'}</div>
+                    <div className="text-left pl-3.5">
+                      {language === 'en' ? 'Crop & bed' : 'Taim ja peenar'}
+                    </div>
                     {monthNames.map((mName, i) => {
                       const isFocused = monthWindow !== 'all' && i === activeFocusMonthIdx;
                       const isCurrent = i === currentMonthIdx;
@@ -1478,7 +1538,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                         </div>
                       );
                     })}
-                    <div className="text-center pr-2">{isEn ? 'Tasks' : 'Tööd'}</div>
+                    <div className="text-center pr-2">
+                      {isEn ? 'Tasks' : 'Tööd'}
+                    </div>
                   </div>
 
                   {/* Plant Rows */}
@@ -1501,15 +1563,15 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                       const harvestEndPct = dayToPercent(harvestEndDay);
 
                       const nextMilestone = rowNextMilestoneMap.get(rowKey) ?? null;
-                      const isRowScheduled = Boolean(
-                        nextMilestone && syncedMilestoneKeys.has(nextMilestone.milestoneKey)
-                      );
+                      const isRowScheduled = Boolean(nextMilestone && syncedMilestoneKeys.has(nextMilestone.milestoneKey));
 
                       return (
                         <div
                           key={rowKey}
                           className={`grid grid-cols-[216px_1fr_128px] border-b border-[var(--kulv-border,#C9BFA9)]/80 items-center min-h-[54px] relative ${
-                            idx % 2 === 0 ? 'bg-[var(--kulv-surface,#FFFDF8)]' : 'bg-[var(--kulv-bg,#FAF6ED)]'
+                            idx % 2 === 0
+                              ? 'bg-[var(--kulv-surface,#FFFDF8)]'
+                              : 'bg-[var(--kulv-bg,#FAF6ED)]'
                           }`}
                         >
                           {/* Left: Plant Name & Metadata (Clickable) */}
@@ -1524,13 +1586,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                             className="flex items-center gap-2 px-3.5 py-1.5 min-h-[48px] w-full text-left bg-transparent border-0 cursor-pointer hover:bg-[var(--kulv-primary-soft,#E2ECE3)]/35 transition-colors"
                           >
                             <span className="inline-flex items-center justify-center shrink-0" aria-hidden="true">
-                              <BotanicalPlantIcon
-                                plantId={plant.id}
-                                plantName={plant.name}
-                                plantIcon={plant.icon}
-                                size={24}
-                                ariaHidden
-                              />
+                              <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} plantIcon={plant.icon} size={24} ariaHidden />
                             </span>
                             <div className="min-w-0 flex-1">
                               <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
@@ -1697,10 +1753,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
 
           {/* VIEW 2: ZERO-PILL, SCHEDULE-READY CARDS LIST */}
           {viewMode === 'cards' && (
-            <div
-              data-testid="calendar_cards_view"
-              className="kulv-organic-enter grid grid-cols-1 md:grid-cols-2 gap-3.5"
-            >
+            <div data-testid="calendar_cards_view" className="kulv-organic-enter grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {filteredTimelines.map((entry) => {
                 const { rowKey, timeline, bedName, coverType } = entry;
                 const { plant } = timeline;
@@ -1721,18 +1774,14 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                         type="button"
                         onClick={() => setInspectingPlant(plant)}
                         aria-label={
-                          isEn ? `Open plant details for ${primaryName}` : `Ava taime ${primaryName} üksikasjad`
+                          isEn
+                            ? `Open plant details for ${primaryName}`
+                            : `Ava taime ${primaryName} üksikasjad`
                         }
                         className="flex-1 min-w-0 min-h-[44px] flex items-start gap-2.5 text-left bg-transparent border-0 p-0 cursor-pointer group"
                       >
                         <span className="inline-flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
-                          <BotanicalPlantIcon
-                            plantId={plant.id}
-                            plantName={plant.name}
-                            plantIcon={plant.icon}
-                            size={28}
-                            ariaHidden
-                          />
+                          <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} plantIcon={plant.icon} size={28} ariaHidden />
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

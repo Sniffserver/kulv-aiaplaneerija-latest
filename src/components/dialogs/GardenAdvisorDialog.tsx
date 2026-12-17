@@ -13,7 +13,11 @@ import {
   X
 } from 'lucide-react';
 import type { AppSettings, GardenBed, JournalEntry, Plant, WeatherInfo } from '../../types';
-import type { GardenAdvisorAction, GardenAdvisorQuotaSnapshot, GardenAdvisorResponse } from '../../types/gardenAdvisor';
+import type {
+  GardenAdvisorAction,
+  GardenAdvisorQuotaSnapshot,
+  GardenAdvisorResponse
+} from '../../types/gardenAdvisor';
 import {
   buildGardenAdvisorContext,
   fetchGardenAdvisorQuota,
@@ -216,7 +220,9 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
     const trimmed = rawQuestion.trim();
     if (trimmed.length < 3) {
       setErrorMsg(
-        isEn ? 'Enter a question of at least 3 characters.' : 'Sisesta vähemalt 3 tähemärgi pikkune küsimus.'
+        isEn
+          ? 'Enter a question of at least 3 characters.'
+          : 'Sisesta vähemalt 3 tähemärgi pikkune küsimus.'
       );
       return;
     }
@@ -242,12 +248,10 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
         controller.signal
       );
       setResult(response);
-      setSessionHistory((prev) =>
-        [
-          { id: `${Date.now()}`, question: trimmed, response },
-          ...prev.filter((item) => item.question !== trimmed)
-        ].slice(0, 4)
-      );
+      setSessionHistory((prev) => [
+        { id: `${Date.now()}`, question: trimmed, response },
+        ...prev.filter((item) => item.question !== trimmed)
+      ].slice(0, 4));
       setAddedTaskKeys({});
       setQuota((prev) => {
         if (serverQuota) {
@@ -300,7 +304,8 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
     const key = `${index}:${action.title}`;
     if (addedTaskKeys[key]) return;
     const todayIso = getTodayInTimeZone(weather?.timezone || 'Europe/Tallinn');
-    const dueDate = action.dueInDays > 0 ? addCalendarDays(todayIso, action.dueInDays) : todayIso;
+    const dueDate =
+      action.dueInDays > 0 ? addCalendarDays(todayIso, action.dueInDays) : todayIso;
     onAddTask(action.title, dueDate, action.category, {
       bedName: action.bedName || null
     });
@@ -320,7 +325,8 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
     result.actions.forEach((action, idx) => {
       const key = `${idx}:${action.title}`;
       if (nextKeys[key]) return;
-      const dueDate = action.dueInDays > 0 ? addCalendarDays(todayIso, action.dueInDays) : todayIso;
+      const dueDate =
+        action.dueInDays > 0 ? addCalendarDays(todayIso, action.dueInDays) : todayIso;
       onAddTask(action.title, dueDate, action.category, {
         bedName: action.bedName || null
       });
@@ -432,7 +438,10 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
           {/* Question Form */}
           <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="garden-advisor-input" className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+              <label
+                htmlFor="garden-advisor-input"
+                className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+              >
                 {isEn
                   ? 'Ask about your beds, frost window, companions, or seasonal care'
                   : 'Küsi oma peenarde, öökülma, seltsilistaimede või hooaja hoolduse kohta'}
@@ -510,7 +519,10 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
 
           {/* Session Q&A History Strip */}
           {sessionHistory.length > 1 && !loading && (
-            <div data-testid="garden_advisor_history" className="flex flex-col gap-1.5">
+            <div
+              data-testid="garden_advisor_history"
+              className="flex flex-col gap-1.5"
+            >
               <span className="text-[11px] font-medium text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Recent questions in this session' : 'Hiljutised küsimused selles vestluses'}
               </span>
@@ -687,8 +699,8 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                       <button
                         type="button"
                         data-testid="garden_advisor_add_all_tasks_btn"
-                        disabled={result.actions.every((action, idx) =>
-                          Boolean(addedTaskKeys[`${idx}:${action.title}`])
+                        disabled={result.actions.every(
+                          (action, idx) => Boolean(addedTaskKeys[`${idx}:${action.title}`])
                         )}
                         onClick={handleAddAllActionsAsTasks}
                         className="min-h-[44px] px-2.5 py-1 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
@@ -702,7 +714,9 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                     {result.actions.map((action, idx) => {
                       const key = `${idx}:${action.title}`;
                       const isAdded = Boolean(addedTaskKeys[key]);
-                      const catLabel = isEn ? CATEGORY_LABELS[action.category].en : CATEGORY_LABELS[action.category].et;
+                      const catLabel = isEn
+                        ? CATEGORY_LABELS[action.category].en
+                        : CATEGORY_LABELS[action.category].et;
                       const timingLabel =
                         action.dueInDays === 0
                           ? isEn
@@ -719,7 +733,9 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                           className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                         >
                           <div className="min-w-0 flex-1">
-                            <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">{action.title}</div>
+                            <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                              {action.title}
+                            </div>
                             {action.rationale && (
                               <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                                 {action.rationale}

@@ -3,7 +3,11 @@ import crypto from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../../server.ts';
-import { createBillingService, merchantReferenceParamSchema, resolveSafePublicBaseUrl } from '../billingService.ts';
+import {
+  createBillingService,
+  merchantReferenceParamSchema,
+  resolveSafePublicBaseUrl
+} from '../billingService.ts';
 import { createPlantClinicQuotaStore } from '../plantClinicQuota.ts';
 import { createGardenAdvisorQuotaStore } from '../gardenAdvisorQuota.ts';
 import { PlantDiagnosisServiceError } from '../plantDiagnosisService.ts';
@@ -136,15 +140,25 @@ describe('Security Hardening Regression & PoC Verification', () => {
         .set('Host', 'evil.attacker.com')
         .set('X-Forwarded-Host', 'evil.attacker.com');
       expect(readinessRes.status).toBe(200);
-      expect(readinessRes.body.callbacks.montonioWebhookUrl).toBe('https://kulv.ee/api/webhooks/montonio');
-      expect(readinessRes.body.callbacks.makeCommerceWebhookUrl).toBe('https://kulv.ee/api/webhooks/makecommerce');
+      expect(readinessRes.body.callbacks.montonioWebhookUrl).toBe(
+        'https://kulv.ee/api/webhooks/montonio'
+      );
+      expect(readinessRes.body.callbacks.makeCommerceWebhookUrl).toBe(
+        'https://kulv.ee/api/webhooks/makecommerce'
+      );
       expect(JSON.stringify(readinessRes.body)).not.toContain('evil.attacker.com');
     });
 
     it('falls back to safe origin in resolveSafePublicBaseUrl when Host header is untrusted', () => {
-      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'production' }, 'evil.attacker.com')).toBe('https://kulv.ee');
-      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'development' }, 'evil.attacker.com')).toBe('http://localhost:3000');
-      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'production' }, 'kulv.ee')).toBe('https://kulv.ee');
+      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'production' }, 'evil.attacker.com')).toBe(
+        'https://kulv.ee'
+      );
+      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'development' }, 'evil.attacker.com')).toBe(
+        'http://localhost:3000'
+      );
+      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'production' }, 'kulv.ee')).toBe(
+        'https://kulv.ee'
+      );
     });
   });
 
@@ -188,7 +202,9 @@ describe('Security Hardening Regression & PoC Verification', () => {
       // Verify a failed upstream diagnosis releases the reserved slot cleanly
       const failingDiagnose = vi
         .fn()
-        .mockRejectedValueOnce(new PlantDiagnosisServiceError('Upstream timeout', 504, 'TIMEOUT'))
+        .mockRejectedValueOnce(
+          new PlantDiagnosisServiceError('Upstream timeout', 504, 'TIMEOUT')
+        )
         .mockResolvedValueOnce(SAMPLE_DIAGNOSIS);
 
       const retryApp = createApp({
@@ -251,7 +267,9 @@ describe('Security Hardening Regression & PoC Verification', () => {
       // Verify a failed advisor request releases the reserved slot cleanly
       const failingAdvisor = vi
         .fn()
-        .mockRejectedValueOnce(new GardenAdvisorServiceError('Temporary AI error', 503, 'UPSTREAM_ERROR'))
+        .mockRejectedValueOnce(
+          new GardenAdvisorServiceError('Temporary AI error', 503, 'UPSTREAM_ERROR')
+        )
         .mockResolvedValueOnce(SAMPLE_ADVICE);
 
       const retryApp = createApp({
@@ -328,11 +346,15 @@ describe('Security Hardening Regression & PoC Verification', () => {
         expect(healthRes.body.environment).toBe('production');
 
         // Localhost development origin must NOT receive CORS allow header in Cloud Run production
-        const devOriginRes = await request(app).get('/api/billing/plans').set('Origin', 'http://localhost:3000');
+        const devOriginRes = await request(app)
+          .get('/api/billing/plans')
+          .set('Origin', 'http://localhost:3000');
         expect(devOriginRes.headers['access-control-allow-origin']).toBeUndefined();
 
         // Configured production origin IS allowed
-        const prodOriginRes = await request(app).get('/api/billing/plans').set('Origin', 'https://kulv.ee');
+        const prodOriginRes = await request(app)
+          .get('/api/billing/plans')
+          .set('Origin', 'https://kulv.ee');
         expect(prodOriginRes.headers['access-control-allow-origin']).toBe('https://kulv.ee');
       } finally {
         if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
@@ -363,9 +385,18 @@ describe('Security Hardening Regression & PoC Verification', () => {
         bedEnvironment: 'greenhouse'
       };
 
-      const r1 = await request(app).post('/api/diagnose-plant').set('Forwarded', 'for=198.51.100.1').send(payload);
-      const r2 = await request(app).post('/api/diagnose-plant').set('Forwarded', 'for=198.51.100.2').send(payload);
-      const r3 = await request(app).post('/api/diagnose-plant').set('Forwarded', 'for=198.51.100.3').send(payload);
+      const r1 = await request(app)
+        .post('/api/diagnose-plant')
+        .set('Forwarded', 'for=198.51.100.1')
+        .send(payload);
+      const r2 = await request(app)
+        .post('/api/diagnose-plant')
+        .set('Forwarded', 'for=198.51.100.2')
+        .send(payload);
+      const r3 = await request(app)
+        .post('/api/diagnose-plant')
+        .set('Forwarded', 'for=198.51.100.3')
+        .send(payload);
 
       expect(r1.status).toBe(200);
       expect(r2.status).toBe(200);
@@ -374,7 +405,9 @@ describe('Security Hardening Regression & PoC Verification', () => {
     });
 
     it('rejects untrusted *.run.app hosts in SEO origin and billing base URL resolution', async () => {
-      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'production' }, 'attacker.run.app')).toBe('https://kulv.ee');
+      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'production' }, 'attacker.run.app')).toBe(
+        'https://kulv.ee'
+      );
       expect(
         resolvePublicOrigin(
           {},
@@ -428,9 +461,9 @@ describe('Security Hardening Regression & PoC Verification', () => {
       };
 
       // Amount mismatch rejected
-      expect(() => billingService.processMontonioWebhook(signJwt({ paymentStatus: 'PAID', grandTotal: 1.0 }))).toThrow(
-        /amount/i
-      );
+      expect(() =>
+        billingService.processMontonioWebhook(signJwt({ paymentStatus: 'PAID', grandTotal: 1.0 }))
+      ).toThrow(/amount/i);
 
       // First PAID sets expiresAt
       const firstPaid = billingService.processMontonioWebhook(
@@ -457,7 +490,9 @@ describe('Security Hardening Regression & PoC Verification', () => {
       );
       expect(voided.status).toBe('voided');
       expect(() =>
-        billingService.processMontonioWebhook(signJwt({ paymentStatus: 'PAID', grandTotal: 5.9, currency: 'EUR' }))
+        billingService.processMontonioWebhook(
+          signJwt({ paymentStatus: 'PAID', grandTotal: 5.9, currency: 'EUR' })
+        )
       ).toThrow(/voided/i);
     });
 

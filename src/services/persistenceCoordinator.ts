@@ -270,7 +270,11 @@ export class GardenPersistenceCoordinator {
    * Records a completed external atomic transaction (e.g. backup restore or reset)
    * and notifies sibling browser tabs.
    */
-  public recordExternalAtomicCommit(result: StorageCommitResult | void, keys: string[], isFullReplace = false): void {
+  public recordExternalAtomicCommit(
+    result: StorageCommitResult | void,
+    keys: string[],
+    isFullReplace = false
+  ): void {
     const normalized = normalizeCommitResult(result);
     const prevStatus = this.status;
 

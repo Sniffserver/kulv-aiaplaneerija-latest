@@ -39,7 +39,9 @@ export function useDialogFocusTrap({
     if (!isOpen) return;
 
     const previouslyFocused =
-      typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
 
     const focusTimer = window.setTimeout(() => {
       const container = containerRef.current;

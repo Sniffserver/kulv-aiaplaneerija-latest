@@ -198,7 +198,9 @@ export const gardenBedSchema = z.object({
   rotationPlan: rotationCyclePlanSchema.optional(),
   layoutMode: z.enum(['grid', 'free']).optional(),
   geometry: bedGeometrySchema.optional(),
-  structure: z.enum(['ground', 'raised', 'tall', 'container', 'mound', 'vertical', 'terraced', 'perennial']).optional(),
+  structure: z
+    .enum(['ground', 'raised', 'tall', 'container', 'mound', 'vertical', 'terraced', 'perennial'])
+    .optional(),
   growingMethod: z.enum(['standard', 'no-dig', 'hugelkultur', 'square-foot']).optional(),
   dimensions: bedDimensionsSchema.optional(),
   soilLayers: z.array(soilLayerSpecSchema).optional(),

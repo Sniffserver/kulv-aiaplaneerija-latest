@@ -185,8 +185,7 @@ export function migratePlan(raw: unknown, targetVersion: number = CURRENT_SCHEMA
       units: 'metric',
       widthM: typeof obj.widthM === 'number' && obj.widthM > 0 ? obj.widthM : 20,
       lengthM: typeof obj.lengthM === 'number' && obj.lengthM > 0 ? obj.lengthM : 30,
-      northAngleDeg:
-        typeof obj.northAngleDeg === 'number' && Number.isFinite(obj.northAngleDeg) ? obj.northAngleDeg : 0,
+      northAngleDeg: typeof obj.northAngleDeg === 'number' && Number.isFinite(obj.northAngleDeg) ? obj.northAngleDeg : 0,
       entities: Array.isArray(obj.entities) ? obj.entities : [],
       trash: Array.isArray(obj.trash) ? obj.trash : [],
       layers: Array.isArray(obj.layers) && obj.layers.length > 0 ? obj.layers : [...DEFAULT_YARD_LAYERS]

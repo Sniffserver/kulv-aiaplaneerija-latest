@@ -1,8 +1,14 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { BedPlantingCell, GardenBed, Plant } from '../../../types';
 import { BedSpacingAnalysis, SpacingNode } from '../../../logic/bedDesignerEngine';
-import { buildFreeCompanionConnections, CompanionConnectionEdge } from '../../../logic/companionConnectionEngine';
-import { CompanionConnectionSvgLayer, CompanionConnectionTooltip } from '../CompanionConnectionOverlay';
+import {
+  buildFreeCompanionConnections,
+  CompanionConnectionEdge
+} from '../../../logic/companionConnectionEngine';
+import {
+  CompanionConnectionSvgLayer,
+  CompanionConnectionTooltip
+} from '../CompanionConnectionOverlay';
 import {
   clampBedCmToUsableSoil,
   computeBedPlantingGuides,
@@ -100,7 +106,9 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
         ? 'Blocked: inside cutout / compost core zone.'
         : 'Keelatud ala: sisemine ava või kompostisüdamik.';
     }
-    return language === 'en' ? 'Blocked: outside bed boundary.' : 'Keelatud ala: väljaspool peenra piire.';
+    return language === 'en'
+      ? 'Blocked: outside bed boundary.'
+      : 'Keelatud ala: väljaspool peenra piire.';
   };
 
   // Compute curved companion relationship arcs in cm coordinates (live-updated while dragging)
@@ -255,7 +263,9 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
           {hoverState && (
             <span
               className={
-                hoverState.inside ? 'text-[var(--kulv-primary,#385A40)]' : 'text-[var(--kulv-danger-text,#8C1D18)]'
+                hoverState.inside
+                  ? 'text-[var(--kulv-primary,#385A40)]'
+                  : 'text-[var(--kulv-danger-text,#8C1D18)]'
               }
             >
               · x {hoverState.xCm} cm, y {hoverState.yCm} cm
@@ -348,7 +358,14 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
 
           {/* Subtle hatched exterior backdrop for custom / circular / polygon beds */}
           {guides.hasNonRectangularShape && (
-            <rect x={0} y={0} width={lengthCm} height={widthCm} fill={`url(#${voidPatternId})`} pointerEvents="none" />
+            <rect
+              x={0}
+              y={0}
+              width={lengthCm}
+              height={widthCm}
+              fill={`url(#${voidPatternId})`}
+              pointerEvents="none"
+            />
           )}
 
           {/* Usable Soil Silhouette (carves out inner cutouts with fillRule="evenodd") */}
@@ -520,7 +537,11 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
 
           {/* Explicit Inner Cutout Zones (e.g. Keyhole Compost Core) */}
           {guides.holes.map((hole, idx) => (
-            <g key={hole.id} data-testid={`planting_cutout_zone_${idx}`} pointerEvents="none">
+            <g
+              key={hole.id}
+              data-testid={`planting_cutout_zone_${idx}`}
+              pointerEvents="none"
+            >
               <path d={hole.path} fill={cutoutFill} />
               <path
                 d={hole.path}
@@ -622,7 +643,11 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
                   cx={cx}
                   cy={cy}
                   r={node.radiusCm}
-                  fill={node.isCrowded ? 'rgba(239, 68, 68, 0.18)' : 'rgba(167, 192, 128, 0.16)'}
+                  fill={
+                    node.isCrowded
+                      ? 'rgba(239, 68, 68, 0.18)'
+                      : 'rgba(167, 192, 128, 0.16)'
+                  }
                   stroke={node.isCrowded ? '#F87171' : '#A7C080'}
                   strokeWidth={Math.max(0.8, lengthCm / 220)}
                   strokeDasharray="3 2"
@@ -780,7 +805,8 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
         {spacingAnalysis.overlaps.length > 0 && (
           <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-danger-text,#8C1D18)]">
             <AlertTriangle size={13} aria-hidden="true" />
-            {spacingAnalysis.overlaps.length} {language === 'en' ? 'crowded pair(s)' : 'kitsast paari'}
+            {spacingAnalysis.overlaps.length}{' '}
+            {language === 'en' ? 'crowded pair(s)' : 'kitsast paari'}
           </span>
         )}
       </div>
@@ -804,8 +830,8 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
                 {inspectedNode.planting.plantName}
               </div>
               <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                x {inspectedNode.xCm} cm · y {inspectedNode.yCm} cm · {language === 'en' ? 'Spacing' : 'Vahe'}{' '}
-                {inspectedNode.spacingCm} cm (r={inspectedNode.radiusCm} cm)
+                x {inspectedNode.xCm} cm · y {inspectedNode.yCm} cm ·{' '}
+                {language === 'en' ? 'Spacing' : 'Vahe'} {inspectedNode.spacingCm} cm (r={inspectedNode.radiusCm} cm)
               </div>
             </div>
           </div>

@@ -121,7 +121,10 @@ export async function replaceGardenState(
     }
 
     // 2. Validate against schema BEFORE cancelling any pending saves
-    const validation = typeof raw === 'string' ? validateGardenBackup(raw) : validateGardenBackupObject(parsed);
+    const validation =
+      typeof raw === 'string'
+        ? validateGardenBackup(raw)
+        : validateGardenBackupObject(parsed);
     if (!validation.success || !validation.data) {
       return {
         ok: false,

@@ -33,13 +33,19 @@ const CompanionConnectionTooltip = lazyWithRetry(() =>
 const CompanionInspectorPanel = lazyWithRetry(() =>
   import('./CompanionInspectorPanel').then((m) => ({ default: m.CompanionInspectorPanel }))
 );
-const CompanionLegend = lazyWithRetry(() => import('./CompanionLegend').then((m) => ({ default: m.CompanionLegend })));
+const CompanionLegend = lazyWithRetry(() =>
+  import('./CompanionLegend').then((m) => ({ default: m.CompanionLegend }))
+);
 import { YardPlanToolbar } from './YardPlanToolbar';
 import { BedInspector } from './BedInspector';
 import { YardShortcutsModal, YardPresetsModal, YardPresetToast } from './YardPlanModals';
 import { YardDrawingStatusBanners, YardCanvasOverlayChrome } from './YardCanvasHud';
 import { YardSidebarInspector } from './YardSidebarInspector';
-import { YardSvgDefs, YardGridSurfaceLayer, YardBoundaryAndChromeLayer } from './layers/YardGridAndBoundaryLayer';
+import {
+  YardSvgDefs,
+  YardGridSurfaceLayer,
+  YardBoundaryAndChromeLayer
+} from './layers/YardGridAndBoundaryLayer';
 import { YardShadowsLayer, RenderedShadowItem } from './layers/YardShadowsLayer';
 import { YardEntitiesLayer } from './layers/YardEntitiesLayer';
 import { YardInteractionOverlayLayer } from './layers/YardInteractionOverlayLayer';
@@ -399,7 +405,9 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     };
     addEntity(copyEntity);
     selection.setSelectedEntityId(copyId);
-    showActionToast(language === 'en' ? `Duplicated "${entity.name}"` : `Dubleeritud: "${entity.name}"`);
+    showActionToast(
+      language === 'en' ? `Duplicated "${entity.name}"` : `Dubleeritud: "${entity.name}"`
+    );
   }, [selection, language, yardWidth, yardLength, addEntity, showActionToast]);
 
   const handleDeleteSelected = useCallback(() => {
@@ -407,7 +415,9 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     const removedName = selection.selectedEntity.name;
     deleteEntity(selection.selectedEntity.id, true);
     selection.setSelectedEntityId(null);
-    showActionToast(language === 'en' ? `Moved "${removedName}" to trash` : `"${removedName}" tõsteti prügikasti`);
+    showActionToast(
+      language === 'en' ? `Moved "${removedName}" to trash` : `"${removedName}" tõsteti prügikasti`
+    );
   }, [selection, deleteEntity, showActionToast, language]);
 
   const canEditSelectedShape = Boolean(
@@ -558,7 +568,13 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
       spatialIndex,
       isLayerVisible
     });
-  }, [drag.dragOverlapWarning, selection.selectedEntityId, selection.selectedEntity, spatialIndex, isLayerVisible]);
+  }, [
+    drag.dragOverlapWarning,
+    selection.selectedEntityId,
+    selection.selectedEntity,
+    spatialIndex,
+    isLayerVisible
+  ]);
 
   const overlappingEntityIds = useMemo(() => {
     const ids = new Set<string>();
@@ -820,7 +836,9 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                   className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                 >
                   <Sprout size={14} aria-hidden="true" />
-                  <span>{language === 'en' ? `Plant in ${beds[0].name}` : `Istuta: ${beds[0].name}`}</span>
+                  <span>
+                    {language === 'en' ? `Plant in ${beds[0].name}` : `Istuta: ${beds[0].name}`}
+                  </span>
                 </button>
               )}
             </>
@@ -988,7 +1006,8 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                 zoom={camera.zoom}
                 editingEntity={
                   isEditingShape
-                    ? (renderedEntities.find((e) => e.id === selection.selectedEntity?.id) ?? selection.selectedEntity)
+                    ? (renderedEntities.find((e) => e.id === selection.selectedEntity?.id) ??
+                        selection.selectedEntity)
                     : null
                 }
                 onStartVertexDrag={(idx) => setDraggingVertexIdx(idx)}
@@ -1028,10 +1047,12 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
               <CompanionConnectionTooltip
                 edge={hoveredSpeciesEdge}
                 anchorXRatio={
-                  (hoveredSpeciesEdge.midX + camera.panOffset.x) / Math.max(1, camera.canvasDimensions.width)
+                  (hoveredSpeciesEdge.midX + camera.panOffset.x) /
+                  Math.max(1, camera.canvasDimensions.width)
                 }
                 anchorYRatio={
-                  (hoveredSpeciesEdge.midY + camera.panOffset.y) / Math.max(1, camera.canvasDimensions.height)
+                  (hoveredSpeciesEdge.midY + camera.panOffset.y) /
+                  Math.max(1, camera.canvasDimensions.height)
                 }
                 language={language}
               />
@@ -1144,7 +1165,9 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
           setPresetToConfirm(null);
           setShowPresetsModal(false);
           showActionToast(
-            language === 'en' ? `Preset "${title}" loaded successfully!` : `Näidismall "${title}" edukalt laaditud!`,
+            language === 'en'
+              ? `Preset "${title}" loaded successfully!`
+              : `Näidismall "${title}" edukalt laaditud!`,
             3500
           );
         }}

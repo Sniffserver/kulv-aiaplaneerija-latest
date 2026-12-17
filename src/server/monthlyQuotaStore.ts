@@ -102,7 +102,8 @@ export function createMonthlyQuotaStore(options: CreateMonthlyQuotaStoreOptions)
       const parsedRef = merchantReferenceParamSchema.safeParse(rawOrderRef.trim());
       if (parsedRef.success) {
         const verifiedOrder = billingService.getOrderStatus(parsedRef.data);
-        const notExpired = !verifiedOrder?.expiresAt || Date.parse(verifiedOrder.expiresAt) > nowMs;
+        const notExpired =
+          !verifiedOrder?.expiresAt || Date.parse(verifiedOrder.expiresAt) > nowMs;
         if (verifiedOrder && verifiedOrder.status === 'paid' && notExpired) {
           return {
             bucketKey: `${monthKey}:order:${verifiedOrder.merchantReference}`,
@@ -132,7 +133,10 @@ export function createMonthlyQuotaStore(options: CreateMonthlyQuotaStoreOptions)
     return Math.min(subject.limit, floored);
   };
 
-  const peek = (subject: ResolvedMonthlyQuotaSubject, cloudUsedFloor?: number): MonthlyQuotaSnapshot => {
+  const peek = (
+    subject: ResolvedMonthlyQuotaSubject,
+    cloudUsedFloor?: number
+  ): MonthlyQuotaSnapshot => {
     const serverUsed = usageMap.get(subject.bucketKey) ?? 0;
     const floor = normalizeFloor(subject, cloudUsedFloor);
     const used = Math.max(serverUsed, floor);
@@ -146,7 +150,10 @@ export function createMonthlyQuotaStore(options: CreateMonthlyQuotaStoreOptions)
     };
   };
 
-  const recordUsage = (subject: ResolvedMonthlyQuotaSubject, cloudUsedFloor?: number): MonthlyQuotaSnapshot => {
+  const recordUsage = (
+    subject: ResolvedMonthlyQuotaSubject,
+    cloudUsedFloor?: number
+  ): MonthlyQuotaSnapshot => {
     pruneIfNeeded(subject.monthKey);
     const serverUsed = usageMap.get(subject.bucketKey) ?? 0;
     const floor = normalizeFloor(subject, cloudUsedFloor);
@@ -162,7 +169,10 @@ export function createMonthlyQuotaStore(options: CreateMonthlyQuotaStoreOptions)
     };
   };
 
-  const tryReserve = (subject: ResolvedMonthlyQuotaSubject, cloudUsedFloor?: number): MonthlyQuotaReservation => {
+  const tryReserve = (
+    subject: ResolvedMonthlyQuotaSubject,
+    cloudUsedFloor?: number
+  ): MonthlyQuotaReservation => {
     const serverUsed = usageMap.get(subject.bucketKey) ?? 0;
     const floor = normalizeFloor(subject, cloudUsedFloor);
     const inFlight = inFlightMap.get(subject.bucketKey) ?? 0;

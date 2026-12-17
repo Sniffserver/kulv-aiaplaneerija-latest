@@ -161,8 +161,11 @@ export function getClientEntitlements(
     const isExpired = hasValidExpiry && expiryMs <= nowMs;
 
     if (!isExpired) {
-      const daysUntilRenewal = hasValidExpiry ? Math.max(0, Math.ceil((expiryMs - nowMs) / DAY_MS)) : null;
-      const isRenewalSoon = daysUntilRenewal !== null && daysUntilRenewal <= RENEWAL_REMINDER_DAYS;
+      const daysUntilRenewal = hasValidExpiry
+        ? Math.max(0, Math.ceil((expiryMs - nowMs) / DAY_MS))
+        : null;
+      const isRenewalSoon =
+        daysUntilRenewal !== null && daysUntilRenewal <= RENEWAL_REMINDER_DAYS;
 
       return {
         tier: 'pro',
@@ -298,7 +301,12 @@ export interface FirstVisitLandingOptions {
  * landing page (`PublicLandingPricingScreen`) before entering `#home`.
  */
 export function shouldShowFirstVisitLanding(options: FirstVisitLandingOptions = {}): boolean {
-  const rawHash = options.hash !== undefined ? options.hash : typeof window !== 'undefined' ? window.location.hash : '';
+  const rawHash =
+    options.hash !== undefined
+      ? options.hash
+      : typeof window !== 'undefined'
+        ? window.location.hash
+        : '';
 
   const normalizedHash = rawHash.trim();
   if (normalizedHash.length > 0 && normalizedHash !== '#') {
@@ -311,7 +319,9 @@ export function shouldShowFirstVisitLanding(options: FirstVisitLandingOptions = 
   }
 
   const hasSaved =
-    options.hasSavedGardenData !== undefined ? options.hasSavedGardenData : hasExistingSavedGardenActivity();
+    options.hasSavedGardenData !== undefined
+      ? options.hasSavedGardenData
+      : hasExistingSavedGardenActivity();
   if (hasSaved) {
     return false;
   }

@@ -12,7 +12,15 @@ const MOCK_OPEN_METEO_RESPONSE = {
     wind_speed_10m: 3.4
   },
   daily: {
-    time: ['2026-05-15', '2026-05-16', '2026-05-17', '2026-05-18', '2026-05-19', '2026-05-20', '2026-05-21'],
+    time: [
+      '2026-05-15',
+      '2026-05-16',
+      '2026-05-17',
+      '2026-05-18',
+      '2026-05-19',
+      '2026-05-20',
+      '2026-05-21'
+    ],
     weather_code: [2, 1, 61, 2, 0, 2, 1],
     temperature_2m_max: [19, 20, 18, 15, 14, 17, 21],
     temperature_2m_min: [8, 9, 7, 2, -1, 4, 10],
@@ -27,9 +35,13 @@ const MOCK_OPEN_METEO_RESPONSE = {
 };
 
 async function assertNoCriticalOrSeriousViolations(page: Page, viewLabel: string) {
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze();
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
+    .analyze();
 
-  const violations = results.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+  const violations = results.violations.filter(
+    (v) => v.impact === 'critical' || v.impact === 'serious'
+  );
 
   if (violations.length > 0) {
     console.warn(
@@ -61,22 +73,8 @@ async function assertAllVisibleImagesLoaded(page: Page, viewLabel: string) {
       if (!img.complete) {
         await new Promise<void>((resolve) => {
           const timer = setTimeout(resolve, 2500);
-          img.addEventListener(
-            'load',
-            () => {
-              clearTimeout(timer);
-              resolve();
-            },
-            { once: true }
-          );
-          img.addEventListener(
-            'error',
-            () => {
-              clearTimeout(timer);
-              resolve();
-            },
-            { once: true }
-          );
+          img.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+          img.addEventListener('error', () => { clearTimeout(timer); resolve(); }, { once: true });
         });
       }
       if (!img.complete || img.naturalWidth === 0) {
@@ -88,6 +86,8 @@ async function assertAllVisibleImagesLoaded(page: Page, viewLabel: string) {
 
   expect(brokenImages, `Expected 0 broken images on "${viewLabel}"`).toHaveLength(0);
 }
+
+
 
 test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
   test.beforeEach(async ({ page }) => {

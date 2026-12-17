@@ -128,9 +128,16 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
     };
   }, [isOpen]);
 
-  const handleFieldTabKeyDown = useTablistNavigation(['photo', 'harvest', 'tasks'] as const, activeTab, setActiveTab);
+  const handleFieldTabKeyDown = useTablistNavigation(
+    ['photo', 'harvest', 'tasks'] as const,
+    activeTab,
+    setActiveTab
+  );
 
-  const selectedBed = useMemo(() => beds.find((b) => b.id === selectedBedId) || null, [beds, selectedBedId]);
+  const selectedBed = useMemo(
+    () => beds.find((b) => b.id === selectedBedId) || null,
+    [beds, selectedBedId]
+  );
 
   const prioritizedPlants = useMemo(() => {
     const plantedIds = new Set((selectedBed?.plantings || []).map((p) => p.plantId));
@@ -144,7 +151,9 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
   }, [selectedBed, plants]);
 
   const fieldTasks = useMemo(() => {
-    const dueOrOverdue = tasks.filter((task) => !task.dueDate || task.dueDate <= todayStr || !task.completed);
+    const dueOrOverdue = tasks.filter(
+      (task) => !task.dueDate || task.dueDate <= todayStr || !task.completed
+    );
     return dueOrOverdue
       .sort((a, b) => {
         if (a.completed !== b.completed) return a.completed ? 1 : -1;
@@ -153,7 +162,10 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
       .slice(0, 12);
   }, [tasks, todayStr]);
 
-  const openTaskCount = useMemo(() => fieldTasks.filter((t) => !t.completed).length, [fieldTasks]);
+  const openTaskCount = useMemo(
+    () => fieldTasks.filter((t) => !t.completed).length,
+    [fieldTasks]
+  );
 
   const todayHarvestStats = useMemo(() => {
     const todays = journal.filter((e) => e.category === 'harvest' && e.date === todayStr);
@@ -547,7 +559,13 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
                     >
                       <Camera size={18} aria-hidden="true" />
                       <span>
-                        {isCompressing ? (isEn ? 'Compressing...' : 'Tihendan...') : isEn ? 'Take Photo' : 'Tee foto'}
+                        {isCompressing
+                          ? isEn
+                            ? 'Compressing...'
+                            : 'Tihendan...'
+                          : isEn
+                            ? 'Take Photo'
+                            : 'Tee foto'}
                       </span>
                     </button>
 
@@ -616,7 +634,9 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
                     data-testid="field_mode_note_input"
                     value={noteText}
                     onChange={(e) => setNoteText(e.target.value)}
-                    placeholder={isEn ? 'Leave blank for instant auto-title...' : 'Jäta tühjaks kiirpealkirja jaoks...'}
+                    placeholder={
+                      isEn ? 'Leave blank for instant auto-title...' : 'Jäta tühjaks kiirpealkirja jaoks...'
+                    }
                     className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING}`}
                   />
                 </label>
@@ -706,7 +726,9 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
 
               {fieldTasks.length === 0 ? (
                 <div className="py-8 px-4 text-center rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] text-xs text-[var(--kulv-text-muted,#5F675A)]">
-                  {isEn ? 'All garden tasks are caught up for today.' : 'Kõik tänased aiatööd on tehtud.'}
+                  {isEn
+                    ? 'All garden tasks are caught up for today.'
+                    : 'Kõik tänased aiatööd on tehtud.'}
                 </div>
               ) : (
                 <ul className="m-0 p-0 list-none flex flex-col gap-2">

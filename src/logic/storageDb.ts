@@ -156,7 +156,10 @@ async function readKeyFromIndexedDB<T>(key: string): Promise<{ found: boolean; v
 /**
  * Executes a single IndexedDB readwrite batch and resolves ONLY when `transaction.oncomplete` fires.
  */
-async function commitBatchToIndexedDB(entries: Array<[string, unknown]>, deleteKeys: string[] = []): Promise<void> {
+async function commitBatchToIndexedDB(
+  entries: Array<[string, unknown]>,
+  deleteKeys: string[] = []
+): Promise<void> {
   const db = await openDatabase();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readwrite');

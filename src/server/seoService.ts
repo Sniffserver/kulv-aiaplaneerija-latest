@@ -14,7 +14,8 @@ export interface SeoOriginRequestLike {
   protocol?: string;
 }
 
-const SAFE_HOST_PATTERN = /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*)(?::(\d{1,5}))?$/i;
+const SAFE_HOST_PATTERN =
+  /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*)(?::(\d{1,5}))?$/i;
 
 function isSafeHostHeader(rawHost: string): boolean {
   const match = SAFE_HOST_PATTERN.exec(rawHost);
@@ -96,10 +97,16 @@ export function resolvePublicOrigin(
   if (rawHost && isSafeHostHeader(rawHost)) {
     const hostname = rawHost.split(':')[0].toLowerCase();
     if (isTrustedPublicHostname(hostname, env)) {
-      const forwardedProto = trustForwarded ? pickHeaderValue(req?.headers?.['x-forwarded-proto']).toLowerCase() : '';
+      const forwardedProto = trustForwarded
+        ? pickHeaderValue(req?.headers?.['x-forwarded-proto']).toLowerCase()
+        : '';
       const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
       const protocol =
-        forwardedProto === 'http' || forwardedProto === 'https' ? forwardedProto : isLocalHost ? 'http' : 'https';
+        forwardedProto === 'http' || forwardedProto === 'https'
+          ? forwardedProto
+          : isLocalHost
+            ? 'http'
+            : 'https';
       return `${protocol}://${rawHost}`;
     }
   }
@@ -114,7 +121,10 @@ export function resolvePublicOrigin(
 export function injectAbsoluteSeoUrls(html: string, rawOrigin: string): string {
   const origin = rawOrigin.replace(/\/+$/, '');
   return html
-    .replace(/<link\s+rel="canonical"\s+href="\/"\s*\/>/gi, `<link rel="canonical" href="${origin}/" />`)
+    .replace(
+      /<link\s+rel="canonical"\s+href="\/"\s*\/>/gi,
+      `<link rel="canonical" href="${origin}/" />`
+    )
     .replace(
       /<link\s+rel="alternate"\s+hreflang="(et|x-default)"\s+href="\/"\s*\/>/gi,
       `<link rel="alternate" hreflang="$1" href="${origin}/" />`
@@ -123,21 +133,48 @@ export function injectAbsoluteSeoUrls(html: string, rawOrigin: string): string {
       /<link\s+rel="alternate"\s+hreflang="en"\s+href="\/\?lang=en"\s*\/>/gi,
       `<link rel="alternate" hreflang="en" href="${origin}/?lang=en" />`
     )
-    .replace(/<meta\s+property="og:url"\s+content="\/"\s*\/>/gi, `<meta property="og:url" content="${origin}/" />`)
-    .replace(/content="\/og-share-card\.jpg"/gi, `content="${origin}/og-share-card.jpg"`)
-    .replace(/"image":\s*"\/og-share-card\.jpg"/gi, `"image": "${origin}/og-share-card.jpg"`)
-    .replace(/"screenshot":\s*"\/og-share-card\.jpg"/gi, `"screenshot": "${origin}/og-share-card.jpg"`)
-    .replace(/"url":\s*"\/"/gi, `"url": "${origin}/"`);
+    .replace(
+      /<meta\s+property="og:url"\s+content="\/"\s*\/>/gi,
+      `<meta property="og:url" content="${origin}/" />`
+    )
+    .replace(
+      /content="\/og-share-card\.jpg"/gi,
+      `content="${origin}/og-share-card.jpg"`
+    )
+    .replace(
+      /"image":\s*"\/og-share-card\.jpg"/gi,
+      `"image": "${origin}/og-share-card.jpg"`
+    )
+    .replace(
+      /"screenshot":\s*"\/og-share-card\.jpg"/gi,
+      `"screenshot": "${origin}/og-share-card.jpg"`
+    )
+    .replace(
+      /"url":\s*"\/"/gi,
+      `"url": "${origin}/"`
+    );
 }
 
 export function buildRobotsTxt(rawOrigin: string): string {
   const origin = rawOrigin.replace(/\/+$/, '');
-  return ['User-agent: *', 'Allow: /', 'Disallow: /api/', '', `Sitemap: ${origin}/sitemap.xml`, ''].join('\n');
+  return [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /api/',
+    '',
+    `Sitemap: ${origin}/sitemap.xml`,
+    ''
+  ].join('\n');
 }
 
-export function buildSitemapXml(rawOrigin: string, lastModIso: string = new Date().toISOString().slice(0, 10)): string {
+export function buildSitemapXml(
+  rawOrigin: string,
+  lastModIso: string = new Date().toISOString().slice(0, 10)
+): string {
   const origin = rawOrigin.replace(/\/+$/, '');
-  const safeLastMod = /^\d{4}-\d{2}-\d{2}$/.test(lastModIso) ? lastModIso : new Date().toISOString().slice(0, 10);
+  const safeLastMod = /^\d{4}-\d{2}-\d{2}$/.test(lastModIso)
+    ? lastModIso
+    : new Date().toISOString().slice(0, 10);
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',

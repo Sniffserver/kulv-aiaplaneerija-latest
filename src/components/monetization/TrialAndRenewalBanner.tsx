@@ -30,7 +30,10 @@ export const TrialAndRenewalBanner: React.FC<TrialAndRenewalBannerProps> = ({
 
   const showUrgentTrial = entitlements.tier === 'trial' && entitlements.isTrialUrgent;
   const showPostTrialMultiBed =
-    entitlements.tier === 'free' && !entitlements.isRenewalSoon && !entitlements.isInGracePeriod && bedCount > 1;
+    entitlements.tier === 'free' &&
+    !entitlements.isRenewalSoon &&
+    !entitlements.isInGracePeriod &&
+    bedCount > 1;
   const showRenewal = entitlements.isRenewalSoon || entitlements.isInGracePeriod;
 
   if (!showUrgentTrial && !showPostTrialMultiBed && !showRenewal) {
@@ -45,7 +48,9 @@ export const TrialAndRenewalBanner: React.FC<TrialAndRenewalBannerProps> = ({
   if (showRenewal) {
     testId = 'monetization_renewal_banner';
     if (entitlements.isInGracePeriod) {
-      heading = isEn ? 'Your KÜLV Season Pass recently expired' : 'Sinu KÜLV Hooajapass aegus hiljuti';
+      heading = isEn
+        ? 'Your KÜLV Season Pass recently expired'
+        : 'Sinu KÜLV Hooajapass aegus hiljuti';
       body = isEn
         ? 'Your beds, harvest logs, and exports stay safe. Renew your Season Pass (€29/year) via Estonian bank link to keep unlimited beds and AI tools active.'
         : 'Sinu peenrad, saagipäevik ja eksport jäävad alles. Uuenda Hooajapassi (29 € / aasta) Eesti pangalingiga, et piiramatu arv peenraid ja AI tööriistad jääksid aktiivseks.';
@@ -106,7 +111,9 @@ export const TrialAndRenewalBanner: React.FC<TrialAndRenewalBannerProps> = ({
             <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]">
               {heading}
             </div>
-            <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">{body}</p>
+            <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+              {body}
+            </p>
           </div>
         </div>
 

@@ -4,7 +4,11 @@ import { useCallback, type KeyboardEvent } from 'react';
  * Returns an onKeyDown handler for WAI-ARIA role="tablist" containers
  * supporting ArrowLeft, ArrowRight, Home, and End navigation.
  */
-export function useTablistNavigation<T extends string>(tabs: readonly T[], activeTab: T, onSelect: (tab: T) => void) {
+export function useTablistNavigation<T extends string>(
+  tabs: readonly T[],
+  activeTab: T,
+  onSelect: (tab: T) => void
+) {
   return useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
       const currentIdx = tabs.indexOf(activeTab);

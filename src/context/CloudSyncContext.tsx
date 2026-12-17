@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import { useAuth } from './AuthContext';
 import { useGarden } from './GardenContext';
 import { useYardStore } from '../stores/yardStore';
@@ -31,7 +39,14 @@ import type { GardenBackup } from '../types';
 import type { EntitlementVerificationResponse, PaidBillingPlanId } from '../types/billing';
 import type { PlantClinicQuotaSnapshot } from '../types/plantDiagnosis';
 
-export type CloudSyncStatus = 'guest' | 'checking' | 'needs_choice' | 'syncing' | 'synced' | 'offline' | 'error';
+export type CloudSyncStatus =
+  | 'guest'
+  | 'checking'
+  | 'needs_choice'
+  | 'syncing'
+  | 'synced'
+  | 'offline'
+  | 'error';
 
 export interface CloudGardenSummary {
   bedsCount: number;
@@ -207,7 +222,8 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setLastSyncedAt(new Date().toISOString());
         setStatus('synced');
       } catch (err) {
-        const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        const isOffline =
+          typeof navigator !== 'undefined' && navigator.onLine === false;
         if (isOffline) {
           setStatus('offline');
         } else {
@@ -591,7 +607,11 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setStatus('synced');
     } catch (err) {
       setStatus('error');
-      setSyncError(language === 'en' ? 'Failed to load cloud garden.' : 'Pilveaia laadimine ebaõnnestus.');
+      setSyncError(
+        language === 'en'
+          ? 'Failed to load cloud garden.'
+          : 'Pilveaia laadimine ebaõnnestus.'
+      );
       console.warn('[KÜLV] Load cloud garden failed:', err);
     }
   }, [user, isAvailable, language]);
@@ -606,7 +626,11 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       try {
-        const saved = await saveCloudSubscription(user.uid, { displayName: user.displayName, email: user.email }, plan);
+        const saved = await saveCloudSubscription(
+          user.uid,
+          { displayName: user.displayName, email: user.email },
+          plan
+        );
         if (saved) {
           setCloudPlanSynced(true);
         }
@@ -649,7 +673,8 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           typeof order.netCents === 'number'
             ? order.netCents
             : Math.round(order.amountCents / (1 + vatRatePercent / 100));
-        const vatCents = typeof order.vatCents === 'number' ? order.vatCents : order.amountCents - netCents;
+        const vatCents =
+          typeof order.vatCents === 'number' ? order.vatCents : order.amountCents - netCents;
 
         const planRecord: StoredVerifiedPlan = {
           planId: order.planId,

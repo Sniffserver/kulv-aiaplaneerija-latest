@@ -1,6 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, Globe, Moon, ShieldCheck, Sun, X } from 'lucide-react';
-import { KULV_ILLUSTRATIONS, KULV_ILLUSTRATION_DARK_LIFT_CLASS } from '../data/kulvIllustrations';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Globe,
+  Moon,
+  ShieldCheck,
+  Sun,
+  X
+} from 'lucide-react';
+import {
+  KULV_ILLUSTRATIONS,
+  KULV_ILLUSTRATION_DARK_LIFT_CLASS
+} from '../data/kulvIllustrations';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
 import { EstonianSeedStoreLinks } from '../components/monetization/EstonianSeedStoreLinks';
 import { EstonianCheckoutSheet } from '../components/monetization/EstonianCheckoutSheet';
@@ -16,7 +28,11 @@ import {
   loadStoredVerifiedPlan,
   type StoredVerifiedPlan
 } from '../services/billingClient';
-import type { BillingCatalogResponse, BillingSellerProfile, PaidBillingPlanId } from '../types/billing';
+import type {
+  BillingCatalogResponse,
+  BillingSellerProfile,
+  PaidBillingPlanId
+} from '../types/billing';
 
 export interface PublicLandingPricingScreenProps {
   language: 'et' | 'en';
@@ -84,7 +100,9 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
   const [openFaqId, setOpenFaqId] = useState<string>('climate');
   const [seedSearchCrop, setSeedSearchCrop] = useState<string>('Tomat');
   const [flatlayImgFailed, setFlatlayImgFailed] = useState<boolean>(false);
-  const [verifiedPlan, setVerifiedPlan] = useState<StoredVerifiedPlan | null>(() => loadStoredVerifiedPlan());
+  const [verifiedPlan, setVerifiedPlan] = useState<StoredVerifiedPlan | null>(() =>
+    loadStoredVerifiedPlan()
+  );
 
   useEffect(() => {
     const syncPlan = () => setVerifiedPlan(loadStoredVerifiedPlan());
@@ -124,7 +142,8 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
     }
   }, [initialSection]);
 
-  const activePaidPlanId: PaidBillingPlanId = billingCycle === 'annual' ? 'pro_annual' : 'pro_monthly';
+  const activePaidPlanId: PaidBillingPlanId =
+    billingCycle === 'annual' ? 'pro_annual' : 'pro_monthly';
   const proPriceCents = billingCycle === 'annual' ? 2900 : 590;
 
   return (
@@ -275,7 +294,9 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               <dt className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Estonian climate zones' : 'Eesti öökülmapiirkonda'}
               </dt>
-              <dd className="m-0 font-mono tabular-nums text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">4</dd>
+              <dd className="m-0 font-mono tabular-nums text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                4
+              </dd>
               <dd className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'North, Central, South-East & Islands' : 'Põhja-, Kesk-, Lõuna-Eesti ja saared'}
               </dd>
@@ -297,7 +318,9 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               <dt className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Offline-first PWA' : 'Võrguühenduseta PWA'}
               </dt>
-              <dd className="m-0 font-mono tabular-nums text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">100%</dd>
+              <dd className="m-0 font-mono tabular-nums text-2xl font-bold text-[var(--kulv-text,#2A2E24)]">
+                100%
+              </dd>
               <dd className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Works in greenhouses without mobile signal' : 'Töötab kasvuhoones ka ilma mobiililevita'}
               </dd>
@@ -315,7 +338,9 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)]"
               style={{ textWrap: 'balance' }}
             >
-              {isEn ? 'Built around real Estonian garden seasons' : 'Loodud Eesti aiahooaja tegelike tööde ümber'}
+              {isEn
+                ? 'Built around real Estonian garden seasons'
+                : 'Loodud Eesti aiahooaja tegelike tööde ümber'}
             </h2>
             <p className="m-0 mt-2 text-sm sm:text-base text-[var(--kulv-text-muted,#5F675A)]">
               {isEn
@@ -328,7 +353,9 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
             <article className="kulv-spring-card md:col-span-2 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 flex flex-col justify-between gap-4">
               <div>
                 <h3 className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]">
-                  {isEn ? '01. Estonian Frost Windows & Sowing Calendar' : '01. Eesti öökülmaaknad ja külvikalender'}
+                  {isEn
+                    ? '01. Estonian Frost Windows & Sowing Calendar'
+                    : '01. Eesti öökülmaaknad ja külvikalender'}
                 </h3>
                 <p className="m-0 mt-2 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)] max-w-[60ch]">
                   {isEn
@@ -348,7 +375,9 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
             <article className="kulv-spring-card md:col-span-1 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-6 flex flex-col justify-between gap-4">
               <div>
                 <h3 className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]">
-                  {isEn ? '02. Raised Beds & Crop Rotation' : '02. Kõrgpeenrad ja külvikord'}
+                  {isEn
+                    ? '02. Raised Beds & Crop Rotation'
+                    : '02. Kõrgpeenrad ja külvikord'}
                 </h3>
                 <p className="m-0 mt-2 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
                   {isEn
@@ -357,9 +386,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 </p>
               </div>
               <div className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)]">
-                {isEn
-                  ? 'Multi-year conflict alerts · Printable bed labels'
-                  : 'Mitmeaastane kontroll · Prinditavad sildid'}
+                {isEn ? 'Multi-year conflict alerts · Printable bed labels' : 'Mitmeaastane kontroll · Prinditavad sildid'}
               </div>
             </article>
 
@@ -403,7 +430,11 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 {!flatlayImgFailed ? (
                   <img
                     src={KULV_ILLUSTRATIONS.guideSeeds.src}
-                    alt={isEn ? KULV_ILLUSTRATIONS.guideSeeds.altEn : KULV_ILLUSTRATIONS.guideSeeds.altEt}
+                    alt={
+                      isEn
+                        ? KULV_ILLUSTRATIONS.guideSeeds.altEn
+                        : KULV_ILLUSTRATIONS.guideSeeds.altEt
+                    }
                     width={640}
                     height={480}
                     loading="lazy"
@@ -423,18 +454,8 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                   >
                     <path d="M72 118c18-12 78-12 96 0" fill="#79634F" stroke="#3E5637" strokeWidth="3" />
                     <path d="M120 110V64" stroke="#3E5637" strokeWidth="3" />
-                    <path
-                      d="M120 86c-14-10-26-8-30 2 10 8 20 8 30-2Z"
-                      fill="#4F6B45"
-                      stroke="#3E5637"
-                      strokeWidth="2.8"
-                    />
-                    <path
-                      d="M120 76c14-10 26-8 30 2-10 8-20 8-30-2Z"
-                      fill="#A9B89A"
-                      stroke="#3E5637"
-                      strokeWidth="2.8"
-                    />
+                    <path d="M120 86c-14-10-26-8-30 2 10 8 20 8 30-2Z" fill="#4F6B45" stroke="#3E5637" strokeWidth="2.8" />
+                    <path d="M120 76c14-10 26-8 30 2-10 8-20 8-30-2Z" fill="#A9B89A" stroke="#3E5637" strokeWidth="2.8" />
                     <circle cx="120" cy="50" r="6" fill="#E08A3C" stroke="#3E5637" strokeWidth="2.5" />
                   </svg>
                 )}
@@ -596,7 +617,10 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                       ? 'KÜLV Pro Monthly'
                       : 'KÜLV Pro Kuumakse'}
                 </h3>
-                <div key={billingCycle} className="kulv-organic-enter mt-4 flex items-baseline gap-2 flex-wrap">
+                <div
+                  key={billingCycle}
+                  className="kulv-organic-enter mt-4 flex items-baseline gap-2 flex-wrap"
+                >
                   <span
                     data-testid="pricing_pro_price_display"
                     className="font-mono tabular-nums text-4xl font-bold text-[var(--kulv-text,#2A2E24)]"
@@ -651,7 +675,9 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 onClick={() => setCheckoutSelection({ planId: activePaidPlanId })}
                 className={`kulv-spring-press min-h-[48px] w-full px-5 py-3 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3E5637)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${FOCUS_RING_CLASS}`}
               >
-                <span>{isEn ? 'Choose KÜLV Pro (Estonian Bank Links)' : 'Vali KÜLV Pro (Eesti pangalingid)'}</span>
+                <span>
+                  {isEn ? 'Choose KÜLV Pro (Estonian Bank Links)' : 'Vali KÜLV Pro (Eesti pangalingid)'}
+                </span>
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
@@ -762,7 +788,10 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     ] as const
                   ).map((row) => (
                     <tr key={row.featureEn}>
-                      <th scope="row" className="py-3 px-4 sm:px-5 font-medium text-[var(--kulv-text,#2A2E24)]">
+                      <th
+                        scope="row"
+                        className="py-3 px-4 sm:px-5 font-medium text-[var(--kulv-text,#2A2E24)]"
+                      >
                         {isEn ? row.featureEn : row.featureEt}
                       </th>
                       <td className="py-3 px-4 sm:px-5 text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
@@ -845,12 +874,18 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 ))}
               </div>
 
-              <EstonianSeedStoreLinks cropQuery={seedSearchCrop} language={language} medium="landing" />
+              <EstonianSeedStoreLinks
+                cropQuery={seedSearchCrop}
+                language={language}
+                medium="landing"
+              />
             </div>
 
             <aside className="kulv-herbarium-surface lg:col-span-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] p-6 flex flex-col gap-3">
               <h3 className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]">
-                {isEn ? 'Estonian Garden Club & Partner Codes' : 'Aiaklubide ja partnerite sooduskoodid'}
+                {isEn
+                  ? 'Estonian Garden Club & Partner Codes'
+                  : 'Aiaklubide ja partnerite sooduskoodid'}
               </h3>
               <p className="m-0 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn
@@ -945,7 +980,9 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                         : 'text-[var(--kulv-text,#2A2E24)]'
                     }`}
                   >
-                    <span className="text-base font-semibold">{isEn ? item.qEn : item.qEt}</span>
+                    <span className="text-base font-semibold">
+                      {isEn ? item.qEn : item.qEt}
+                    </span>
                     <ChevronDown
                       size={18}
                       aria-hidden="true"
@@ -955,7 +992,12 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     />
                   </button>
                   {isOpen && (
-                    <div id={panelId} role="region" aria-labelledby={triggerId} className="kulv-organic-enter">
+                    <div
+                      id={panelId}
+                      role="region"
+                      aria-labelledby={triggerId}
+                      className="kulv-organic-enter"
+                    >
                       <p className="m-0 mt-2.5 pr-8 text-sm leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
                         {isEn ? item.aEn : item.aEt}
                       </p>
@@ -968,7 +1010,10 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
         </section>
 
         {/* Estonian Social Share Card Preview & Community Sharing */}
-        <section id="kulv-share-card" className="max-w-[900px] mx-auto px-4 sm:px-6 pb-12 sm:pb-16">
+        <section
+          id="kulv-share-card"
+          className="max-w-[900px] mx-auto px-4 sm:px-6 pb-12 sm:pb-16"
+        >
           <SocialSharePreviewCard language={language} />
         </section>
       </main>
@@ -1040,7 +1085,11 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 aria-pressed={isDarkMode}
                 className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS}`}
               >
-                {isDarkMode ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
+                {isDarkMode ? (
+                  <Sun size={14} aria-hidden="true" />
+                ) : (
+                  <Moon size={14} aria-hidden="true" />
+                )}
                 <span>{isDarkMode ? (isEn ? 'Light' : 'Hele') : isEn ? 'Dark' : 'Tume'}</span>
               </button>
             </div>
