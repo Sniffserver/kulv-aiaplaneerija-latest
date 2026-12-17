@@ -28,6 +28,7 @@ import {
   recordCloudClinicDiagnosis
 } from '../services/cloudEntitlementService';
 import {
+  clearStoredVerifiedPlan,
   loadStoredVerifiedPlan,
   saveStoredVerifiedPlan,
   syncSubscriptionWithServer,
@@ -140,6 +141,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const pendingCloudBackupRef = useRef<GardenBackup | null>(null);
   const lastSyncedFingerprintRef = useRef<string | null>(null);
   const initializedUidRef = useRef<string | null>(null);
+  const lastSignedInUidRef = useRef<string | null>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isPushingRef = useRef(false);
   const pendingResyncAfterPushRef = useRef(false);
@@ -256,6 +258,11 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (!authReady || !isHydrated) return;
 
     if (!user || !isAvailable) {
+      if (lastSignedInUidRef.current && !user) {
+        clearStoredVerifiedPlan();
+        setEntitlementsRevision((prev) => prev + 1);
+      }
+      lastSignedInUidRef.current = null;
       initializedUidRef.current = null;
       existingIndexRef.current = undefined;
       pendingCloudBackupRef.current = null;
@@ -273,6 +280,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (initializedUidRef.current === user.uid) return;
     initializedUidRef.current = user.uid;
+    lastSignedInUidRef.current = user.uid;
 
     let cancelled = false;
     const controller = new AbortController();
@@ -348,6 +356,12 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             setCloudPlanSynced(true);
             setEntitlementsRevision((prev) => prev + 1);
           }
+        } else if (
+          verifiedLocal.reason === 'TOKEN_UID_MISMATCH' ||
+          verifiedLocal.reason === 'ORDER_REVOKED'
+        ) {
+          clearStoredVerifiedPlan();
+          setEntitlementsRevision((prev) => prev + 1);
         }
       }
     };

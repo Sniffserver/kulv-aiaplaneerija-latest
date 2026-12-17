@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Plant, GardenBed } from '../../types';
 import { generateSeasonalSowingCSV } from '../../logic/csvExport';
 import { ESTONIAN_REGIONS, EstonianFrostEngine } from '../../logic/estonianFrostEngine';
 import { useCropRotationStore } from '../../stores/cropRotationStore';
 import { Printer, Download, X, Calendar, Sprout, ShieldCheck, Snowflake, Sun, Home, Leaf } from 'lucide-react';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
+import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 
 type SowingFilterId = 'all' | 'indoor' | 'direct' | 'transplant';
 
@@ -28,31 +29,16 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
   const frostData = EstonianFrostEngine.getAdjustedFrostDates(selectedRegion, 'none');
 
   const [activeFilter, setActiveFilter] = useState<SowingFilterId>('all');
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
   const filterRefs = useRef<Partial<Record<SowingFilterId, HTMLButtonElement | null>>>({});
 
-  useEffect(() => {
-    if (!isOpen) return;
-    previousFocusRef.current = document.activeElement as HTMLElement | null;
-    const frame = window.requestAnimationFrame(() => {
-      closeBtnRef.current?.focus();
-    });
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('keydown', handleKeyDown);
-      if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
-        previousFocusRef.current.focus();
-      }
-    };
-  }, [isOpen, onClose]);
+  useDialogFocusTrap({
+    isOpen,
+    containerRef: dialogRef,
+    onClose,
+    initialFocusRef: closeBtnRef
+  });
 
   if (!isOpen) return null;
 
@@ -108,17 +94,18 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="print-sowing-title"
       data-testid="seasonal_sowing_print_dialog"
-      className="fixed inset-0 z-[1100] flex items-center justify-center bg-[rgba(20,24,18,0.72)] backdrop-blur-[4px] p-4"
+      className="kulv-print-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-[rgba(20,24,18,0.72)] backdrop-blur-[4px] p-4"
       onClick={onClose}
     >
       <div
         id="seasonal-sowing-printable"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[1040px] max-h-[92vh] rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-2xl flex flex-col overflow-hidden"
+        className="kulv-print-shell w-full max-w-[1040px] max-h-[92vh] rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header with Actions */}
         <div className="no-print px-5 py-4 border-b border-[var(--kulv-border,#C9BFA9)] flex items-center justify-between flex-wrap gap-3 bg-[var(--kulv-surface,#FFFDF8)]">

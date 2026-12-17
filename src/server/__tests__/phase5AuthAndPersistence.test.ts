@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../../server.ts';
-import { createBillingService, signHs256Jwt } from '../billingService.ts';
+import { computeMakeCommerceMac, createBillingService, signHs256Jwt } from '../billingService.ts';
 import type { ServerAuthVerifier, VerifiedFirebaseUser } from '../firebaseAdmin.ts';
 import type { BillingOrderStore, StoredOrderRecord } from '../orderStore.ts';
 import type { DurableQuotaBackend } from '../firestoreQuotaBackend.ts';
@@ -253,6 +253,20 @@ describe('Phase 5: Server-Side Firebase Auth, UID-Bound Entitlements & Durable P
       .send({ entitlementToken: aliceToken });
     expect(aliceSync.status).toBe(200);
     expect(aliceSync.body.valid).toBe(true);
+
+    // Unauthenticated caller with Alice's UID-bound token must NOT bypass UID binding
+    const unauthVerify = await request(appA)
+      .post('/api/billing/verify-entitlement')
+      .send({ entitlementToken: aliceToken });
+    expect(unauthVerify.status).toBe(200);
+    expect(unauthVerify.body.valid).toBe(false);
+    expect(unauthVerify.body.reason).toBe('AUTH_REQUIRED');
+
+    const unauthQuotaWithToken = await request(appA)
+      .get('/api/diagnose-plant/quota')
+      .set('X-Kulv-Entitlement-Token', aliceToken);
+    expect(unauthQuotaWithToken.status).toBe(200);
+    expect(unauthQuotaWithToken.body.plan).toBe('free');
   });
 
   it('persists AI quota reservations across independent instances via DurableQuotaBackend', async () => {
@@ -343,5 +357,53 @@ describe('Phase 5: Server-Side Firebase Auth, UID-Bound Entitlements & Durable P
         process.env.ADMIN_METRICS_TOKEN = prevAdminToken;
       }
     }
+  });
+
+  it('rejects MakeCommerce unknown orders with tiny amounts and returns 503 on webhook storage failures', async () => {
+    const mcSecret = 'mc-test-secret-0123456789abcdef';
+    const billingService = createBillingService({
+      env: {
+        MAKECOMMERCE_SHOP_ID: 'shop-123',
+        MAKECOMMERCE_SECRET_KEY: mcSecret
+      }
+    });
+    const app = createApp({ billingService });
+
+    const tinyPayload = JSON.stringify({
+      merchant_data: 'pro_annual',
+      reference: 'KULV-2026-TINY01',
+      amount: '0.01',
+      currency: 'EUR',
+      status: 'COMPLETED',
+      shop: 'shop-123'
+    });
+    const tinyMac = computeMakeCommerceMac(tinyPayload, mcSecret);
+    const tinyRes = await request(app)
+      .post('/api/webhooks/makecommerce')
+      .type('form')
+      .send({ json: tinyPayload, mac: tinyMac });
+    expect(tinyRes.status).toBe(400);
+    expect(tinyRes.body.code).toBe('AMOUNT_MISMATCH');
+
+    const failingStore: BillingOrderStore = {
+      isDurable: true,
+      get: async () => {
+        throw new Error('Firestore temporarily unavailable');
+      },
+      set: async () => {}
+    };
+    const montonioSecret = 'montonio-secret-0123456789abcdef';
+    const failingService = createBillingService({
+      env: { MONTONIO_ACCESS_KEY: 'ak', MONTONIO_SECRET_KEY: montonioSecret },
+      orderStore: failingStore
+    });
+    const failingApp = createApp({ billingService: failingService, orderStore: failingStore });
+    const jwt = signHs256Jwt(
+      { merchantReference: 'KULV-2026-ERR001', paymentStatus: 'PAID', grandTotal: 29.0 },
+      montonioSecret
+    );
+    const errRes = await request(failingApp).post('/api/webhooks/montonio').send({ orderToken: jwt });
+    expect(errRes.status).toBe(503);
+    expect(errRes.body.code).toBe('WEBHOOK_STORAGE_ERROR');
   });
 });

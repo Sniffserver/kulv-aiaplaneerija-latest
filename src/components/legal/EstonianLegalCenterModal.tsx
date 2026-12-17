@@ -75,7 +75,6 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
 }) => {
   const isEn = language === 'en';
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
   const tabRefs = useRef<Partial<Record<LegalTabId, HTMLButtonElement | null>>>({});
   const copyTimerRef = useRef<number | null>(null);
 

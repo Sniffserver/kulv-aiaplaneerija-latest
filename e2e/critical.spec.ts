@@ -33,6 +33,7 @@ test.describe('KÜLV Critical Flows', () => {
     await expect(page.getByTestId('planner_mode_3d_btn')).toHaveCount(0);
 
     // Toggle seasonal sun-exposure heatmap
+    await page.getByTestId('yard_tools_drawer_toggle').click();
     await page.getByTestId('sun_heatmap_toggle_btn').click();
     await expect(page.getByTestId('sun_heatmap_legend')).toBeVisible();
     await expect(page.getByTestId('sun_heatmap_overlay_layer')).toBeVisible();
@@ -82,10 +83,15 @@ test.describe('KÜLV Critical Flows', () => {
     if ((await dockToggle.getAttribute('aria-expanded')) === 'false') {
       await dockToggle.click();
     }
+    const expandCatalogBtn = page.getByTestId('dock_expand_catalog_btn');
+    if (await expandCatalogBtn.isVisible() && (await expandCatalogBtn.getAttribute('aria-expanded')) === 'false') {
+      await expandCatalogBtn.click();
+    }
     await expect(page.getByTestId('dock_tab_structures')).toBeVisible();
     await expect(page.getByTestId('dock_tab_infrastructure')).toBeVisible();
     await expect(page.getByTestId('tool_polygon_btn')).toBeVisible();
     await expect(page.getByTestId('tool_polyline_btn')).toBeVisible();
+    await page.getByTestId('yard_tools_drawer_toggle').click();
     await expect(page.getByTestId('yard_open_cadastral_search_btn')).toBeVisible();
     await page.getByTestId('dock_tab_structures').click();
     await expect(page.getByTestId('preset_card_preset_house')).toBeVisible();
@@ -208,8 +214,8 @@ test.describe('KÜLV Critical Flows', () => {
       await navigateToScreen(page, check.screen);
       await expect(page.getByTestId(check.titleId)).toHaveText(check.expected);
       if (check.screen === 'calendar') {
-        await expect(page.getByText('Today').first()).toBeVisible();
-        await expect(page.getByText('Tomorrow').first()).toBeVisible();
+        await expect(page.getByText('Today').locator('visible=true').first()).toBeVisible();
+        await expect(page.getByText('Tomorrow').locator('visible=true').first()).toBeVisible();
         await expect(page.getByText(/Vahelduv pilvisus/i)).toHaveCount(0);
       }
       const hasOverflow = await page.evaluate(
@@ -361,6 +367,11 @@ test.describe('KÜLV Critical Flows', () => {
         await removeBtn.click();
       }
       await cell.click();
+      const mobileSheet = page.getByTestId('mobile_cell_sheet');
+      if (await mobileSheet.isVisible()) {
+        await page.keyboard.press('Escape');
+        await expect(mobileSheet).toBeHidden();
+      }
     };
 
     await plantAtCell(dockTomat, 0, 0);
@@ -368,6 +379,7 @@ test.describe('KÜLV Critical Flows', () => {
     await plantAtCell(dockKartul, 0, 1);
 
     // Toggle Companion Links overlay ON
+    await page.getByTestId('bed_view_options_toggle').click();
     const linksToggle = page.getByTestId('toggle_companion_links_btn');
     await expect(linksToggle).toBeVisible();
     await linksToggle.click();
@@ -397,6 +409,7 @@ test.describe('KÜLV Critical Flows', () => {
     // Close Bed Detail Drawer to return to Yard Master Plan 2D Canvas and toggle Companion Overlay
     await page.getByTestId('close_bed_drawer_btn').click();
     await expect(page.getByTestId('bed_detail_drawer')).not.toBeVisible();
+    await page.getByTestId('yard_tools_drawer_toggle').click();
     const yardCompanionToggle = page.getByTestId('companion_overlay_toggle_btn');
     await expect(yardCompanionToggle).toBeVisible();
     await yardCompanionToggle.click();
@@ -600,6 +613,7 @@ test.describe('KÜLV Critical Flows', () => {
   }) => {
     await page.goto('/');
 
+    await page.getByTestId('home_deep_dive_tab_climate').click();
     const widget = page.getByTestId('estonian_frost_microclimate_widget');
     await expect(widget).toBeVisible();
     await expect(page.getByTestId('frost_7night_strip')).toBeVisible();

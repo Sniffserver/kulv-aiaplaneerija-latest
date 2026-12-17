@@ -566,6 +566,17 @@ export function createApp(deps: AppDependencies = {}): Express {
     options: { required?: boolean } = {}
   ): Promise<{ ok: true; user: VerifiedFirebaseUser | null } | { ok: false }> => {
     const authResult = await verifyRequestAuth(req, authVerifier);
+    if (authResult.error === 'AUTH_NOT_CONFIGURED') {
+      if (options.required) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.status(503).json({
+          error: 'Authentication service is not configured on the server.',
+          code: 'AUTH_NOT_CONFIGURED'
+        });
+        return { ok: false };
+      }
+      return { ok: true, user: null };
+    }
     if (authResult.error) {
       res.setHeader('Cache-Control', 'no-store');
       res.status(401).json({
@@ -1217,10 +1228,7 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   app.get('/api/affiliate/metrics', billingLimiter, async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (
-      process.env.ADMIN_METRICS_TOKEN?.trim() ||
-      (production && authVerifier.isConfigured())
-    ) {
+    if (production || Boolean(process.env.ADMIN_METRICS_TOKEN?.trim())) {
       const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
       if (!isAdmin) {
         return res.status(403).json({ error: 'Admin privileges required.', code: 'ADMIN_REQUIRED' });
@@ -1379,7 +1387,8 @@ export function createApp(deps: AppDependencies = {}): Express {
       if (error instanceof BillingServiceError) {
         return res.status(error.status).json({ error: error.message, code: error.code });
       }
-      return res.status(400).json({ error: 'Webhook verification failed.', code: 'INVALID_WEBHOOK' });
+      console.error('[KÜLV Webhook] Montonio processing error:', error);
+      return res.status(503).json({ error: 'Temporary webhook persistence failure.', code: 'WEBHOOK_STORAGE_ERROR' });
     }
   });
 
@@ -1401,7 +1410,8 @@ export function createApp(deps: AppDependencies = {}): Express {
         if (error instanceof BillingServiceError) {
           return res.status(error.status).json({ error: error.message, code: error.code });
         }
-        return res.status(400).json({ error: 'Webhook verification failed.', code: 'INVALID_WEBHOOK' });
+        console.error('[KÜLV Webhook] MakeCommerce processing error:', error);
+        return res.status(503).json({ error: 'Temporary webhook persistence failure.', code: 'WEBHOOK_STORAGE_ERROR' });
       }
     }
   );
@@ -1409,6 +1419,15 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.use('/api', createApiLimiter(trustProxyHops), (_req: Request, res: Response) => {
     res.status(404).json({
       error: 'Not found'
+    });
+  });
+
+  app.use('/api', (err: unknown, _req: Request, res: Response, _next: express.NextFunction) => {
+    console.error('[KÜLV API] Unhandled error:', err);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(500).json({
+      error: 'Internal server error.',
+      code: 'INTERNAL_ERROR'
     });
   });
 

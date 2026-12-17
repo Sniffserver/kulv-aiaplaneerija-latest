@@ -1,6 +1,6 @@
 // KÜLV Progressive Web App Service Worker
 // Architecture: Multi-tier caching with dedicated strategies per resource category:
-// - App Shell & Navigation: CacheFirst with offline fallback
+// - App Shell & Navigation: NetworkFirst with offline cache fallback
 // - Hashed static assets (/assets/*): CacheFirst (immutable content hashes)
 // - Static assets (icons, fonts, images): CacheFirst
 // - Weather API (Open-Meteo): NetworkFirst with offline cache fallback
@@ -281,11 +281,13 @@ self.addEventListener('fetch', (event) => {
           if (response && response.status === 200) {
             swWeatherCooldownUntil = 0;
             const clone = response.clone();
-            caches.open(CACHE_NAMES.WEATHER).then((cache) => {
-              return cache.put(event.request, clone).then(() =>
-                pruneCache(CACHE_NAMES.WEATHER, MAX_WEATHER_CACHE_ENTRIES)
-              );
-            });
+            event.waitUntil(
+              caches.open(CACHE_NAMES.WEATHER).then((cache) => {
+                return cache.put(event.request, clone).then(() =>
+                  pruneCache(CACHE_NAMES.WEATHER, MAX_WEATHER_CACHE_ENTRIES)
+                );
+              })
+            );
             return response;
           }
 
@@ -319,9 +321,9 @@ self.addEventListener('fetch', (event) => {
         return fetch(event.request).then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
-            caches.open(CACHE_NAMES.STATIC).then((cache) => {
-              cache.put(event.request, clone);
-            });
+            event.waitUntil(
+              caches.open(CACHE_NAMES.STATIC).then((cache) => cache.put(event.request, clone))
+            );
           }
           return networkResponse;
         });
@@ -338,9 +340,9 @@ self.addEventListener('fetch', (event) => {
         return fetch(event.request).then((response) => {
           if (response && response.status === 200) {
             const clone = response.clone();
-            caches.open(CACHE_NAMES.STATIC).then((cache) => {
-              cache.put(event.request, clone);
-            });
+            event.waitUntil(
+              caches.open(CACHE_NAMES.STATIC).then((cache) => cache.put(event.request, clone))
+            );
           }
           return response;
         }).catch(() => cached);

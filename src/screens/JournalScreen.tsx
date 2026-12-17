@@ -107,7 +107,6 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
   const exportToggleRef = useRef<HTMLButtonElement | null>(null);
   const photoCloseBtnRef = useRef<HTMLButtonElement | null>(null);
-  const photoPreviousFocusRef = useRef<HTMLElement | null>(null);
 
   // Close Export menu on outside click or Escape
   useEffect(() => {
@@ -596,7 +595,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                 }`}
               >
                 <span>{cat.label}</span>
-                <span className="font-mono text-[11px] tabular-nums opacity-80">{cat.count}</span>
+                <span className="font-mono text-[11px] tabular-nums">{cat.count}</span>
               </button>
             );
           })}

@@ -17,19 +17,15 @@ export function generatePrecacheArtifacts(distDir = join(process.cwd(), 'dist'))
   const assetFiles = [];
 
   const LAZY_ONLY_CHUNK_PREFIXES = [
-    'vendor-firebase-',
     'vendor-recharts-',
     'GardenBinderPrintDialog-',
     'BlogScreen-',
     'blogArticles-',
-    'SettingsModal-',
     'PlantDetailDialog-',
     'SoilCompostCarePanel-',
     'OrchardPerennialCarePanel-',
     'SeedTransplantShoppingPanel-',
-    'CropRotationTimeline-',
-    'BedDetailDrawer-',
-    'GardenCanvasScreen-'
+    'CropRotationTimeline-'
   ];
 
   const distAssetsDir = join(distDir, 'assets');

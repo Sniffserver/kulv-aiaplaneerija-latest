@@ -82,7 +82,9 @@ export function createFirestoreQuotaBackend(
             updatedAt: FieldValue.serverTimestamp()
           });
         })
-        .catch(() => {});
+        .catch((err: unknown) => {
+          console.warn('[KÜLV AI Quota] Firestore rollback failed:', err);
+        });
     }
   };
 }

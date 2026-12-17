@@ -93,7 +93,12 @@ export function createFirestoreOrderStore(db: Firestore): BillingOrderStore {
       const subRef = userRef.collection('subscription').doc('active');
 
       if (record.status === 'voided') {
-        await subRef.delete().catch(() => {});
+        await db.runTransaction(async (tx) => {
+          const subSnap = await tx.get(subRef);
+          if (subSnap.exists && subSnap.data()?.merchantReference === record.merchantReference) {
+            tx.delete(subRef);
+          }
+        });
         return;
       }
 

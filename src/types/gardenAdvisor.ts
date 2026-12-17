@@ -44,6 +44,8 @@ export interface GardenAdvisorQuotaSnapshot {
 
 export type GardenAdvisorErrorCode =
   | 'INVALID_INPUT'
+  | 'AUTH_REQUIRED'
+  | 'INVALID_AUTH_TOKEN'
   | 'API_KEY_MISSING'
   | 'API_KEY_INVALID'
   | 'QUOTA_EXCEEDED'

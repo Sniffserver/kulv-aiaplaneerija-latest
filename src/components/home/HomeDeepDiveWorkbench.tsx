@@ -222,7 +222,7 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
                 >
                   {tab.icon}
                   <span>{tab.label}</span>
-                  <span className="font-mono tabular-nums text-[11px] opacity-75">
+                  <span className="font-mono tabular-nums text-[11px]">
                     {tab.detail}
                   </span>
                 </button>

@@ -107,7 +107,7 @@ export const HerbariumPlateFrame: React.FC<HerbariumPlateFrameProps> = ({
       {showCaption && (
         <figcaption className="pt-1.5 px-1 flex items-center justify-between gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
           <span className="font-serif-display italic truncate">{caption}</span>
-          <span className="font-mono text-[10px] tabular-nums shrink-0 opacity-80">{plateNumber}</span>
+          <span className="font-mono text-[10px] tabular-nums shrink-0">{plateNumber}</span>
         </figcaption>
       )}
     </figure>

@@ -702,7 +702,12 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     : `Kuumakse: ${formatEurCents(590, language)}/kuu (sh 24% KM)`}
               </span>
             </div>
-            <div className="overflow-x-auto">
+            <div
+              className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] rounded-lg"
+              tabIndex={0}
+              role="region"
+              aria-label={isEn ? 'Plan comparison table' : 'Pakettide võrdlustabel'}
+            >
               <table className="w-full border-collapse text-left text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-[var(--kulv-border,#C9BFA9)] text-[var(--kulv-text-muted,#5F675A)]">

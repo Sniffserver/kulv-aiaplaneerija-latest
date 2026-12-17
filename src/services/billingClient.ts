@@ -340,9 +340,11 @@ export async function verifyEntitlementTokenWithServer(
     body: JSON.stringify({ entitlementToken }),
     signal
   });
-  const body = (await response.json().catch(() => ({}))) as Partial<EntitlementVerificationResponse>;
+  const body = (await response.json().catch(() => ({}))) as Partial<EntitlementVerificationResponse> & {
+    code?: string;
+  };
   if (!response.ok) {
-    return { valid: false, reason: body.reason || `HTTP_${response.status}` };
+    return { valid: false, reason: body.reason || body.code || `HTTP_${response.status}` };
   }
   return {
     valid: Boolean(body.valid),

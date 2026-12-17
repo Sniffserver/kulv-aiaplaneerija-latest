@@ -1,6 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { navigateToScreen as navigateToTab } from './helpers';
+import { bypassFirstVisitLanding, navigateToScreen as navigateToTab } from './helpers';
 
 const MOCK_OPEN_METEO_RESPONSE = {
   current: {
@@ -91,6 +91,7 @@ async function assertAllVisibleImagesLoaded(page: Page, viewLabel: string) {
 
 test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
   test.beforeEach(async ({ page }) => {
+    await bypassFirstVisitLanding(page);
     await page.context().route(/api\.open-meteo\.com/, async (route) => {
       await route.fulfill({
         status: 200,
@@ -100,12 +101,20 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     });
   });
 
+  test('avalik maandumisleht ja hinnakiri on ligipääsetavad', async ({ page }) => {
+    await page.goto('/#landing');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await assertAllVisibleImagesLoaded(page, 'landing');
+    await assertNoCriticalOrSeriousViolations(page, 'landing');
+  });
+
   test('avaleht ja pildid on ligipääsetavad', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await assertAllVisibleImagesLoaded(page, 'home');
     await assertNoCriticalOrSeriousViolations(page, 'home');
 
+    await page.getByTestId('home_deep_dive_tab_climate').click();
     const frostCalBtn = page.getByTestId('frost_toggle_calibrator_btn');
     await expect(frostCalBtn).toBeVisible();
     await frostCalBtn.click();
@@ -128,6 +137,7 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await expect(page.getByTestId('planner_mode_yard_btn')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'garden-yard-plan');
 
+    await page.getByTestId('yard_tools_drawer_toggle').click();
     await page.getByTestId('sun_heatmap_toggle_btn').click();
     await expect(page.getByTestId('sun_heatmap_legend')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'garden-sun-heatmap');
@@ -171,7 +181,7 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await expect(page.getByTestId('weekly_task_scheduler')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'calendar-weekly-tasks');
 
-    await page.getByRole('tab', { name: /Kaardid/i }).click();
+    await page.getByTestId('calendar_tab_cards').click();
     await assertNoCriticalOrSeriousViolations(page, 'calendar-cards');
 
     await page.getByTestId('calendar_tab_seeds').click();
@@ -180,6 +190,7 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
 
     await page.getByTestId('seed_tab_vault').click();
     await expect(page.getByTestId('seed_vault_view')).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
     await assertNoCriticalOrSeriousViolations(page, 'calendar-seed-vault');
   });
 
@@ -201,6 +212,7 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
 
     await page.locator('button:has-text("Loe edasi"), button:has-text("Read article")').first().click();
     await expect(page.locator('article')).toBeVisible();
+    await page.waitForTimeout(250);
     await assertAllVisibleImagesLoaded(page, 'blog-article');
     await assertNoCriticalOrSeriousViolations(page, 'blog-article');
   });
@@ -213,6 +225,7 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await assertAllVisibleImagesLoaded(page, 'home-dark');
     await assertNoCriticalOrSeriousViolations(page, 'home-dark');
 
+    await page.getByTestId('home_deep_dive_tab_climate').click();
     const frostCalBtnDark = page.getByTestId('frost_toggle_calibrator_btn');
     await expect(frostCalBtnDark).toBeVisible();
     await frostCalBtnDark.click();

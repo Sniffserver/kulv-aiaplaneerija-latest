@@ -70,7 +70,6 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
   const [checkoutError, setCheckoutError] = useState<{ code: string; message: string } | null>(null);
   const [redirectInfo, setRedirectInfo] = useState<{ paymentUrl: string; merchantReference: string } | null>(null);
 
-  const previousActiveRef = useRef<HTMLElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
   const monthlyRadioRef = useRef<HTMLButtonElement>(null);

@@ -11,7 +11,11 @@ const FOCUSABLE_SELECTOR = [
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true'
+    (el) =>
+      !el.hasAttribute('disabled') &&
+      el.getAttribute('aria-hidden') !== 'true' &&
+      !el.hidden &&
+      !el.closest('[hidden]')
   );
 }
 
@@ -66,7 +70,16 @@ export function useDialogFocusTrap({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        const container = containerRef.current;
+        if (container && typeof document !== 'undefined') {
+          const openDialogs = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]'));
+          if (openDialogs.length > 0 && openDialogs[openDialogs.length - 1] !== container && !openDialogs[openDialogs.length - 1].contains(container)) {
+            return;
+          }
+        }
         if (onCloseRef.current) {
+          event.preventDefault();
+          event.stopPropagation();
           onCloseRef.current();
         }
         return;

@@ -452,7 +452,7 @@ export const BlogScreen: React.FC = () => {
                     : 'Rahvatarkus · Eesti taluaia pärimus'
                   : `${activeArticle.author} · ${activeArticle.authorRole}`}
               </div>
-              <div className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+              <div className="text-xs text-[var(--kulv-text,#2A2E24)]">
                 {activeArticle.institutionalAffiliation}
               </div>
             </div>
@@ -802,7 +802,7 @@ export const BlogScreen: React.FC = () => {
               >
                 {isFolk && <Feather size={13} aria-hidden="true" />}
                 <span>{language === 'en' ? cat.labelEn : cat.labelEt}</span>
-                <span aria-hidden="true" className="font-mono tabular-nums text-[11px] opacity-80">
+                <span aria-hidden="true" className="font-mono tabular-nums text-[11px]">
                   {categoryCounts[cat.id]}
                 </span>
               </button>
@@ -858,7 +858,7 @@ export const BlogScreen: React.FC = () => {
               }`}
             >
               <span>{language === 'en' ? season.labelEn : season.labelEt}</span>
-              <span aria-hidden="true" className="font-mono tabular-nums text-[11px] opacity-80">
+              <span aria-hidden="true" className="font-mono tabular-nums text-[11px]">
                 {seasonCounts[season.id]}
               </span>
             </button>

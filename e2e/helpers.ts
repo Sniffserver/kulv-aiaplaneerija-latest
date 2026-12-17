@@ -34,7 +34,18 @@ export const MOCK_OPEN_METEO_RESPONSE = {
   }
 };
 
+export async function bypassFirstVisitLanding(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    try {
+      window.localStorage.setItem('kulv_landing_seen_v1', '1');
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+  });
+}
+
 export async function mockWeatherApis(page: Page): Promise<void> {
+  await bypassFirstVisitLanding(page);
   await page.route('**/api/weather**', async (route) => {
     await route.fulfill({
       status: 200,

@@ -21,7 +21,7 @@ export interface ServerAuthVerifier {
 export interface RequestAuthResult {
   authenticated: boolean;
   user: VerifiedFirebaseUser | null;
-  error: 'INVALID_AUTH_TOKEN' | null;
+  error: 'INVALID_AUTH_TOKEN' | 'AUTH_NOT_CONFIGURED' | null;
 }
 
 export interface FirebaseAdminServices {
@@ -164,8 +164,11 @@ export async function verifyRequestAuth(
   }
 
   const token = extractBearerToken(rawHeader);
-  if (!token || !verifier.isConfigured()) {
+  if (!token) {
     return { authenticated: false, user: null, error: 'INVALID_AUTH_TOKEN' };
+  }
+  if (!verifier.isConfigured()) {
+    return { authenticated: false, user: null, error: 'AUTH_NOT_CONFIGURED' };
   }
 
   const user = await verifier.verifyIdToken(token);

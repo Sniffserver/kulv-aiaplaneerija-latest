@@ -296,7 +296,13 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                 <span className="text-[11px] font-bold mt-0.5 text-center max-w-[78px] truncate text-[var(--kulv-text,#2A2E24)]">
                   {plant.name}
                 </span>
-                <span className="text-[10px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                <span
+                  className={`text-[10px] font-mono tabular-nums ${
+                    isSelected
+                      ? 'text-[var(--kulv-text,#2A2E24)]'
+                      : 'text-[var(--kulv-text-muted,#5F675A)]'
+                  }`}
+                >
                   {plant.spacingCm} cm
                 </span>
                 {compat?.status === 'good' && (

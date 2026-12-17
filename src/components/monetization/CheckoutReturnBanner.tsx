@@ -42,7 +42,7 @@ export const CheckoutReturnBanner: React.FC<CheckoutReturnBannerProps> = ({
   pendingPollIntervalMs = DEFAULT_PENDING_POLL_INTERVAL_MS
 }) => {
   const isEn = language === 'en';
-  const { user } = useAuth();
+  const { user, authReady } = useAuth();
   const { syncVerifiedPlanToCloud } = useCloudSync();
   const [loading, setLoading] = useState<boolean>(true);
   const [order, setOrder] = useState<OrderVerificationResponse | null>(null);
@@ -126,6 +126,7 @@ export const CheckoutReturnBanner: React.FC<CheckoutReturnBannerProps> = ({
   );
 
   useEffect(() => {
+    if (authReady === false) return;
     setCloudSynced(false);
     setAutoPollCount(0);
     void runVerification(false);
@@ -139,7 +140,7 @@ export const CheckoutReturnBanner: React.FC<CheckoutReturnBannerProps> = ({
         window.clearTimeout(copyTimerRef.current);
       }
     };
-  }, [runVerification]);
+  }, [authReady, runVerification]);
 
   // Calm, bounded auto-polling when Estonian bank-link webhook is still pending
   useEffect(() => {

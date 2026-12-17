@@ -567,7 +567,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   >
                     {intent.icon}
                     <span>{intent.label}</span>
-                    <span className="font-mono text-[11px] tabular-nums opacity-75">{intent.count}</span>
+                    <span className="font-mono text-[11px] tabular-nums">{intent.count}</span>
                   </button>
                 );
               })}
@@ -591,7 +591,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                     }`}
                   >
                     <span>{language === 'en' ? cat.labelEn : cat.labelEt}</span>
-                    <span className="font-mono text-[11px] tabular-nums opacity-75">{count}</span>
+                    <span className="font-mono text-[11px] tabular-nums">{count}</span>
                   </button>
                 );
               })}

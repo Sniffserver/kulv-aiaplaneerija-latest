@@ -362,13 +362,13 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
       role="dialog"
       aria-modal="true"
       aria-labelledby="garden_binder_dialog_title"
-      className="fixed inset-0 z-[1200] flex items-center justify-center bg-[rgba(25,30,24,0.75)] backdrop-blur-[4px] p-0 sm:p-4"
+      className="kulv-print-overlay fixed inset-0 z-[1200] flex items-center justify-center bg-[rgba(25,30,24,0.75)] backdrop-blur-[4px] p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className="w-full max-w-[960px] h-full sm:h-auto max-h-screen sm:max-h-[92vh] rounded-none sm:rounded-2xl border-0 sm:border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl flex flex-col overflow-hidden"
+        className="kulv-print-shell w-full max-w-[960px] h-full sm:h-auto max-h-screen sm:max-h-[92vh] rounded-none sm:rounded-2xl border-0 sm:border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Top Control Bar (Hidden during print) */}

@@ -226,68 +226,6 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    function isValidCloudSubscriptionDoc(data, userId) {
-      return data.keys().hasAll([
-          'ownerId',
-          'planId',
-          'merchantReference',
-          'entitlementToken',
-          'provider',
-          'expiresAt',
-          'createdAt',
-          'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'ownerId',
-          'planId',
-          'merchantReference',
-          'entitlementToken',
-          'provider',
-          'expiresAt',
-          'amountCents',
-          'originalCents',
-          'discountCents',
-          'netCents',
-          'vatCents',
-          'vatRatePercent',
-          'paymentMethod',
-          'referralCode',
-          'issuedAt',
-          'createdAt',
-          'updatedAt'
-        ])
-        && data.ownerId is string
-        && isValidId(data.ownerId)
-        && data.ownerId == request.auth.uid
-        && data.ownerId == userId
-        && data.planId is string
-        && data.planId in ['pro_monthly', 'pro_annual']
-        && data.merchantReference is string
-        && data.merchantReference.size() >= 11
-        && data.merchantReference.size() <= 54
-        && data.merchantReference.matches('^KULV-[A-Z0-9\\-]{6,48}$')
-        && data.entitlementToken is string
-        && data.entitlementToken.size() >= 20
-        && data.entitlementToken.size() <= 2048
-        && data.entitlementToken.matches('^[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+$')
-        && data.provider is string
-        && data.provider in ['montonio', 'makecommerce']
-        && data.expiresAt is string
-        && data.expiresAt.size() >= 10
-        && data.expiresAt.size() <= 40
-        && (!('amountCents' in data) || (data.amountCents is int && data.amountCents >= 0 && data.amountCents <= 100000))
-        && (!('originalCents' in data) || (data.originalCents is int && data.originalCents >= 0 && data.originalCents <= 100000))
-        && (!('discountCents' in data) || (data.discountCents is int && data.discountCents >= 0 && data.discountCents <= 100000))
-        && (!('netCents' in data) || (data.netCents is int && data.netCents >= 0 && data.netCents <= 100000))
-        && (!('vatCents' in data) || (data.vatCents is int && data.vatCents >= 0 && data.vatCents <= 100000))
-        && (!('vatRatePercent' in data) || (data.vatRatePercent is int && data.vatRatePercent >= 0 && data.vatRatePercent <= 50))
-        && (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod in ['swedbank', 'seb', 'lhv', 'coop', 'luminor', 'card']))
-        && (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 32))
-        && (!('issuedAt' in data) || (data.issuedAt is string && data.issuedAt.size() >= 10 && data.issuedAt.size() <= 40))
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
-    }
-
     function isValidCloudClinicUsageDoc(data, userId, monthKey) {
       return data.keys().hasAll([
           'ownerId',

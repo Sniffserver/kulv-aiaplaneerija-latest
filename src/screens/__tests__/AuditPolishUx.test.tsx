@@ -245,7 +245,7 @@ describe('UX Polish, Mobile Overlay Ergonomics & ET/EN Parity Audit', () => {
     );
 
     const dialog = screen.getByRole('dialog');
-    expect(dialog.className).toContain('z-[1120]');
+    expect(dialog.className).toContain('z-[1220]');
     expect(screen.getByRole('button', { name: 'Close panel' })).toBeInTheDocument();
 
     const results = await axe(container);

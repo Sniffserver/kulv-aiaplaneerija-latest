@@ -11,7 +11,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
   assertFails,
   assertSucceeds,
@@ -69,9 +69,10 @@ describe.skipIf(!EMULATOR_HOST)('Firestore Security Rules (Emulator)', () => {
 
     await assertFails(
       setDoc(doc(unverifiedAlice.firestore(), 'users/alice-uid-123'), {
-        uid: 'alice-uid-123',
+        ownerId: 'alice-uid-123',
         displayName: 'Alice',
         email: 'alice@example.com',
+        schemaVersion: 1,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       })
@@ -79,9 +80,10 @@ describe.skipIf(!EMULATOR_HOST)('Firestore Security Rules (Emulator)', () => {
 
     await assertSucceeds(
       setDoc(doc(verifiedAlice.firestore(), 'users/alice-uid-123'), {
-        uid: 'alice-uid-123',
+        ownerId: 'alice-uid-123',
         displayName: 'Alice',
         email: 'alice@example.com',
+        schemaVersion: 1,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       })
@@ -90,7 +92,8 @@ describe.skipIf(!EMULATOR_HOST)('Firestore Security Rules (Emulator)', () => {
     await assertFails(getDoc(doc(verifiedBob.firestore(), 'users/alice-uid-123')));
     await assertFails(
       updateDoc(doc(verifiedBob.firestore(), 'users/alice-uid-123'), {
-        displayName: 'Hijacked'
+        displayName: 'Hijacked',
+        updatedAt: serverTimestamp()
       })
     );
   });
@@ -104,32 +107,40 @@ describe.skipIf(!EMULATOR_HOST)('Firestore Security Rules (Emulator)', () => {
 
     await assertSucceeds(
       setDoc(doc(db, 'users/alice-uid-123'), {
-        uid: 'alice-uid-123',
+        ownerId: 'alice-uid-123',
         displayName: 'Alice',
         email: 'alice@example.com',
+        schemaVersion: 1,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       })
     );
 
-    // Forged ownerId in bed document
-    await assertFails(
+    // Valid bed succeeds
+    await assertSucceeds(
       setDoc(doc(db, 'users/alice-uid-123/beds/bed-1'), {
-        id: 'bed-1',
-        ownerId: 'bob-uid-456',
+        ownerId: 'alice-uid-123',
+        bedId: 'bed-1',
         name: 'Tomato Bed',
-        width: 120,
-        height: 240,
-        x: 0,
-        y: 0,
-        sunlight: 'full',
-        soilType: 'loam',
+        payload: { width: 120, height: 240 },
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       })
     );
 
-    // Unexpected extra field on user profile
+    // Forged ownerId in bed document fails
+    await assertFails(
+      setDoc(doc(db, 'users/alice-uid-123/beds/bed-2'), {
+        ownerId: 'bob-uid-456',
+        bedId: 'bed-2',
+        name: 'Forged Bed',
+        payload: {},
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      })
+    );
+
+    // Unexpected extra field on user profile fails
     await assertFails(
       updateDoc(doc(db, 'users/alice-uid-123'), {
         role: 'admin',
@@ -142,9 +153,10 @@ describe.skipIf(!EMULATOR_HOST)('Firestore Security Rules (Emulator)', () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const adminDb = ctx.firestore();
       await setDoc(doc(adminDb, 'users/alice-uid-123'), {
-        uid: 'alice-uid-123',
+        ownerId: 'alice-uid-123',
         displayName: 'Alice',
         email: 'alice@example.com',
+        schemaVersion: 1,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
@@ -154,6 +166,7 @@ describe.skipIf(!EMULATOR_HOST)('Firestore Security Rules (Emulator)', () => {
         merchantReference: 'KULV-2026-TEST01',
         entitlementToken: 'token-abc',
         provider: 'montonio',
+        expiresAt: '2027-12-17T00:00:00.000Z',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
@@ -179,14 +192,17 @@ describe.skipIf(!EMULATOR_HOST)('Firestore Security Rules (Emulator)', () => {
         ownerId: 'alice-uid-123',
         planId: 'pro_annual',
         merchantReference: 'KULV-2026-FORGED',
-        entitlementToken: 'forged',
+        entitlementToken: 'forged.token.value12345',
+        provider: 'montonio',
+        expiresAt: '2027-12-17T00:00:00.000Z',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       })
     );
     await assertFails(
       updateDoc(doc(verifiedAlice.firestore(), 'users/alice-uid-123/subscription/active'), {
-        planId: 'pro_lifetime'
+        planId: 'pro_monthly',
+        updatedAt: serverTimestamp()
       })
     );
     await assertFails(deleteDoc(doc(verifiedAlice.firestore(), 'users/alice-uid-123/subscription/active')));

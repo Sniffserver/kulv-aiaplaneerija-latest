@@ -84,7 +84,6 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
   );
 
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
 

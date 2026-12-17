@@ -82,7 +82,7 @@ export const Sheet: React.FC<SheetProps> = ({
       aria-modal="true"
       aria-labelledby="sheet-title"
       aria-describedby={description ? 'sheet-description' : undefined}
-      className="fixed inset-0 z-[1120] flex justify-end"
+      className="fixed inset-0 z-[1220] flex justify-end"
     >
       {/* Backdrop */}
       <div

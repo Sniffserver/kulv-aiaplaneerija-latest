@@ -1,12 +1,13 @@
 /**
- * Client-side Firestore persistence for KÜLV Pro signed entitlement tokens
- * and monotonic monthly AI Plant Clinic diagnosis usage counters.
+ * Client-side Firestore readers & monotonic AI Plant Clinic usage ledger.
  *
  * Security model:
- * - Client writes only under /users/{uid}/subscription/active and /users/{uid}/clinicUsage/{YYYY-MM}
- *   enforced by hardened Firestore Security Rules.
+ * - `/users/{uid}/subscription/active` is read-only for clients; all writes are performed
+ *   server-side by Firebase Admin SDK via `POST /api/billing/sync-subscription` and webhooks.
+ * - Client writes only under `/users/{uid}/clinicUsage/{YYYY-MM}` (monotonic increment enforced
+ *   by Firestore Security Rules).
  * - Server NEVER trusts raw planId strings from Firestore; it cryptographically verifies
- *   the HS256 entitlementToken via POST /api/billing/verify-entitlement and API headers.
+ *   the HS256 entitlementToken via `POST /api/billing/verify-entitlement` and API headers.
  */
 
 import {
@@ -165,97 +166,6 @@ export async function fetchCloudSubscription(
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, subPath);
-  }
-}
-
-function buildOptionalReceiptFields(receipt?: StoredReceiptMetadata): Record<string, unknown> {
-  if (!receipt) return {};
-  const clampCents = (value: number) => Math.max(0, Math.min(100000, Math.round(value)));
-  const fields: Record<string, unknown> = {
-    amountCents: clampCents(receipt.amountCents),
-    netCents: clampCents(receipt.netCents),
-    vatCents: clampCents(receipt.vatCents),
-    vatRatePercent: Math.max(0, Math.min(50, Math.round(receipt.vatRatePercent)))
-  };
-  if (typeof receipt.originalCents === 'number' && Number.isFinite(receipt.originalCents)) {
-    fields.originalCents = clampCents(receipt.originalCents);
-  }
-  if (typeof receipt.discountCents === 'number' && Number.isFinite(receipt.discountCents)) {
-    fields.discountCents = clampCents(receipt.discountCents);
-  }
-  if (receipt.paymentMethod && VALID_PAYMENT_METHODS.has(receipt.paymentMethod)) {
-    fields.paymentMethod = receipt.paymentMethod;
-  }
-  if (receipt.referralCode && receipt.referralCode.trim().length > 0) {
-    fields.referralCode = receipt.referralCode.trim().slice(0, 32);
-  }
-  if (receipt.issuedAt && receipt.issuedAt.length >= 10 && receipt.issuedAt.length <= 40) {
-    fields.issuedAt = receipt.issuedAt;
-  }
-  return fields;
-}
-
-export async function saveCloudSubscription(
-  userId: string,
-  userMeta: CloudUserMeta,
-  plan: StoredVerifiedPlan
-): Promise<boolean> {
-  if (!db || !userId) return false;
-  if (
-    !plan.entitlementToken ||
-    !isCompactJwtFormat(plan.entitlementToken) ||
-    !isValidOrderReferenceFormat(plan.merchantReference) ||
-    !plan.expiresAt ||
-    plan.expiresAt.length < 10 ||
-    plan.expiresAt.length > 40
-  ) {
-    return false;
-  }
-
-  const provider: 'montonio' | 'makecommerce' =
-    plan.provider === 'makecommerce' ? 'makecommerce' : 'montonio';
-
-  const userRef = doc(db, 'users', userId);
-  const subRef = doc(db, 'users', userId, 'subscription', SUBSCRIPTION_DOC_ID);
-  const subPath = `users/${userId}/subscription/${SUBSCRIPTION_DOC_ID}`;
-  const receiptFields = buildOptionalReceiptFields(plan.receipt);
-
-  try {
-    const [userSnap, subSnap] = await Promise.all([getDoc(userRef), getDoc(subRef)]);
-    const batch = writeBatch(db);
-
-    if (!userSnap.exists()) {
-      batch.set(userRef, buildUserProfileSeed(userId, userMeta));
-    }
-
-    if (subSnap.exists()) {
-      batch.update(subRef, {
-        planId: plan.planId,
-        merchantReference: plan.merchantReference.trim(),
-        entitlementToken: plan.entitlementToken.trim(),
-        provider,
-        expiresAt: plan.expiresAt,
-        ...receiptFields,
-        updatedAt: serverTimestamp()
-      });
-    } else {
-      batch.set(subRef, {
-        ownerId: userId,
-        planId: plan.planId,
-        merchantReference: plan.merchantReference.trim(),
-        entitlementToken: plan.entitlementToken.trim(),
-        provider,
-        expiresAt: plan.expiresAt,
-        ...receiptFields,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      });
-    }
-
-    await batch.commit();
-    return true;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, subPath);
   }
 }
 

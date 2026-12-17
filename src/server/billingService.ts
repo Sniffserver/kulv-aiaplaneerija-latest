@@ -780,24 +780,29 @@ export function createBillingService(config: BillingServiceConfig = {}) {
         }
 
         const isoNow = new Date(nowMs).toISOString();
-        await orderStore.set({
-          merchantReference,
-          planId: input.planId,
-          paymentMethod: input.paymentMethod,
-          amountCents: quote.finalCents,
-          originalCents: quote.originalCents,
-          discountCents: quote.discountCents,
-          netCents: quote.netCents,
-          vatCents: quote.vatCents,
-          vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
-          currency: 'EUR',
-          provider: 'montonio',
-          status: 'pending',
-          ownerUid: options?.ownerUid,
-          referralCode: quote.code || undefined,
-          createdAt: isoNow,
-          updatedAt: isoNow
-        });
+        try {
+          await orderStore.set({
+            merchantReference,
+            planId: input.planId,
+            paymentMethod: input.paymentMethod,
+            amountCents: quote.finalCents,
+            originalCents: quote.originalCents,
+            discountCents: quote.discountCents,
+            netCents: quote.netCents,
+            vatCents: quote.vatCents,
+            vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
+            currency: 'EUR',
+            provider: 'montonio',
+            status: 'pending',
+            ownerUid: options?.ownerUid,
+            referralCode: quote.code || undefined,
+            createdAt: isoNow,
+            updatedAt: isoNow
+          });
+        } catch (persistErr: unknown) {
+          console.error('[KÜLV Billing] Failed to persist Montonio order:', persistErr);
+          throw new BillingServiceError(503, 'ORDER_PERSISTENCE_FAILED', 'Could not persist checkout order.');
+        }
 
         return {
           merchantReference,
@@ -879,24 +884,29 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       }
 
       const isoNow = new Date(nowMs).toISOString();
-      await orderStore.set({
-        merchantReference,
-        planId: input.planId,
-        paymentMethod: input.paymentMethod,
-        amountCents: quote.finalCents,
-        originalCents: quote.originalCents,
-        discountCents: quote.discountCents,
-        netCents: quote.netCents,
-        vatCents: quote.vatCents,
-        vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
-        currency: 'EUR',
-        provider: 'makecommerce',
-        status: 'pending',
-        ownerUid: options?.ownerUid,
-        referralCode: quote.code || undefined,
-        createdAt: isoNow,
-        updatedAt: isoNow
-      });
+      try {
+        await orderStore.set({
+          merchantReference,
+          planId: input.planId,
+          paymentMethod: input.paymentMethod,
+          amountCents: quote.finalCents,
+          originalCents: quote.originalCents,
+          discountCents: quote.discountCents,
+          netCents: quote.netCents,
+          vatCents: quote.vatCents,
+          vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
+          currency: 'EUR',
+          provider: 'makecommerce',
+          status: 'pending',
+          ownerUid: options?.ownerUid,
+          referralCode: quote.code || undefined,
+          createdAt: isoNow,
+          updatedAt: isoNow
+        });
+      } catch (persistErr: unknown) {
+        console.error('[KÜLV Billing] Failed to persist MakeCommerce order:', persistErr);
+        throw new BillingServiceError(503, 'ORDER_PERSISTENCE_FAILED', 'Could not persist checkout order.');
+      }
 
       return {
         merchantReference,
@@ -998,8 +1008,13 @@ export function createBillingService(config: BillingServiceConfig = {}) {
         return { ok: false, result: { valid: false, reason: 'TOKEN_EXPIRED' } };
       }
       const ownerUid = typeof decoded.sub === 'string' && decoded.sub.trim() ? decoded.sub.trim() : undefined;
-      if (ownerUid && options?.expectedUid && ownerUid !== options.expectedUid) {
-        return { ok: false, result: { valid: false, reason: 'TOKEN_UID_MISMATCH' } };
+      if (ownerUid) {
+        if (!options?.expectedUid) {
+          return { ok: false, result: { valid: false, reason: 'AUTH_REQUIRED' } };
+        }
+        if (ownerUid !== options.expectedUid) {
+          return { ok: false, result: { valid: false, reason: 'TOKEN_UID_MISMATCH' } };
+        }
       }
       return {
         ok: true,
@@ -1026,8 +1041,13 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     if (existingOrder && existingOrder.status !== 'paid') {
       return { valid: false, reason: 'ORDER_REVOKED' };
     }
-    if (existingOrder?.ownerUid && options?.expectedUid && existingOrder.ownerUid !== options.expectedUid) {
-      return { valid: false, reason: 'TOKEN_UID_MISMATCH' };
+    if (existingOrder?.ownerUid) {
+      if (!options?.expectedUid) {
+        return { valid: false, reason: 'AUTH_REQUIRED' };
+      }
+      if (existingOrder.ownerUid !== options.expectedUid) {
+        return { valid: false, reason: 'TOKEN_UID_MISMATCH' };
+      }
     }
     return {
       valid: true,
@@ -1048,8 +1068,13 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     if (existingOrder && existingOrder.status !== 'paid') {
       return { valid: false, reason: 'ORDER_REVOKED' };
     }
-    if (existingOrder?.ownerUid && options?.expectedUid && existingOrder.ownerUid !== options.expectedUid) {
-      return { valid: false, reason: 'TOKEN_UID_MISMATCH' };
+    if (existingOrder?.ownerUid) {
+      if (!options?.expectedUid) {
+        return { valid: false, reason: 'AUTH_REQUIRED' };
+      }
+      if (existingOrder.ownerUid !== options.expectedUid) {
+        return { valid: false, reason: 'TOKEN_UID_MISMATCH' };
+      }
     }
     return {
       valid: true,
@@ -1248,6 +1273,11 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       throw new BillingServiceError(400, 'INVALID_CURRENCY', 'Unsupported webhook currency');
     }
 
+    const configuredShopId = getEnv().MAKECOMMERCE_SHOP_ID?.trim();
+    if (configuredShopId && typeof payload.shop === 'string' && payload.shop.trim() && payload.shop.trim() !== configuredShopId) {
+      throw new BillingServiceError(401, 'SHOP_MISMATCH', 'MakeCommerce shop ID mismatch');
+    }
+
     const parsedAmountNum =
       typeof payload.amount === 'number' || typeof payload.amount === 'string'
         ? Number(payload.amount)
@@ -1269,10 +1299,28 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       throw new BillingServiceError(409, 'ORDER_ALREADY_VOIDED', 'Cannot mark a voided order as paid');
     }
 
-    const planId: PaidBillingPlanId =
-      existing?.planId ??
-      (payload.merchant_data === 'pro_monthly' ? 'pro_monthly' : 'pro_annual');
+    let planId: PaidBillingPlanId;
+    if (existing) {
+      planId = existing.planId;
+    } else if (payload.merchant_data === 'pro_monthly') {
+      planId = 'pro_monthly';
+    } else if (payload.merchant_data === 'pro_annual') {
+      planId = 'pro_annual';
+    } else if (reportedCents === 590) {
+      planId = 'pro_monthly';
+    } else if (reportedCents === 2900) {
+      planId = 'pro_annual';
+    } else {
+      throw new BillingServiceError(400, 'UNKNOWN_ORDER', 'Unknown order reference and unmapped amount');
+    }
+
     const planSpec = BILLING_PLANS.find((p) => p.id === planId);
+    if (!existing && mappedStatus === 'paid') {
+      const minExpectedCents = Math.round((planSpec?.priceCents ?? 2900) * 0.7);
+      if (reportedCents === null || reportedCents < minExpectedCents) {
+        throw new BillingServiceError(400, 'AMOUNT_MISMATCH', 'Webhook amount is below minimum plan price');
+      }
+    }
     const amountCents = existing?.amountCents ?? reportedCents ?? (planSpec?.priceCents ?? 2900);
     const originalCents = existing?.originalCents ?? Math.max(amountCents, planSpec?.priceCents ?? amountCents);
     const discountCents = existing?.discountCents ?? Math.max(0, originalCents - amountCents);
@@ -1391,23 +1439,32 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     }
     const existingOrder = await orderStore.get(verified.merchantReference);
     const nowIso = new Date(getNow()).toISOString();
-    const record: StoredOrderRecord = existingOrder ?? {
-      merchantReference: verified.merchantReference,
-      planId: verified.planId,
-      paymentMethod: 'swedbank',
-      amountCents: verified.planId === 'pro_monthly' ? 590 : 2900,
-      originalCents: verified.planId === 'pro_monthly' ? 590 : 2900,
-      discountCents: 0,
-      ...computeEstonianVatBreakdown(verified.planId === 'pro_monthly' ? 590 : 2900, ESTONIAN_VAT_RATE_PERCENT),
-      vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
-      currency: 'EUR',
-      provider: 'montonio',
-      status: 'paid',
-      ownerUid: uid,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      expiresAt: verified.expiresAt
-    };
+    const record: StoredOrderRecord = existingOrder
+      ? {
+          ...existingOrder,
+          ownerUid: existingOrder.ownerUid ?? uid,
+          updatedAt: nowIso
+        }
+      : {
+          merchantReference: verified.merchantReference,
+          planId: verified.planId,
+          paymentMethod: 'swedbank',
+          amountCents: verified.planId === 'pro_monthly' ? 590 : 2900,
+          originalCents: verified.planId === 'pro_monthly' ? 590 : 2900,
+          discountCents: 0,
+          ...computeEstonianVatBreakdown(verified.planId === 'pro_monthly' ? 590 : 2900, ESTONIAN_VAT_RATE_PERCENT),
+          vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
+          currency: 'EUR',
+          provider: 'montonio',
+          status: 'paid',
+          ownerUid: uid,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          expiresAt: verified.expiresAt
+        };
+    if (!existingOrder || !existingOrder.ownerUid) {
+      await orderStore.set(record);
+    }
     if (orderStore.syncUserSubscription) {
       await orderStore.syncUserSubscription(uid, record, rawEntitlementToken.trim());
     }

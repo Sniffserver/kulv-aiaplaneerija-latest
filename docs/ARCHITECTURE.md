@@ -153,10 +153,11 @@ npm run test:e2e
 ## 14. Supported import/export format versions and backend synchronization
 
 - **JSON Backup:** backup and sync payloads carry schema version 10 and include garden items, tasks, journal pages, settings, custom plants, structures, devices, observations, canonical yard plans, planting history, scenarios and deliberate crop-rotation overrides.
-- **Backend Sync:** optional push/pull to FastAPI server (/api/sync) with optimistic concurrency revision tracking. The server merges only supplied non-null sections; an explicit empty list clears a section.
+- **Backend Sync:** optional push/pull to Firebase Firestore (`src/services/cloudSyncService.ts`) and Express 5 API routes (`server.ts`).
 
 ## 15. Testing and verification
 
-- **Unit Tests:** `npm run test` (Vitest) covering geometry, clearances, rotations, solar calculations, and Warning UX.
+- **Unit Tests:** `npm run test` (Vitest) covering geometry, clearances, rotations, solar calculations, billing, quotas, and Firestore rules.
+- **End-to-End & Accessibility:** `npm run test:e2e` (Playwright + `axe-core` WCAG 2.2 AA).
 - **Benchmarks:** `src/tests/benchmarkScenes.test.ts` evaluates 50, 200, 500, 1,000 and 2,000-object scenes. CI prints baseline timing measurements before optimization so future changes can be compared to the same synthetic geometry.
 - **Accessibility:** Tested in `src/tests/a11y.test.ts` and `src/tests/warningUx.test.ts`, plus Playwright E2E with Axe WCAG 2.2 scanning.
