@@ -22,6 +22,7 @@ import {
 import { useGarden } from '../context/GardenContext';
 import { NORDIC_REGIONAL_FROST_DATA } from '../logic/plantingCalendar';
 import { applyPaletteToDOM } from '../lib/theme';
+import { formatCount } from '../logic/pluralize';
 import { PwaInstallButton } from './pwa/PwaInstallButton';
 import { CloudSyncPanel } from './account/CloudSyncPanel';
 import {
@@ -357,7 +358,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setBackupStatus({
       type: 'success',
       message: isEn
-        ? `Backup downloaded (${beds.length} ${beds.length === 1 ? 'bed' : 'beds'}, ${journal.length} ${journal.length === 1 ? 'journal entry' : 'journal entries'}).`
+        ? `Backup downloaded (${formatCount(beds.length, { one: '{count} bed', other: '{count} beds' }, 'en')}, ${formatCount(journal.length, { one: '{count} journal entry', other: '{count} journal entries' }, 'en')}).`
         : `Varukoopia alla laaditud (${formatEtCount(beds.length, 'peenar', 'peenart')}, ${formatEtCount(journal.length, 'päeviku sissekanne', 'päeviku sissekannet')}).`
     });
   };
@@ -378,8 +379,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setBackupStatus({
         type: 'error',
         message: isEn
-          ? 'Please select a valid .json backup file.'
-          : 'Palun vali kehtiv .json varukoopia fail.'
+          ? 'Choose a KÜLV .json backup file exported from Settings → Data.'
+          : 'Vali KÜLV .json varukoopia fail, mis on eksporditud Seaded → Andmed vaatest.'
       });
       resetInput();
       return;
@@ -389,8 +390,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setBackupStatus({
         type: 'error',
         message: isEn
-          ? 'Backup file exceeds the 5 MB safety limit.'
-          : 'Varukoopia fail ületab 5 MB turvalimiidi.'
+          ? 'Backup file exceeds the 5 MB limit. Export a smaller backup or choose another .json file.'
+          : 'Varukoopia fail ületab 5 MB piiri. Ekspordi väiksem varukoopia või vali teine .json fail.'
       });
       resetInput();
       return;
@@ -403,7 +404,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         setPendingRestore(null);
         setBackupStatus({
           type: 'error',
-          message: isEn ? 'The selected backup file is empty.' : 'Valitud varukoopia fail on tühi.'
+          message: isEn
+            ? 'This backup file is empty. Choose a different KÜLV .json backup file and try again.'
+            : 'Valitud varukoopia fail on tühi. Vali teine KÜLV .json varukoopia fail ja proovi uuesti.'
         });
         return;
       }
@@ -424,8 +427,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           setBackupStatus({
             type: 'error',
             message: isEn
-              ? 'This JSON file does not look like a KÜLV garden backup.'
-              : 'See JSON-fail ei sisalda KÜLV varukoopia andmeid.'
+              ? 'This JSON file is not a KÜLV garden backup. Choose a .json file exported from KÜLV.'
+              : 'See JSON-fail ei ole KÜLV aiavarukoopia. Vali KÜLV-ist eksporditud .json fail.'
           });
           return;
         }
@@ -451,8 +454,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         setBackupStatus({
           type: 'error',
           message: isEn
-            ? 'Could not parse this backup file. Please choose a valid KÜLV .json backup.'
-            : 'Varukoopia faili lugemine ebaõnnestus. Palun vali kehtiv KÜLV .json fail.'
+            ? 'Unable to read this backup file. Check that it is an unmodified KÜLV .json backup and try again.'
+            : 'Varukoopia faili ei saanud lugeda. Kontrolli, et see on muutmata KÜLV .json fail, ja proovi uuesti.'
         });
       }
     };
@@ -461,7 +464,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setPendingRestore(null);
       setBackupStatus({
         type: 'error',
-        message: isEn ? 'Failed to read the selected file.' : 'Faili lugemine ebaõnnestus.'
+        message: isEn
+          ? 'Unable to read the selected file. Check file permissions and choose the backup again.'
+          : 'Valitud faili ei saanud lugeda. Kontrolli faili õigusi ja vali varukoopia uuesti.'
       });
     };
     reader.readAsText(file);
@@ -643,7 +648,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Scrollable Tab Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-5">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 flex flex-col gap-5">
           {/* TAB 1: General & Appearance (default — keeps primary toggles & E2E targets immediate) */}
           {activeTab === 'general' && (
             <>
@@ -785,7 +790,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {
                     key: 'calmFocusMode' as const,
                     testId: 'settings_toggle_calm_focus',
-                    title: isEn ? 'Calm Focus (One Step at a Time)' : 'Rahulik fookus (üks samm korraga)',
+                    title: isEn ? 'Calm focus (one step at a time)' : 'Rahulik fookus (üks samm korraga)',
                     desc: isEn
                       ? 'Spotlight one task with a silent 5/10/15m timer and tuck extra panels away.'
                       : 'Tõstab esile ühe aiatöö vaikse 5/10/15 min taimeriga ja peidab lisapaneelid.'
@@ -793,7 +798,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {
                     key: 'easyReadMode' as const,
                     testId: 'settings_toggle_easy_read',
-                    title: isEn ? 'Easy Read Typography' : 'Mugav lugemisvaade (suurem kiri)',
+                    title: isEn ? 'Easy read typography' : 'Mugav lugemisvaade (suurem kiri)',
                     desc: isEn
                       ? 'Slightly larger text size and airier line spacing for easier scanning.'
                       : 'Veidi suurem kiri ja õhulisem reavahe rahulikumaks lugemiseks.'
@@ -801,7 +806,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {
                     key: 'reducedMotion' as const,
                     testId: 'settings_toggle_reduced_motion',
-                    title: isEn ? 'Still Mode (Reduced Motion)' : 'Rahulik liikumine (vähem animatsioone)',
+                    title: isEn ? 'Still mode (reduced motion)' : 'Rahulik liikumine (vähem animatsioone)',
                     desc: isEn
                       ? 'Turns off transitions and animations across KÜLV.'
                       : 'Peatab üleminekud ja animatsioonid kogu rakenduses.'
@@ -1290,7 +1295,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </span>
                   <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
                     {isEn
-                      ? `${beds.length} ${beds.length === 1 ? 'bed' : 'beds'} · ${journal.length} ${journal.length === 1 ? 'note' : 'notes'} · ${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}`
+                      ? `${formatCount(beds.length, { one: '{count} bed', other: '{count} beds' }, 'en')} · ${formatCount(journal.length, { one: '{count} note', other: '{count} notes' }, 'en')} · ${formatCount(tasks.length, { one: '{count} task', other: '{count} tasks' }, 'en')}`
                       : `${formatEtCount(beds.length, 'peenar', 'peenart')} · ${formatEtCount(journal.length, 'kirje', 'kirjet')} · ${formatEtCount(tasks.length, 'töö', 'tööd')}`}
                   </span>
                 </div>
@@ -1349,7 +1354,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                     <div className="text-xs font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-semibold">
                       {isEn
-                        ? `${pendingRestore.bedsCount} ${pendingRestore.bedsCount === 1 ? 'bed' : 'beds'} · ${pendingRestore.journalCount} ${pendingRestore.journalCount === 1 ? 'note' : 'notes'} · ${pendingRestore.tasksCount} ${pendingRestore.tasksCount === 1 ? 'task' : 'tasks'}`
+                        ? `${formatCount(pendingRestore.bedsCount, { one: '{count} bed', other: '{count} beds' }, 'en')} · ${formatCount(pendingRestore.journalCount, { one: '{count} note', other: '{count} notes' }, 'en')} · ${formatCount(pendingRestore.tasksCount, { one: '{count} task', other: '{count} tasks' }, 'en')}`
                         : `${formatEtCount(pendingRestore.bedsCount, 'peenar', 'peenart')} · ${formatEtCount(pendingRestore.journalCount, 'kirje', 'kirjet')} · ${formatEtCount(pendingRestore.tasksCount, 'töö', 'tööd')}`}
                     </div>
 
@@ -1481,8 +1486,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
                 <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                   {isEn
-                    ? 'Clears custom edits and restores the starter Estonian garden layout, sample beds, and seasonal tasks.'
-                    : 'Kustutab muudatused ja taastab näidispeenrad, aiatööd ning algse aiaplaani.'}
+                    ? `Clears custom edits (${formatCount(beds.length, { one: '{count} bed', other: '{count} beds' }, 'en')}, ${formatCount(tasks.length, { one: '{count} task', other: '{count} tasks' }, 'en')}, ${formatCount(journal.length, { one: '{count} note', other: '{count} notes' }, 'en')}) and restores the starter Estonian garden layout. This cannot be undone.`
+                    : `Kustutab sinu muudatused (${formatEtCount(beds.length, 'peenar', 'peenart')}, ${formatEtCount(tasks.length, 'töö', 'tööd')}, ${formatEtCount(journal.length, 'märge', 'märget')}) ja taastab näidispeenrad ning algse aiaplaani. Seda ei saa tagasi võtta.`}
                 </p>
 
                 {!showResetConfirm ? (
@@ -1512,7 +1517,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       }}
                       className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-danger,#B85C33)] text-[var(--kulv-danger-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
                     >
-                      {isEn ? 'Yes, reset everything' : 'Jah, taasta kõik'}
+                      {isEn ? 'Reset garden' : 'Taasta aed'}
                     </button>
                     <button
                       type="button"

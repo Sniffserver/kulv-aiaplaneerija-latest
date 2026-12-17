@@ -100,8 +100,8 @@ export const QuickTaskCaptureBar: React.FC<QuickTaskCaptureBarProps> = ({
           }
           placeholder={
             isEn
-              ? 'Quick capture a task for today and press Enter...'
-              : 'Kirjuta kiire aiatöö tänaseks ja vajuta Enter...'
+              ? 'e.g. Water greenhouse tomatoes'
+              : 'nt. Kasta kasvuhoone tomatid'
           }
           className="flex-1 min-w-0 min-h-[44px] px-2.5 bg-transparent border-0 text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] placeholder:text-[var(--kulv-text-muted,#5F675A)] rounded-lg"
         />

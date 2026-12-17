@@ -126,7 +126,7 @@ export const Sheet: React.FC<SheetProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 flex flex-col gap-4">
           {children}
         </div>
 

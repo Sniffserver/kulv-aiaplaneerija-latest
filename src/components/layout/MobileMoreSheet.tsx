@@ -167,7 +167,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         </div>
 
         {/* Scrollable Sheet Body */}
-        <div className="flex-1 overflow-y-auto px-4 pt-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] flex flex-col gap-4">
         {onOpenFieldMode && (
           <button
             type="button"

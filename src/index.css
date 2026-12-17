@@ -78,7 +78,7 @@
   );
   --kulv-ease-spring-tactile: cubic-bezier(0.22, 1, 0.36, 1);
   --kulv-ease-organic-reveal: cubic-bezier(0.16, 1, 0.3, 1);
-  --kulv-duration-press: 160ms;
+  --kulv-duration-press: 150ms;
   --kulv-duration-spring: 280ms;
   --kulv-duration-reveal: 320ms;
   /* Warm earthy flat botanical logo tokens (Light) */
@@ -485,11 +485,19 @@
 }
 
 .kulv-sheet-backdrop {
-  animation: kulvSheetFadeIn 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: kulvSheetFadeIn 150ms ease-out forwards;
 }
 
-.kulv-sheet-panel {
-  animation: kulvSheetSlideIn 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+@media (prefers-reduced-motion: no-preference) {
+  .kulv-sheet-panel {
+    animation: kulvSheetSlideIn 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kulv-sheet-panel {
+    animation: kulvSheetFadeIn 150ms ease-out forwards;
+  }
 }
 
 @layer base {
@@ -510,9 +518,6 @@
     padding: 0;
     background-color: var(--kulv-bg, #faf6ed);
     color: var(--kulv-text, #252a22);
-    transition:
-      background-color 0.25s ease,
-      color 0.25s ease;
   }
 
 #root {
@@ -520,9 +525,6 @@
   min-height: 100dvh;
   background-color: var(--kulv-bg, #faf6ed);
   color: var(--kulv-text, #252a22);
-  transition:
-    background-color 0.25s ease,
-    color 0.25s ease;
 }
 
 /* Typography readability enhancements: Boost weight and optical letter spacing in dark mode to prevent halation */
@@ -587,7 +589,10 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.3;
-  transition: all 0.2s ease;
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out;
 }
 
 /* Light mode defaults */
@@ -700,20 +705,23 @@
   cursor: pointer;
   align-items: center;
   justify-content: center;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    border-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
+    background-color var(--kulv-duration-press) ease-out,
+    border-color var(--kulv-duration-press) ease-out,
+    color var(--kulv-duration-press) ease-out,
+    transform var(--kulv-duration-press) ease-out;
 }
 
-.kulv-topbar-icon-btn:hover {
-  background-color: var(--kulv-surface, #fffdf8);
-  border-color: var(--kulv-primary, #4f6b45);
+@media (hover: hover) {
+  .kulv-topbar-icon-btn:hover {
+    background-color: var(--kulv-surface, #fffdf8);
+    border-color: var(--kulv-primary, #4f6b45);
+  }
 }
 
-.kulv-topbar-icon-btn:active {
-  transform: scale(0.965);
+.kulv-topbar-icon-btn:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 /* Bottom navigation bar: strictly shown on mobile (< 768px), hidden on tablet/desktop */
@@ -741,13 +749,14 @@
 
 .kulv-mobile-tab-btn {
   position: relative;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
+    color var(--kulv-duration-press) ease-out,
+    transform var(--kulv-duration-press) ease-out;
 }
 
-.kulv-mobile-tab-btn:active {
-  transform: scale(0.955);
+.kulv-mobile-tab-btn:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .kulv-mobile-tab-btn[aria-current='page']::before {
@@ -837,17 +846,20 @@
   gap: 6px;
   white-space: nowrap;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
+    background-color var(--kulv-duration-press) ease-out,
+    transform var(--kulv-duration-press) ease-out;
 }
 
-.kulv-contextual-cta:hover {
-  background-color: var(--kulv-primary-hover, #3e5637);
+@media (hover: hover) {
+  .kulv-contextual-cta:hover {
+    background-color: var(--kulv-primary-hover, #3e5637);
+  }
 }
 
-.kulv-contextual-cta:active {
-  transform: scale(0.975);
+.kulv-contextual-cta:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 @media (max-width: 420px) {
@@ -995,11 +1007,12 @@
   font-weight: 700;
   font-size: 0.95rem;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out;
 }
 
-.kulv-button:active {
-  transform: scale(0.98);
+.kulv-button:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .kulv-button--primary {
@@ -1007,8 +1020,10 @@
   color: var(--kulv-button-text, #ffffff);
 }
 
-.kulv-button--primary:hover {
-  background: var(--kulv-primary-hover, #294733);
+@media (hover: hover) {
+  .kulv-button--primary:hover {
+    background: var(--kulv-primary-hover, #294733);
+  }
 }
 
 .kulv-button--secondary {
@@ -1017,9 +1032,11 @@
   border-color: transparent;
 }
 
-.kulv-button--secondary:hover {
-  background: var(--kulv-primary);
-  color: var(--kulv-button-text, #ffffff);
+@media (hover: hover) {
+  .kulv-button--secondary:hover {
+    background: var(--kulv-primary);
+    color: var(--kulv-button-text, #ffffff);
+  }
 }
 
 .kulv-button:focus-visible {
@@ -1227,9 +1244,11 @@
   box-shadow: var(--kulv-shadow-card);
 }
 
-.kulv-plant-card:hover {
-  border-color: var(--kulv-primary);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .kulv-plant-card:hover {
+    border-color: var(--kulv-primary);
+    transform: translateY(-1px);
+  }
 }
 
 .kulv-plant-card:focus-visible {
@@ -1346,19 +1365,22 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
+    background-color var(--kulv-duration-press) ease-out,
+    color var(--kulv-duration-press) ease-out,
+    transform var(--kulv-duration-press) ease-out;
 }
 
-.kulv-segmented-control__item:active {
-  transform: scale(0.98);
+.kulv-segmented-control__item:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
-.kulv-segmented-control__item:hover:not(.kulv-segmented-control__item--active) {
-  color: var(--kulv-text);
-  background: rgba(0, 0, 0, 0.04);
+@media (hover: hover) {
+  .kulv-segmented-control__item:hover:not(.kulv-segmented-control__item--active) {
+    color: var(--kulv-text);
+    background: rgba(0, 0, 0, 0.04);
+  }
 }
 
 .kulv-segmented-control__item:focus-visible {
@@ -1394,24 +1416,27 @@
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    transform var(--kulv-duration-spring) var(--kulv-ease-spring-gentle),
-    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    border-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    color var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
+    transform var(--kulv-duration-press) ease-out,
+    background-color var(--kulv-duration-press) ease-out,
+    border-color var(--kulv-duration-press) ease-out,
+    color var(--kulv-duration-press) ease-out;
   white-space: nowrap;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
-.kulv-toolstrip__button:hover {
-  border-color: var(--kulv-primary);
-  background: var(--kulv-primary-soft);
-  color: var(--kulv-primary-strong);
-  transform: translateY(-1.5px);
+@media (hover: hover) {
+  .kulv-toolstrip__button:hover {
+    border-color: var(--kulv-primary);
+    background: var(--kulv-primary-soft);
+    color: var(--kulv-primary-strong);
+    transform: translateY(-1.5px);
+  }
 }
 
-.kulv-toolstrip__button:active {
-  transform: translateY(0) scale(0.98);
+.kulv-toolstrip__button:active:not(:disabled) {
+  transform: translateY(0) scale(0.96);
 }
 
 .kulv-toolstrip__button:focus-visible {
@@ -1434,20 +1459,23 @@
   font-size: 0.9rem;
   cursor: pointer;
   text-align: left;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    border-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
+    background-color var(--kulv-duration-press) ease-out,
+    border-color var(--kulv-duration-press) ease-out,
+    color var(--kulv-duration-press) ease-out,
+    transform var(--kulv-duration-press) ease-out;
 }
 
-.kulv-nav-item:hover {
-  background: var(--kulv-surface-muted);
-  color: var(--kulv-text);
+@media (hover: hover) {
+  .kulv-nav-item:hover {
+    background: var(--kulv-surface-muted);
+    color: var(--kulv-text);
+  }
 }
 
-.kulv-nav-item:active {
-  transform: scale(0.99);
+.kulv-nav-item:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .kulv-nav-item:focus-visible {
@@ -1515,25 +1543,28 @@
     background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
 }
 
-.kulv-spring-card:hover {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .kulv-spring-card:hover {
+    transform: translateY(-2px);
+  }
 }
 
-.kulv-spring-card:active {
-  transform: translateY(0) scale(0.99);
+.kulv-spring-card:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
 }
 
 /* Crisp tactile button press micro-interaction */
 .kulv-spring-press {
+  -webkit-tap-highlight-color: transparent;
   transition:
-    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    border-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    color var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
+    transform var(--kulv-duration-press) ease-out,
+    background-color var(--kulv-duration-press) ease-out,
+    border-color var(--kulv-duration-press) ease-out,
+    color var(--kulv-duration-press) ease-out;
 }
 
 .kulv-spring-press:active:not(:disabled) {
-  transform: scale(0.975);
+  transform: scale(0.96);
 }
 
 /* Smooth herbarium plate image settle (opacity + gentle scale settle) */
@@ -1625,14 +1656,17 @@
 
 /* Tactile 50 cm soil slot micro-interaction (compositor-only transform) */
 .kulv-soil-cell {
+  -webkit-tap-highlight-color: transparent;
   transition:
-    transform var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    border-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile),
-    background-color var(--kulv-duration-press) var(--kulv-ease-spring-tactile);
+    transform var(--kulv-duration-press) ease-out,
+    border-color var(--kulv-duration-press) ease-out,
+    background-color var(--kulv-duration-press) ease-out;
 }
 
-.kulv-soil-cell:hover:not(:disabled) {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .kulv-soil-cell:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
 }
 
 .kulv-soil-cell:active:not(:disabled) {

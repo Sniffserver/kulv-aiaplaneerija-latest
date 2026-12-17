@@ -14,6 +14,7 @@ import { BotanicalImage } from '../components/common/BotanicalImage';
 import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
 import { KULV_ILLUSTRATIONS } from '../data/kulvIllustrations';
 import { ESTONIAN_REGIONS } from '../logic/estonianFrostEngine';
+import { formatCount } from '../logic/pluralize';
 import type { EstonianRegionId } from '../types/rotation';
 import type { Task } from '../types';
 import {
@@ -340,9 +341,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         }
       }
       const presetTitle = isEnglish ? preset.titleEn : preset.titleEt;
+      const bedCountText = formatCount(
+        preset.beds.length,
+        isEnglish
+          ? { one: '{count} bed', other: '{count} beds' }
+          : { one: '{count} peenar', other: '{count} peenart' },
+        isEnglish ? 'en' : 'et'
+      );
       const notice = isEnglish
-        ? `Added "${presetTitle}" (${preset.beds.length} ${preset.beds.length === 1 ? 'bed' : 'beds'}) to your garden without changing existing beds.`
-        : `Lisatud näidis "${presetTitle}" (${preset.beds.length === 1 ? '1 peenar' : `${preset.beds.length} peenart`}) sinu aiaplaanile.`;
+        ? `Added "${presetTitle}" (${bedCountText}) to your garden without changing existing beds.`
+        : `Lisatud näidis "${presetTitle}" (${bedCountText}) sinu aiaplaanile.`;
       setAppliedPresetNotice(notice);
       showCalmToast(
         isEnglish ? 'Starter template added' : 'Näidispeenrad lisatud',
@@ -456,8 +464,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           showCalmToast(
             isEn ? `Done: ${target.title}` : `Tehtud: ${target.title}`,
             isEn
-              ? `Nice step forward — ${remaining} ${remaining === 1 ? 'task' : 'tasks'} left at your pace.`
-              : `Hea samm edasi — veel ${remaining} ${remaining === 1 ? 'töö' : 'tööd'} omas tempos.`
+              ? formatCount(
+                  remaining,
+                  {
+                    one: 'Nice step forward — {count} task left at your pace.',
+                    other: 'Nice step forward — {count} tasks left at your pace.'
+                  },
+                  'en'
+                )
+              : formatCount(
+                  remaining,
+                  {
+                    one: 'Hea samm edasi — veel {count} töö omas tempos.',
+                    other: 'Hea samm edasi — veel {count} tööd omas tempos.'
+                  },
+                  'et'
+                )
           );
         }
       }
@@ -512,8 +534,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       setBulkUndoState({
         snapshots,
         message: isEn
-          ? `Marked ${snapshots.length} task${snapshots.length === 1 ? '' : 's'} complete.`
-          : `Märgiti ${snapshots.length} ülesanne${snapshots.length === 1 ? '' : 't'} tehtuks.`
+          ? formatCount(
+              snapshots.length,
+              { one: 'Marked {count} task complete.', other: 'Marked {count} tasks complete.' },
+              'en'
+            )
+          : formatCount(
+              snapshots.length,
+              { one: 'Märgiti {count} ülesanne tehtuks.', other: 'Märgiti {count} ülesannet tehtuks.' },
+              'et'
+            )
       });
     }
     setSelectedTaskIds(new Set());
@@ -529,8 +559,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         setBulkUndoState({
           snapshots,
           message: isEn
-            ? `Deferred ${snapshots.length} task${snapshots.length === 1 ? '' : 's'} by +${days}d.`
-            : `Lükati ${snapshots.length} ülesanne${snapshots.length === 1 ? '' : 't'} edasi +${days}p.`
+            ? formatCount(
+                snapshots.length,
+                {
+                  one: `Deferred {count} task by +${days}d.`,
+                  other: `Deferred {count} tasks by +${days}d.`
+                },
+                'en'
+              )
+            : formatCount(
+                snapshots.length,
+                {
+                  one: `Lükati {count} ülesanne edasi +${days}p.`,
+                  other: `Lükati {count} ülesannet edasi +${days}p.`
+                },
+                'et'
+              )
         });
       }
       setSelectedTaskIds(new Set());
@@ -922,7 +966,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setBulkUndoState({
       snapshots,
       message: isEn
-        ? `Fresh start: moved ${snapshots.length} earlier ${snapshots.length === 1 ? 'task' : 'tasks'} to today.`
+        ? formatCount(
+            snapshots.length,
+            {
+              one: 'Fresh start: moved {count} earlier task to today.',
+              other: 'Fresh start: moved {count} earlier tasks to today.'
+            },
+            'en'
+          )
         : formatEtMovedEarlier(snapshots.length)
     });
   }, [earlierOpenTasks, rescheduleTask, todayDateIso, isEn]);
@@ -1064,7 +1115,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <div className="min-w-0">
               <span className="font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
                 {isEn
-                  ? `${conflictBeds.length} bed${conflictBeds.length === 1 ? '' : 's'} with crop rotation conflict`
+                  ? formatCount(
+                      conflictBeds.length,
+                      {
+                        one: '{count} bed with crop rotation conflict',
+                        other: '{count} beds with crop rotation conflict'
+                      },
+                      'en'
+                    )
                   : `${conflictBeds.length} peenral on külvikorra konflikt`}
               </span>
               <span className="text-[var(--kulv-text-muted,#5F675A)]">
@@ -1215,7 +1273,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <span className="text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
                   {' · '}
                   {isEn
-                    ? `${earlierOpenTasks.length} earlier ${earlierOpenTasks.length === 1 ? 'task' : 'tasks'} waiting`
+                    ? formatCount(
+                        earlierOpenTasks.length,
+                        {
+                          one: '{count} earlier task waiting',
+                          other: '{count} earlier tasks waiting'
+                        },
+                        'en'
+                      )
                     : formatEtEarlierWaiting(earlierOpenTasks.length)}
                 </span>
               </span>
@@ -1310,7 +1375,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           ? 'Hide other open tasks'
                           : 'Peida ülejäänud ülesanded'
                         : isEn
-                          ? `Peek at ${focusQueue.remainingTasks.length} other open ${focusQueue.remainingTasks.length === 1 ? 'task' : 'tasks'}`
+                          ? formatCount(
+                              focusQueue.remainingTasks.length,
+                              {
+                                one: 'Peek at {count} other open task',
+                                other: 'Peek at {count} other open tasks'
+                              },
+                              'en'
+                            )
                           : `Vaata veel ${formatEtCount(focusQueue.remainingTasks.length, 'avatud tööd', 'avatud tööd')}`}
                     </span>
                     {showFocusRemainingList ? (
@@ -1479,7 +1551,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 onClick={onNavigateToCalendar}
                 className="min-h-[44px] px-2 text-xs text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-semibold hover:underline inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer whitespace-nowrap"
               >
-                <span>{isEn ? 'Full Calendar' : 'Kogu kalender'}</span>
+                <span>{isEn ? 'Full calendar' : 'Kogu kalender'}</span>
                 <ArrowRight size={12} aria-hidden="true" />
               </button>
             </div>
@@ -1660,7 +1732,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[var(--kulv-text-muted,#5F675A)]">
                     <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                       {isEn
-                        ? `${seedReadiness.toBuyCropCount} ${seedReadiness.toBuyCropCount === 1 ? 'crop to buy' : 'crops to buy'}`
+                        ? formatCount(
+                            seedReadiness.toBuyCropCount,
+                            { one: '{count} crop to buy', other: '{count} crops to buy' },
+                            'en'
+                          )
                         : formatEtCount(seedReadiness.toBuyCropCount, 'sort osta', 'sorti osta')}
                     </span>
                     <span aria-hidden="true">·</span>
