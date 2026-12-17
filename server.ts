@@ -32,14 +32,8 @@ import {
   parseBoundedCloudUsedFloor,
   type PlantClinicQuotaStore
 } from './src/server/plantClinicQuota.ts';
-import {
-  createGardenAdvisorQuotaStore,
-  type GardenAdvisorQuotaStore
-} from './src/server/gardenAdvisorQuota.ts';
-import {
-  createAffiliateService,
-  type AffiliateService
-} from './src/server/affiliateService.ts';
+import { createGardenAdvisorQuotaStore, type GardenAdvisorQuotaStore } from './src/server/gardenAdvisorQuota.ts';
+import { createAffiliateService, type AffiliateService } from './src/server/affiliateService.ts';
 import type {
   PlantClinicQuotaSnapshot,
   PlantDiagnosisRequest,
@@ -154,8 +148,7 @@ export function getAllowedOrigins(): Set<string> {
         timestamp: new Date().toISOString(),
         level: 'warn',
         type: 'cors_origins_unconfigured',
-        message:
-          'No CORS_ORIGINS configured in production; cross-origin browser requests will be blocked by default.'
+        message: 'No CORS_ORIGINS configured in production; cross-origin browser requests will be blocked by default.'
       })
     );
   }
@@ -274,7 +267,10 @@ function extractForwardedForIp(req: Request, trustProxyHops: number): string | n
 }
 
 function resolveTrustedClientIp(req: Request, trustProxyHops: number): string {
-  const forwardedIp = extractForwardedForIp(req, trustProxyHops);
+  // Only honor RFC 7239 Forwarded if explicitly opted in by a proxy that strips/rewrites it.
+  // Cloud Run GFE appends to X-Forwarded-For (handled by Express req.ip) and forwards Forwarded untouched.
+  const forwardedIp =
+    process.env.TRUST_RFC7239_FORWARDED === 'true' ? extractForwardedForIp(req, trustProxyHops) : null;
   const rawIp = forwardedIp ?? req.ip ?? req.socket?.remoteAddress ?? '127.0.0.1';
   if (isIP(rawIp) !== 0) {
     return rawIp;
@@ -291,7 +287,12 @@ function createTrustedIpKeyGenerator(trustProxyHops: number): (req: Request) => 
 
 function resolveTrustedRequestHost(req: Request, trustProxyHops: number): string | undefined {
   if (trustProxyHops > 0 && typeof req.headers['x-forwarded-host'] === 'string') {
-    const forwarded = req.headers['x-forwarded-host'].split(',')[0]?.trim();
+    const parts = req.headers['x-forwarded-host']
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const trustedIdx = Math.max(0, parts.length - trustProxyHops);
+    const forwarded = parts[trustedIdx];
     if (forwarded) return forwarded;
   }
   return req.header('host');
@@ -324,9 +325,7 @@ export function createWeatherLimiter(trustProxyHops: number = getTrustProxyHops(
     keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
     handler: (req: Request, res: Response) => {
       const requestId =
-        typeof res.locals.requestId === 'string'
-          ? res.locals.requestId
-          : sanitizeRequestId(req.header('x-request-id'));
+        typeof res.locals.requestId === 'string' ? res.locals.requestId : sanitizeRequestId(req.header('x-request-id'));
       console.warn(
         JSON.stringify({
           timestamp: new Date().toISOString(),
@@ -356,9 +355,7 @@ export function createDiagnosisLimiter(trustProxyHops: number = getTrustProxyHop
     keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
     handler: (req: Request, res: Response) => {
       const requestId =
-        typeof res.locals.requestId === 'string'
-          ? res.locals.requestId
-          : sanitizeRequestId(req.header('x-request-id'));
+        typeof res.locals.requestId === 'string' ? res.locals.requestId : sanitizeRequestId(req.header('x-request-id'));
       console.warn(
         JSON.stringify({
           timestamp: new Date().toISOString(),
@@ -389,9 +386,7 @@ export function createAdvisorLimiter(trustProxyHops: number = getTrustProxyHops(
     keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
     handler: (req: Request, res: Response) => {
       const requestId =
-        typeof res.locals.requestId === 'string'
-          ? res.locals.requestId
-          : sanitizeRequestId(req.header('x-request-id'));
+        typeof res.locals.requestId === 'string' ? res.locals.requestId : sanitizeRequestId(req.header('x-request-id'));
       console.warn(
         JSON.stringify({
           timestamp: new Date().toISOString(),
@@ -559,8 +554,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   const getNow = deps.now ?? (() => Date.now());
   const billingService = deps.billingService ?? createBillingService({ now: getNow });
   const plantClinicQuota = deps.plantClinicQuota ?? createPlantClinicQuotaStore({ now: getNow });
-  const gardenAdvisorQuota =
-    deps.gardenAdvisorQuota ?? createGardenAdvisorQuotaStore({ now: getNow });
+  const gardenAdvisorQuota = deps.gardenAdvisorQuota ?? createGardenAdvisorQuotaStore({ now: getNow });
   const affiliateService = deps.affiliateService ?? createAffiliateService({ now: getNow });
 
   app.set('trust proxy', trustProxyHops);
@@ -590,20 +584,18 @@ export function createApp(deps: AppDependencies = {}): Express {
               ],
               workerSrc: ["'self'", 'blob:'],
               objectSrc: ["'none'"],
-              frameAncestors: ["'self'", 'https:'],
+              frameAncestors: ["'none'"],
               baseUri: ["'self'"],
               formAction: ["'self'"],
               upgradeInsecureRequests: []
             }
           }
         : false,
-      frameguard: false,
+      frameguard: { action: 'deny' },
       crossOriginEmbedderPolicy: false,
-      crossOriginOpenerPolicy: false,
+      crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
       crossOriginResourcePolicy: false,
-      strictTransportSecurity: production
-        ? { maxAge: 63_072_000, includeSubDomains: true }
-        : false,
+      strictTransportSecurity: production ? { maxAge: 63_072_000, includeSubDomains: true } : false,
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
       permittedCrossDomainPolicies: { permittedPolicies: 'none' }
     })
@@ -618,10 +610,12 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   app.use((req: Request, res: Response, next: NextFunction) => {
     const origin = req.headers.origin;
+    if (req.path.startsWith('/api/')) {
+      res.append('Vary', 'Origin');
+    }
 
     if (origin && allowedOrigins.has(origin)) {
       res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       res.setHeader(
         'Access-Control-Allow-Headers',
@@ -640,9 +634,15 @@ export function createApp(deps: AppDependencies = {}): Express {
     next();
   });
 
-  // Route-scoped higher JSON body limit strictly for compressed plant photo diagnosis
-  app.use('/api/diagnose-plant', express.json({ limit: '5mb' }));
-  app.use(express.json({ limit: '100kb' }));
+  // Skip global 100kb parser for /api/diagnose-plant so diagnosisLimiter runs before 5mb body parsing
+  const defaultJsonParser = express.json({ limit: '100kb' });
+  const diagnosisJsonParser = express.json({ limit: '5mb' });
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path === '/api/diagnose-plant') {
+      return next();
+    }
+    return defaultJsonParser(req, res, next);
+  });
 
   app.get('/health', (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -721,9 +721,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   const weatherCacheHitMiddleware: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
     const parsedQuery = weatherQuerySchema.safeParse(req.query);
     const requestId =
-      typeof res.locals.requestId === 'string'
-        ? res.locals.requestId
-        : sanitizeRequestId(req.header('x-request-id'));
+      typeof res.locals.requestId === 'string' ? res.locals.requestId : sanitizeRequestId(req.header('x-request-id'));
 
     if (!parsedQuery.success) {
       return res.status(400).json({
@@ -731,7 +729,8 @@ export function createApp(deps: AppDependencies = {}): Express {
       });
     }
 
-    const { lat, lon } = parsedQuery.data;
+    const roundedLat = Math.round(parsedQuery.data.lat * 100) / 100;
+    const roundedLon = Math.round(parsedQuery.data.lon * 100) / 100;
     const apiKey = process.env.OPENWEATHER_API_KEY;
 
     if (!apiKey) {
@@ -748,7 +747,7 @@ export function createApp(deps: AppDependencies = {}): Express {
       });
     }
 
-    const cacheKey = `${lat.toFixed(3)},${lon.toFixed(3)}`;
+    const cacheKey = `${roundedLat.toFixed(2)},${roundedLon.toFixed(2)}`;
     const cached = getFreshCached(cacheKey, getNow());
 
     if (cached) {
@@ -765,7 +764,7 @@ export function createApp(deps: AppDependencies = {}): Express {
       return res.json(cached.data);
     }
 
-    res.locals.weatherRequest = { lat, lon, cacheKey, apiKey, requestId };
+    res.locals.weatherRequest = { lat: roundedLat, lon: roundedLon, cacheKey, apiKey, requestId };
     next();
   };
 
@@ -954,23 +953,18 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.get('/api/diagnose-plant/quota', billingLimiter, (req: Request, res: Response) => {
     const clientIp = resolveTrustedClientIp(req, trustProxyHops);
     const cloudUsedFloor = parseBoundedCloudUsedFloor(req.header('x-kulv-cloud-used'));
-    const subject = plantClinicQuota.resolveSubject(
-      clientIp,
-      req.header('x-kulv-order-ref'),
-      billingService,
-      { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
-    );
+    const subject = plantClinicQuota.resolveSubject(clientIp, req.header('x-kulv-order-ref'), billingService, {
+      rawEntitlementToken: req.header('x-kulv-entitlement-token')
+    });
     const snapshot = plantClinicQuota.peek(subject, cloudUsedFloor);
     setClinicQuotaHeaders(res, snapshot);
     res.setHeader('Cache-Control', 'no-store');
     return res.json(snapshot);
   });
 
-  app.post('/api/diagnose-plant', diagnosisLimiter, async (req: Request, res: Response) => {
+  app.post('/api/diagnose-plant', diagnosisLimiter, diagnosisJsonParser, async (req: Request, res: Response) => {
     const requestId =
-      typeof res.locals.requestId === 'string'
-        ? res.locals.requestId
-        : sanitizeRequestId(req.header('x-request-id'));
+      typeof res.locals.requestId === 'string' ? res.locals.requestId : sanitizeRequestId(req.header('x-request-id'));
 
     const parsed = plantDiagnosisRequestSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -982,12 +976,9 @@ export function createApp(deps: AppDependencies = {}): Express {
 
     const clientIp = resolveTrustedClientIp(req, trustProxyHops);
     const cloudUsedFloor = parseBoundedCloudUsedFloor(req.header('x-kulv-cloud-used'));
-    const quotaSubject = plantClinicQuota.resolveSubject(
-      clientIp,
-      req.header('x-kulv-order-ref'),
-      billingService,
-      { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
-    );
+    const quotaSubject = plantClinicQuota.resolveSubject(clientIp, req.header('x-kulv-order-ref'), billingService, {
+      rawEntitlementToken: req.header('x-kulv-entitlement-token')
+    });
     const reservation = plantClinicQuota.tryReserve(quotaSubject, cloudUsedFloor);
     if (!reservation.allowed) {
       setClinicQuotaHeaders(res, reservation.snapshot);
@@ -1044,12 +1035,9 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   app.get('/api/garden-advisor/quota', billingLimiter, (req: Request, res: Response) => {
     const clientIp = resolveTrustedClientIp(req, trustProxyHops);
-    const subject = gardenAdvisorQuota.resolveSubject(
-      clientIp,
-      req.header('x-kulv-order-ref'),
-      billingService,
-      { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
-    );
+    const subject = gardenAdvisorQuota.resolveSubject(clientIp, req.header('x-kulv-order-ref'), billingService, {
+      rawEntitlementToken: req.header('x-kulv-entitlement-token')
+    });
     const snapshot = gardenAdvisorQuota.peek(subject);
     setAdvisorQuotaHeaders(res, snapshot);
     res.setHeader('Cache-Control', 'no-store');
@@ -1058,9 +1046,7 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   app.post('/api/garden-advisor', advisorLimiter, async (req: Request, res: Response) => {
     const requestId =
-      typeof res.locals.requestId === 'string'
-        ? res.locals.requestId
-        : sanitizeRequestId(req.header('x-request-id'));
+      typeof res.locals.requestId === 'string' ? res.locals.requestId : sanitizeRequestId(req.header('x-request-id'));
 
     const parsed = gardenAdvisorRequestSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -1071,12 +1057,9 @@ export function createApp(deps: AppDependencies = {}): Express {
     }
 
     const clientIp = resolveTrustedClientIp(req, trustProxyHops);
-    const quotaSubject = gardenAdvisorQuota.resolveSubject(
-      clientIp,
-      req.header('x-kulv-order-ref'),
-      billingService,
-      { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
-    );
+    const quotaSubject = gardenAdvisorQuota.resolveSubject(clientIp, req.header('x-kulv-order-ref'), billingService, {
+      rawEntitlementToken: req.header('x-kulv-entitlement-token')
+    });
     const reservation = gardenAdvisorQuota.tryReserve(quotaSubject);
     if (!reservation.allowed) {
       setAdvisorQuotaHeaders(res, reservation.snapshot);
@@ -1192,8 +1175,7 @@ export function createApp(deps: AppDependencies = {}): Express {
     const parsed = checkoutInitSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({
-        error:
-          'Invalid checkout request. Verify email, selected plan, Estonian payment method, and terms acceptance.',
+        error: 'Invalid checkout request. Verify email, selected plan, Estonian payment method, and terms acceptance.',
         code: 'INVALID_INPUT'
       });
     }
@@ -1245,12 +1227,7 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   app.post('/api/webhooks/montonio', webhookLimiter, (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
-    const token =
-      typeof req.body?.orderToken === 'string'
-        ? req.body.orderToken
-        : typeof req.query?.orderToken === 'string'
-          ? req.query.orderToken
-          : '';
+    const token = typeof req.body?.orderToken === 'string' ? req.body.orderToken : '';
     if (!token) {
       return res.status(400).json({ error: 'Missing orderToken.', code: 'INVALID_WEBHOOK' });
     }
@@ -1335,9 +1312,7 @@ export function isModuleOrAssetPath(pathname: string): boolean {
 export async function registerStaticServing(app: Express): Promise<void> {
   const distPath = path.resolve(process.cwd(), 'dist');
   const hasBuiltClient = fs.existsSync(path.join(distPath, 'index.html'));
-  const shouldUseVite =
-    !isProduction() &&
-    (process.env.NODE_ENV === 'development' || !hasBuiltClient);
+  const shouldUseVite = !isProduction() && (process.env.NODE_ENV === 'development' || !hasBuiltClient);
 
   if (shouldUseVite) {
     try {
@@ -1390,11 +1365,7 @@ export async function registerStaticServing(app: Express): Promise<void> {
           return true;
         }) as typeof res.write;
 
-        res.end = ((
-          chunk?: unknown,
-          encodingOrCb?: BufferEncoding | (() => void),
-          cb?: () => void
-        ) => {
+        res.end = ((chunk?: unknown, encodingOrCb?: BufferEncoding | (() => void), cb?: () => void) => {
           if (chunk !== undefined && chunk !== null && typeof chunk !== 'function') {
             const enc = typeof encodingOrCb === 'string' ? encodingOrCb : 'utf8';
             chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), enc));
@@ -1463,7 +1434,10 @@ export async function registerStaticServing(app: Express): Promise<void> {
           filePath.endsWith('precache-manifest.json')
         ) {
           res.setHeader('Cache-Control', 'no-cache');
-        } else if (filePath.includes(`${path.sep}assets${path.sep}`) && !filePath.includes(`${path.sep}aistudio${path.sep}`)) {
+        } else if (
+          filePath.includes(`${path.sep}assets${path.sep}`) &&
+          !filePath.includes(`${path.sep}aistudio${path.sep}`)
+        ) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         } else if (
           filePath.endsWith('.webp') ||

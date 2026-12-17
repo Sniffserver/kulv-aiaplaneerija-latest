@@ -1,12 +1,9 @@
 // @vitest-environment node
+import crypto from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../../server.ts';
-import {
-  createBillingService,
-  merchantReferenceParamSchema,
-  resolveSafePublicBaseUrl
-} from '../billingService.ts';
+import { createBillingService, merchantReferenceParamSchema, resolveSafePublicBaseUrl } from '../billingService.ts';
 import { createPlantClinicQuotaStore } from '../plantClinicQuota.ts';
 import { createGardenAdvisorQuotaStore } from '../gardenAdvisorQuota.ts';
 import { PlantDiagnosisServiceError } from '../plantDiagnosisService.ts';
@@ -139,25 +136,15 @@ describe('Security Hardening Regression & PoC Verification', () => {
         .set('Host', 'evil.attacker.com')
         .set('X-Forwarded-Host', 'evil.attacker.com');
       expect(readinessRes.status).toBe(200);
-      expect(readinessRes.body.callbacks.montonioWebhookUrl).toBe(
-        'https://kulv.ee/api/webhooks/montonio'
-      );
-      expect(readinessRes.body.callbacks.makeCommerceWebhookUrl).toBe(
-        'https://kulv.ee/api/webhooks/makecommerce'
-      );
+      expect(readinessRes.body.callbacks.montonioWebhookUrl).toBe('https://kulv.ee/api/webhooks/montonio');
+      expect(readinessRes.body.callbacks.makeCommerceWebhookUrl).toBe('https://kulv.ee/api/webhooks/makecommerce');
       expect(JSON.stringify(readinessRes.body)).not.toContain('evil.attacker.com');
     });
 
     it('falls back to safe origin in resolveSafePublicBaseUrl when Host header is untrusted', () => {
-      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'production' }, 'evil.attacker.com')).toBe(
-        'https://kulv.ee'
-      );
-      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'development' }, 'evil.attacker.com')).toBe(
-        'http://localhost:3000'
-      );
-      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'production' }, 'kulv.ee')).toBe(
-        'https://kulv.ee'
-      );
+      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'production' }, 'evil.attacker.com')).toBe('https://kulv.ee');
+      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'development' }, 'evil.attacker.com')).toBe('http://localhost:3000');
+      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'production' }, 'kulv.ee')).toBe('https://kulv.ee');
     });
   });
 
@@ -201,9 +188,7 @@ describe('Security Hardening Regression & PoC Verification', () => {
       // Verify a failed upstream diagnosis releases the reserved slot cleanly
       const failingDiagnose = vi
         .fn()
-        .mockRejectedValueOnce(
-          new PlantDiagnosisServiceError('Upstream timeout', 504, 'TIMEOUT')
-        )
+        .mockRejectedValueOnce(new PlantDiagnosisServiceError('Upstream timeout', 504, 'TIMEOUT'))
         .mockResolvedValueOnce(SAMPLE_DIAGNOSIS);
 
       const retryApp = createApp({
@@ -266,9 +251,7 @@ describe('Security Hardening Regression & PoC Verification', () => {
       // Verify a failed advisor request releases the reserved slot cleanly
       const failingAdvisor = vi
         .fn()
-        .mockRejectedValueOnce(
-          new GardenAdvisorServiceError('Temporary AI error', 503, 'UPSTREAM_ERROR')
-        )
+        .mockRejectedValueOnce(new GardenAdvisorServiceError('Temporary AI error', 503, 'UPSTREAM_ERROR'))
         .mockResolvedValueOnce(SAMPLE_ADVICE);
 
       const retryApp = createApp({
@@ -345,15 +328,11 @@ describe('Security Hardening Regression & PoC Verification', () => {
         expect(healthRes.body.environment).toBe('production');
 
         // Localhost development origin must NOT receive CORS allow header in Cloud Run production
-        const devOriginRes = await request(app)
-          .get('/api/billing/plans')
-          .set('Origin', 'http://localhost:3000');
+        const devOriginRes = await request(app).get('/api/billing/plans').set('Origin', 'http://localhost:3000');
         expect(devOriginRes.headers['access-control-allow-origin']).toBeUndefined();
 
         // Configured production origin IS allowed
-        const prodOriginRes = await request(app)
-          .get('/api/billing/plans')
-          .set('Origin', 'https://kulv.ee');
+        const prodOriginRes = await request(app).get('/api/billing/plans').set('Origin', 'https://kulv.ee');
         expect(prodOriginRes.headers['access-control-allow-origin']).toBe('https://kulv.ee');
       } finally {
         if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
@@ -362,6 +341,137 @@ describe('Security Hardening Regression & PoC Verification', () => {
         else process.env.K_SERVICE = prevKService;
         if (prevCors === undefined) delete process.env.CORS_ORIGINS;
         else process.env.CORS_ORIGINS = prevCors;
+      }
+    });
+  });
+
+  describe('Phase 1 Security Regressions (Forwarded Spoofing, .run.app Trust, Webhook Replay & Clickjacking)', () => {
+    it('ignores spoofed RFC 7239 Forwarded headers on AI quota endpoints', async () => {
+      const fixedNow = () => Date.UTC(2026, 4, 20, 12, 0, 0);
+      const diagnosePlant = vi.fn(async () => SAMPLE_DIAGNOSIS);
+      const app = createApp({
+        now: fixedNow,
+        diagnosePlant,
+        plantClinicQuota: createPlantClinicQuotaStore({ now: fixedNow })
+      });
+
+      const payload = {
+        imageBase64: VALID_SAMPLE_IMAGE,
+        mimeType: 'image/jpeg',
+        language: 'et',
+        plantName: 'Tomat',
+        bedEnvironment: 'greenhouse'
+      };
+
+      const r1 = await request(app).post('/api/diagnose-plant').set('Forwarded', 'for=198.51.100.1').send(payload);
+      const r2 = await request(app).post('/api/diagnose-plant').set('Forwarded', 'for=198.51.100.2').send(payload);
+      const r3 = await request(app).post('/api/diagnose-plant').set('Forwarded', 'for=198.51.100.3').send(payload);
+
+      expect(r1.status).toBe(200);
+      expect(r2.status).toBe(200);
+      expect(r3.status).toBe(429);
+      expect(r3.body.code).toBe('CLINIC_QUOTA_EXCEEDED');
+    });
+
+    it('rejects untrusted *.run.app hosts in SEO origin and billing base URL resolution', async () => {
+      expect(resolveSafePublicBaseUrl({ NODE_ENV: 'production' }, 'attacker.run.app')).toBe('https://kulv.ee');
+      expect(
+        resolvePublicOrigin(
+          {},
+          { headers: { host: 'attacker.run.app', 'x-forwarded-proto': 'https' } },
+          { trustForwardedHeaders: true }
+        )
+      ).toBe('https://kulv.ee');
+    });
+
+    it('enforces idempotent webhook state, rejects amount mismatch, and blocks voided reactivation', async () => {
+      let currentNow = 1_780_000_000_000;
+      const secret = 'test-montonio-secret-key-0123456789abcdef';
+      const mockFetch = vi.fn(async () => ({
+        ok: true,
+        status: 201,
+        json: async () => ({ paymentUrl: 'https://sandbox-payments.montonio.com/pay/replay-test' })
+      })) as unknown as typeof fetch;
+
+      const billingService = createBillingService({
+        env: {
+          MONTONIO_ACCESS_KEY: 'test-access-key',
+          MONTONIO_SECRET_KEY: secret,
+          MONTONIO_SANDBOX: 'true',
+          APP_URL: 'https://kulv.ee'
+        },
+        fetchImpl: mockFetch,
+        now: () => currentNow
+      });
+
+      const checkout = await billingService.initiateCheckout({
+        planId: 'pro_monthly',
+        paymentMethod: 'swedbank',
+        customerEmail: 'aednik@kulv.ee',
+        acceptedTerms: true,
+        acceptedWithdrawalWaiver: true,
+        language: 'et'
+      });
+
+      const signJwt = (extra: Record<string, unknown>) => {
+        const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+        const body = Buffer.from(
+          JSON.stringify({
+            accessKey: 'test-access-key',
+            merchantReference: checkout.merchantReference,
+            exp: Math.floor(currentNow / 1000) + 600,
+            ...extra
+          })
+        ).toString('base64url');
+        const sig = crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest('base64url');
+        return `${header}.${body}.${sig}`;
+      };
+
+      // Amount mismatch rejected
+      expect(() => billingService.processMontonioWebhook(signJwt({ paymentStatus: 'PAID', grandTotal: 1.0 }))).toThrow(
+        /amount/i
+      );
+
+      // First PAID sets expiresAt
+      const firstPaid = billingService.processMontonioWebhook(
+        signJwt({ paymentStatus: 'PAID', grandTotal: 5.9, currency: 'EUR' })
+      );
+      expect(firstPaid.status).toBe('paid');
+
+      // Replay 10 days later does NOT extend expiresAt
+      currentNow += 10 * 24 * 60 * 60 * 1000;
+      const replayedPaid = billingService.processMontonioWebhook(
+        signJwt({ paymentStatus: 'PAID', grandTotal: 5.9, currency: 'EUR' })
+      );
+      expect(replayedPaid.expiresAt).toBe(firstPaid.expiresAt);
+
+      // Delayed FAILED webhook cannot downgrade PAID
+      const delayedFail = billingService.processMontonioWebhook(
+        signJwt({ paymentStatus: 'FAILED', grandTotal: 5.9, currency: 'EUR' })
+      );
+      expect(delayedFail.status).toBe('paid');
+
+      // Voiding revokes, and subsequent PAID cannot reactivate voided order
+      const voided = billingService.processMontonioWebhook(
+        signJwt({ paymentStatus: 'VOIDED', grandTotal: 5.9, currency: 'EUR' })
+      );
+      expect(voided.status).toBe('voided');
+      expect(() =>
+        billingService.processMontonioWebhook(signJwt({ paymentStatus: 'PAID', grandTotal: 5.9, currency: 'EUR' }))
+      ).toThrow(/voided/i);
+    });
+
+    it('enforces deny framing headers in production mode', async () => {
+      const prevNodeEnv = process.env.NODE_ENV;
+      try {
+        process.env.NODE_ENV = 'production';
+        const app = createApp();
+        const res = await request(app).get('/health');
+        expect(res.headers['x-frame-options']).toBe('DENY');
+        expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+      } finally {
+        if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = prevNodeEnv;
       }
     });
   });

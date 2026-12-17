@@ -371,6 +371,7 @@ service cloud.firestore {
         && data.plantCount >= 0
         && data.plantCount <= 2000
         && data.snapshot is map
+        && data.snapshot.keys().hasOnly(['yardWidthM', 'yardLengthM', 'beds', 'careTasks'])
         && (!('careTasks' in data.snapshot) || (data.snapshot.careTasks is list && data.snapshot.careTasks.size() <= 40 && (data.snapshot.careTasks.size() == 0 || data.snapshot.careTasks[0] is map)))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -429,7 +430,7 @@ service cloud.firestore {
           ])
           && hasOwnerParent(userId);
 
-        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(docId) && hasOwnerParent(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(docId);
       }
 
       // --- Collection 3: Garden Beds ---
@@ -456,7 +457,7 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'payload', 'updatedAt'])
           && hasOwnerParent(userId);
 
-        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(bedId) && hasOwnerParent(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(bedId);
       }
 
       // --- Collection 4: Garden Tasks ---
@@ -483,7 +484,7 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dueDate', 'category', 'isCompleted', 'payload', 'updatedAt'])
           && hasOwnerParent(userId);
 
-        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(taskId) && hasOwnerParent(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(taskId);
       }
 
       // --- Collection 5: Journal Entries ---
@@ -510,7 +511,7 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'category', 'payload', 'updatedAt'])
           && hasOwnerParent(userId);
 
-        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(entryId) && hasOwnerParent(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(entryId);
       }
 
       // --- Collection 6: Custom Plants ---
@@ -537,7 +538,7 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'payload', 'updatedAt'])
           && hasOwnerParent(userId);
 
-        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(plantId) && hasOwnerParent(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(plantId);
       }
 
       // --- Collection 7: Owner-Isolated Compressed Journal Photos ---
@@ -564,7 +565,7 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly(['photoData', 'mimeType', 'width', 'height', 'updatedAt'])
           && hasOwnerParent(userId);
 
-        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(entryId) && hasOwnerParent(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(entryId);
       }
 
       // --- Collection 9: Server-Signed KÜLV Pro Entitlement (Singleton) ---
@@ -606,7 +607,7 @@ service cloud.firestore {
           ])
           && hasOwnerParent(userId);
 
-        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'active' && hasOwnerParent(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'active';
       }
 
       // --- Collection 10: Monotonic Monthly AI Plant Clinic Usage Ledger ---
@@ -674,8 +675,7 @@ service cloud.firestore {
 
       allow delete: if isVerifiedUser()
         && isValidShareId(shareId)
-        && existing().ownerId == request.auth.uid
-        && hasOwnerParent(request.auth.uid);
+        && existing().ownerId == request.auth.uid;
     }
   }
 }

@@ -78,6 +78,7 @@ jobs:
         run: npm run build
         env:
           VITE_BASE: '/kulv-aiaplaneerija/'
+          VITE_STATIC_CSP: 'true'
 
       # GITHUB_TOKEN cannot create a new Pages site. The repository owner must enable
       # Settings > Pages > Build and deployment > Source > GitHub Actions once.

@@ -178,20 +178,14 @@ export function clearBillingReadinessCache(): void {
   inflightReadinessPromise = null;
 }
 
-export async function fetchBillingReadiness(
-  signal?: AbortSignal
-): Promise<BillingReadinessResponse> {
+export async function fetchBillingReadiness(signal?: AbortSignal): Promise<BillingReadinessResponse> {
   const response = await fetch('/api/billing/readiness', {
     method: 'GET',
     headers: { Accept: 'application/json' },
     signal
   });
   if (!response.ok) {
-    throw new BillingClientError(
-      response.status,
-      'READINESS_ERROR',
-      'Could not load billing readiness.'
-    );
+    throw new BillingClientError(response.status, 'READINESS_ERROR', 'Could not load billing readiness.');
   }
   const data = (await response.json()) as BillingReadinessResponse;
   cachedReadiness = data;
@@ -204,11 +198,7 @@ export async function getCachedBillingReadiness(options?: {
   signal?: AbortSignal;
 }): Promise<BillingReadinessResponse | null> {
   const forceRefresh = Boolean(options?.forceRefresh);
-  if (
-    !forceRefresh &&
-    cachedReadiness &&
-    Date.now() - cachedReadinessTimestamp < READINESS_CACHE_TTL_MS
-  ) {
+  if (!forceRefresh && cachedReadiness && Date.now() - cachedReadinessTimestamp < READINESS_CACHE_TTL_MS) {
     return cachedReadiness;
   }
   if (!forceRefresh && inflightReadinessPromise) {
@@ -359,9 +349,7 @@ export function buildReceiptFromOrder(
   const vatRatePercent = order.vatRatePercent ?? 24;
   const grossCents = Math.max(0, Math.round(order.amountCents));
   const netCents =
-    typeof order.netCents === 'number'
-      ? order.netCents
-      : Math.round(grossCents / (1 + vatRatePercent / 100));
+    typeof order.netCents === 'number' ? order.netCents : Math.round(grossCents / (1 + vatRatePercent / 100));
   const vatCents = typeof order.vatCents === 'number' ? order.vatCents : grossCents - netCents;
   const originalCents = order.originalCents ?? grossCents;
   const discountCents = order.discountCents ?? Math.max(0, originalCents - grossCents);
@@ -392,8 +380,7 @@ export function buildReceiptFromStoredPlan(
   const defaultGross = plan.planId === 'pro_monthly' ? 590 : 2900;
   const vatRatePercent = plan.receipt?.vatRatePercent ?? 24;
   const grossCents = plan.receipt?.amountCents ?? defaultGross;
-  const netCents =
-    plan.receipt?.netCents ?? Math.round(grossCents / (1 + vatRatePercent / 100));
+  const netCents = plan.receipt?.netCents ?? Math.round(grossCents / (1 + vatRatePercent / 100));
   const vatCents = plan.receipt?.vatCents ?? grossCents - netCents;
   const originalCents = plan.receipt?.originalCents ?? Math.max(grossCents, defaultGross);
   const discountCents = plan.receipt?.discountCents ?? Math.max(0, originalCents - grossCents);
@@ -417,10 +404,7 @@ export function buildReceiptFromStoredPlan(
   };
 }
 
-export function formatEstonianVatReceiptText(
-  receipt: BillingReceiptSummary,
-  language: 'et' | 'en'
-): string {
+export function formatEstonianVatReceiptText(receipt: BillingReceiptSummary, language: 'et' | 'en'): string {
   const isEn = language === 'en';
   const planTitle =
     receipt.planId === 'pro_monthly'
@@ -430,9 +414,7 @@ export function formatEstonianVatReceiptText(
       : isEn
         ? 'KÜLV Pro Annual Pass (12 months)'
         : 'KÜLV Pro Aastapass (12 kuud)';
-  const paymentMethodSpec = DEFAULT_BILLING_CATALOG.paymentMethods.find(
-    (m) => m.id === receipt.paymentMethod
-  );
+  const paymentMethodSpec = DEFAULT_BILLING_CATALOG.paymentMethods.find((m) => m.id === receipt.paymentMethod);
   const paymentMethodLabel = paymentMethodSpec
     ? isEn
       ? paymentMethodSpec.labelEn
@@ -488,10 +470,7 @@ export function formatEstonianVatReceiptText(
   return lines.join('\n');
 }
 
-export function downloadEstonianVatReceiptTxt(
-  receipt: BillingReceiptSummary,
-  language: 'et' | 'en'
-): void {
+export function downloadEstonianVatReceiptTxt(receipt: BillingReceiptSummary, language: 'et' | 'en'): void {
   const text = formatEstonianVatReceiptText(receipt, language);
   const blob = new Blob([text], { type: 'text/plain;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -505,7 +484,11 @@ export function downloadEstonianVatReceiptTxt(
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function loadStoredVerifiedPlan(): StoredVerifiedPlan | null {
+export interface LoadStoredVerifiedPlanOptions {
+  includeRecentlyExpiredMs?: number;
+}
+
+export function loadStoredVerifiedPlan(options: LoadStoredVerifiedPlanOptions = {}): StoredVerifiedPlan | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(VERIFIED_PLAN_STORAGE_KEY);
@@ -516,7 +499,11 @@ export function loadStoredVerifiedPlan(): StoredVerifiedPlan | null {
       typeof parsed.merchantReference === 'string' &&
       typeof parsed.verifiedAt === 'string'
     ) {
-      if (parsed.expiresAt && new Date(parsed.expiresAt).getTime() < Date.now()) {
+      const graceMs =
+        typeof options.includeRecentlyExpiredMs === 'number' && options.includeRecentlyExpiredMs > 0
+          ? options.includeRecentlyExpiredMs
+          : 0;
+      if (parsed.expiresAt && new Date(parsed.expiresAt).getTime() + graceMs < Date.now()) {
         return null;
       }
       return parsed as StoredVerifiedPlan;

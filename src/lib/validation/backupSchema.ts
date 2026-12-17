@@ -198,9 +198,7 @@ export const gardenBedSchema = z.object({
   rotationPlan: rotationCyclePlanSchema.optional(),
   layoutMode: z.enum(['grid', 'free']).optional(),
   geometry: bedGeometrySchema.optional(),
-  structure: z
-    .enum(['ground', 'raised', 'tall', 'container', 'mound', 'vertical', 'terraced', 'perennial'])
-    .optional(),
+  structure: z.enum(['ground', 'raised', 'tall', 'container', 'mound', 'vertical', 'terraced', 'perennial']).optional(),
   growingMethod: z.enum(['standard', 'no-dig', 'hugelkultur', 'square-foot']).optional(),
   dimensions: bedDimensionsSchema.optional(),
   soilLayers: z.array(soilLayerSpecSchema).optional(),
@@ -406,7 +404,10 @@ export const customShoppingItemSchema = z.object({
 export const seedInventoryBackupSchema = z.object({
   packets: z.array(seedPacketSchema),
   shoppingChecks: z.record(z.string(), shoppingItemCheckStateSchema),
-  customItems: z.array(customShoppingItemSchema)
+  customItems: z.array(customShoppingItemSchema),
+  preferredEstonianStore: z
+    .enum(['auto', 'bauhof', 'hortes', 'k-rauta', 'hansaplant', 'bauhaus', 'seemnemaailm'])
+    .optional()
 });
 
 export const soilCheckRecordSchema = z.object({

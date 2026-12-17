@@ -85,8 +85,7 @@ function viteModuleMimePlugin(): Plugin {
           nonceStore.getOrCreate(req, undefined, { isDocumentRequest: false });
 
           // Vite compiles CSS imported inside JS modules into JS unless ?direct is requested
-          const isCssModuleImport =
-            pathname.toLowerCase().endsWith('.css') && !query.includes('direct');
+          const isCssModuleImport = pathname.toLowerCase().endsWith('.css') && !query.includes('direct');
           if (!isCssModuleImport) {
             res.setHeader('Content-Type', expectedMime);
           }
@@ -128,21 +127,13 @@ function viteModuleMimePlugin(): Plugin {
               return true;
             }) as typeof res.write;
 
-            res.end = ((
-              chunk?: any,
-              encodingOrCb?: BufferEncoding | (() => void),
-              cb?: () => void
-            ) => {
+            res.end = ((chunk?: any, encodingOrCb?: BufferEncoding | (() => void), cb?: () => void) => {
               if (chunk !== undefined && chunk !== null && typeof chunk !== 'function') {
                 const enc = typeof encodingOrCb === 'string' ? encodingOrCb : 'utf8';
                 chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), enc));
               }
               const callback =
-                typeof chunk === 'function'
-                  ? chunk
-                  : typeof encodingOrCb === 'function'
-                    ? encodingOrCb
-                    : cb;
+                typeof chunk === 'function' ? chunk : typeof encodingOrCb === 'function' ? encodingOrCb : cb;
 
               const bodyBuf = Buffer.concat(chunks);
               const contentType = String(res.getHeader('content-type') || '');
@@ -188,20 +179,35 @@ function viteModuleMimePlugin(): Plugin {
 }
 
 function viteBuildCspSanitizePlugin(): Plugin {
+  const staticProdCsp = [
+    "default-src 'self'",
+    "script-src 'self' https://apis.google.com",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://api.open-meteo.com https://*.open-meteo.com",
+    "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://apis.google.com",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'"
+  ].join('; ');
+
   return {
     name: 'vite-build-csp-sanitize',
     apply: 'build',
     transformIndexHtml: {
       order: 'post',
       handler(html) {
-        return html
+        const useStaticCsp = process.env.VITE_STATIC_CSP === 'true';
+        const cleaned = html
           .replace(/\s*<meta\s+name="csp-nonce"\s+content="__KULV_CSP_NONCE__"\s*\/?>/gi, '')
-          .replace(
-            /\s*<meta\s+http-equiv="Content-Security-Policy"\s+content="[^"]*"\s*\/?>/gi,
-            ''
-          )
           .replace(/\s*'nonce-__KULV_CSP_NONCE__'/g, '')
           .replace(/\s+nonce="__KULV_CSP_NONCE__"/g, '');
+        return cleaned.replace(
+          /\s*<meta\s+http-equiv="Content-Security-Policy"\s+content="[^"]*"\s*\/?>/gi,
+          useStaticCsp ? `\n    <meta http-equiv="Content-Security-Policy" content="${staticProdCsp}" />` : ''
+        );
       }
     }
   };
@@ -294,4 +300,3 @@ export default defineConfig({
     }
   }
 });
-

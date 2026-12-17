@@ -21,13 +21,7 @@ import {
   SoilCareSnapshot
 } from '../types';
 import { DEFAULT_PLANTS } from '../data/defaultPlants';
-import {
-  INITIAL_BEDS,
-  INITIAL_TASKS,
-  INITIAL_JOURNAL,
-  INITIAL_SETTINGS,
-  INITIAL_YARD_PLAN
-} from '../data/defaultData';
+import { INITIAL_BEDS, INITIAL_TASKS, INITIAL_JOURNAL, INITIAL_SETTINGS, INITIAL_YARD_PLAN } from '../data/defaultData';
 import { fetchLiveWeather, getFallbackWeather, localizeWeatherInfo } from '../logic/weatherService';
 import { readStoredEntry, runStorageMigrationAndRecovery } from '../logic/storageDb';
 import { formatTimeInTimeZone, getTodayInTimeZone } from '../logic/dateTime';
@@ -40,35 +34,17 @@ import {
 import { MicroclimateEngine, MicroclimateProfile } from '../logic/microclimateEngine';
 import { migratePlan } from '../lib/migrations';
 import { syncThemeColorMeta } from '../lib/theme';
-import {
-  useYardStore,
-  readLegacyYardStorePlan,
-  clearLegacyYardStorePlan
-} from '../stores/yardStore';
+import { useYardStore, readLegacyYardStorePlan, clearLegacyYardStorePlan } from '../stores/yardStore';
 import {
   useCropRotationStore,
   readLegacyCropRotationSnapshot,
   clearLegacyCropRotationSnapshot,
   createInitialCropRotationSnapshot
 } from '../stores/cropRotationStore';
-import {
-  useSeedInventoryStore,
-  createInitialSeedInventorySnapshot
-} from '../stores/seedInventoryStore';
-import {
-  useSoilCareStore,
-  createInitialSoilCareSnapshot
-} from '../stores/soilCareStore';
-import {
-  replaceGardenState,
-  subscribeGardenReplaced,
-  mergeCustomWithDefaultPlants
-} from '../services/gardenState';
-import {
-  persistenceCoordinator,
-  SaveStatus,
-  SaveStateSnapshot
-} from '../services/persistenceCoordinator';
+import { useSeedInventoryStore, createInitialSeedInventorySnapshot } from '../stores/seedInventoryStore';
+import { useSoilCareStore, createInitialSoilCareSnapshot } from '../stores/soilCareStore';
+import { replaceGardenState, subscribeGardenReplaced, mergeCustomWithDefaultPlants } from '../services/gardenState';
+import { persistenceCoordinator, SaveStatus, SaveStateSnapshot } from '../services/persistenceCoordinator';
 import { Language, getTranslation } from '../i18n/translations';
 
 interface GardenContextType {
@@ -206,6 +182,7 @@ interface GardenContextType {
   updateYardDimensions: (widthM: number, lengthM: number, northAngleDeg?: number) => void;
   showWarnings: boolean;
   toggleShowWarnings: () => void;
+  isHydrated: boolean;
 }
 
 export function generateSafeId(prefix: string): string {
@@ -368,6 +345,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Hydration gate & committed-state fingerprints prevent initial defaults, hydrated slices,
   // backup restores, and cross-tab syncs from triggering spurious write-back loops.
   const isHydratedRef = useRef(false);
+  const [isHydrated, setIsHydrated] = useState(false);
   const lastCommittedFingerprintRef = useRef<Record<string, string>>({});
 
   useEffect(() => {
@@ -457,9 +435,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (plantsEntry.found && Array.isArray(plantsEntry.value)) {
       const customOnly = plantsEntry.value.filter((p) => p?.isCustom);
       const nextPlants =
-        plantsEntry.value.length < DEFAULT_PLANTS.length
-          ? mergeCustomWithDefaultPlants(customOnly)
-          : plantsEntry.value;
+        plantsEntry.value.length < DEFAULT_PLANTS.length ? mergeCustomWithDefaultPlants(customOnly) : plantsEntry.value;
       markCommitted('plants', nextPlants);
       setPlants(nextPlants);
     } else if (isInitialBoot) {
@@ -577,6 +553,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       } finally {
         if (isMounted) {
           isHydratedRef.current = true;
+          setIsHydrated(true);
         }
       }
     }
@@ -659,7 +636,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (
         state.packets === prevState.packets &&
         state.shoppingChecks === prevState.shoppingChecks &&
-        state.customItems === prevState.customItems
+        state.customItems === prevState.customItems &&
+        state.preferredEstonianStore === prevState.preferredEstonianStore
       ) {
         return;
       }
@@ -785,6 +763,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Automatic actionable frost protection task when night frost or <= 3°C is forecast
   useEffect(() => {
+    if (!isHydrated) return;
     if (!weather.dailyForecast || weather.dailyForecast.length === 0) return;
 
     const upcomingNights = weather.dailyForecast.slice(0, 3);
@@ -813,7 +792,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return [newTask, ...prevTasks];
       });
     }
-  }, [weather]);
+  }, [weather, isHydrated]);
 
   const scheduleFrostProtectionTask = useCallback(
     (dueDate?: string, tempMin?: number) => {
@@ -979,7 +958,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       height:
         config?.dimensions?.wallHeightCm !== undefined
           ? Math.max(0.05, (config.dimensions.wallHeightCm + (config.dimensions.legHeightCm || 0)) / 100)
-          : config?.height ?? 0.35,
+          : (config?.height ?? 0.35),
       rotation: config?.rotation ?? 0,
       coverType,
       notes,
@@ -1079,8 +1058,14 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const now = new Date().toISOString();
 
       if (sourceEnt) {
-        const nextX = Math.max(0, Math.min(storePlan.widthM - sourceEnt.width, Math.round((sourceEnt.x + 0.6) * 100) / 100));
-        const nextY = Math.max(0, Math.min(storePlan.lengthM - sourceEnt.length, Math.round((sourceEnt.y + 0.6) * 100) / 100));
+        const nextX = Math.max(
+          0,
+          Math.min(storePlan.widthM - sourceEnt.width, Math.round((sourceEnt.x + 0.6) * 100) / 100)
+        );
+        const nextY = Math.max(
+          0,
+          Math.min(storePlan.lengthM - sourceEnt.length, Math.round((sourceEnt.y + 0.6) * 100) / 100)
+        );
         const clonedEntity: GardenEntity = {
           ...sourceEnt,
           id: cloneId,
@@ -1208,8 +1193,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                     : preset.subType === 'inGroundBed'
                       ? 'inGroundBed'
                       : 'raisedBed'),
-              coverType:
-                preset.bedData?.coverType || (preset.subType === 'greenhouse' ? 'greenhouse' : 'none'),
+              coverType: preset.bedData?.coverType || (preset.subType === 'greenhouse' ? 'greenhouse' : 'none'),
               plantings: [],
               calculatedSunHours: preset.bedData?.calculatedSunHours ?? 8.0,
               notes: preset.description
@@ -1481,9 +1465,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       source?: 'manual' | 'milestone';
     }
   ): string => {
-    const existingByKey = meta?.milestoneKey
-      ? tasks.find((t) => t.milestoneKey === meta.milestoneKey)
-      : undefined;
+    const existingByKey = meta?.milestoneKey ? tasks.find((t) => t.milestoneKey === meta.milestoneKey) : undefined;
     if (existingByKey) {
       return existingByKey.id;
     }
@@ -1738,13 +1720,12 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       seedInventory: createInitialSeedInventorySnapshot(),
       soilCare: createInitialSoilCareSnapshot()
     };
-    replaceGardenState(defaultBackup, { source: 'restore' }).catch(() => {});
+    replaceGardenState(defaultBackup, { source: 'restore' }).catch((err) => {
+      console.error('[KÜLV] Reset to defaults persistence failed:', err);
+    });
   };
 
-  const localizedWeather = useMemo(
-    () => localizeWeatherInfo(weather, language),
-    [weather, language]
-  );
+  const localizedWeather = useMemo(() => localizeWeatherInfo(weather, language), [weather, language]);
 
   return (
     <GardenContext.Provider
@@ -1809,7 +1790,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         toggleLayerLock,
         updateYardDimensions,
         showWarnings,
-        toggleShowWarnings
+        toggleShowWarnings,
+        isHydrated
       }}
     >
       {children}

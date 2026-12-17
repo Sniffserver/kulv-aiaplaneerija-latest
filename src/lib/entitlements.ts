@@ -14,11 +14,11 @@ export const RENEWAL_REMINDER_DAYS = 30;
 export const GRACE_PERIOD_DAYS = 7;
 
 export const FREE_MONTHLY_CLINIC_SCANS = 2;
-export const TRIAL_MONTHLY_CLINIC_SCANS = 5;
+export const TRIAL_MONTHLY_CLINIC_SCANS = FREE_MONTHLY_CLINIC_SCANS;
 export const PRO_MONTHLY_CLINIC_SCANS = 30;
 
 export const FREE_MONTHLY_ADVISOR_QUERIES = 3;
-export const TRIAL_MONTHLY_ADVISOR_QUERIES = 10;
+export const TRIAL_MONTHLY_ADVISOR_QUERIES = FREE_MONTHLY_ADVISOR_QUERIES;
 export const PRO_MONTHLY_ADVISOR_QUERIES = 50;
 
 export const LANDING_SEEN_KEY = 'kulv_landing_seen_v1';
@@ -143,7 +143,10 @@ export function getClientEntitlements(
   nowMs: number = Date.now(),
   trialStartedAtOverride?: string | null
 ): ClientEntitlements {
-  const resolvedPlan = storedPlan === undefined ? loadStoredVerifiedPlan() : storedPlan;
+  const resolvedPlan =
+    storedPlan === undefined
+      ? loadStoredVerifiedPlan({ includeRecentlyExpiredMs: GRACE_PERIOD_DAYS * DAY_MS })
+      : storedPlan;
   const resolvedTrialStart =
     trialStartedAtOverride !== undefined
       ? trialStartedAtOverride
@@ -158,11 +161,8 @@ export function getClientEntitlements(
     const isExpired = hasValidExpiry && expiryMs <= nowMs;
 
     if (!isExpired) {
-      const daysUntilRenewal = hasValidExpiry
-        ? Math.max(0, Math.ceil((expiryMs - nowMs) / DAY_MS))
-        : null;
-      const isRenewalSoon =
-        daysUntilRenewal !== null && daysUntilRenewal <= RENEWAL_REMINDER_DAYS;
+      const daysUntilRenewal = hasValidExpiry ? Math.max(0, Math.ceil((expiryMs - nowMs) / DAY_MS)) : null;
+      const isRenewalSoon = daysUntilRenewal !== null && daysUntilRenewal <= RENEWAL_REMINDER_DAYS;
 
       return {
         tier: 'pro',
@@ -298,12 +298,7 @@ export interface FirstVisitLandingOptions {
  * landing page (`PublicLandingPricingScreen`) before entering `#home`.
  */
 export function shouldShowFirstVisitLanding(options: FirstVisitLandingOptions = {}): boolean {
-  const rawHash =
-    options.hash !== undefined
-      ? options.hash
-      : typeof window !== 'undefined'
-        ? window.location.hash
-        : '';
+  const rawHash = options.hash !== undefined ? options.hash : typeof window !== 'undefined' ? window.location.hash : '';
 
   const normalizedHash = rawHash.trim();
   if (normalizedHash.length > 0 && normalizedHash !== '#') {
@@ -316,9 +311,7 @@ export function shouldShowFirstVisitLanding(options: FirstVisitLandingOptions = 
   }
 
   const hasSaved =
-    options.hasSavedGardenData !== undefined
-      ? options.hasSavedGardenData
-      : hasExistingSavedGardenActivity();
+    options.hasSavedGardenData !== undefined ? options.hasSavedGardenData : hasExistingSavedGardenActivity();
   if (hasSaved) {
     return false;
   }

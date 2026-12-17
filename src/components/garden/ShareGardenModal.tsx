@@ -1,16 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Check,
-  Copy,
-  ExternalLink,
-  Link2,
-  Lock,
-  MessageSquareText,
-  RefreshCw,
-  Share2,
-  Trash2,
-  X
-} from 'lucide-react';
+import { Check, Copy, ExternalLink, Link2, Lock, MessageSquareText, RefreshCw, Share2, Trash2, X } from 'lucide-react';
 import { useGarden } from '../../context/GardenContext';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -56,11 +45,7 @@ function writeStoredSharePrefs(uid: string | undefined, prefs: StoredSharePrefs)
   }
 }
 
-export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
-  isOpen,
-  onClose,
-  onPreviewShare
-}) => {
+export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({ isOpen, onClose, onPreviewShare }) => {
   const { beds, tasks, journal, plants, settings, yardPlan, language } = useGarden();
   const { user, isAvailable: isCloudAvailable, signInWithGoogle } = useAuth();
   const isEn = language === 'en';
@@ -86,20 +71,14 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
   const initialPrefs = readStoredSharePrefs(user?.uid);
   const [title, setTitle] = useState(initialPrefs.title || defaultTitle);
   const [familyNote, setFamilyNote] = useState(initialPrefs.familyNote || '');
-  const [includeCareChecklist, setIncludeCareChecklist] = useState<boolean>(
-    Boolean(initialPrefs.includeCareChecklist)
-  );
+  const [includeCareChecklist, setIncludeCareChecklist] = useState<boolean>(Boolean(initialPrefs.includeCareChecklist));
   const [allowPlanCopy, setAllowPlanCopy] = useState<boolean>(
     initialPrefs.allowPlanCopy !== undefined ? Boolean(initialPrefs.allowPlanCopy) : true
   );
   const [lastPublishedTitle, setLastPublishedTitle] = useState<string>(initialPrefs.title || defaultTitle);
   const [lastPublishedSignature, setLastPublishedSignature] = useState<string>('');
-  const [lastPublishedAt, setLastPublishedAt] = useState<string | null>(() =>
-    readStoredPublishedAt(user?.uid)
-  );
-  const [activeShareId, setActiveShareId] = useState<string | null>(() =>
-    user ? getStoredShareId(user.uid) : null
-  );
+  const [lastPublishedAt, setLastPublishedAt] = useState<string | null>(() => readStoredPublishedAt(user?.uid));
+  const [activeShareId, setActiveShareId] = useState<string | null>(() => (user ? getStoredShareId(user.uid) : null));
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copiedInvite, setCopiedInvite] = useState(false);
@@ -137,9 +116,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
     setActiveShareId(user ? getStoredShareId(user.uid) : null);
     setLastPublishedAt(readStoredPublishedAt(user?.uid));
     setLastPublishedTitle(nextTitle);
-    setLastPublishedSignature(
-      JSON.stringify({ t: nextTitle, n: nextNote.trim(), c: nextChecklist, p: nextCopy })
-    );
+    setLastPublishedSignature(JSON.stringify({ t: nextTitle, n: nextNote.trim(), c: nextChecklist, p: nextCopy }));
     setConfirmRevoke(false);
     setStatusMessage(null);
     setLiveAnnouncement('');
@@ -179,6 +156,15 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
 
   const handlePublish = async () => {
     if (!user) return;
+    if (user.emailVerified === false) {
+      setStatusMessage({
+        type: 'error',
+        text: isEn
+          ? 'Please verify your Google account email before publishing a shared garden link.'
+          : 'Jagamislingi loomiseks peab sinu Google konto e-post olema kinnitatud.'
+      });
+      return;
+    }
     setBusy(true);
     setStatusMessage(null);
     setConfirmRevoke(false);
@@ -290,9 +276,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
       }
       setCopiedInvite(true);
       setLiveAnnouncement(
-        isEn
-          ? 'Family invite message copied to clipboard.'
-          : 'Perekutse sõnum kopeeritud lõikelauale.'
+        isEn ? 'Family invite message copied to clipboard.' : 'Perekutse sõnum kopeeritud lõikelauale.'
       );
       window.setTimeout(() => setCopiedInvite(false), 2400);
     } catch {
@@ -325,24 +309,18 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
     } catch {
       setStatusMessage({
         type: 'error',
-        text: isEn
-          ? 'Could not revoke the link right now.'
-          : 'Lingi tühistamine ebaõnnestus. Proovi uuesti.'
+        text: isEn ? 'Could not revoke the link right now.' : 'Lingi tühistamine ebaõnnestus. Proovi uuesti.'
       });
     } finally {
       setBusy(false);
     }
   };
 
-  const canNativeShare =
-    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   const isTitleDirty =
-    Boolean(activeShareId) &&
-    (title.trim() || defaultTitle) !== (lastPublishedTitle.trim() || defaultTitle);
+    Boolean(activeShareId) && (title.trim() || defaultTitle) !== (lastPublishedTitle.trim() || defaultTitle);
   const isConfigDirty =
-    Boolean(activeShareId) &&
-    lastPublishedSignature.length > 0 &&
-    currentConfigSignature !== lastPublishedSignature;
+    Boolean(activeShareId) && lastPublishedSignature.length > 0 && currentConfigSignature !== lastPublishedSignature;
 
   const handleNativeShare = async () => {
     if (!shareUrl || !canNativeShare) return;
@@ -381,12 +359,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
         className="kulv-modal-enter w-full sm:max-w-[540px] max-h-[92vh] rounded-t-3xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Polite screen-reader announcement region */}
-        <span
-          role="status"
-          aria-live="polite"
-          data-testid="share_garden_live_announcement"
-          className="sr-only"
-        >
+        <span role="status" aria-live="polite" data-testid="share_garden_live_announcement" className="sr-only">
           {liveAnnouncement}
         </span>
 
@@ -410,11 +383,8 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
                 </h2>
                 <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
                   <span className="font-mono tabular-nums">
-                    {beds.length} {isEn ? 'beds' : 'peenart'} · {totalPlants}{' '}
-                    {isEn ? 'plants' : 'taime'}
-                    {openTaskCount > 0
-                      ? ` · ${openTaskCount} ${isEn ? 'open tasks' : 'ootel tööd'}`
-                      : ''}
+                    {beds.length} {isEn ? 'beds' : 'peenart'} · {totalPlants} {isEn ? 'plants' : 'taime'}
+                    {openTaskCount > 0 ? ` · ${openTaskCount} ${isEn ? 'open tasks' : 'ootel tööd'}` : ''}
                   </span>
                 </p>
               </div>
@@ -671,14 +641,8 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
                       data-testid="share_garden_copy_btn"
                       className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                     >
-                      {copied ? (
-                        <Check size={14} aria-hidden="true" />
-                      ) : (
-                        <Copy size={14} aria-hidden="true" />
-                      )}
-                      <span>
-                        {copied ? (isEn ? 'Copied' : 'Kopeeritud') : isEn ? 'Copy' : 'Kopeeri'}
-                      </span>
+                      {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                      <span>{copied ? (isEn ? 'Copied' : 'Kopeeritud') : isEn ? 'Copy' : 'Kopeeri'}</span>
                     </button>
                   </div>
 

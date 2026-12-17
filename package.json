@@ -11,7 +11,7 @@
     "start": "node server.ts",
     "build": "NODE_ENV=production vite build --mode production && node scripts/generate-precache-manifest.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
-    "lint": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -42,7 +42,6 @@
     ]
   },
   "dependencies": {
-    "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@google/genai": "^3.7.0",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.1",
@@ -53,7 +52,7 @@
     "rbush": "^4.0.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-is": "^19.3.1",
+    "react-is": "^18.3.1",
     "recharts": "^3.10.1",
     "zod": "^4.6.7",
     "zundo": "^2.3.0",
@@ -61,6 +60,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",

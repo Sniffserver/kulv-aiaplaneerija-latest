@@ -236,6 +236,9 @@ export const yardPlanSchema = z.object({
   entities: z.array(gardenEntitySchema).max(2000, 'Krundi objektide arv ei tohi ületada 2000'),
   trash: z.array(gardenEntitySchema).optional().default([]),
   layers: z.array(yardLayerSchema),
+  cadastralCode: z.string().optional(),
+  cadastralAreaM2: z.number().finite().positive().optional(),
+  address: z.string().optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional()
 });

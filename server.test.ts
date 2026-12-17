@@ -54,9 +54,7 @@ describe('KÜLV server', () => {
     expect(response.body.ok).toBe(true);
     expect(response.body.version).toBe('1.0.0');
     expect(response.headers['cache-control']).toBe('no-store');
-    expect(response.headers['permissions-policy']).toBe(
-      'camera=(self), microphone=(), geolocation=(self)'
-    );
+    expect(response.headers['permissions-policy']).toBe('camera=(self), microphone=(), geolocation=(self)');
   });
 
   it('verifies /readyz status when configuration is valid', async () => {
@@ -94,17 +92,13 @@ describe('KÜLV server', () => {
   });
 
   it('rejects invalid latitude', async () => {
-    const response = await request(createApp())
-      .get('/api/weather')
-      .query({ lat: '91', lon: '24.7' });
+    const response = await request(createApp()).get('/api/weather').query({ lat: '91', lon: '24.7' });
 
     expect(response.status).toBe(400);
   });
 
   it('rejects invalid longitude', async () => {
-    const response = await request(createApp())
-      .get('/api/weather')
-      .query({ lat: '59.4', lon: '181' });
+    const response = await request(createApp()).get('/api/weather').query({ lat: '59.4', lon: '181' });
 
     expect(response.status).toBe(400);
   });
@@ -112,23 +106,16 @@ describe('KÜLV server', () => {
   it('returns 500 when API key is missing', async () => {
     delete process.env.OPENWEATHER_API_KEY;
 
-    const response = await request(createApp())
-      .get('/api/weather')
-      .query({ lat: '59.437', lon: '24.754' });
+    const response = await request(createApp()).get('/api/weather').query({ lat: '59.437', lon: '24.754' });
 
     expect(response.status).toBe(500);
     expect(response.body.error).toMatch(/API key not configured/i);
   });
 
   it('returns 502 when upstream provider fails', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(new Response('upstream error', { status: 502 }))
-    );
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('upstream error', { status: 502 })));
 
-    const response = await request(createApp())
-      .get('/api/weather')
-      .query({ lat: '59.437', lon: '24.754' });
+    const response = await request(createApp()).get('/api/weather').query({ lat: '59.437', lon: '24.754' });
 
     expect(response.status).toBe(502);
     expect(response.body.error).toMatch(/Weather provider unavailable/i);
@@ -146,9 +133,7 @@ describe('KÜLV server', () => {
       })
     );
 
-    const response = await request(createApp())
-      .get('/api/weather')
-      .query({ lat: '59.437', lon: '24.754' });
+    const response = await request(createApp()).get('/api/weather').query({ lat: '59.437', lon: '24.754' });
 
     expect(response.status).toBe(504);
     expect(response.body.error).toMatch(/timed out/i);
@@ -244,16 +229,12 @@ describe('KÜLV server', () => {
     }
 
     // Next uncached request on appA must be blocked
-    const blockedA = await request(appA)
-      .get('/api/weather')
-      .query({ lat: '58.378', lon: '26.999' });
+    const blockedA = await request(appA).get('/api/weather').query({ lat: '58.378', lon: '26.999' });
     expect(blockedA.status).toBe(429);
     expect(blockedA.headers['retry-after']).toBeDefined();
 
     // AppB with isolated limiterB must still accept requests
-    const allowedB = await request(appB)
-      .get('/api/weather')
-      .query({ lat: '58.378', lon: '26.999' });
+    const allowedB = await request(appB).get('/api/weather').query({ lat: '58.378', lon: '26.999' });
     expect(allowedB.status).toBe(200);
   });
 
@@ -348,9 +329,7 @@ describe('KÜLV server', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
     // Subsequent uncached lookup during active upstream cooldown returns 429 without calling upstream
-    const uncachedDuringCooldown = await request(app)
-      .get('/api/weather')
-      .query({ lat: '59.555', lon: '24.666' });
+    const uncachedDuringCooldown = await request(app).get('/api/weather').query({ lat: '59.555', lon: '24.666' });
     expect(uncachedDuringCooldown.status).toBe(429);
     expect(uncachedDuringCooldown.headers['retry-after']).toBeDefined();
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -408,30 +387,22 @@ describe('KÜLV server', () => {
       expect(response.status).toBe(200);
     }
 
-    const limited = await request(app)
-      .get('/api/weather')
-      .query({ lat: '58.378', lon: '26.999' });
+    const limited = await request(app).get('/api/weather').query({ lat: '58.378', lon: '26.999' });
 
     expect(limited.status).toBe(429);
     expect(limited.body.error).toMatch(/Too many weather requests/i);
   });
 
   it('does not allow unknown CORS origins', async () => {
-    const response = await request(createApp())
-      .get('/health')
-      .set('Origin', 'https://evil.example.com');
+    const response = await request(createApp()).get('/health').set('Origin', 'https://evil.example.com');
 
     expect(response.headers['access-control-allow-origin']).toBeUndefined();
   });
 
   it('allows configured CORS origins', async () => {
-    const response = await request(createApp())
-      .get('/health')
-      .set('Origin', 'https://app.example.com');
+    const response = await request(createApp()).get('/health').set('Origin', 'https://app.example.com');
 
-    expect(response.headers['access-control-allow-origin']).toBe(
-      'https://app.example.com'
-    );
+    expect(response.headers['access-control-allow-origin']).toBe('https://app.example.com');
   });
 
   it('sets strict baseline security headers in production', async () => {
@@ -502,7 +473,7 @@ describe('KÜLV server', () => {
     expect(warnSpy).not.toHaveBeenCalled();
   });
 
-  it('isolates rate-limit buckets per trusted Forwarded client IP and ignores spoofed leftmost hops', async () => {
+  it('isolates rate-limit buckets per trusted X-Forwarded-For client IP and ignores spoofed leftmost hops', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation(() =>
@@ -522,7 +493,7 @@ describe('KÜLV server', () => {
       const response = await request(app)
         .get('/api/weather')
         .query({ lat: '59.437', lon: (24.0 + index * 0.01).toFixed(3) })
-        .set('Forwarded', `for=${spoofedLeftHop}, for="[2001:db8:1::1]:443";proto=https`);
+        .set('X-Forwarded-For', `${spoofedLeftHop}, 2001:db8:1::1`);
 
       expect(response.status).toBe(200);
     }
@@ -530,14 +501,14 @@ describe('KÜLV server', () => {
     const limited = await request(app)
       .get('/api/weather')
       .query({ lat: '59.437', lon: '24.999' })
-      .set('Forwarded', 'for=198.51.100.99, for="[2001:db8:1::2]:8443";proto=https');
+      .set('X-Forwarded-For', '198.51.100.99, 2001:db8:1::1');
 
     expect(limited.status).toBe(429);
 
     const otherClient = await request(app)
       .get('/api/weather')
       .query({ lat: '59.437', lon: '24.999' })
-      .set('Forwarded', 'for=203.0.113.55;proto=https');
+      .set('X-Forwarded-For', '203.0.113.55');
 
     expect(otherClient.status).toBe(200);
   });
@@ -597,9 +568,7 @@ describe('KÜLV server', () => {
 
     const app = createApp({ adviseGarden: adviseGardenMock });
 
-    const invalidRes = await request(app)
-      .post('/api/garden-advisor')
-      .send({ question: 'hi', language: 'en' });
+    const invalidRes = await request(app).post('/api/garden-advisor').send({ question: 'hi', language: 'en' });
     expect(invalidRes.status).toBe(400);
     expect(invalidRes.body.code).toBe('INVALID_INPUT');
     expect(adviseGardenMock).not.toHaveBeenCalled();
@@ -620,9 +589,7 @@ describe('KÜLV server', () => {
     const failingApp = createApp({
       adviseGarden: vi
         .fn()
-        .mockRejectedValue(
-          new GardenAdvisorServiceError('Missing GEMINI_API_KEY', 503, 'API_KEY_MISSING')
-        )
+        .mockRejectedValue(new GardenAdvisorServiceError('Missing GEMINI_API_KEY', 503, 'API_KEY_MISSING'))
     });
     const missingKeyRes = await request(failingApp)
       .post('/api/garden-advisor')
@@ -643,11 +610,7 @@ describe('KÜLV server', () => {
     expect(shouldAutoStartServer(serverPath, serverUrl, { JEST_WORKER_ID: '1' })).toBe(false);
     expect(shouldAutoStartServer(undefined, serverUrl, { NODE_ENV: 'production' })).toBe(false);
     expect(
-      shouldAutoStartServer(
-        path.resolve(process.cwd(), 'server.test.ts'),
-        serverUrl,
-        { NODE_ENV: 'production' }
-      )
+      shouldAutoStartServer(path.resolve(process.cwd(), 'server.test.ts'), serverUrl, { NODE_ENV: 'production' })
     ).toBe(false);
   });
 

@@ -1,11 +1,4 @@
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState
-} from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { useGarden } from './GardenContext';
 import { useYardStore } from '../stores/yardStore';
@@ -38,14 +31,7 @@ import type { GardenBackup } from '../types';
 import type { EntitlementVerificationResponse, PaidBillingPlanId } from '../types/billing';
 import type { PlantClinicQuotaSnapshot } from '../types/plantDiagnosis';
 
-export type CloudSyncStatus =
-  | 'guest'
-  | 'checking'
-  | 'needs_choice'
-  | 'syncing'
-  | 'synced'
-  | 'offline'
-  | 'error';
+export type CloudSyncStatus = 'guest' | 'checking' | 'needs_choice' | 'syncing' | 'synced' | 'offline' | 'error';
 
 export interface CloudGardenSummary {
   bedsCount: number;
@@ -112,7 +98,7 @@ const AUTO_SYNC_DEBOUNCE_MS = 2200;
 
 export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, authReady, isAvailable } = useAuth();
-  const { settings, beds, journal, tasks, plants, microclimateProfile, language } = useGarden();
+  const { settings, beds, journal, tasks, plants, microclimateProfile, language, isHydrated } = useGarden();
   const yardPlan = useYardStore((state) => state.plan);
   const soilCareUpdatedAt = useSoilCareStore((state) => state.updatedAt);
   const seedPackets = useSeedInventoryStore((state) => state.packets);
@@ -141,6 +127,9 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const initializedUidRef = useRef<string | null>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isPushingRef = useRef(false);
+  const pendingResyncAfterPushRef = useRef(false);
+  const statusRef = useRef<CloudSyncStatus>(status);
+  statusRef.current = status;
 
   const buildCurrentBackup = useCallback((): GardenBackup => {
     const currentYardPlan = useYardStore.getState().plan;
@@ -166,7 +155,11 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const executePush = useCallback(
     async (force = false) => {
-      if (!user || !isAvailable || isPushingRef.current) return;
+      if (!user || !isAvailable) return;
+      if (isPushingRef.current) {
+        pendingResyncAfterPushRef.current = true;
+        return;
+      }
       if (!user.emailVerified) {
         setStatus('error');
         setSyncError(
@@ -204,12 +197,17 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         );
         existingIndexRef.current = nextIndex;
         lastSyncedFingerprintRef.current = fingerprint;
-        setHasPendingLocalChanges(false);
+        const latestFingerprint = computeGardenSyncFingerprint(buildCurrentBackup());
+        if (latestFingerprint !== fingerprint) {
+          pendingResyncAfterPushRef.current = true;
+          setHasPendingLocalChanges(true);
+        } else {
+          setHasPendingLocalChanges(false);
+        }
         setLastSyncedAt(new Date().toISOString());
         setStatus('synced');
       } catch (err) {
-        const isOffline =
-          typeof navigator !== 'undefined' && navigator.onLine === false;
+        const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
         if (isOffline) {
           setStatus('offline');
         } else {
@@ -223,14 +221,23 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
       } finally {
         isPushingRef.current = false;
+        if (pendingResyncAfterPushRef.current) {
+          pendingResyncAfterPushRef.current = false;
+          if (debounceTimerRef.current) {
+            clearTimeout(debounceTimerRef.current);
+          }
+          debounceTimerRef.current = setTimeout(() => {
+            void executePush(false);
+          }, AUTO_SYNC_DEBOUNCE_MS);
+        }
       }
     },
     [user, isAvailable, buildCurrentBackup, language]
   );
 
-  // Handshake when user signs in or signs out
+  // Handshake when user signs in or signs out (gated on IndexedDB hydration)
   useEffect(() => {
-    if (!authReady) return;
+    if (!authReady || !isHydrated) return;
 
     if (!user || !isAvailable) {
       initializedUidRef.current = null;
@@ -401,12 +408,20 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       cancelled = true;
       controller.abort();
     };
-  }, [authReady, user, isAvailable, buildCurrentBackup, executePush, language]);
+  }, [authReady, isHydrated, user, isAvailable, buildCurrentBackup, executePush, language]);
 
   // Debounced automatic push when ANY garden store changes (only once synced/active)
   useEffect(() => {
-    if (!user || !isAvailable) return;
-    if (status === 'checking' || status === 'needs_choice' || status === 'guest') return;
+    if (!user || !isAvailable || !isHydrated) return;
+    const currentStatus = statusRef.current;
+    if (
+      currentStatus === 'checking' ||
+      currentStatus === 'needs_choice' ||
+      currentStatus === 'guest' ||
+      currentStatus === 'error'
+    ) {
+      return;
+    }
 
     const backup = buildCurrentBackup();
     const fingerprint = computeGardenSyncFingerprint(backup);
@@ -418,7 +433,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setHasPendingLocalChanges(true);
 
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      if (status !== 'offline') {
+      if (currentStatus !== 'offline') {
         setStatus('offline');
       }
       return;
@@ -441,7 +456,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [
     user,
     isAvailable,
-    status,
+    isHydrated,
     settings,
     beds,
     journal,
@@ -576,11 +591,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setStatus('synced');
     } catch (err) {
       setStatus('error');
-      setSyncError(
-        language === 'en'
-          ? 'Failed to load cloud garden.'
-          : 'Pilveaia laadimine ebaõnnestus.'
-      );
+      setSyncError(language === 'en' ? 'Failed to load cloud garden.' : 'Pilveaia laadimine ebaõnnestus.');
       console.warn('[KÜLV] Load cloud garden failed:', err);
     }
   }, [user, isAvailable, language]);
@@ -595,11 +606,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       try {
-        const saved = await saveCloudSubscription(
-          user.uid,
-          { displayName: user.displayName, email: user.email },
-          plan
-        );
+        const saved = await saveCloudSubscription(user.uid, { displayName: user.displayName, email: user.email }, plan);
         if (saved) {
           setCloudPlanSynced(true);
         }
@@ -642,8 +649,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           typeof order.netCents === 'number'
             ? order.netCents
             : Math.round(order.amountCents / (1 + vatRatePercent / 100));
-        const vatCents =
-          typeof order.vatCents === 'number' ? order.vatCents : order.amountCents - netCents;
+        const vatCents = typeof order.vatCents === 'number' ? order.vatCents : order.amountCents - netCents;
 
         const planRecord: StoredVerifiedPlan = {
           planId: order.planId,
