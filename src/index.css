@@ -242,6 +242,7 @@
   --kulv-text-muted: #d5c4a1;
   --kulv-text-subtle: #bdae93;
   --kulv-border: #8b8074;
+  --kulv-border-control: #928374;
   --kulv-border-hover: #b8bb26;
   --kulv-primary: #b8bb26;
   --kulv-primary-hover: #d79921;
@@ -497,6 +498,12 @@
     outline-offset: 2px;
   }
 
+  html {
+    scroll-padding-block-start: 4.5rem;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   html,
   body {
     margin: 0;
@@ -510,6 +517,7 @@
 
 #root {
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--kulv-bg, #faf6ed);
   color: var(--kulv-text, #252a22);
   transition:
@@ -519,15 +527,13 @@
 
 /* Typography readability enhancements: Boost weight and optical letter spacing in dark mode to prevent halation */
 .dark {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   letter-spacing: 0.012em;
 }
 
 .dark body,
 .dark #root {
-  font-weight: 450;
+  font-weight: 400;
   color: var(--kulv-text, #f5f2eb);
 }
 
@@ -643,6 +649,7 @@
   width: 100%;
   max-width: 1440px;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
 }
 
@@ -1184,18 +1191,18 @@
   min-height: 44px;
   padding: 8px 12px;
   border-radius: 10px;
-  border: 1px solid var(--kulv-border);
+  border: 1px solid var(--kulv-border-control, var(--kulv-border));
   background: var(--kulv-surface);
   color: var(--kulv-text);
-  font-size: 0.95rem;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  font-size: 1rem;
+  transition: border-color 0.15s ease;
 }
 
-.kulv-field input:focus,
-.kulv-field select:focus {
-  border-color: var(--kulv-primary);
-  box-shadow: 0 0 0 3px var(--kulv-primary-soft, rgba(56, 90, 64, 0.15));
+.kulv-field input:focus-visible,
+.kulv-field select:focus-visible {
+  outline: 2px solid var(--kulv-focus);
+  outline-offset: 2px;
+  border-color: var(--kulv-focus);
 }
 
 .kulv-plant-grid {
@@ -1451,7 +1458,7 @@
 .kulv-nav-item--active {
   background: var(--kulv-surface-muted);
   border-color: var(--kulv-border);
-  color: var(--kulv-primary);
+  color: var(--kulv-primary-strong);
   font-weight: 700;
 }
 

@@ -750,7 +750,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   data-testid="palette-select"
                   value={selectedPalette}
                   onChange={(e) => handlePaletteSelect(e.target.value as ColorPalette)}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] cursor-pointer"
                 >
                   {PALETTE_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -1017,7 +1017,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                     placeholder={isEn ? 'e.g. Tallinn, Tartu, Home Garden' : 'nt. Tallinn, Tartu, Koduaed'}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)]"
                   />
                 </label>
 
@@ -1031,7 +1031,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       step="0.001"
                       value={lat}
                       onChange={(e) => setLat(parseFloat(e.target.value) || 59.437)}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
                     />
                   </label>
                   <label className="flex flex-col gap-1">
@@ -1043,7 +1043,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       step="0.001"
                       value={lng}
                       onChange={(e) => setLng(parseFloat(e.target.value) || 24.754)}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
                     />
                   </label>
                 </div>
@@ -1059,7 +1059,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       value={springFrost}
                       onChange={(e) => setSpringFrost(e.target.value)}
                       placeholder="05-20"
-                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
                     />
                   </label>
                   <label className="flex flex-col gap-1">
@@ -1071,7 +1071,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       value={autumnFrost}
                       onChange={(e) => setAutumnFrost(e.target.value)}
                       placeholder="09-25"
-                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
                     />
                   </label>
                 </div>

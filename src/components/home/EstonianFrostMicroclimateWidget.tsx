@@ -403,7 +403,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
               aria-label={isEn ? 'Estonian frost region' : 'Eesti öökülmapiirkond'}
               value={regionId}
               onChange={(e) => onChangeRegion(e.target.value as EstonianRegionId)}
-              className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
+              className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
             >
               {REGION_ORDER.map((id) => (
                 <option key={id} value={id}>

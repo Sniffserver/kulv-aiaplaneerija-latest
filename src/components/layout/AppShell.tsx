@@ -294,6 +294,9 @@ export const AppShell: React.FC = () => {
     setCurrentScreen(screen);
     if (typeof window !== 'undefined') {
       window.location.hash = `#${screen}`;
+      window.requestAnimationFrame(() => {
+        document.getElementById('main-content')?.focus({ preventScroll: true });
+      });
     }
   }, []);
 
@@ -792,7 +795,7 @@ export const AppShell: React.FC = () => {
       style={{
         display: 'flex',
         flexDirection: 'row',
-        minHeight: '100vh',
+        minHeight: '100dvh',
         backgroundColor: 'var(--kulv-bg, #F7F1E8)',
         color: 'var(--kulv-text, #2A2E24)'
       }}
@@ -810,7 +813,7 @@ export const AppShell: React.FC = () => {
         style={{
           position: 'sticky',
           top: 0,
-          height: '100vh',
+          height: '100dvh',
           flexDirection: 'column',
           flexShrink: 0,
           width: '240px',

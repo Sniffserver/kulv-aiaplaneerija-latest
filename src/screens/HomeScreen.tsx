@@ -938,11 +938,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-6 max-w-6xl mx-auto">
-      {/* Calm Polite Status Toast (Quick Watering & Gentle Task Completion Feedback) */}
-      {feedbackToast && (
+      {/* Calm Polite Status Toast: the live region stays mounted (empty) so text updates are announced */}
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className={feedbackToast ? undefined : 'sr-only'}
+      >
+        {feedbackToast && (
         <div
-          role="status"
-          aria-live="polite"
           data-testid="home_calm_feedback_toast"
           className="p-3.5 px-4 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-between gap-3 transition-opacity duration-200"
         >
@@ -951,7 +955,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <Check size={16} aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+              <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] break-words">
                 {feedbackToast.title}
               </div>
               <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
@@ -967,7 +971,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {isEn ? 'Dismiss' : 'Sulge'}
           </button>
         </div>
-      )}
+        )}
+      </div>
 
       {/* ZONE 1: Calm Today Header + Gentle Daily Progress Bar */}
       <CalmTodayHeader
@@ -1502,10 +1507,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+                    <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] break-words">
                       {item.name}
                     </div>
-                    <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums truncate mt-0.5">
+                    <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums break-words mt-0.5">
                       {item.date} · {item.detail}
                     </div>
                   </div>

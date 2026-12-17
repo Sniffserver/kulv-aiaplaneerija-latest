@@ -218,7 +218,7 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
 
           {/* Quiet 1-line Weather & Frost Detail */}
           <div className="flex items-center justify-between gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)]">
-            <div className="min-w-0 truncate">
+            <div className="min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
               {weatherSummary && (
                 <>
                   <span className="text-[var(--kulv-text,#2A2E24)] font-medium">

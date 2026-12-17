@@ -153,7 +153,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
     >
       {/* Strict 3-Zone Top Bar Contract: [Wordmark] — [4 nav links] — [1 primary CTA] */}
       <header className="sticky top-0 z-30 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)]/95 backdrop-blur-sm">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <a
             href="#landing"
             className={`font-serif-display text-xl font-bold tracking-tight text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] no-underline whitespace-nowrap shrink-0 rounded-md px-1 ${FOCUS_RING_CLASS}`}
@@ -163,7 +163,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
 
           <nav
             aria-label={isEn ? 'Public site navigation' : 'Peamine navigatsioon'}
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--kulv-text-muted,#5F675A)]"
+            className="hidden lg:flex items-center gap-5 text-sm font-medium text-[var(--kulv-text-muted,#5F675A)]"
           >
             <a
               href="#kulv-capabilities"
@@ -849,7 +849,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                     value={seedSearchCrop}
                     onChange={(e) => setSeedSearchCrop(e.target.value)}
                     placeholder={isEn ? 'Try: Tomat, Kurk, Till...' : 'Proovi: Tomat, Kurk, Till...'}
-                    className={`min-h-[44px] w-full pl-3.5 pr-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                    className={`min-h-[44px] w-full pl-3.5 pr-12 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
                   />
                   {seedSearchCrop.length > 0 && (
                     <button

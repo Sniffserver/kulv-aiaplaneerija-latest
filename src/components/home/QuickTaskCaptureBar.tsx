@@ -84,7 +84,7 @@ export const QuickTaskCaptureBar: React.FC<QuickTaskCaptureBarProps> = ({
     >
       <form
         onSubmit={handleSubmit}
-        className="flex items-center gap-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 p-1.5 focus-within:border-[var(--kulv-primary,#4F6B45)] focus-within:ring-2 focus-within:ring-[var(--kulv-focus,#4F6B45)]/25 transition-colors"
+        className="flex items-center gap-1.5 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 p-1.5 focus-within:border-[var(--kulv-primary,#4F6B45)] focus-within:ring-2 focus-within:ring-[var(--kulv-focus,#4F6B45)]/25 transition-colors"
       >
         <input
           ref={inputRef}
@@ -103,7 +103,7 @@ export const QuickTaskCaptureBar: React.FC<QuickTaskCaptureBarProps> = ({
               ? 'Quick capture a task for today and press Enter...'
               : 'Kirjuta kiire aiatöö tänaseks ja vajuta Enter...'
           }
-          className="flex-1 min-w-0 min-h-[44px] px-2.5 bg-transparent border-0 text-sm text-[var(--kulv-text,#2A2E24)] placeholder:text-[var(--kulv-text-muted,#5F675A)] focus:outline-none"
+          className="flex-1 min-w-0 min-h-[44px] px-2.5 bg-transparent border-0 text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] placeholder:text-[var(--kulv-text-muted,#5F675A)] rounded-lg"
         />
 
         {trimmed.length > 0 && (

@@ -198,7 +198,7 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
           <div
             role="tablist"
             aria-label={isEn ? 'Detailed home panels' : 'Kodu detailvaated'}
-            className="kulv-segmented-control flex-wrap sm:flex-nowrap"
+            className="kulv-segmented-control flex-wrap"
           >
             {tabs.map((tab, idx) => {
               const selected = isExpanded && activeTab === tab.id;
