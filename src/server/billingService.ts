@@ -23,6 +23,11 @@ import type {
   ReferralQuoteResponse,
   VerifiedOrderStatus
 } from '../types/billing.ts';
+import {
+  createInMemoryOrderStore,
+  type BillingOrderStore,
+  type StoredOrderRecord
+} from './orderStore.ts';
 
 export const ESTONIAN_VAT_RATE_PERCENT = 24;
 const MAX_STORED_ORDERS = 2_000;
@@ -445,29 +450,13 @@ export function resolveSellerProfile(env: NodeJS.ProcessEnv): BillingSellerProfi
   };
 }
 
-export interface StoredOrderRecord {
-  merchantReference: string;
-  planId: PaidBillingPlanId;
-  paymentMethod: EstonianPaymentMethodId;
-  amountCents: number;
-  originalCents: number;
-  discountCents: number;
-  netCents: number;
-  vatCents: number;
-  vatRatePercent: number;
-  currency: 'EUR';
-  provider: PaymentGatewayProvider;
-  status: VerifiedOrderStatus;
-  referralCode?: string;
-  createdAt: string;
-  updatedAt: string;
-  expiresAt?: string;
-}
+export type { StoredOrderRecord, BillingOrderStore } from './orderStore.ts';
 
 export interface BillingServiceConfig {
   env?: NodeJS.ProcessEnv;
   fetchImpl?: typeof fetch;
   now?: () => number;
+  orderStore?: BillingOrderStore;
 }
 
 function isTrustedBillingHostname(hostname: string, env: NodeJS.ProcessEnv): boolean {
@@ -543,14 +532,18 @@ export function createBillingService(config: BillingServiceConfig = {}) {
   const getEnv = () => config.env ?? process.env;
   const fetchImpl = config.fetchImpl ?? fetch;
   const getNow = config.now ?? (() => Date.now());
-  const orders = new Map<string, StoredOrderRecord>();
+  const orderStore = config.orderStore ?? createInMemoryOrderStore(MAX_STORED_ORDERS);
+
+  const getOrderSync = (merchantReference: string): StoredOrderRecord | null => {
+    return orderStore.getSync ? orderStore.getSync(merchantReference) : null;
+  };
 
   const storeOrder = (record: StoredOrderRecord) => {
-    if (orders.size >= MAX_STORED_ORDERS && !orders.has(record.merchantReference)) {
-      const oldestKey = orders.keys().next().value;
-      if (oldestKey) orders.delete(oldestKey);
+    if (orderStore.setSync) {
+      orderStore.setSync(record);
+    } else {
+      void orderStore.set(record);
     }
-    orders.set(record.merchantReference, record);
   };
 
   const getActiveProvider = (): {
@@ -667,7 +660,8 @@ export function createBillingService(config: BillingServiceConfig = {}) {
 
   const initiateCheckout = async (
     input: CheckoutInitRequest,
-    hostHeader?: string
+    hostHeader?: string,
+    options?: { ownerUid?: string }
   ): Promise<CheckoutInitResponse> => {
     const quote = calculatePriceBreakdown(input.planId, input.referralCode);
     if (input.referralCode && !quote.valid) {
@@ -786,7 +780,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
         }
 
         const isoNow = new Date(nowMs).toISOString();
-        storeOrder({
+        await orderStore.set({
           merchantReference,
           planId: input.planId,
           paymentMethod: input.paymentMethod,
@@ -799,6 +793,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
           currency: 'EUR',
           provider: 'montonio',
           status: 'pending',
+          ownerUid: options?.ownerUid,
           referralCode: quote.code || undefined,
           createdAt: isoNow,
           updatedAt: isoNow
@@ -884,7 +879,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       }
 
       const isoNow = new Date(nowMs).toISOString();
-      storeOrder({
+      await orderStore.set({
         merchantReference,
         planId: input.planId,
         paymentMethod: input.paymentMethod,
@@ -897,6 +892,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
         currency: 'EUR',
         provider: 'makecommerce',
         status: 'pending',
+        ownerUid: options?.ownerUid,
         referralCode: quote.code || undefined,
         createdAt: isoNow,
         updatedAt: isoNow
@@ -959,7 +955,8 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       {
         typ: 'kulv_pro_v1',
         ref: record.merchantReference,
-        planId: record.planId
+        planId: record.planId,
+        ...(record.ownerUid ? { sub: record.ownerUid } : {})
       },
       getEntitlementSigningSecret(),
       expiresInSeconds,
@@ -967,44 +964,100 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     );
   };
 
-  const verifyEntitlementToken = (rawToken: string): EntitlementVerificationResponse => {
+  const decodeAndCheckEntitlementJwt = (
+    rawToken: string,
+    options?: { expectedUid?: string }
+  ):
+    | { ok: false; result: EntitlementVerificationResponse }
+    | {
+        ok: true;
+        planId: PaidBillingPlanId;
+        merchantReference: string;
+        ownerUid?: string;
+        expiresAt: string;
+      } => {
     if (typeof rawToken !== 'string' || rawToken.trim().length < 20 || rawToken.length > 2048) {
-      return { valid: false, reason: 'INVALID_FORMAT' };
+      return { ok: false, result: { valid: false, reason: 'INVALID_FORMAT' } };
     }
     const nowMs = getNow();
     const nowSeconds = Math.floor(nowMs / 1000);
     try {
       const decoded = verifyHs256Jwt(rawToken.trim(), getEntitlementSigningSecret(), nowSeconds);
       if (decoded.typ !== 'kulv_pro_v1') {
-        return { valid: false, reason: 'INVALID_TOKEN_TYPE' };
+        return { ok: false, result: { valid: false, reason: 'INVALID_TOKEN_TYPE' } };
       }
       const planId = decoded.planId;
       if (planId !== 'pro_monthly' && planId !== 'pro_annual') {
-        return { valid: false, reason: 'INVALID_PLAN' };
+        return { ok: false, result: { valid: false, reason: 'INVALID_PLAN' } };
       }
       const refParsed = merchantReferenceParamSchema.safeParse(decoded.ref);
       if (!refParsed.success) {
-        return { valid: false, reason: 'INVALID_ORDER_REFERENCE' };
+        return { ok: false, result: { valid: false, reason: 'INVALID_ORDER_REFERENCE' } };
       }
       if (typeof decoded.exp !== 'number' || !Number.isFinite(decoded.exp) || decoded.exp <= nowSeconds) {
-        return { valid: false, reason: 'TOKEN_EXPIRED' };
+        return { ok: false, result: { valid: false, reason: 'TOKEN_EXPIRED' } };
       }
-      const existingOrder = orders.get(refParsed.data);
-      if (existingOrder && existingOrder.status !== 'paid') {
-        return { valid: false, reason: 'ORDER_REVOKED' };
+      const ownerUid = typeof decoded.sub === 'string' && decoded.sub.trim() ? decoded.sub.trim() : undefined;
+      if (ownerUid && options?.expectedUid && ownerUid !== options.expectedUid) {
+        return { ok: false, result: { valid: false, reason: 'TOKEN_UID_MISMATCH' } };
       }
       return {
-        valid: true,
+        ok: true,
         planId,
         merchantReference: refParsed.data,
+        ownerUid,
         expiresAt: new Date(decoded.exp * 1000).toISOString()
       };
     } catch (error: unknown) {
       if (error instanceof BillingServiceError) {
-        return { valid: false, reason: error.code };
+        return { ok: false, result: { valid: false, reason: error.code } };
       }
-      return { valid: false, reason: 'INVALID_TOKEN' };
+      return { ok: false, result: { valid: false, reason: 'INVALID_TOKEN' } };
     }
+  };
+
+  const verifyEntitlementToken = (
+    rawToken: string,
+    options?: { expectedUid?: string }
+  ): EntitlementVerificationResponse => {
+    const checked = decodeAndCheckEntitlementJwt(rawToken, options);
+    if (!checked.ok) return checked.result;
+    const existingOrder = getOrderSync(checked.merchantReference);
+    if (existingOrder && existingOrder.status !== 'paid') {
+      return { valid: false, reason: 'ORDER_REVOKED' };
+    }
+    if (existingOrder?.ownerUid && options?.expectedUid && existingOrder.ownerUid !== options.expectedUid) {
+      return { valid: false, reason: 'TOKEN_UID_MISMATCH' };
+    }
+    return {
+      valid: true,
+      planId: checked.planId,
+      merchantReference: checked.merchantReference,
+      ownerUid: checked.ownerUid ?? existingOrder?.ownerUid,
+      expiresAt: checked.expiresAt
+    };
+  };
+
+  const verifyEntitlementTokenAsync = async (
+    rawToken: string,
+    options?: { expectedUid?: string }
+  ): Promise<EntitlementVerificationResponse> => {
+    const checked = decodeAndCheckEntitlementJwt(rawToken, options);
+    if (!checked.ok) return checked.result;
+    const existingOrder = await orderStore.get(checked.merchantReference);
+    if (existingOrder && existingOrder.status !== 'paid') {
+      return { valid: false, reason: 'ORDER_REVOKED' };
+    }
+    if (existingOrder?.ownerUid && options?.expectedUid && existingOrder.ownerUid !== options.expectedUid) {
+      return { valid: false, reason: 'TOKEN_UID_MISMATCH' };
+    }
+    return {
+      valid: true,
+      planId: checked.planId,
+      merchantReference: checked.merchantReference,
+      ownerUid: checked.ownerUid ?? existingOrder?.ownerUid,
+      expiresAt: checked.expiresAt
+    };
   };
 
   const formatOrderResponse = (
@@ -1039,22 +1092,15 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     };
   };
 
-  const processMontonioWebhook = (orderToken: string): OrderVerificationResponse => {
-    const secretKey = getEnv().MONTONIO_SECRET_KEY?.trim();
-    if (!secretKey) {
-      throw new BillingServiceError(503, 'GATEWAY_NOT_CONFIGURED', 'Montonio secret not configured');
-    }
-
-    const nowMs = getNow();
-    const decoded = verifyHs256Jwt(orderToken, secretKey, Math.floor(nowMs / 1000));
+  const applyMontonioWebhook = (
+    decoded: Record<string, unknown>,
+    existing: StoredOrderRecord | null,
+    nowMs: number
+  ): { updated: StoredOrderRecord | null; response: OrderVerificationResponse } => {
     const merchantReference =
       typeof decoded.merchantReference === 'string' ? decoded.merchantReference : '';
     const paymentStatusRaw =
       typeof decoded.paymentStatus === 'string' ? decoded.paymentStatus.toUpperCase() : '';
-
-    if (!merchantReferenceParamSchema.safeParse(merchantReference).success) {
-      throw new BillingServiceError(400, 'INVALID_ORDER_REFERENCE', 'Invalid merchantReference in webhook');
-    }
 
     const mappedStatus: VerifiedOrderStatus =
       paymentStatusRaw === 'PAID'
@@ -1065,7 +1111,6 @@ export function createBillingService(config: BillingServiceConfig = {}) {
             ? 'failed'
             : 'pending';
 
-    const existing = orders.get(merchantReference);
     const configuredAccessKey = getEnv().MONTONIO_ACCESS_KEY?.trim();
     if (
       configuredAccessKey &&
@@ -1105,7 +1150,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
 
     if (existing?.status === 'paid') {
       if (mappedStatus === 'paid' || mappedStatus === 'pending' || mappedStatus === 'failed') {
-        return formatOrderResponse(existing, nowMs);
+        return { updated: null, response: formatOrderResponse(existing, nowMs) };
       }
     } else if (existing?.status === 'voided' && mappedStatus === 'paid') {
       throw new BillingServiceError(409, 'ORDER_ALREADY_VOIDED', 'Cannot mark a voided order as paid');
@@ -1132,38 +1177,62 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       currency: 'EUR',
       provider: 'montonio',
       status: mappedStatus,
+      ownerUid: existing?.ownerUid,
       referralCode: existing?.referralCode,
       createdAt: existing?.createdAt ?? isoNow,
       updatedAt: isoNow,
       expiresAt
     };
-    storeOrder(updated);
 
-    return formatOrderResponse(updated, nowMs);
+    return { updated, response: formatOrderResponse(updated, nowMs) };
   };
 
-  const processMakeCommerceWebhook = (
-    jsonString: string,
-    mac: string
-  ): OrderVerificationResponse => {
-    const secretKey = getEnv().MAKECOMMERCE_SECRET_KEY?.trim();
+  const decodeMontonioWebhook = (orderToken: string): { decoded: Record<string, unknown>; merchantReference: string; nowMs: number } => {
+    const secretKey = getEnv().MONTONIO_SECRET_KEY?.trim();
     if (!secretKey) {
-      throw new BillingServiceError(
-        503,
-        'GATEWAY_NOT_CONFIGURED',
-        'MakeCommerce secret not configured'
-      );
+      throw new BillingServiceError(503, 'GATEWAY_NOT_CONFIGURED', 'Montonio secret not configured');
     }
-
     const nowMs = getNow();
-    const payload = verifyMakeCommerceWebhook(jsonString, mac, secretKey);
+    const decoded = verifyHs256Jwt(orderToken, secretKey, Math.floor(nowMs / 1000));
+    const merchantReference =
+      typeof decoded.merchantReference === 'string' ? decoded.merchantReference : '';
+    if (!merchantReferenceParamSchema.safeParse(merchantReference).success) {
+      throw new BillingServiceError(400, 'INVALID_ORDER_REFERENCE', 'Invalid merchantReference in webhook');
+    }
+    return { decoded, merchantReference, nowMs };
+  };
+
+  const processMontonioWebhook = (orderToken: string): OrderVerificationResponse => {
+    const { decoded, merchantReference, nowMs } = decodeMontonioWebhook(orderToken);
+    const existing = getOrderSync(merchantReference);
+    const { updated, response } = applyMontonioWebhook(decoded, existing, nowMs);
+    if (updated) {
+      storeOrder(updated);
+    }
+    return response;
+  };
+
+  const processMontonioWebhookAsync = async (orderToken: string): Promise<OrderVerificationResponse> => {
+    const { decoded, merchantReference, nowMs } = decodeMontonioWebhook(orderToken);
+    const existing = await orderStore.get(merchantReference);
+    const { updated, response } = applyMontonioWebhook(decoded, existing, nowMs);
+    if (updated) {
+      await orderStore.set(updated);
+      if (updated.ownerUid && orderStore.syncUserSubscription) {
+        await orderStore.syncUserSubscription(updated.ownerUid, updated, response.entitlementToken);
+      }
+    }
+    return response;
+  };
+
+  const applyMakeCommerceWebhook = (
+    payload: Record<string, unknown>,
+    existing: StoredOrderRecord | null,
+    nowMs: number
+  ): { updated: StoredOrderRecord | null; response: OrderVerificationResponse } => {
     const merchantReference =
       typeof payload.reference === 'string' ? payload.reference : '';
     const statusRaw = typeof payload.status === 'string' ? payload.status.toUpperCase() : '';
-
-    if (!merchantReferenceParamSchema.safeParse(merchantReference).success) {
-      throw new BillingServiceError(400, 'INVALID_ORDER_REFERENCE', 'Invalid order reference');
-    }
 
     const mappedStatus: VerifiedOrderStatus =
       statusRaw === 'COMPLETED' || statusRaw === 'PAID'
@@ -1172,7 +1241,6 @@ export function createBillingService(config: BillingServiceConfig = {}) {
           ? 'voided'
           : 'failed';
 
-    const existing = orders.get(merchantReference);
     if (
       typeof payload.currency === 'string' &&
       payload.currency.trim().toUpperCase() !== 'EUR'
@@ -1195,7 +1263,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
 
     if (existing?.status === 'paid') {
       if (mappedStatus === 'paid' || mappedStatus === 'failed') {
-        return formatOrderResponse(existing, nowMs);
+        return { updated: null, response: formatOrderResponse(existing, nowMs) };
       }
     } else if (existing?.status === 'voided' && mappedStatus === 'paid') {
       throw new BillingServiceError(409, 'ORDER_ALREADY_VOIDED', 'Cannot mark a voided order as paid');
@@ -1225,20 +1293,125 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       currency: 'EUR',
       provider: 'makecommerce',
       status: mappedStatus,
+      ownerUid: existing?.ownerUid,
       referralCode: existing?.referralCode,
       createdAt: existing?.createdAt ?? isoNow,
       updatedAt: isoNow,
       expiresAt
     };
-    storeOrder(updated);
 
-    return formatOrderResponse(updated, nowMs);
+    return { updated, response: formatOrderResponse(updated, nowMs) };
+  };
+
+  const decodeMakeCommerceWebhook = (jsonString: string, mac: string) => {
+    const secretKey = getEnv().MAKECOMMERCE_SECRET_KEY?.trim();
+    if (!secretKey) {
+      throw new BillingServiceError(
+        503,
+        'GATEWAY_NOT_CONFIGURED',
+        'MakeCommerce secret not configured'
+      );
+    }
+    const nowMs = getNow();
+    const payload = verifyMakeCommerceWebhook(jsonString, mac, secretKey);
+    const merchantReference = typeof payload.reference === 'string' ? payload.reference : '';
+    if (!merchantReferenceParamSchema.safeParse(merchantReference).success) {
+      throw new BillingServiceError(400, 'INVALID_ORDER_REFERENCE', 'Invalid order reference');
+    }
+    return { payload, merchantReference, nowMs };
+  };
+
+  const processMakeCommerceWebhook = (
+    jsonString: string,
+    mac: string
+  ): OrderVerificationResponse => {
+    const { payload, merchantReference, nowMs } = decodeMakeCommerceWebhook(jsonString, mac);
+    const existing = getOrderSync(merchantReference);
+    const { updated, response } = applyMakeCommerceWebhook(payload, existing, nowMs);
+    if (updated) {
+      storeOrder(updated);
+    }
+    return response;
+  };
+
+  const processMakeCommerceWebhookAsync = async (
+    jsonString: string,
+    mac: string
+  ): Promise<OrderVerificationResponse> => {
+    const { payload, merchantReference, nowMs } = decodeMakeCommerceWebhook(jsonString, mac);
+    const existing = await orderStore.get(merchantReference);
+    const { updated, response } = applyMakeCommerceWebhook(payload, existing, nowMs);
+    if (updated) {
+      await orderStore.set(updated);
+      if (updated.ownerUid && orderStore.syncUserSubscription) {
+        await orderStore.syncUserSubscription(updated.ownerUid, updated, response.entitlementToken);
+      }
+    }
+    return response;
   };
 
   const getOrderStatus = (merchantReference: string): OrderVerificationResponse | null => {
-    const existing = orders.get(merchantReference);
+    const existing = getOrderSync(merchantReference);
     if (!existing) return null;
     return formatOrderResponse(existing, getNow());
+  };
+
+  const getOrderStatusAsync = async (
+    merchantReference: string,
+    options?: { requesterUid?: string }
+  ): Promise<OrderVerificationResponse | null> => {
+    const existing = await orderStore.get(merchantReference);
+    if (!existing) return null;
+    if (existing.ownerUid) {
+      if (!options?.requesterUid) {
+        throw new BillingServiceError(
+          401,
+          'AUTH_REQUIRED',
+          'Authentication required to access this order'
+        );
+      }
+      if (options.requesterUid !== existing.ownerUid) {
+        throw new BillingServiceError(
+          403,
+          'ORDER_OWNERSHIP_MISMATCH',
+          'Order belongs to another account'
+        );
+      }
+    }
+    return formatOrderResponse(existing, getNow());
+  };
+
+  const syncSubscriptionForUser = async (
+    uid: string,
+    rawEntitlementToken: string
+  ): Promise<EntitlementVerificationResponse> => {
+    const verified = await verifyEntitlementTokenAsync(rawEntitlementToken, { expectedUid: uid });
+    if (!verified.valid || !verified.planId || !verified.merchantReference || !verified.expiresAt) {
+      return verified;
+    }
+    const existingOrder = await orderStore.get(verified.merchantReference);
+    const nowIso = new Date(getNow()).toISOString();
+    const record: StoredOrderRecord = existingOrder ?? {
+      merchantReference: verified.merchantReference,
+      planId: verified.planId,
+      paymentMethod: 'swedbank',
+      amountCents: verified.planId === 'pro_monthly' ? 590 : 2900,
+      originalCents: verified.planId === 'pro_monthly' ? 590 : 2900,
+      discountCents: 0,
+      ...computeEstonianVatBreakdown(verified.planId === 'pro_monthly' ? 590 : 2900, ESTONIAN_VAT_RATE_PERCENT),
+      vatRatePercent: ESTONIAN_VAT_RATE_PERCENT,
+      currency: 'EUR',
+      provider: 'montonio',
+      status: 'paid',
+      ownerUid: uid,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      expiresAt: verified.expiresAt
+    };
+    if (orderStore.syncUserSubscription) {
+      await orderStore.syncUserSubscription(uid, record, rawEntitlementToken.trim());
+    }
+    return verified;
   };
 
   return {
@@ -1248,9 +1421,14 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       calculatePriceBreakdown(planId, code),
     initiateCheckout,
     processMontonioWebhook,
+    processMontonioWebhookAsync,
     processMakeCommerceWebhook,
+    processMakeCommerceWebhookAsync,
     getOrderStatus,
-    verifyEntitlementToken
+    getOrderStatusAsync,
+    verifyEntitlementToken,
+    verifyEntitlementTokenAsync,
+    syncSubscriptionForUser
   };
 }
 

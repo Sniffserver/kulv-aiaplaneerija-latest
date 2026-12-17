@@ -11,6 +11,7 @@ import type {
   GardenAdvisorRequest,
   GardenAdvisorResponse
 } from '../types/gardenAdvisor';
+import { getAuthHeaders } from './authTokenHelper';
 import { loadStoredVerifiedPlan } from './billingClient';
 
 export class GardenAdvisorClientError extends Error {
@@ -141,10 +142,12 @@ export async function fetchGardenAdvisorQuota(
   signal?: AbortSignal
 ): Promise<GardenAdvisorQuotaSnapshot | null> {
   try {
+    const authHeaders = await getAuthHeaders();
     const response = await fetch('/api/garden-advisor/quota', {
       method: 'GET',
       headers: {
         Accept: 'application/json',
+        ...authHeaders,
         ...buildAdvisorAuthHeaders()
       },
       signal
@@ -208,10 +211,12 @@ export async function requestGardenAdviceWithQuota(
 ): Promise<GardenAdviceWithQuotaResult> {
   let response: Response;
   try {
+    const authHeaders = await getAuthHeaders();
     response = await fetch('/api/garden-advisor', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders,
         ...buildAdvisorAuthHeaders()
       },
       body: JSON.stringify(payload),

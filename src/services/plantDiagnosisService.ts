@@ -4,6 +4,7 @@
  */
 
 import { compressImageFile, type CompressionResult } from '../logic/imageCompressor';
+import { getAuthHeaders } from './authTokenHelper';
 import { loadStoredVerifiedPlan } from './billingClient';
 import type {
   BedEnvironmentContext,
@@ -98,10 +99,12 @@ export async function fetchPlantClinicQuota(
   signal?: AbortSignal,
   options?: { cloudUsedFloor?: number }
 ): Promise<PlantClinicQuotaSnapshot> {
+  const authHeaders = await getAuthHeaders();
   const response = await fetch('/api/diagnose-plant/quota', {
     method: 'GET',
     headers: {
       Accept: 'application/json',
+      ...authHeaders,
       ...getClinicRequestHeaders(options?.cloudUsedFloor)
     },
     signal
@@ -156,10 +159,12 @@ export async function requestPlantPhotoDiagnosis(
 ): Promise<PlantDiagnosisResult> {
   let response: Response;
   try {
+    const authHeaders = await getAuthHeaders();
     response = await fetch('/api/diagnose-plant', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders,
         ...getClinicRequestHeaders(options?.cloudUsedFloor)
       },
       body: JSON.stringify(payload),

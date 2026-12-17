@@ -16,6 +16,7 @@ import type {
   PaidBillingPlanId,
   ReferralQuoteResponse
 } from '../types/billing';
+import { getAuthHeaders } from './authTokenHelper';
 
 export class BillingClientError extends Error {
   status: number;
@@ -281,9 +282,10 @@ export async function createCheckoutSession(
   payload: CheckoutInitRequest,
   signal?: AbortSignal
 ): Promise<CheckoutInitResponse> {
+  const authHeaders = await getAuthHeaders();
   const response = await fetch('/api/billing/checkout', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...authHeaders },
     body: JSON.stringify(payload),
     signal
   });
@@ -307,9 +309,10 @@ export async function verifyCheckoutOrder(
   merchantReference: string,
   signal?: AbortSignal
 ): Promise<OrderVerificationResponse> {
+  const authHeaders = await getAuthHeaders();
   const response = await fetch(`/api/billing/order/${encodeURIComponent(merchantReference)}`, {
     method: 'GET',
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', ...authHeaders },
     signal
   });
   const body = (await response.json().catch(() => ({}))) as Partial<OrderVerificationResponse> & {
@@ -330,9 +333,10 @@ export async function verifyEntitlementTokenWithServer(
   entitlementToken: string,
   signal?: AbortSignal
 ): Promise<EntitlementVerificationResponse> {
+  const authHeaders = await getAuthHeaders();
   const response = await fetch('/api/billing/verify-entitlement', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...authHeaders },
     body: JSON.stringify({ entitlementToken }),
     signal
   });
@@ -345,8 +349,34 @@ export async function verifyEntitlementTokenWithServer(
     planId: body.planId,
     merchantReference: body.merchantReference,
     expiresAt: body.expiresAt,
+    ownerUid: body.ownerUid,
     reason: body.reason
   };
+}
+
+export async function syncSubscriptionWithServer(
+  entitlementToken: string,
+  signal?: AbortSignal
+): Promise<boolean> {
+  const authHeaders = await getAuthHeaders();
+  if (!authHeaders.Authorization) {
+    return false;
+  }
+  const response = await fetch('/api/billing/sync-subscription', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...authHeaders
+    },
+    body: JSON.stringify({ entitlementToken }),
+    signal
+  });
+  if (!response.ok) {
+    return false;
+  }
+  const body = (await response.json().catch(() => ({}))) as { valid?: boolean; synced?: boolean };
+  return Boolean(body.valid ?? body.synced);
 }
 
 const VERIFIED_PLAN_STORAGE_KEY = 'kulv_verified_plan_v1';

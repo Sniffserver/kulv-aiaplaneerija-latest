@@ -5,10 +5,12 @@
  */
 
 import type { PlantClinicQuotaSnapshot } from '../types/plantDiagnosis.ts';
+import type { DurableQuotaBackend } from './firestoreQuotaBackend.ts';
 import {
   createMonthlyQuotaStore,
   getMonthWindow,
   type MonthlyQuotaReservation,
+  type MonthlyQuotaReservationAsync,
   type ResolvedMonthlyQuotaSubject
 } from './monthlyQuotaStore.ts';
 
@@ -28,16 +30,22 @@ export function parseBoundedCloudUsedFloor(raw: string | undefined): number {
   return Math.min(PRO_MONTHLY_CLINIC_LIMIT, parsed);
 }
 
-export function createPlantClinicQuotaStore(options: { now?: () => number } = {}) {
+export function createPlantClinicQuotaStore(
+  options: { now?: () => number; durableBackend?: DurableQuotaBackend } = {}
+) {
   return createMonthlyQuotaStore({
     freeLimit: FREE_MONTHLY_CLINIC_LIMIT,
     proLimit: PRO_MONTHLY_CLINIC_LIMIT,
-    now: options.now
+    now: options.now,
+    durableBackend: options.durableBackend
   }) as {
     resolveSubject: ReturnType<typeof createMonthlyQuotaStore>['resolveSubject'];
+    resolveSubjectAsync: ReturnType<typeof createMonthlyQuotaStore>['resolveSubjectAsync'];
     peek: (subject: ResolvedQuotaSubject, cloudUsedFloor?: number) => PlantClinicQuotaSnapshot;
+    peekAsync: (subject: ResolvedQuotaSubject, cloudUsedFloor?: number) => Promise<PlantClinicQuotaSnapshot>;
     recordUsage: (subject: ResolvedQuotaSubject, cloudUsedFloor?: number) => PlantClinicQuotaSnapshot;
     tryReserve: (subject: ResolvedQuotaSubject, cloudUsedFloor?: number) => PlantClinicQuotaReservation;
+    tryReserveAsync: (subject: ResolvedQuotaSubject, cloudUsedFloor?: number) => Promise<MonthlyQuotaReservationAsync>;
   };
 }
 

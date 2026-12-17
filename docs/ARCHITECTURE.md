@@ -67,9 +67,11 @@ The persisted setting `settings.theme` supports `light`, `dark`, and `system`.
 - When the saved preference is `system`, the app subscribes to operating-system theme changes.
 - If browser storage is unavailable, the app can still apply the current-session theme; it must not claim that the preference was saved.
 
-## 4. Optional Cloud Sync (Firebase)
+## 4. Optional Cloud Sync & Server Auth (Firebase)
 
 Optional cross-device sync (`src/services/cloudSyncService.ts`) and read-only family sharing (`src/services/sharedGardenService.ts`) use Firebase Auth and Firestore when `firebase-applet-config.json` is configured. All client writes are validated by `firestore.rules` and remain strictly optional; local IndexedDB storage works 100% independently when signed out or offline.
+
+When Firebase Admin credentials (`FIREBASE_SERVICE_ACCOUNT_JSON` or ADC) are configured on the Node server (`src/server/firebaseAdmin.ts`), the server verifies `Authorization: Bearer <idToken>` headers, binds checkout orders (`billingOrders/{merchantReference}`) and entitlement tokens (`sub` claim) to `ownerUid`, persists monthly AI quotas atomically in `aiQuotas/{namespace}_{bucketKey}` (`src/server/firestoreQuotaBackend.ts`), and writes `/users/{userId}/subscription/active` exclusively via the Admin SDK (`POST /api/billing/sync-subscription` and payment webhooks), while `firestore.rules` blocks direct client writes to `subscription/active`, `billingOrders`, and `aiQuotas`.
 
 ## 5. Change and verification boundaries
 

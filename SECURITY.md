@@ -57,3 +57,9 @@ Serveri `/api/weather` otspunktil on rakendatud IP-põhine päringulagi:
 ### 4. Konteinerite turvalisus (Container Security)
 - Tootmiskonteiner töötab minimaalsel `node:22-alpine` baasil mitte-juurkasutajana (`USER node`) ilma kirjutamisõiguseta `/app` koodikaustale.
 - CI torujuhe sisaldab **Trivy** haavatavuste skaneerimist `CRITICAL` ja `HIGH` rangusastmega, blokeerides nõrkustega tõmmiste levitamise.
+
+### 5. Serveripoolne Firebase Auth ja Firestore'i püsivus (Phase 5)
+- **ID-žetoonide kontroll**: `src/server/firebaseAdmin.ts` kontrollib `Authorization: Bearer <idToken>` päiseid Firebase Admin SDK abil. Tootmises saab `REQUIRE_FIREBASE_AUTH=true` abil nõuda autentimist AI ja arveldus-otspunktidel.
+- **Kasutajaga seotud õigused (IDOR-kaitse)**: Tellimused (`billingOrders/{merchantReference}`) ja HMAC-allkirjastatud `entitlementToken`-id on seotud `ownerUid` / `sub` väljaga, takistades ristkasutaja tellimuste ja žetoonide kuritarvitamist.
+- **Ainult serveri poolt kirjutatavad kollektsioonid**: `firestore.rules` keelab klientidel otsesed kirjutamised `/users/{userId}/subscription/active`, `/billingOrders/*` ja `/aiQuotas/*` kollektsioonidesse; tellimuste sünkroonimine toimub ainult serveri `POST /api/billing/sync-subscription` ja makse-webhookide kaudu.
+- **Administraatori mõõdikud**: `/api/affiliate/metrics` on kaitstud Firebase `admin` rolli või `X-Kulv-Admin-Token` päisega.

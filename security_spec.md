@@ -25,5 +25,6 @@
 12. **Blanket User Enumeration** (`LIST /users`): no `allow list` on `/users` -> DENIED.
 13. **Monthly Quota Decrement / Reset** (`UPDATE /users/alice/clinicUsage/2026-05` setting `usedCount: 0` or `existing().usedCount`): fails strict monotonic `incoming().usedCount >= existing().usedCount + 1` -> DENIED.
 14. **Monthly Quota Ledger Deletion** (`DELETE /users/alice/clinicUsage/2026-05`): `allow delete: if false;` -> DENIED.
-15. **Non-Singleton Subscription Document / Malformed Token** (`CREATE /users/alice/subscription/other` or non-JWT `entitlementToken`): fails `docId == 'active'` and compact JWT regex check -> DENIED.
+15. **Non-Singleton Subscription Document / Client Subscription Tampering** (`CREATE / UPDATE / DELETE /users/alice/subscription/*`): blocked for all clients (`allow create, update, delete: if false;`); `/users/{userId}/subscription/active` is written exclusively by the server Admin SDK (`POST /api/billing/sync-subscription` and verified payment webhooks).
+16. **Server-Only Billing & AI Quota Collections** (`READ / WRITE /billingOrders/*` or `/aiQuotas/*`): `allow read, write: if false;` — accessible only via Firebase Admin SDK.
 

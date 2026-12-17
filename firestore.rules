@@ -569,45 +569,12 @@ service cloud.firestore {
       }
 
       // --- Collection 9: Server-Signed KÜLV Pro Entitlement (Singleton) ---
+      // Writes are strictly server-only via Firebase Admin SDK (webhook / sync-subscription).
       match /subscription/{docId} {
         allow get: if isOwner(userId) && isValidId(userId) && docId == 'active';
         allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
 
-        allow create: if isVerifiedOwner(userId)
-          && isValidId(userId)
-          && docId == 'active'
-          && isValidCloudSubscriptionDoc(incoming(), userId)
-          && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time
-          && hasOwnerParentAfter(userId);
-
-        allow update: if isVerifiedOwner(userId)
-          && isValidId(userId)
-          && docId == 'active'
-          && isValidCloudSubscriptionDoc(incoming(), userId)
-          && incoming().ownerId == existing().ownerId
-          && incoming().createdAt == existing().createdAt
-          && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly([
-            'planId',
-            'merchantReference',
-            'entitlementToken',
-            'provider',
-            'expiresAt',
-            'amountCents',
-            'originalCents',
-            'discountCents',
-            'netCents',
-            'vatCents',
-            'vatRatePercent',
-            'paymentMethod',
-            'referralCode',
-            'issuedAt',
-            'updatedAt'
-          ])
-          && hasOwnerParent(userId);
-
-        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'active';
+        allow create, update, delete: if false;
       }
 
       // --- Collection 10: Monotonic Monthly AI Plant Clinic Usage Ledger ---
@@ -676,6 +643,15 @@ service cloud.firestore {
       allow delete: if isVerifiedUser()
         && isValidShareId(shareId)
         && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Server-Only Collections (Admin SDK only; never client-accessible) ---
+    match /billingOrders/{orderId} {
+      allow read, write: if false;
+    }
+
+    match /aiQuotas/{quotaId} {
+      allow read, write: if false;
     }
   }
 }

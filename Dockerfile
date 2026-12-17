@@ -27,6 +27,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
 COPY server.ts ./server.ts
+COPY firebase-applet-config.json ./firebase-applet-config.json
 COPY src/server ./src/server
 COPY src/types ./src/types
 

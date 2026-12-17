@@ -40,6 +40,16 @@ import {
   createAffiliateService,
   type AffiliateService
 } from './src/server/affiliateService.ts';
+import {
+  createFirebaseAuthVerifier,
+  getFirebaseAdminServices,
+  verifyAdminRequest,
+  verifyRequestAuth,
+  type ServerAuthVerifier,
+  type VerifiedFirebaseUser
+} from './src/server/firebaseAdmin.ts';
+import { createFirestoreOrderStore, type BillingOrderStore } from './src/server/orderStore.ts';
+import { createFirestoreQuotaBackend } from './src/server/firestoreQuotaBackend.ts';
 import type {
   PlantClinicQuotaSnapshot,
   PlantDiagnosisRequest,
@@ -510,6 +520,8 @@ export interface AppDependencies {
   plantClinicQuota?: PlantClinicQuotaStore;
   gardenAdvisorQuota?: GardenAdvisorQuotaStore;
   affiliateService?: AffiliateService;
+  authVerifier?: ServerAuthVerifier;
+  orderStore?: BillingOrderStore;
   now?: () => number;
 }
 
@@ -517,6 +529,13 @@ export function createApp(deps: AppDependencies = {}): Express {
   const app = express();
   const allowedOrigins = getAllowedOrigins();
   const trustProxyHops = getTrustProxyHops();
+  const adminServices =
+    deps.authVerifier && deps.orderStore && deps.plantClinicQuota && deps.gardenAdvisorQuota
+      ? null
+      : getFirebaseAdminServices();
+  const authVerifier = deps.authVerifier ?? createFirebaseAuthVerifier();
+  const orderStore =
+    deps.orderStore ?? (adminServices ? createFirestoreOrderStore(adminServices.db) : undefined);
   const weatherCache = deps.weatherCache ?? new Map<string, CacheEntry>();
   const weatherLimiter = deps.weatherLimiter ?? createWeatherLimiter(trustProxyHops);
   const diagnosisLimiter = deps.diagnosisLimiter ?? createDiagnosisLimiter(trustProxyHops);
@@ -526,11 +545,45 @@ export function createApp(deps: AppDependencies = {}): Express {
   const diagnosePlantHandler = deps.diagnosePlant ?? diagnosePlantPhoto;
   const adviseGardenHandler = deps.adviseGarden ?? adviseGarden;
   const getNow = deps.now ?? (() => Date.now());
-  const billingService = deps.billingService ?? createBillingService({ now: getNow });
-  const plantClinicQuota = deps.plantClinicQuota ?? createPlantClinicQuotaStore({ now: getNow });
+  const billingService = deps.billingService ?? createBillingService({ now: getNow, orderStore });
+  const plantClinicQuota =
+    deps.plantClinicQuota ??
+    createPlantClinicQuotaStore({
+      now: getNow,
+      durableBackend: adminServices ? createFirestoreQuotaBackend(adminServices.db, 'clinic') : undefined
+    });
   const gardenAdvisorQuota =
-    deps.gardenAdvisorQuota ?? createGardenAdvisorQuotaStore({ now: getNow });
+    deps.gardenAdvisorQuota ??
+    createGardenAdvisorQuotaStore({
+      now: getNow,
+      durableBackend: adminServices ? createFirestoreQuotaBackend(adminServices.db, 'advisor') : undefined
+    });
   const affiliateService = deps.affiliateService ?? createAffiliateService({ now: getNow });
+
+  const resolveRequestUser = async (
+    req: Request,
+    res: Response,
+    options: { required?: boolean } = {}
+  ): Promise<{ ok: true; user: VerifiedFirebaseUser | null } | { ok: false }> => {
+    const authResult = await verifyRequestAuth(req, authVerifier);
+    if (authResult.error) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(401).json({
+        error: 'Invalid or expired authentication token.',
+        code: 'INVALID_AUTH_TOKEN'
+      });
+      return { ok: false };
+    }
+    if (options.required && !authResult.user) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(401).json({
+        error: 'Authentication required.',
+        code: 'AUTH_REQUIRED'
+      });
+      return { ok: false };
+    }
+    return { ok: true, user: authResult.user };
+  };
 
   app.set('trust proxy', trustProxyHops);
   app.disable('x-powered-by');
@@ -596,7 +649,7 @@ export function createApp(deps: AppDependencies = {}): Express {
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       res.setHeader(
         'Access-Control-Allow-Headers',
-        'Content-Type, X-Request-Id, X-Kulv-Order-Ref, X-Kulv-Entitlement-Token, X-Kulv-Cloud-Used'
+        'Content-Type, Authorization, X-Request-Id, X-Kulv-Order-Ref, X-Kulv-Entitlement-Token, X-Kulv-Cloud-Used, X-Kulv-Admin-Token'
       );
       res.setHeader(
         'Access-Control-Expose-Headers',
@@ -930,16 +983,24 @@ export function createApp(deps: AppDependencies = {}): Express {
     });
   });
 
-  app.get('/api/diagnose-plant/quota', billingLimiter, (req: Request, res: Response) => {
+  app.get('/api/diagnose-plant/quota', billingLimiter, async (req: Request, res: Response) => {
+    const auth = await resolveRequestUser(req, res, {
+      required: process.env.REQUIRE_FIREBASE_AUTH === 'true'
+    });
+    if (!auth.ok) return;
+
     const clientIp = resolveTrustedClientIp(req, trustProxyHops);
     const cloudUsedFloor = parseBoundedCloudUsedFloor(req.header('x-kulv-cloud-used'));
-    const subject = plantClinicQuota.resolveSubject(
+    const subject = await plantClinicQuota.resolveSubjectAsync(
       clientIp,
       req.header('x-kulv-order-ref'),
       billingService,
-      { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
+      {
+        rawEntitlementToken: req.header('x-kulv-entitlement-token'),
+        authenticatedUid: auth.user?.uid
+      }
     );
-    const snapshot = plantClinicQuota.peek(subject, cloudUsedFloor);
+    const snapshot = await plantClinicQuota.peekAsync(subject, cloudUsedFloor);
     setClinicQuotaHeaders(res, snapshot);
     res.setHeader('Cache-Control', 'no-store');
     return res.json(snapshot);
@@ -951,6 +1012,11 @@ export function createApp(deps: AppDependencies = {}): Express {
         ? res.locals.requestId
         : sanitizeRequestId(req.header('x-request-id'));
 
+    const auth = await resolveRequestUser(req, res, {
+      required: process.env.REQUIRE_FIREBASE_AUTH === 'true'
+    });
+    if (!auth.ok) return;
+
     const parsed = plantDiagnosisRequestSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({
@@ -961,13 +1027,16 @@ export function createApp(deps: AppDependencies = {}): Express {
 
     const clientIp = resolveTrustedClientIp(req, trustProxyHops);
     const cloudUsedFloor = parseBoundedCloudUsedFloor(req.header('x-kulv-cloud-used'));
-    const quotaSubject = plantClinicQuota.resolveSubject(
+    const quotaSubject = await plantClinicQuota.resolveSubjectAsync(
       clientIp,
       req.header('x-kulv-order-ref'),
       billingService,
-      { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
+      {
+        rawEntitlementToken: req.header('x-kulv-entitlement-token'),
+        authenticatedUid: auth.user?.uid
+      }
     );
-    const reservation = plantClinicQuota.tryReserve(quotaSubject, cloudUsedFloor);
+    const reservation = await plantClinicQuota.tryReserveAsync(quotaSubject, cloudUsedFloor);
     if (!reservation.allowed) {
       setClinicQuotaHeaders(res, reservation.snapshot);
       res.setHeader('Cache-Control', 'no-store');
@@ -983,12 +1052,12 @@ export function createApp(deps: AppDependencies = {}): Express {
 
     try {
       const result = await diagnosePlantHandler(parsed.data);
-      const updatedQuota = reservation.commit();
+      const updatedQuota = await reservation.commit();
       setClinicQuotaHeaders(res, updatedQuota);
       res.setHeader('Cache-Control', 'no-store');
       return res.json(result);
     } catch (error: unknown) {
-      reservation.release();
+      await reservation.release();
       if (error instanceof PlantDiagnosisServiceError) {
         console.warn(
           JSON.stringify({
@@ -1021,15 +1090,23 @@ export function createApp(deps: AppDependencies = {}): Express {
     }
   });
 
-  app.get('/api/garden-advisor/quota', billingLimiter, (req: Request, res: Response) => {
+  app.get('/api/garden-advisor/quota', billingLimiter, async (req: Request, res: Response) => {
+    const auth = await resolveRequestUser(req, res, {
+      required: process.env.REQUIRE_FIREBASE_AUTH === 'true'
+    });
+    if (!auth.ok) return;
+
     const clientIp = resolveTrustedClientIp(req, trustProxyHops);
-    const subject = gardenAdvisorQuota.resolveSubject(
+    const subject = await gardenAdvisorQuota.resolveSubjectAsync(
       clientIp,
       req.header('x-kulv-order-ref'),
       billingService,
-      { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
+      {
+        rawEntitlementToken: req.header('x-kulv-entitlement-token'),
+        authenticatedUid: auth.user?.uid
+      }
     );
-    const snapshot = gardenAdvisorQuota.peek(subject);
+    const snapshot = await gardenAdvisorQuota.peekAsync(subject);
     setAdvisorQuotaHeaders(res, snapshot);
     res.setHeader('Cache-Control', 'no-store');
     return res.json(snapshot);
@@ -1041,6 +1118,11 @@ export function createApp(deps: AppDependencies = {}): Express {
         ? res.locals.requestId
         : sanitizeRequestId(req.header('x-request-id'));
 
+    const auth = await resolveRequestUser(req, res, {
+      required: process.env.REQUIRE_FIREBASE_AUTH === 'true'
+    });
+    if (!auth.ok) return;
+
     const parsed = gardenAdvisorRequestSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({
@@ -1050,13 +1132,16 @@ export function createApp(deps: AppDependencies = {}): Express {
     }
 
     const clientIp = resolveTrustedClientIp(req, trustProxyHops);
-    const quotaSubject = gardenAdvisorQuota.resolveSubject(
+    const quotaSubject = await gardenAdvisorQuota.resolveSubjectAsync(
       clientIp,
       req.header('x-kulv-order-ref'),
       billingService,
-      { rawEntitlementToken: req.header('x-kulv-entitlement-token') }
+      {
+        rawEntitlementToken: req.header('x-kulv-entitlement-token'),
+        authenticatedUid: auth.user?.uid
+      }
     );
-    const reservation = gardenAdvisorQuota.tryReserve(quotaSubject);
+    const reservation = await gardenAdvisorQuota.tryReserveAsync(quotaSubject);
     if (!reservation.allowed) {
       setAdvisorQuotaHeaders(res, reservation.snapshot);
       res.setHeader('Cache-Control', 'no-store');
@@ -1072,12 +1157,12 @@ export function createApp(deps: AppDependencies = {}): Express {
 
     try {
       const result = await adviseGardenHandler(parsed.data);
-      const updatedQuota = reservation.commit();
+      const updatedQuota = await reservation.commit();
       setAdvisorQuotaHeaders(res, updatedQuota);
       res.setHeader('Cache-Control', 'no-store');
       return res.json(result);
     } catch (error: unknown) {
-      reservation.release();
+      await reservation.release();
       if (error instanceof GardenAdvisorServiceError) {
         console.warn(
           JSON.stringify({
@@ -1130,8 +1215,17 @@ export function createApp(deps: AppDependencies = {}): Express {
     return res.redirect(302, resolved.url);
   });
 
-  app.get('/api/affiliate/metrics', billingLimiter, (_req: Request, res: Response) => {
+  app.get('/api/affiliate/metrics', billingLimiter, async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
+    if (
+      process.env.ADMIN_METRICS_TOKEN?.trim() ||
+      (production && authVerifier.isConfigured())
+    ) {
+      const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
+      if (!isAdmin) {
+        return res.status(403).json({ error: 'Admin privileges required.', code: 'ADMIN_REQUIRED' });
+      }
+    }
     return res.json(affiliateService.getMetrics());
   });
 
@@ -1168,6 +1262,11 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   app.post('/api/billing/checkout', billingLimiter, async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
+    const auth = await resolveRequestUser(req, res, {
+      required: process.env.REQUIRE_FIREBASE_AUTH === 'true'
+    });
+    if (!auth.ok) return;
+
     const parsed = checkoutInitSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({
@@ -1179,7 +1278,9 @@ export function createApp(deps: AppDependencies = {}): Express {
 
     try {
       const requestHost = resolveTrustedRequestHost(req, trustProxyHops);
-      const session = await billingService.initiateCheckout(parsed.data, requestHost);
+      const session = await billingService.initiateCheckout(parsed.data, requestHost, {
+        ownerUid: auth.user?.uid
+      });
       return res.status(201).json(session);
     } catch (error: unknown) {
       if (error instanceof BillingServiceError) {
@@ -1196,21 +1297,36 @@ export function createApp(deps: AppDependencies = {}): Express {
     }
   });
 
-  app.get('/api/billing/order/:merchantReference', billingLimiter, (req: Request, res: Response) => {
+  app.get('/api/billing/order/:merchantReference', billingLimiter, async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
+    const auth = await resolveRequestUser(req, res);
+    if (!auth.ok) return;
+
     const parsedRef = merchantReferenceParamSchema.safeParse(req.params.merchantReference);
     if (!parsedRef.success) {
       return res.status(400).json({ error: 'Invalid order reference.', code: 'INVALID_ORDER_REFERENCE' });
     }
-    const order = billingService.getOrderStatus(parsedRef.data);
-    if (!order) {
-      return res.status(404).json({ error: 'Order not found.', code: 'ORDER_NOT_FOUND' });
+    try {
+      const order = await billingService.getOrderStatusAsync(parsedRef.data, {
+        requesterUid: auth.user?.uid
+      });
+      if (!order) {
+        return res.status(404).json({ error: 'Order not found.', code: 'ORDER_NOT_FOUND' });
+      }
+      return res.json(order);
+    } catch (error: unknown) {
+      if (error instanceof BillingServiceError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
+      return res.status(500).json({ error: 'Order lookup failed.', code: 'BILLING_ERROR' });
     }
-    return res.json(order);
   });
 
-  app.post('/api/billing/verify-entitlement', billingLimiter, (req: Request, res: Response) => {
+  app.post('/api/billing/verify-entitlement', billingLimiter, async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
+    const auth = await resolveRequestUser(req, res);
+    if (!auth.ok) return;
+
     const parsed = verifyEntitlementBodySchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({
@@ -1218,18 +1334,46 @@ export function createApp(deps: AppDependencies = {}): Express {
         reason: 'INVALID_INPUT'
       });
     }
-    const result = billingService.verifyEntitlementToken(parsed.data.entitlementToken);
+    const result = await billingService.verifyEntitlementTokenAsync(parsed.data.entitlementToken, {
+      expectedUid: auth.user?.uid
+    });
     return res.status(200).json(result);
   });
 
-  app.post('/api/webhooks/montonio', webhookLimiter, (req: Request, res: Response) => {
+  app.post('/api/billing/sync-subscription', billingLimiter, async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const auth = await resolveRequestUser(req, res, { required: true });
+    if (!auth.ok || !auth.user) return;
+    if (!auth.user.emailVerified) {
+      return res.status(403).json({
+        valid: false,
+        reason: 'EMAIL_NOT_VERIFIED'
+      });
+    }
+
+    const parsed = verifyEntitlementBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        valid: false,
+        reason: 'INVALID_INPUT'
+      });
+    }
+
+    const result = await billingService.syncSubscriptionForUser(
+      auth.user.uid,
+      parsed.data.entitlementToken
+    );
+    return res.status(result.valid ? 200 : 403).json(result);
+  });
+
+  app.post('/api/webhooks/montonio', webhookLimiter, async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     const token = typeof req.body?.orderToken === 'string' ? req.body.orderToken : '';
     if (!token) {
       return res.status(400).json({ error: 'Missing orderToken.', code: 'INVALID_WEBHOOK' });
     }
     try {
-      const verified = billingService.processMontonioWebhook(token);
+      const verified = await billingService.processMontonioWebhookAsync(token);
       return res.status(200).json({ received: true, status: verified.status });
     } catch (error: unknown) {
       if (error instanceof BillingServiceError) {
@@ -1243,7 +1387,7 @@ export function createApp(deps: AppDependencies = {}): Express {
     '/api/webhooks/makecommerce',
     webhookLimiter,
     express.urlencoded({ extended: false, limit: '64kb' }),
-    (req: Request, res: Response) => {
+    async (req: Request, res: Response) => {
       res.setHeader('Cache-Control', 'no-store');
       const jsonString = typeof req.body?.json === 'string' ? req.body.json : '';
       const mac = typeof req.body?.mac === 'string' ? req.body.mac : '';
@@ -1251,7 +1395,7 @@ export function createApp(deps: AppDependencies = {}): Express {
         return res.status(400).json({ error: 'Missing MakeCommerce json or mac.', code: 'INVALID_WEBHOOK' });
       }
       try {
-        const verified = billingService.processMakeCommerceWebhook(jsonString, mac);
+        const verified = await billingService.processMakeCommerceWebhookAsync(jsonString, mac);
         return res.status(200).json({ received: true, status: verified.status });
       } catch (error: unknown) {
         if (error instanceof BillingServiceError) {

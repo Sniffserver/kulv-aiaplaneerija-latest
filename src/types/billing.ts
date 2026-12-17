@@ -169,6 +169,7 @@ export interface EntitlementVerificationResponse {
   valid: boolean;
   planId?: PaidBillingPlanId;
   merchantReference?: string;
+  ownerUid?: string;
   expiresAt?: string;
   reason?: string;
 }

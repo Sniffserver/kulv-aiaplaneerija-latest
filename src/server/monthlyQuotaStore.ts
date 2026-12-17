@@ -4,6 +4,7 @@
  */
 
 import { merchantReferenceParamSchema, type BillingService } from './billingService.ts';
+import type { DurableQuotaBackend } from './firestoreQuotaBackend.ts';
 
 const MAX_QUOTA_ENTRIES = 5_000;
 
@@ -47,14 +48,22 @@ export function getMonthWindow(nowMs: number): { monthKey: string; resetAt: stri
   };
 }
 
+export interface MonthlyQuotaReservationAsync {
+  allowed: boolean;
+  snapshot: MonthlyQuotaSnapshot;
+  commit: () => Promise<MonthlyQuotaSnapshot>;
+  release: () => Promise<void>;
+}
+
 export interface CreateMonthlyQuotaStoreOptions {
   freeLimit: number;
   proLimit: number;
   now?: () => number;
+  durableBackend?: DurableQuotaBackend;
 }
 
 export function createMonthlyQuotaStore(options: CreateMonthlyQuotaStoreOptions) {
-  const { freeLimit, proLimit } = options;
+  const { freeLimit, proLimit, durableBackend } = options;
   const getNow = options.now ?? (() => Date.now());
   const usageMap = new Map<string, number>();
   const inFlightMap = new Map<string, number>();
@@ -77,7 +86,7 @@ export function createMonthlyQuotaStore(options: CreateMonthlyQuotaStoreOptions)
     clientIp: string,
     rawOrderRef: string | undefined,
     billingService: BillingService,
-    subjectOptions: { rawEntitlementToken?: string } = {}
+    subjectOptions: { rawEntitlementToken?: string; authenticatedUid?: string } = {}
   ): ResolvedMonthlyQuotaSubject => {
     const nowMs = getNow();
     const { monthKey, resetAt } = getMonthWindow(nowMs);
@@ -86,7 +95,9 @@ export function createMonthlyQuotaStore(options: CreateMonthlyQuotaStoreOptions)
       typeof subjectOptions.rawEntitlementToken === 'string' &&
       subjectOptions.rawEntitlementToken.trim().length > 0
     ) {
-      const verifiedToken = billingService.verifyEntitlementToken(subjectOptions.rawEntitlementToken);
+      const verifiedToken = billingService.verifyEntitlementToken(subjectOptions.rawEntitlementToken, {
+        expectedUid: subjectOptions.authenticatedUid
+      });
       if (verifiedToken.valid && verifiedToken.merchantReference) {
         return {
           bucketKey: `${monthKey}:order:${verifiedToken.merchantReference}`,
@@ -114,6 +125,88 @@ export function createMonthlyQuotaStore(options: CreateMonthlyQuotaStoreOptions)
           };
         }
       }
+    }
+
+    if (subjectOptions.authenticatedUid) {
+      return {
+        bucketKey: `${monthKey}:uid:${subjectOptions.authenticatedUid}`,
+        plan: 'free',
+        limit: freeLimit,
+        monthKey,
+        resetAt
+      };
+    }
+
+    const safeIp = clientIp.trim() || '127.0.0.1';
+    return {
+      bucketKey: `${monthKey}:ip:${safeIp}`,
+      plan: 'free',
+      limit: freeLimit,
+      monthKey,
+      resetAt
+    };
+  };
+
+  const resolveSubjectAsync = async (
+    clientIp: string,
+    rawOrderRef: string | undefined,
+    billingService: BillingService,
+    subjectOptions: { rawEntitlementToken?: string; authenticatedUid?: string } = {}
+  ): Promise<ResolvedMonthlyQuotaSubject> => {
+    const nowMs = getNow();
+    const { monthKey, resetAt } = getMonthWindow(nowMs);
+
+    if (
+      typeof subjectOptions.rawEntitlementToken === 'string' &&
+      subjectOptions.rawEntitlementToken.trim().length > 0
+    ) {
+      const verifiedToken = await billingService.verifyEntitlementTokenAsync(
+        subjectOptions.rawEntitlementToken,
+        { expectedUid: subjectOptions.authenticatedUid }
+      );
+      if (verifiedToken.valid && verifiedToken.merchantReference) {
+        return {
+          bucketKey: `${monthKey}:order:${verifiedToken.merchantReference}`,
+          plan: 'pro',
+          limit: proLimit,
+          monthKey,
+          resetAt
+        };
+      }
+    }
+
+    if (typeof rawOrderRef === 'string' && rawOrderRef.trim().length > 0) {
+      const parsedRef = merchantReferenceParamSchema.safeParse(rawOrderRef.trim());
+      if (parsedRef.success) {
+        try {
+          const verifiedOrder = await billingService.getOrderStatusAsync(parsedRef.data, {
+            requesterUid: subjectOptions.authenticatedUid
+          });
+          const notExpired =
+            !verifiedOrder?.expiresAt || Date.parse(verifiedOrder.expiresAt) > nowMs;
+          if (verifiedOrder && verifiedOrder.status === 'paid' && notExpired) {
+            return {
+              bucketKey: `${monthKey}:order:${verifiedOrder.merchantReference}`,
+              plan: 'pro',
+              limit: proLimit,
+              monthKey,
+              resetAt
+            };
+          }
+        } catch {
+          // Order belongs to another user or requires auth — fall through to Free tier
+        }
+      }
+    }
+
+    if (subjectOptions.authenticatedUid) {
+      return {
+        bucketKey: `${monthKey}:uid:${subjectOptions.authenticatedUid}`,
+        plan: 'free',
+        limit: freeLimit,
+        monthKey,
+        resetAt
+      };
     }
 
     const safeIp = clientIp.trim() || '127.0.0.1';
@@ -223,10 +316,87 @@ export function createMonthlyQuotaStore(options: CreateMonthlyQuotaStoreOptions)
     };
   };
 
+  const peekAsync = async (
+    subject: ResolvedMonthlyQuotaSubject,
+    cloudUsedFloor?: number
+  ): Promise<MonthlyQuotaSnapshot> => {
+    if (durableBackend?.isDurable) {
+      const used = Math.min(subject.limit, await durableBackend.peek(subject.bucketKey));
+      return {
+        plan: subject.plan,
+        used,
+        limit: subject.limit,
+        remaining: Math.max(0, subject.limit - used),
+        monthKey: subject.monthKey,
+        resetAt: subject.resetAt
+      };
+    }
+    return peek(subject, cloudUsedFloor);
+  };
+
+  const tryReserveAsync = async (
+    subject: ResolvedMonthlyQuotaSubject,
+    cloudUsedFloor?: number
+  ): Promise<MonthlyQuotaReservationAsync> => {
+    if (durableBackend?.isDurable) {
+      const res = await durableBackend.tryReserveAndIncrement(subject.bucketKey, subject.limit);
+      const snapshot: MonthlyQuotaSnapshot = {
+        plan: subject.plan,
+        used: res.used,
+        limit: subject.limit,
+        remaining: Math.max(0, subject.limit - res.used),
+        monthKey: subject.monthKey,
+        resetAt: subject.resetAt
+      };
+      if (!res.allowed) {
+        return {
+          allowed: false,
+          snapshot,
+          commit: async () => snapshot,
+          release: async () => {}
+        };
+      }
+      let settled = false;
+      return {
+        allowed: true,
+        snapshot,
+        commit: async () => {
+          settled = true;
+          return snapshot;
+        },
+        release: async () => {
+          if (!settled) {
+            settled = true;
+            await durableBackend.rollback(subject.bucketKey);
+          }
+        }
+      };
+    }
+
+    const syncRes = tryReserve(subject, cloudUsedFloor);
+    if (!syncRes.allowed) {
+      return {
+        allowed: false,
+        snapshot: syncRes.snapshot,
+        commit: async () => syncRes.snapshot,
+        release: async () => {}
+      };
+    }
+    return {
+      allowed: true,
+      snapshot: peek(subject, cloudUsedFloor),
+      commit: async () => syncRes.commit(),
+      release: async () => syncRes.release()
+    };
+  };
+
   return {
     resolveSubject,
+    resolveSubjectAsync,
     peek,
+    peekAsync,
     recordUsage,
-    tryReserve
+    tryReserve,
+    tryReserveAsync
   };
 }

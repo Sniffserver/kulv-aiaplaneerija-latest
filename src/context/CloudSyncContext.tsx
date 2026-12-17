@@ -25,12 +25,12 @@ import {
   fetchCloudSubscription,
   getCurrentUtcMonthKey,
   isValidOrderReferenceFormat,
-  recordCloudClinicDiagnosis,
-  saveCloudSubscription
+  recordCloudClinicDiagnosis
 } from '../services/cloudEntitlementService';
 import {
   loadStoredVerifiedPlan,
   saveStoredVerifiedPlan,
+  syncSubscriptionWithServer,
   verifyCheckoutOrder,
   verifyEntitlementTokenWithServer,
   type StoredVerifiedPlan
@@ -337,13 +337,9 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (cancelled) return;
 
         if (verifiedLocal.valid) {
-          const uploaded = await saveCloudSubscription(
-            user.uid,
-            { displayName: user.displayName, email: user.email },
-            {
-              ...localPlan,
-              expiresAt: verifiedLocal.expiresAt ?? localPlan.expiresAt
-            }
+          const uploaded = await syncSubscriptionWithServer(
+            localPlan.entitlementToken,
+            controller.signal
           ).catch((err) => {
             console.warn('[KÜLV] Cloud subscription upload failed:', err);
             return false;
@@ -626,11 +622,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       try {
-        const saved = await saveCloudSubscription(
-          user.uid,
-          { displayName: user.displayName, email: user.email },
-          plan
-        );
+        const saved = await syncSubscriptionWithServer(plan.entitlementToken);
         if (saved) {
           setCloudPlanSynced(true);
         }

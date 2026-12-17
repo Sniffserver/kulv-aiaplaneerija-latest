@@ -40,9 +40,11 @@ describe('Firestore Security Rules & Blueprint Invariants', () => {
     expect(rules).not.toMatch(/allow list:\s*if\s+isSignedIn\(\)/);
   });
 
-  it('enforces singleton subscription doc, monotonic clinicUsage increments, and denies clinicUsage deletion', () => {
+  it('enforces server-only subscription writes, monotonic clinicUsage increments, and denies clinicUsage deletion', () => {
     expect(rules).toContain("docId == 'active'");
-    expect(rules).toContain('isValidCloudSubscriptionDoc(incoming(), userId)');
+    expect(rules).toContain('allow create, update, delete: if false;');
+    expect(rules).toContain('match /billingOrders/{orderId}');
+    expect(rules).toContain('match /aiQuotas/{quotaId}');
     expect(rules).toContain('isValidCloudClinicUsageDoc(incoming(), userId, monthKey)');
     expect(rules).toContain('incoming().usedCount >= existing().usedCount + 1');
     expect(rules).toContain('allow delete: if false;');
