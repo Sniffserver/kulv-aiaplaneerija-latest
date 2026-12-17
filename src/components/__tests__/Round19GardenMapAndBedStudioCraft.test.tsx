@@ -275,7 +275,19 @@ describe('Round 19 — Garden Map & Bed Studio Herbarium Craft Polish', () => {
       />
     );
 
-    expect(screen.getByTestId('dock_plant_tomato').className).toContain('kulv-spring-press');
+    const tomatoTile = screen.getByTestId('dock_plant_tomato');
+    expect(tomatoTile.className).toContain('kulv-spring-press');
+    const pickerGrid = screen.getByTestId('plant_picker_grid');
+    expect(pickerGrid.className).toContain('minmax(122px,1fr)');
+    expect(pickerGrid.className).toContain('max-h-80');
+    const tomatoNameEl = Array.from(tomatoTile.querySelectorAll('span')).find((el) =>
+      el.textContent?.includes('Tomat')
+    );
+    expect(tomatoNameEl?.className).toContain('whitespace-normal');
+    expect(tomatoNameEl?.className).toContain('break-words');
+    expect(tomatoNameEl?.className).not.toContain('truncate');
+    expect(tomatoNameEl?.className).not.toContain('max-w-[78px]');
+
     expect(screen.getByTestId('plant_filter_all').className).toContain('kulv-spring-press');
     expect(screen.getByTestId('plant_compat_good_basil').className).toContain('dark:text-[var(--kulv-primary,#A7C080)]');
 
