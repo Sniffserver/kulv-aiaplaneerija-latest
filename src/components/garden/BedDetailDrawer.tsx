@@ -6,6 +6,7 @@ import { X, Plus, Trash2, Sun, Copy, Compass } from 'lucide-react';
 import { formatEtDecimal } from '../../i18n/estonianGrammar';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
+import { resolvePlantDisplayName } from '../../logic/plantDisplayName';
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1';
@@ -24,6 +25,7 @@ interface BedDetailDrawerProps {
   onPlantInCell: (bedId: string, plant: Plant, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
   onRemoveFromCell: (bedId: string, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
   initialDesignerTab?: 'layout' | 'arrange' | 'agronomy';
+  initialPlantId?: string | null;
   language: 'et' | 'en';
 }
 
@@ -41,6 +43,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
   onPlantInCell,
   onRemoveFromCell,
   initialDesignerTab,
+  initialPlantId,
   language
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -74,11 +77,14 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
     const seen = new Map<string, { plantId: string; plantName: string }>();
     for (const p of currentBed.plantings) {
       if (!seen.has(p.plantId)) {
-        seen.set(p.plantId, { plantId: p.plantId, plantName: p.plantName });
+        seen.set(p.plantId, {
+          plantId: p.plantId,
+          plantName: resolvePlantDisplayName(p.plantId, p.plantName, allPlants, language)
+        });
       }
     }
     return Array.from(seen.values());
-  }, [currentBed]);
+  }, [currentBed, allPlants, language]);
 
   const handleBedChipKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentId: string) => {
     if (beds.length <= 1) return;
@@ -114,7 +120,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
         aria-modal="true"
         aria-labelledby="bed-detail-drawer-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-[min(920px,100vw)] h-full bg-[var(--kulv-bg,#FAF6ED)] border-l border-[var(--kulv-border,#C9BFA9)] shadow-2xl flex flex-col overflow-hidden kulv-drawer-enter"
+        className="w-[min(1080px,100vw)] h-full bg-[var(--kulv-bg,#FAF6ED)] border-l border-[var(--kulv-border,#C9BFA9)] shadow-2xl flex flex-col overflow-hidden kulv-drawer-enter"
       >
         {/* Calm Herbarium Drawer Header */}
         <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] px-4 py-3 flex items-center justify-between gap-3 shrink-0">
@@ -177,7 +183,11 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
                 aria-label={language === 'en' ? 'Ask Nordic Garden Advisor' : 'Küsi põhjamaiselt aianõustajalt'}
                 onClick={() => {
                   const uniqueCrops = Array.from(
-                    new Set(currentBed.plantings.map((p) => p.plantName))
+                    new Set(
+                      currentBed.plantings.map((p) =>
+                        resolvePlantDisplayName(p.plantId, p.plantName, allPlants, language)
+                      )
+                    )
                   ).slice(0, 5);
                   const isEn = language === 'en';
                   const prompt = isEn
@@ -297,6 +307,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
               onRemoveFromCell={onRemoveFromCell}
               onDuplicateBed={onDuplicateBed ? () => onDuplicateBed(currentBed.id) : undefined}
               initialDesignerTab={initialDesignerTab}
+              initialPlantId={initialPlantId}
             />
           ) : (
             <div className="kulv-organic-enter rounded-2xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-5 py-8 text-center flex flex-col items-center justify-center gap-2.5">

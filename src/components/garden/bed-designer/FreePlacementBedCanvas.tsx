@@ -17,6 +17,7 @@ import {
 } from '../../../logic/bedPlantingGeometry';
 import { Compass, AlertTriangle, Trash2, Move, Ban } from 'lucide-react';
 import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
+import { resolvePlantDisplayName } from '../../../logic/plantDisplayName';
 
 interface FreePlacementBedCanvasProps {
   bed: GardenBed;
@@ -722,6 +723,13 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
             const markerR = Math.max(7, Math.min(13, Math.min(lengthCm, widthCm) / 10));
             const iconSize = markerR * 1.48;
 
+            const displayPlantName = resolvePlantDisplayName(
+              node.planting.plantId,
+              node.planting.plantName,
+              allPlants,
+              language
+            );
+
             return (
               <g
                 key={node.planting.id}
@@ -734,6 +742,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
                 onMouseEnter={() => setHoveredNodeId(node.planting.id)}
                 onMouseLeave={() => setHoveredNodeId((prev) => (prev === node.planting.id ? null : prev))}
               >
+                <title>{`${displayPlantName} (${node.spacingCm} cm)`}</title>
                 <circle
                   r={markerR}
                   fill={isSelected ? '#FFF8ED' : node.isCrowded ? '#FEF2F2' : '#FFFDF8'}
@@ -750,7 +759,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
                 />
                 <BotanicalPlantIcon
                   plantId={node.planting.plantId}
-                  plantName={node.planting.plantName}
+                  plantName={displayPlantName}
                   x={-iconSize / 2}
                   y={-iconSize / 2}
                   size={iconSize}
@@ -765,7 +774,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
                   fontWeight={700}
                   pointerEvents="none"
                 >
-                  {node.planting.plantName.slice(0, 12)}
+                  {displayPlantName.slice(0, 12)}
                 </text>
               </g>
             );
@@ -787,7 +796,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
         <div
           role="status"
           data-testid="planting_boundary_feedback"
-          className="flex items-center gap-2 rounded-lg border border-[var(--kulv-danger,#B85C33)]/40 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 px-3 py-2 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]"
+          className="flex items-center gap-2 rounded-lg border border-[var(--kulv-danger,#B85C33)]/40 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 px-3 py-2 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
         >
           <Ban size={14} className="shrink-0" aria-hidden="true" />
           <span>{activeBoundaryBanner}</span>
@@ -803,7 +812,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
             : 'Puuduta mulda taime istutamiseks · Lohista täpseks paigutuseks (cm).'}
         </span>
         {spacingAnalysis.overlaps.length > 0 && (
-          <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-danger-text,#8C1D18)]">
+          <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
             <AlertTriangle size={13} aria-hidden="true" />
             {spacingAnalysis.overlaps.length}{' '}
             {language === 'en' ? 'crowded pair(s)' : 'kitsast paari'}
@@ -821,13 +830,23 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
             >
               <BotanicalPlantIcon
                 plantId={inspectedNode.planting.plantId}
-                plantName={inspectedNode.planting.plantName}
+                plantName={resolvePlantDisplayName(
+                  inspectedNode.planting.plantId,
+                  inspectedNode.planting.plantName,
+                  allPlants,
+                  language
+                )}
                 size={22}
               />
             </span>
             <div className="min-w-0">
               <div className="font-bold text-[var(--kulv-text,#2A2E24)] truncate">
-                {inspectedNode.planting.plantName}
+                {resolvePlantDisplayName(
+                  inspectedNode.planting.plantId,
+                  inspectedNode.planting.plantName,
+                  allPlants,
+                  language
+                )}
               </div>
               <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
                 x {inspectedNode.xCm} cm · y {inspectedNode.yCm} cm ·{' '}
@@ -840,7 +859,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
             type="button"
             onClick={() => onRemovePlanting(inspectedNode.planting.id)}
             data-testid="free_remove_selected_btn"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Trash2 size={14} aria-hidden="true" />
             <span>{language === 'en' ? 'Remove' : 'Eemalda'}</span>

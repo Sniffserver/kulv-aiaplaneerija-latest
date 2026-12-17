@@ -12,6 +12,7 @@ import {
   SmartRowPattern
 } from '../../../logic/bedRowPlantingEngine';
 import { Ruler, AlertTriangle, CheckCircle2, Info, Rows3, RotateCcw } from 'lucide-react';
+import { getLocalizedPlantName } from '../../../logic/plantDisplayName';
 
 interface BedCapacitySpacingPanelProps {
   bed: GardenBed;
@@ -81,12 +82,14 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
           ? 'Summer'
           : 'Suvi';
 
+  const selectedPlantLabel = getLocalizedPlantName(selectedPlant, language);
+
   const handleApplyRowFill = () => {
     if (!rowPreview || !selectedPlant || !onApplySmartRowFill || rowPreview.addedCount === 0) return;
     const summary =
       language === 'en'
-        ? `Added ${rowPreview.addedCount} ${selectedPlant.name} in ${rowPreview.rowCount} row(s) (${waveName} wave)`
-        : `Lisati ${rowPreview.addedCount} × ${selectedPlant.name} (${rowPreview.rowCount} rida, ${waveName.toLowerCase()}e laine)`;
+        ? `Added ${rowPreview.addedCount} ${selectedPlantLabel} in ${rowPreview.rowCount} row(s) (${waveName} wave)`
+        : `Lisati ${rowPreview.addedCount} × ${selectedPlantLabel} (${rowPreview.rowCount} rida, ${waveName.toLowerCase()}e laine)`;
     onApplySmartRowFill(rowPreview.allPlantings, summary, targetWave);
   };
 
@@ -109,7 +112,7 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
         </div>
 
         {spacingAnalysis.overlaps.length === 0 ? (
-          <div className="flex items-center gap-2 text-xs text-[var(--kulv-primary-strong,#243D2B)] bg-[var(--kulv-surface-muted,#EFE6D4)] rounded-lg px-3 py-2">
+          <div className="flex items-center gap-2 text-xs text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] bg-[var(--kulv-surface-muted,#EFE6D4)] rounded-lg px-3 py-2">
             <CheckCircle2 size={14} aria-hidden="true" className="shrink-0" />
             <span>
               {spacingAnalysis.nodes.length === 0
@@ -126,7 +129,7 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
             {spacingAnalysis.overlaps.map((ov) => (
               <div
                 key={`${ov.idA}_${ov.idB}`}
-                className="flex items-start gap-2 rounded-lg border border-[var(--kulv-danger,#B85C33)]/35 bg-[var(--kulv-accent-soft,#F3D8C2)]/60 px-2.5 py-2 text-xs text-[var(--kulv-danger-text,#8C1D18)]"
+                className="flex items-start gap-2 rounded-lg border border-[var(--kulv-danger,#B85C33)]/35 bg-[var(--kulv-accent-soft,#F3D8C2)]/60 px-2.5 py-2 text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
               >
                 <AlertTriangle size={14} aria-hidden="true" className="shrink-0 mt-0.5" />
                 <span className="tabular-nums">
@@ -155,8 +158,8 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
             <div>
               <h3 className="m-0 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
                 {language === 'en'
-                  ? `Bed Capacity & Smart Row Fill: ${selectedPlant.name}`
-                  : `Peenra mahutavus ja nutikas ridaistutus: ${selectedPlant.name}`}
+                  ? `Bed Capacity & Smart Row Fill: ${selectedPlantLabel}`
+                  : `Peenra mahutavus ja nutikas ridaistutus: ${selectedPlantLabel}`}
               </h3>
               <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums mt-0.5">
                 {language === 'en' ? 'In-row' : 'Taimede vahe'}: {capacity.spacingCm} cm ·{' '}
@@ -165,7 +168,7 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
               </div>
             </div>
             {canopyProfile && (
-              <span className="text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
+              <span className="text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                 {canopyProfile.tier === 'tall'
                   ? language === 'en'
                     ? `Tall (~${canopyProfile.estimatedHeightCm} cm)`
@@ -202,7 +205,7 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
               <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                 {language === 'en' ? 'Intensive Staggered' : 'Intensiivne kolmnurk'}
               </div>
-              <div className="text-lg font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] mt-0.5">
+              <div className="text-lg font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] mt-0.5">
                 {capacity.staggered.totalPlants}{' '}
                 <span className="text-xs font-normal text-[var(--kulv-text-muted,#5F675A)]">
                   {language === 'en' ? 'plants' : 'taime'}

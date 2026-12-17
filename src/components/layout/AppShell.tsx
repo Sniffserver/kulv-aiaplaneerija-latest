@@ -448,6 +448,11 @@ export const AppShell: React.FC = () => {
     bedId?: string;
     nonce: number;
   } | null>(null);
+  const [bedPlantFocusRequest, setBedPlantFocusRequest] = useState<{
+    bedId?: string;
+    plantId: string;
+    nonce: number;
+  } | null>(null);
   const [calendarSeedFocusRequest, setCalendarSeedFocusRequest] = useState<{
     tab: 'ledger' | 'vault' | 'schedule';
     nonce: number;
@@ -466,6 +471,23 @@ export const AppShell: React.FC = () => {
       navigateTo('garden');
     },
     [navigateTo]
+  );
+
+  const openPlantInBed = useCallback(
+    (plant: Plant, bedId?: string) => {
+      setSelectedPlantDetail(null);
+      navigateTo('garden');
+      if (!bedId && beds.length === 0) {
+        setShowAddBed(true);
+        return;
+      }
+      setBedPlantFocusRequest({
+        bedId: bedId || beds[0]?.id,
+        plantId: plant.id,
+        nonce: Date.now()
+      });
+    },
+    [navigateTo, beds]
   );
 
   const openSeedPlanner = useCallback(
@@ -1288,6 +1310,7 @@ export const AppShell: React.FC = () => {
                   onOpenAddBed={() => setShowAddBed(true)}
                   onOpenQuickHarvest={openQuickHarvest}
                   rotationFocusRequest={rotationFocusRequest}
+                  bedPlantFocusRequest={bedPlantFocusRequest}
                   onAskAdvisor={openGardenAdvisor}
                 />
               )}
@@ -1687,6 +1710,7 @@ export const AppShell: React.FC = () => {
           <PlantDetailDialog
             plant={selectedPlantDetail}
             onDismiss={() => setSelectedPlantDetail(null)}
+            onPlantInBed={openPlantInBed}
           />
         )}
 

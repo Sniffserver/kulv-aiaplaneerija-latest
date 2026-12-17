@@ -53,47 +53,33 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({ plant, onClick,
     return formatShortPlantSowingWindow(timeline, language);
   }, [sowingWindowLabel, plant, springFrostDate, language]);
 
-  // Calculate life cycle progress (percentage & stage) relative to daysToMaturity
+  // Calculate life cycle progress (percentage & stage) only for actively planted crops
   const growthInfo = React.useMemo(() => {
-    const daysToMaturity = plant.daysToMaturity || 70;
     const isPlanted = plantedInfo.count > 0;
-
-    let pct = 35;
-    let stageName = language === 'en' ? 'Vegetative' : 'Lehekasv';
-
-    if (isPlanted) {
-      const dates = plantedInfo.cells
-        .map((p) => new Date(p.dateAdded).getTime())
-        .filter((t) => !isNaN(t));
-      const latestDate = dates.length > 0 ? Math.max(...dates) : Date.now();
-      const elapsedDays = Math.max(1, Math.floor((Date.now() - latestDate) / (1000 * 60 * 60 * 24)));
-      pct = Math.min(100, Math.max(8, Math.round((elapsedDays / daysToMaturity) * 100)));
-
-      if (pct >= 85) stageName = language === 'en' ? 'Harvest Ready' : 'Koristusküps';
-      else if (pct >= 60) stageName = language === 'en' ? 'Flowering' : 'Õitsemine';
-      else if (pct >= 25) stageName = language === 'en' ? 'Vegetative' : 'Lehekasv';
-      else stageName = language === 'en' ? 'Germinating' : 'Idanemine';
-    } else {
-      // Baseline seasonal lifecycle preview based on optimal sow and harvest cycle
-      const now = new Date();
-      const currentMonth = now.getMonth() + 1;
-      if (currentMonth >= 4 && currentMonth <= 5) {
-        pct = 22;
-        stageName = language === 'en' ? 'Germinating' : 'Idanemine';
-      } else if (currentMonth >= 6 && currentMonth <= 7) {
-        pct = 54;
-        stageName = language === 'en' ? 'Vegetative' : 'Lehekasv';
-      } else if (currentMonth >= 8 && currentMonth <= 9) {
-        pct = 88;
-        stageName = language === 'en' ? 'Harvest Ready' : 'Koristusküps';
-      } else {
-        pct = 15;
-        stageName = language === 'en' ? 'Pre-sow cycle' : 'Külvieelne faas';
-      }
+    if (!isPlanted) {
+      return {
+        isPlanted: false,
+        pct: 0,
+        stageName: '',
+        badgeLabel: ''
+      };
     }
 
+    const daysToMaturity = plant.daysToMaturity || 70;
+    const dates = plantedInfo.cells
+      .map((p) => new Date(p.dateAdded).getTime())
+      .filter((t) => !isNaN(t));
+    const latestDate = dates.length > 0 ? Math.max(...dates) : Date.now();
+    const elapsedDays = Math.max(1, Math.floor((Date.now() - latestDate) / (1000 * 60 * 60 * 24)));
+    const pct = Math.min(100, Math.max(8, Math.round((elapsedDays / daysToMaturity) * 100)));
+
+    let stageName = language === 'en' ? 'Germinating' : 'Idanemine';
+    if (pct >= 85) stageName = language === 'en' ? 'Harvest Ready' : 'Koristusküps';
+    else if (pct >= 60) stageName = language === 'en' ? 'Flowering' : 'Õitsemine';
+    else if (pct >= 25) stageName = language === 'en' ? 'Vegetative' : 'Lehekasv';
+
     return {
-      isPlanted,
+      isPlanted: true,
       pct,
       stageName,
       badgeLabel: `${stageName} (${pct}%)`
@@ -141,19 +127,21 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({ plant, onClick,
 
       <span className="kulv-plant-card__body flex-1 min-w-0">
         <span className="kulv-plant-card__name flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 break-words leading-snug">
             {primaryName}
             {secondaryName && (
               <span className="kulv-plant-card__secondary"> ({secondaryName})</span>
             )}
           </span>
-          <span
-            data-testid={`plant_growth_badge_${plant.id}`}
-            className="shrink-0 text-[11px] font-semibold tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
-            title={`${growthInfo.stageName} (${growthInfo.pct}%)`}
-          >
-            {growthInfo.badgeLabel}
-          </span>
+          {growthInfo.isPlanted && (
+            <span
+              data-testid={`plant_growth_badge_${plant.id}`}
+              className="shrink-0 text-[11px] font-semibold tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
+              title={`${growthInfo.stageName} (${growthInfo.pct}%)`}
+            >
+              {growthInfo.badgeLabel}
+            </span>
+          )}
         </span>
 
         <span className="kulv-plant-card__meta">
@@ -198,25 +186,27 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({ plant, onClick,
           <span className="truncate">{contextSummary}</span>
         </span>
 
-        {/* Life cycle visual progress bar */}
-        <span
-          data-testid={`plant_growth_progress_${plant.id}`}
-          className="block w-full mt-2"
-          aria-hidden="true"
-        >
-          <span className="flex items-center justify-between text-[11px] text-[var(--kulv-text-muted)] font-medium mb-1">
-            <span>{language === 'en' ? 'Life cycle' : 'Elutsükkel'}</span>
-            <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
-              {growthInfo.pct}%
+        {/* Life cycle visual progress bar — displayed only when actively planted in a bed */}
+        {growthInfo.isPlanted && (
+          <span
+            data-testid={`plant_growth_progress_${plant.id}`}
+            className="block w-full mt-2"
+            aria-hidden="true"
+          >
+            <span className="flex items-center justify-between text-[11px] text-[var(--kulv-text-muted)] font-medium mb-1">
+              <span>{language === 'en' ? 'Life cycle' : 'Elutsükkel'}</span>
+              <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                {growthInfo.pct}%
+              </span>
+            </span>
+            <span className="block w-full h-1.5 rounded-full bg-[var(--kulv-border)]/50 overflow-hidden">
+              <span
+                className="block h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200 motion-reduce:transition-none"
+                style={{ width: `${growthInfo.pct}%` }}
+              />
             </span>
           </span>
-          <span className="block w-full h-1.5 rounded-full bg-[var(--kulv-border)]/50 overflow-hidden">
-            <span
-              className="block h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200 motion-reduce:transition-none"
-              style={{ width: `${growthInfo.pct}%` }}
-            />
-          </span>
-        </span>
+        )}
       </span>
     </button>
   );

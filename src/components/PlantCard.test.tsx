@@ -4,10 +4,22 @@ import userEvent from '@testing-library/user-event';
 import { PlantCard } from './PlantCard';
 import type { Plant } from '../types';
 
+const mockGardenState: {
+  language: 'et' | 'en';
+  beds: Array<{
+    id: string;
+    name: string;
+    plantings: Array<{ id: string; plantId: string; plantName: string; dateAdded: string }>;
+  }>;
+  settings: { springFrostDate: string };
+} = {
+  language: 'et',
+  beds: [],
+  settings: { springFrostDate: '05-20' }
+};
+
 vi.mock('../context/GardenContext', () => ({
-  useGarden: () => ({
-    language: 'et'
-  })
+  useGarden: () => mockGardenState
 }));
 
 const mockPlant: Plant = {
@@ -40,6 +52,7 @@ const mockPlant: Plant = {
 
 describe('PlantCard Component', () => {
   it('renders as an accessible button with keyboard and click support', async () => {
+    mockGardenState.beds = [];
     const onClick = vi.fn();
     const user = userEvent.setup();
 
@@ -63,6 +76,7 @@ describe('PlantCard Component', () => {
   });
 
   it('has no accessibility violations', async () => {
+    mockGardenState.beds = [];
     const { axe } = await import('vitest-axe');
     const { container } = render(
       <PlantCard plant={mockPlant} onClick={() => {}} />
@@ -71,7 +85,30 @@ describe('PlantCard Component', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('renders calm life cycle status label and visual progress bar without pulsing dot', () => {
+  it('omits synthetic lifecycle progress bar on unplanted catalog cards', () => {
+    mockGardenState.beds = [];
+    render(<PlantCard plant={mockPlant} onClick={() => {}} />);
+
+    expect(screen.queryByTestId('plant_growth_badge_carrot')).toBeNull();
+    expect(screen.queryByTestId('plant_growth_progress_carrot')).toBeNull();
+    expect(screen.getByTestId('plant_card_context_carrot')).toBeInTheDocument();
+  });
+
+  it('renders calm life cycle status label and visual progress bar for actively planted crops', () => {
+    mockGardenState.beds = [
+      {
+        id: 'bed-1',
+        name: 'Peenar 1',
+        plantings: [
+          {
+            id: 'p1',
+            plantId: 'carrot',
+            plantName: 'Porgand',
+            dateAdded: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000).toISOString()
+          }
+        ]
+      }
+    ];
     const { container } = render(<PlantCard plant={mockPlant} onClick={() => {}} />);
 
     const badge = screen.getByTestId('plant_growth_badge_carrot');

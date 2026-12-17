@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { BedPlantingCell, Plant } from '../../../types';
 import { CompanionEngine } from '../../../logic/companionEngine';
 import { normalizeEstonianSearch } from '../../../logic/quickJumpEngine';
+import { getLocalizedPlantName } from '../../../logic/plantDisplayName';
 import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 import { Search, X, CheckCircle, AlertTriangle, Sparkles, Sprout } from 'lucide-react';
 
@@ -170,15 +171,11 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
           <Sprout size={14} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-          <span>
-            {isEn
-              ? 'Step 1 · Choose a plant (tap to pick or drag onto soil)'
-              : 'Samm 1 · Vali taim (puuduta või lohista mulda)'}
-          </span>
+          <span>{isEn ? 'Choose a plant' : 'Vali taim'}</span>
         </div>
         {selectedPlant && (
           <div className="text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
-            {selectedPlant.name} · {selectedPlant.spacingCm} cm × {selectedPlant.rowSpacingCm} cm
+            {getLocalizedPlantName(selectedPlant, language)} · {selectedPlant.spacingCm} cm × {selectedPlant.rowSpacingCm} cm
           </div>
         )}
       </div>
@@ -273,28 +270,33 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-2 max-h-60 overflow-y-auto p-0.5">
+        <div
+          data-testid="plant_picker_grid"
+          className="grid grid-cols-[repeat(auto-fill,minmax(122px,1fr))] gap-2.5 max-h-80 lg:max-h-[440px] overflow-y-auto p-0.5"
+        >
           {filteredPlants.map((plant) => {
             const isSelected = selectedPlant?.id === plant.id;
             const compat = compatByPlantId.get(plant.id);
+            const displayName = getLocalizedPlantName(plant, language);
             return (
               <button
                 key={plant.id}
                 type="button"
                 aria-pressed={isSelected}
                 data-testid={`dock_plant_${plant.id}`}
+                title={`${displayName} · ${plant.spacingCm} cm`}
                 draggable
                 onDragStart={(e) => onDragStartPlant(e, plant)}
                 onClick={() => onSelectPlant(plant)}
-                className={`rounded-xl p-2 min-h-[76px] flex flex-col items-center justify-center gap-0.5 cursor-pointer select-none transition-colors kulv-spring-press ${
+                className={`rounded-xl px-2.5 py-2 min-h-[84px] flex flex-col items-center justify-center gap-0.5 cursor-pointer select-none transition-colors kulv-spring-press ${
                   isSelected
                     ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] border-2 border-[var(--kulv-accent-strong,#8F3E14)]'
                     : 'bg-[var(--kulv-surface-muted,#EFE6D4)]/70 border border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)]'
                 }`}
               >
-                <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} plantIcon={plant.icon} size={28} ariaHidden />
-                <span className="text-[11px] font-bold mt-0.5 text-center max-w-[78px] truncate text-[var(--kulv-text,#2A2E24)]">
-                  {plant.name}
+                <BotanicalPlantIcon plantId={plant.id} plantName={displayName} plantIcon={plant.icon} size={28} ariaHidden />
+                <span className="text-[11px] font-bold mt-0.5 text-center leading-snug w-full whitespace-normal break-words text-[var(--kulv-text,#2A2E24)]">
+                  {displayName}
                 </span>
                 <span
                   className={`text-[10px] font-mono tabular-nums ${
@@ -317,7 +319,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                 {compat?.status === 'caution' && (
                   <span
                     data-testid={`plant_compat_caution_${plant.id}`}
-                    className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--kulv-danger-text,#8C1D18)]"
+                    className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
                   >
                     <AlertTriangle size={10} aria-hidden="true" />
                     <span>{isEn ? 'Caution' : 'Väldi'}</span>
@@ -338,26 +340,34 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                 <CheckCircle size={12} aria-hidden="true" />
                 <span>{isEn ? 'Pairs well with:' : 'Sobivad naabrid:'}</span>
               </span>
-              {suggestedCompanions.good.slice(0, 4).map((gp) => (
-                <button
-                  key={gp.id}
-                  type="button"
-                  onClick={() => onSelectPlant(gp)}
-                  className="inline-flex items-center gap-1 px-2.5 min-h-[36px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-primary-soft,#E2ECE3)]/75 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--kulv-primary-soft,#E2ECE3)] transition-colors kulv-spring-press"
-                >
-                  <BotanicalPlantIcon plantId={gp.id} plantName={gp.name} plantIcon={gp.icon} size={15} ariaHidden />
-                  <span>{gp.name}</span>
-                </button>
-              ))}
+              {suggestedCompanions.good.slice(0, 4).map((gp) => {
+                const gpLabel = getLocalizedPlantName(gp, language);
+                return (
+                  <button
+                    key={gp.id}
+                    type="button"
+                    onClick={() => onSelectPlant(gp)}
+                    className="inline-flex items-center gap-1 px-2.5 min-h-[36px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-primary-soft,#E2ECE3)]/75 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--kulv-primary-soft,#E2ECE3)] transition-colors kulv-spring-press"
+                  >
+                    <BotanicalPlantIcon plantId={gp.id} plantName={gpLabel} plantIcon={gp.icon} size={15} ariaHidden />
+                    <span>{gpLabel}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
           {suggestedCompanions.bad.length > 0 && (
-            <div className="flex items-center gap-1.5 flex-wrap text-[var(--kulv-danger-text,#8C1D18)]">
+            <div className="flex items-center gap-1.5 flex-wrap text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
               <span className="inline-flex items-center gap-1 font-bold">
                 <AlertTriangle size={12} aria-hidden="true" />
                 <span>{isEn ? 'Avoid next to:' : 'Väldi kõrval:'}</span>
               </span>
-              <span>{suggestedCompanions.bad.slice(0, 4).map((bp) => bp.name).join(' · ')}</span>
+              <span>
+                {suggestedCompanions.bad
+                  .slice(0, 4)
+                  .map((bp) => getLocalizedPlantName(bp, language))
+                  .join(' · ')}
+              </span>
             </div>
           )}
         </div>

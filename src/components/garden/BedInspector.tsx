@@ -23,6 +23,7 @@ import {
 import { getProvenanceLabel } from '../../logic/nordicProvenance';
 import { calculateBedVolumes, resolveComposableBed } from '../../logic/bedConstructionEngine';
 import { resolvePlantingWave } from '../../logic/bedRowPlantingEngine';
+import { resolvePlantDisplayName } from '../../logic/plantDisplayName';
 
 export interface BedInspectorProps {
   isOpen: boolean;
@@ -142,6 +143,21 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
         </div>
       }
     >
+      {/* Primary Bed Action — immediately reachable without scrolling */}
+      {onOpenBedDetail && (
+        <PrimaryButton
+          data-testid="inspector_grid_btn"
+          icon={<Grid size={16} />}
+          fullWidth
+          onClick={() => {
+            onOpenBedDetail(entity.id);
+            onClose();
+          }}
+        >
+          {language === 'en' ? 'Open Bed Cell Grid' : 'Ava peenra ruudustik'}
+        </PrimaryButton>
+      )}
+
       {/* Specimen Preview & Metrics Section */}
       <div className="kulv-herbarium-surface bg-[var(--kulv-surface-muted,#EFE6D4)]/75 p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-2.5">
         <div className="flex items-center gap-3 pb-2 border-b border-[var(--kulv-border,#C9BFA9)]/70">
@@ -315,20 +331,23 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
           </div>
         ) : (
           <div className="flex flex-col gap-1.5">
-            {plantings.map((p) => (
-              <div
-                key={p.id}
-                className="flex items-center justify-between p-2 rounded-lg bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] text-xs"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <BotanicalPlantIcon plantId={p.plantId} plantName={p.plantName} size={20} ariaHidden />
-                  <span className="font-semibold text-[var(--kulv-text,#2A2E24)] truncate">{p.plantName}</span>
+            {plantings.map((p) => {
+              const displayPlantName = resolvePlantDisplayName(p.plantId, p.plantName, plants, language);
+              return (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between p-2 rounded-lg bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] text-xs"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <BotanicalPlantIcon plantId={p.plantId} plantName={displayPlantName} size={20} ariaHidden />
+                    <span className="font-semibold text-[var(--kulv-text,#2A2E24)] truncate">{displayPlantName}</span>
+                  </div>
+                  <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums shrink-0">
+                    {isEn ? 'Cell' : 'Ruut'} ({p.gridX + 1}, {p.gridY + 1})
+                  </span>
                 </div>
-                <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums shrink-0">
-                  {isEn ? 'Cell' : 'Ruut'} ({p.gridX + 1}, {p.gridY + 1})
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -338,20 +357,6 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
         <h3 className="text-xs uppercase font-bold tracking-wider text-[var(--kulv-text-muted,#5F675A)] m-0">
           {isEn ? 'Actions' : 'Toimingud'}
         </h3>
-
-        {onOpenBedDetail && (
-          <PrimaryButton
-            data-testid="inspector_grid_btn"
-            icon={<Grid size={16} />}
-            fullWidth
-            onClick={() => {
-              onOpenBedDetail(entity.id);
-              onClose();
-            }}
-          >
-            {language === 'en' ? 'Open Bed Cell Grid' : 'Ava peenra ruudustik'}
-          </PrimaryButton>
-        )}
 
         {onOpenSoilRecipes && (
           <Button
@@ -380,7 +385,9 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
             icon={<Compass size={16} />}
             fullWidth
             onClick={() => {
-              const cropNames = Array.from(new Set(plantings.map((p) => p.plantName))).slice(0, 5);
+              const cropNames = Array.from(
+                new Set(plantings.map((p) => resolvePlantDisplayName(p.plantId, p.plantName, plants, language)))
+              ).slice(0, 5);
               const prompt = isEn
                 ? cropNames.length > 0
                   ? `Give practical Nordic care, companion, and watering tips for bed "${entity.name}" (${cropNames.join(', ')}).`

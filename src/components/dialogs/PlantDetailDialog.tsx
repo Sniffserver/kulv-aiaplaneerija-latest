@@ -53,6 +53,7 @@ import { formatEtCount } from '../../i18n/estonianGrammar';
 interface PlantDetailDialogProps {
   plant: Plant | null;
   onDismiss: () => void;
+  onPlantInBed?: (plant: Plant, bedId?: string) => void;
 }
 
 type EncyclopediaDomain =
@@ -67,17 +68,22 @@ type EncyclopediaDomain =
   | 'botany'
   | 'reliability';
 
-export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onDismiss }) => {
-  const { language, addTask, weather, plants, settings } = useGarden();
+export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onDismiss, onPlantInBed }) => {
+  const { language, addTask, weather, plants, beds, settings } = useGarden();
   const selectedYear = useCropRotationStore((s) => s.selectedYear);
   const seedPackets = useSeedInventoryStore((s) => s.packets);
   const addSeedPacket = useSeedInventoryStore((s) => s.addPacket);
   const [activeTab, setActiveTab] = useState<EncyclopediaDomain>('cultivation');
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [showSeedSheet, setShowSeedSheet] = useState<boolean>(false);
+  const [showBedChooser, setShowBedChooser] = useState<boolean>(false);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const tabRefs = useRef<Partial<Record<EncyclopediaDomain, HTMLButtonElement | null>>>({});
+
+  useEffect(() => {
+    setShowBedChooser(false);
+  }, [plant?.id]);
 
   const vaultSummary = useMemo(
     () =>
@@ -285,6 +291,33 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                 </div>
 
                 <div className="mt-2.5 flex items-center gap-2 flex-wrap">
+                  {onPlantInBed && (
+                    <button
+                      type="button"
+                      data-testid="plant_detail_plant_in_bed_btn"
+                      aria-expanded={beds.length > 1 ? showBedChooser : undefined}
+                      onClick={() => {
+                        if (beds.length <= 1) {
+                          onPlantInBed(plant, beds[0]?.id);
+                          onDismiss();
+                        } else {
+                          setShowBedChooser((prev) => !prev);
+                        }
+                      }}
+                      className="kulv-spring-press touch-target min-h-[44px] px-3.5 py-1.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                    >
+                      <Sprout size={14} aria-hidden="true" />
+                      <span>
+                        {beds.length === 0
+                          ? isEn
+                            ? 'Create Bed & Plant'
+                            : 'Loo peenar ja istuta'
+                          : isEn
+                            ? 'Plant in Bed'
+                            : 'Istuta peenrasse'}
+                      </span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     data-testid="plant_detail_add_seed_vault_btn"
@@ -296,6 +329,39 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                     <span>{isEn ? 'Add to Seed Vault' : 'Lisa seemnevarusse'}</span>
                   </button>
                 </div>
+
+                {onPlantInBed && showBedChooser && beds.length > 1 && (
+                  <div
+                    data-testid="plant_detail_bed_chooser"
+                    className="kulv-organic-enter mt-2.5 p-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2"
+                  >
+                    <div className="text-[11px] font-bold text-[var(--kulv-text-muted,#5F675A)]">
+                      {isEn
+                        ? `Choose a bed for ${displayName}:`
+                        : `Vali peenar taimele ${displayName}:`}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {beds.map((bed) => (
+                        <button
+                          key={bed.id}
+                          type="button"
+                          data-testid={`plant_detail_choose_bed_${bed.id}`}
+                          onClick={() => {
+                            onPlantInBed(plant, bed.id);
+                            onDismiss();
+                          }}
+                          className="kulv-spring-press min-h-[44px] px-3 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                        >
+                          <Sprout size={13} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                          <span>{bed.name}</span>
+                          <span className="font-mono text-[11px] tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                            · {bed.length}×{bed.width} m
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <EstonianSeedStoreLinks
                   cropQuery={plant.name}
                   language={language}

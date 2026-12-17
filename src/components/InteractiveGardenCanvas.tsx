@@ -77,6 +77,7 @@ import {
   ArrowLeftRight
 } from 'lucide-react';
 import { BotanicalPlantIcon } from './icons/BotanicalPlantIcon';
+import { getLocalizedPlantName, resolvePlantDisplayName } from '../logic/plantDisplayName';
 
 type DesignerMode = 'layout' | 'construction' | 'growing';
 type DesignerTab = 'layout' | 'geometry' | 'arrange' | 'agronomy' | 'harvest';
@@ -88,6 +89,7 @@ interface InteractiveGardenCanvasProps {
   onRemoveFromCell: (bedId: string, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
   onDuplicateBed?: () => void;
   initialDesignerTab?: 'layout' | 'arrange' | 'agronomy';
+  initialPlantId?: string | null;
 }
 
 export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = ({
@@ -96,7 +98,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   onPlantInCell,
   onRemoveFromCell,
   onDuplicateBed,
-  initialDesignerTab
+  initialDesignerTab,
+  initialPlantId
 }) => {
   const {
     beds,
@@ -168,7 +171,23 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     Boolean(plantingGuides.moundCrownPath) ||
     plantingGuides.perennialRootRadiusCm !== null ||
     plantingGuides.hasNonRectangularShape;
-  const [selectedPlant, setSelectedPlant] = useState<Plant | null>(allPlants[0] || null);
+  const [selectedPlant, setSelectedPlant] = useState<Plant | null>(() => {
+    if (initialPlantId) {
+      const matched = allPlants.find((p) => p.id === initialPlantId);
+      if (matched) return matched;
+    }
+    return allPlants[0] || null;
+  });
+
+  useEffect(() => {
+    if (!initialPlantId) return;
+    const matched = allPlants.find((p) => p.id === initialPlantId);
+    if (matched) {
+      setSelectedPlant(matched);
+      setDesignerMode('layout');
+      setActiveTab('layout');
+    }
+  }, [initialPlantId, allPlants]);
   const [hoveredCell, setHoveredCell] = useState<{ x: number; y: number } | null>(null);
   const [inspectingCell, setInspectingCell] = useState<{ x: number; y: number; planting: BedPlantingCell } | null>(
     null
@@ -654,20 +673,20 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                   <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
                     {selectedPlant
                       ? language === 'en'
-                        ? `Active plant: ${selectedPlant.name} — tap any open soil slot to plant`
-                        : `Valitud taim: ${selectedPlant.name} — puuduta vaba mullapesa istutamiseks`
+                        ? `Active plant: ${getLocalizedPlantName(selectedPlant, language)} — tap any open soil slot to plant`
+                        : `Valitud taim: ${getLocalizedPlantName(selectedPlant, language)} — puuduta vaba mullapesa istutamiseks`
                       : language === 'en'
-                        ? 'Step 1: Choose a plant below, then tap a soil slot'
-                        : 'Samm 1: Vali alt taim ja puuduta seejärel mullapesa'}
+                        ? 'Choose a plant, then tap any open soil slot'
+                        : 'Vali taim ja puuduta seejärel mullapesa'}
                   </div>
                   <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5 truncate">
                     {visiblePlantings.length}/{cols * rows} {language === 'en' ? 'slots' : 'pesa'} ·{' '}
                     {bedHarmony.harmonyPercentage}% {language === 'en' ? 'harmony' : 'koosmõju'} ·{' '}
-                    <Sun size={11} className="inline -mt-0.5 text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />{' '}
+                    <Sun size={11} className="inline -mt-0.5 text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]" aria-hidden="true" />{' '}
                     {bed.calculatedSunHours}h
                     {bedInsights.thermalBoostC > 0 && (
                       <>
-                        {' '}· <Thermometer size={11} className="inline -mt-0.5 text-[var(--kulv-primary,#385A40)]" aria-hidden="true" /> +{bedInsights.thermalBoostC}°C
+                        {' '}· <Thermometer size={11} className="inline -mt-0.5 text-[var(--kulv-primary,#385A40)] dark:text-[var(--kulv-primary,#A7C080)]" aria-hidden="true" /> +{bedInsights.thermalBoostC}°C
                       </>
                     )}
                   </div>
@@ -693,7 +712,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 type="button"
                 data-testid="guided_planting_undo_btn"
                 onClick={handleUndoPlantings}
-                className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-accent-strong,#8F3E14)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-accent-strong,#8F3E14)] text-xs font-bold whitespace-nowrap cursor-pointer transition-colors kulv-spring-press"
+                className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-accent-strong,#8F3E14)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] text-xs font-bold whitespace-nowrap cursor-pointer transition-colors kulv-spring-press"
               >
                 <Undo2 size={14} aria-hidden="true" />
                 <span>{language === 'en' ? 'Undo' : 'Võta tagasi'}</span>
@@ -1077,9 +1096,23 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         </div>
       )}
 
-      {/* Main Bed Planting Canvas Area (Visible in Planting Layout & Growing Modes) */}
+      {/* Main Bed Planting Canvas Area (Side-by-Side with Plant Picker in Planting Mode on Desktop) */}
       {designerMode !== 'construction' && activeTab !== 'geometry' && (
-      <div className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 p-3.5 flex flex-col items-center gap-2.5">
+      <div
+        data-testid={
+          designerMode === 'layout' && activeTab === 'layout' ? 'bed_planting_split_layout' : undefined
+        }
+        className={
+          designerMode === 'layout' && activeTab === 'layout'
+            ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,430px)] gap-3.5 items-start'
+            : 'flex flex-col gap-3'
+        }
+      >
+      <div
+        className={`rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 p-3.5 flex flex-col items-center gap-2.5 ${
+          designerMode === 'layout' && activeTab === 'layout' ? 'lg:sticky lg:top-0' : ''
+        }`}
+      >
         {activeMode === 'free' ? (
           <FreePlacementBedCanvas
             bed={bed}
@@ -1334,6 +1367,10 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                         ? Math.max(40, Math.min(94, Math.round((nodeSpacing.spacingCm / 50) * 100)))
                         : 70;
 
+                      const plantedDisplayName = planted
+                        ? resolvePlantDisplayName(planted.plantId, planted.plantName, allPlants, language)
+                        : '';
+
                       return (
                         <div
                           key={`cell_${c}_${r}`}
@@ -1349,10 +1386,21 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                             data-cell-coord={`${c}-${r}`}
                             data-cell-usable="true"
                             data-testid={`canvas_cell_${c}_${r}`}
+                            title={
+                              planted
+                                ? `${plantedDisplayName}${nodeSpacing?.spacingCm ? ` · ${nodeSpacing.spacingCm} cm` : ''}`
+                                : selectedPlant
+                                  ? language === 'en'
+                                    ? `Plant ${getLocalizedPlantName(selectedPlant, language)} here`
+                                    : `Istuta siia: ${getLocalizedPlantName(selectedPlant, language)}`
+                                  : language === 'en'
+                                    ? 'Empty soil slot'
+                                    : 'Tühi mullapesa'
+                            }
                             aria-label={
                               language === 'en'
-                                ? `Row ${r + 1}, column ${c + 1}: ${planted ? planted.plantName : 'Empty soil, ready for planting'}`
-                                : `Rida ${r + 1}, veerg ${c + 1}: ${planted ? planted.plantName : 'Tühi muld, valmis istutamiseks'}`
+                                ? `Row ${r + 1}, column ${c + 1}: ${planted ? plantedDisplayName : 'Empty soil, ready for planting'}`
+                                : `Rida ${r + 1}, veerg ${c + 1}: ${planted ? plantedDisplayName : 'Tühi muld, valmis istutamiseks'}`
                             }
                             onClick={() => handleCellClick(c, r)}
                             onKeyDown={(e) => handleKeyDown(e, c, r)}
@@ -1404,7 +1452,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                                 >
                                   <BotanicalPlantIcon
                                     plantId={planted.plantId}
-                                    plantName={planted.plantName}
+                                    plantName={plantedDisplayName}
                                     size={26}
                                     ariaHidden
                                   />
@@ -1423,7 +1471,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                                     zIndex: 1
                                   }}
                                 >
-                                  {planted.plantName}
+                                  {plantedDisplayName}
                                 </span>
 
                                 {showSpacingRings && (
@@ -1561,6 +1609,12 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               >
                 {(() => {
                   const plantInfo = allPlants.find((p) => p.id === inspectingCell.planting.plantId);
+                  const inspectedPlantLabel = resolvePlantDisplayName(
+                    inspectingCell.planting.plantId,
+                    inspectingCell.planting.plantName,
+                    allPlants,
+                    language
+                  );
                   const familyName = plantInfo?.family || 'Taim';
                   const canonicalFam = CropRotationEngine.normalizeFamily(familyName);
                   const canSwapWithSelected =
@@ -1571,13 +1625,13 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                         <div className="flex items-center gap-2.5 min-w-0">
                           <BotanicalPlantIcon
                             plantId={inspectingCell.planting.plantId}
-                            plantName={inspectingCell.planting.plantName}
+                            plantName={inspectedPlantLabel}
                             size={28}
                             ariaHidden
                           />
                           <div className="min-w-0">
                             <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
-                              {inspectingCell.planting.plantName}
+                              {inspectedPlantLabel}
                             </div>
                             <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] truncate">
                               {canonicalFam} · ({inspectingCell.x + 1}, {inspectingCell.y + 1})
@@ -1606,13 +1660,13 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                               onPlantInCell(bed.id, selectedPlant, inspectingCell.x, inspectingCell.y, writeWave);
                               setInspectingCell(null);
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold cursor-pointer whitespace-nowrap"
                           >
                             <ArrowLeftRight size={13} aria-hidden="true" />
                             <span>
                               {language === 'en'
-                                ? `Replace with ${selectedPlant.name}`
-                                : `Asenda: ${selectedPlant.name}`}
+                                ? `Replace with ${getLocalizedPlantName(selectedPlant, language)}`
+                                : `Asenda: ${getLocalizedPlantName(selectedPlant, language)}`}
                             </span>
                           </button>
                         )}
@@ -1620,7 +1674,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                         <button
                           type="button"
                           onClick={() => setActiveTab('harvest')}
-                          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold cursor-pointer whitespace-nowrap"
                         >
                           <Scale size={13} aria-hidden="true" />
                           <span>{language === 'en' ? 'Log harvest' : 'Logi saak'}</span>
@@ -1644,7 +1698,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                             onRemoveFromCell(bed.id, inspectingCell.x, inspectingCell.y, writeWave);
                             setInspectingCell(null);
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-danger-text,#8C1D18)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] text-xs font-bold cursor-pointer whitespace-nowrap"
                         >
                           <Trash2 size={13} aria-hidden="true" />
                           <span>{language === 'en' ? 'Remove' : 'Eemalda'}</span>
@@ -1664,42 +1718,42 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           </>
         )}
       </div>
+
+      {/* Right Column in Planting Mode: Companion-Smart Plant Picker right next to the Soil Canvas */}
+      {designerMode === 'layout' && activeTab === 'layout' && (
+        <BedPlantPickerDock
+          allPlants={allPlants}
+          selectedPlant={selectedPlant}
+          onSelectPlant={setSelectedPlant}
+          onDragStartPlant={handleDragStart}
+          bedPlantings={visiblePlantings}
+          suggestedCompanions={suggestedCompanions}
+          language={language}
+        />
+      )}
+      </div>
       )}
 
-      {/* Active Workspace Tab Content */}
+      {/* Active Workspace Tab Content: Full-Width Capacity & Smart Row Fill below the Split */}
       {designerMode === 'layout' && activeTab === 'layout' && (
-        <div className="flex flex-col gap-3">
-          {/* Companion-Smart, Estonian Diacritic-Searchable Plant Picker */}
-          <BedPlantPickerDock
-            allPlants={allPlants}
-            selectedPlant={selectedPlant}
-            onSelectPlant={setSelectedPlant}
-            onDragStartPlant={handleDragStart}
-            bedPlantings={visiblePlantings}
-            suggestedCompanions={suggestedCompanions}
-            language={language}
-          />
-
-          {/* Transparent Bed Capacity, Smart Row Fill & Live Spacing Diagnostics */}
-          <BedCapacitySpacingPanel
-            bed={bed}
-            allPlants={allPlants}
-            selectedPlant={selectedPlant}
-            spacingAnalysis={spacingAnalysis}
-            activeWave={activeWave}
-            canUndo={canUndoPlantings}
-            onUndo={handleUndoPlantings}
-            onApplySmartRowFill={(nextPlantings, summaryText, targetWave) => {
-              captureUndoSnapshot();
-              replaceBedPlantings(bed.id, nextPlantings, 'free');
-              setActiveWave(targetWave);
-              setWaveActionNotice(summaryText);
-              setInspectingCell(null);
-              setInspectingFreeId(null);
-            }}
-            language={language}
-          />
-        </div>
+        <BedCapacitySpacingPanel
+          bed={bed}
+          allPlants={allPlants}
+          selectedPlant={selectedPlant}
+          spacingAnalysis={spacingAnalysis}
+          activeWave={activeWave}
+          canUndo={canUndoPlantings}
+          onUndo={handleUndoPlantings}
+          onApplySmartRowFill={(nextPlantings, summaryText, targetWave) => {
+            captureUndoSnapshot();
+            replaceBedPlantings(bed.id, nextPlantings, 'free');
+            setActiveWave(targetWave);
+            setWaveActionNotice(summaryText);
+            setInspectingCell(null);
+            setInspectingFreeId(null);
+          }}
+          language={language}
+        />
       )}
 
       {designerMode === 'growing' && activeTab === 'arrange' && (

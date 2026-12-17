@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, Suspense } from 'react';
+import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
 import { useGarden } from '../context/GardenContext';
 import { useTablistNavigation } from '../hooks/useTablistNavigation';
 import { useYardStore } from '../stores/yardStore';
@@ -11,7 +11,7 @@ import { PrintableGardenReport } from '../components/garden/PrintableGardenRepor
 import { GardenBedTrackerPanel } from '../components/garden/GardenBedTrackerPanel';
 import { MultiYearRotationMatrixPanel } from '../components/garden/MultiYearRotationMatrixPanel';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
-import { Map, Grid, ArrowLeft, Calendar, Printer, ClipboardList, X } from 'lucide-react';
+import { Map, Grid, ArrowLeft, Calendar, Printer, ClipboardList, Plus, CheckCircle2 } from 'lucide-react';
 import { formatEtCount } from '../i18n/estonianGrammar';
 
 const BedDetailDrawer = lazyWithRetry(() =>
@@ -25,6 +25,7 @@ interface GardenCanvasScreenProps {
   onOpenAddBed: () => void;
   onOpenQuickHarvest?: (bedId?: string) => void;
   rotationFocusRequest?: { bedId?: string; nonce: number } | null;
+  bedPlantFocusRequest?: { bedId?: string; plantId: string; nonce: number } | null;
   onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
 }
 
@@ -32,6 +33,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
   onOpenAddBed,
   onOpenQuickHarvest,
   rotationFocusRequest,
+  bedPlantFocusRequest,
   onAskAdvisor
 }) => {
   const {
@@ -60,23 +62,19 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
   );
   const [isBedDrawerOpen, setIsBedDrawerOpen] = useState(false);
   const [selectedBedId, setSelectedBedId] = useState<string>(() => beds[0]?.id || '');
+  const [drawerInitialTab, setDrawerInitialTab] = useState<'layout' | 'arrange' | 'agronomy'>('layout');
+  const [drawerInitialPlantId, setDrawerInitialPlantId] = useState<string | null>(null);
   const [bedToDelete, setBedToDelete] = useState<GardenBed | null>(null);
-  const [isQuickstartHintDismissed, setIsQuickstartHintDismissed] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem('kulv_garden_quickstart_hint_dismissed') === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [presetAddedNotice, setPresetAddedNotice] = useState<string | null>(null);
+  const presetNoticeTimerRef = useRef<number | null>(null);
 
-  const handleDismissQuickstartHint = () => {
-    setIsQuickstartHintDismissed(true);
-    try {
-      window.localStorage.setItem('kulv_garden_quickstart_hint_dismissed', '1');
-    } catch {
-      // ignore storage errors
-    }
-  };
+  useEffect(() => {
+    return () => {
+      if (presetNoticeTimerRef.current !== null) {
+        window.clearTimeout(presetNoticeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!rotationFocusRequest) return;
@@ -85,6 +83,17 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     setFocusedRotationBedId(rotationFocusRequest.bedId ?? null);
   }, [rotationFocusRequest]);
 
+  useEffect(() => {
+    if (!bedPlantFocusRequest) return;
+    setPlannerMode('yard');
+    if (bedPlantFocusRequest.bedId) {
+      setSelectedBedId(bedPlantFocusRequest.bedId);
+    }
+    setDrawerInitialTab('layout');
+    setDrawerInitialPlantId(bedPlantFocusRequest.plantId);
+    setIsBedDrawerOpen(true);
+  }, [bedPlantFocusRequest]);
+
   // Keep selected bed valid
   const currentBed = beds.find((b) => b.id === selectedBedId) || beds[0] || null;
   const activeCanvasBed = useMemo(
@@ -92,25 +101,43 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     [beds, canvasSelectedEntityId]
   );
 
+  const announcePresetAdded = (preset: EntityPreset) => {
+    const title = language === 'en' && preset.nameEn ? preset.nameEn : preset.name;
+    setPresetAddedNotice(
+      language === 'en' ? `Added "${title}" to your 2D yard plan.` : `Lisatud aiaplaanile: „${title}“.`
+    );
+    if (presetNoticeTimerRef.current !== null) {
+      window.clearTimeout(presetNoticeTimerRef.current);
+    }
+    presetNoticeTimerRef.current = window.setTimeout(() => {
+      setPresetAddedNotice(null);
+      presetNoticeTimerRef.current = null;
+    }, 3200);
+  };
+
   const handleAddPreset = (preset: EntityPreset) => {
-    addYardEntity(preset);
+    const newId = addYardEntity(preset);
+    if (newId) setStoreSelectedEntityId(newId);
+    announcePresetAdded(preset);
   };
 
   const handleDropPreset = (preset: EntityPreset, x: number, y: number) => {
-    addYardEntity(preset, x, y);
+    const newId = addYardEntity(preset, x, y);
+    if (newId) setStoreSelectedEntityId(newId);
+    announcePresetAdded(preset);
   };
-
-  const [drawerInitialTab, setDrawerInitialTab] = useState<'layout' | 'arrange' | 'agronomy'>('layout');
 
   const handleOpenBedDetail = (bedId: string) => {
     setSelectedBedId(bedId);
     setDrawerInitialTab('layout');
+    setDrawerInitialPlantId(null);
     setIsBedDrawerOpen(true);
   };
 
   const handleOptimizeBedDetail = (bedId: string) => {
     setSelectedBedId(bedId);
     setDrawerInitialTab('arrange');
+    setDrawerInitialPlantId(null);
     setIsBedDrawerOpen(true);
   };
 
@@ -200,6 +227,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                 if (activeCanvasBed) {
                   setSelectedBedId(activeCanvasBed.id);
                 }
+                setDrawerInitialPlantId(null);
                 setIsBedDrawerOpen(true);
               }}
               data-testid="planner_mode_bed_btn"
@@ -216,6 +244,16 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                     ? 'Bed Detail Grid'
                     : 'Peenra detailvaade'}
               </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenAddBed}
+              data-testid="garden_header_add_bed_btn"
+              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press"
+            >
+              <Plus size={15} aria-hidden="true" />
+              <span>{isEn ? 'New Bed' : 'Uus peenar'}</span>
             </button>
 
             <button
@@ -295,28 +333,15 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
       {/* MODE 1: YARD MASTER PLAN (Authoritative 2D Metric Canvas) */}
       {plannerMode === 'yard' && (
         <div className="flex flex-col gap-3.5 kulv-organic-enter">
-          {!isQuickstartHintDismissed && (
+          {presetAddedNotice && (
             <div
-              data-testid="garden_quickstart_hint"
-              className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs text-[var(--kulv-text-muted,#5F675A)]"
+              role="status"
+              aria-live="polite"
+              data-testid="garden_preset_added_toast"
+              className="kulv-organic-enter flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/40 bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
             >
-              <p className="m-0 leading-relaxed">
-                <strong className="text-[var(--kulv-text,#2A2E24)] font-semibold">
-                  {isEn ? 'Quick start:' : 'Kiire algus:'}
-                </strong>{' '}
-                {isEn
-                  ? '1. Pick a bed or item above · 2. Click any bed on the map to plant.'
-                  : '1. Lisa peenar või objekt ribalt · 2. Klõpsa peenral taimede istutamiseks.'}
-              </p>
-              <button
-                type="button"
-                data-testid="garden_quickstart_hint_dismiss"
-                onClick={handleDismissQuickstartHint}
-                aria-label={isEn ? 'Dismiss quick start tip' : 'Peida kiirvihje'}
-                className="min-w-[44px] min-h-[44px] -my-1.5 -mr-1.5 rounded-lg bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-              >
-                <X size={15} aria-hidden="true" />
-              </button>
+              <CheckCircle2 size={15} className="shrink-0" aria-hidden="true" />
+              <span>{presetAddedNotice}</span>
             </div>
           )}
 
@@ -430,6 +455,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             onClose={() => {
               setIsBedDrawerOpen(false);
               setDrawerInitialTab('layout');
+              setDrawerInitialPlantId(null);
             }}
             beds={beds}
             currentBed={currentBed}
@@ -445,6 +471,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             onPlantInCell={plantInBed}
             onRemoveFromCell={removePlantFromBed}
             initialDesignerTab={drawerInitialTab}
+            initialPlantId={drawerInitialPlantId}
             language={language}
           />
         </Suspense>
