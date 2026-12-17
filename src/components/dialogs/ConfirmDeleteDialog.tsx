@@ -49,25 +49,25 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="kulv-modal-enter w-full sm:max-w-[420px] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl overflow-hidden flex flex-col"
       >
-        <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] px-5 pt-3 pb-3.5 flex flex-col gap-2.5">
+        <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] px-3.5 sm:px-5 pt-2.5 sm:pt-3 pb-3 sm:pb-3.5 flex flex-col gap-2 sm:gap-2.5">
           <div className="sm:hidden flex justify-center" aria-hidden="true">
             <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <div className="w-10 h-10 rounded-full bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] flex items-center justify-center shrink-0">
               <AlertTriangle size={20} aria-hidden="true" />
             </div>
             <h2
               id="confirm-delete-dialog-title"
-              className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)]"
+              className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)]"
             >
               {title}
             </h2>
           </div>
         </div>
 
-        <div className="px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+        <div className="px-3.5 sm:px-5 pt-3 sm:pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-3 sm:gap-4">
           <p
             id="confirm-delete-dialog-message"
             className="m-0 text-sm text-[var(--kulv-text-muted,#5F675A)] leading-relaxed"

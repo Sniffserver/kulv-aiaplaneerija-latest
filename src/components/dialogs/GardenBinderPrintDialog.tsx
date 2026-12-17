@@ -536,7 +536,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                 {binderPageOptions.map((opt) => (
                   <label
                     key={opt.key}
-                    className="min-h-[40px] px-2.5 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-medium text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap"
+                    className="min-h-[44px] px-2.5 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-medium text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap"
                   >
                     <input
                       type="checkbox"
@@ -561,7 +561,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     type="button"
                     data-testid="binder_select_all_pages_btn"
                     onClick={restoreAllBinderPages}
-                    className="min-h-[40px] px-2.5 py-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                    className="min-h-[44px] px-2.5 py-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     {isEn ? 'Select all' : 'Vali kõik'}
                   </button>
@@ -605,7 +605,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                           setCustomLabelBedIds(safeBeds.map((b) => b.id));
                         }
                       }}
-                      className={`min-h-[40px] px-2.5 py-1 rounded-lg border-none text-xs cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                      className={`min-h-[44px] px-2.5 py-1 rounded-lg border-none text-xs cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                         labelFilter === opt.id
                           ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                           : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
@@ -627,7 +627,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     aria-pressed={labelDensity === 'standard'}
                     data-testid="print_labels_density_standard"
                     onClick={() => setLabelDensity('standard')}
-                    className={`min-h-[40px] px-2.5 py-1 rounded-lg border-none text-xs cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                    className={`min-h-[44px] px-2.5 py-1 rounded-lg border-none text-xs cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                       labelDensity === 'standard'
                         ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                         : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
@@ -640,7 +640,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     aria-pressed={labelDensity === 'compact'}
                     data-testid="print_labels_density_compact"
                     onClick={() => setLabelDensity('compact')}
-                    className={`min-h-[40px] px-2.5 py-1 rounded-lg border-none text-xs cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                    className={`min-h-[44px] px-2.5 py-1 rounded-lg border-none text-xs cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                       labelDensity === 'compact'
                         ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                         : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-semibold hover:text-[var(--kulv-text,#2A2E24)]'
@@ -678,7 +678,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     return (
                       <label
                         key={bed.id}
-                        className="min-h-[40px] px-2.5 py-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-medium text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap"
+                        className="min-h-[44px] px-2.5 py-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-medium text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap"
                       >
                         <input
                           type="checkbox"

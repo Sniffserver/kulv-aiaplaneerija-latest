@@ -345,7 +345,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
             role="tablist"
             aria-label={isEn ? 'Field mode tools' : 'Põllurežiimi tööriistad'}
             onKeyDown={handleFieldTabKeyDown}
-            className="grid grid-cols-3 gap-1.5 px-4 pb-3"
+            className="grid grid-cols-3 gap-1.5 px-3.5 sm:px-5 pb-2.5 sm:pb-3"
           >
             <button
               type="button"
@@ -403,7 +403,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
         </div>
 
         {/* Scrollable Outdoor Body */}
-        <div className="flex-1 overflow-y-auto px-4 py-3.5 flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto px-3.5 sm:px-5 py-3 sm:py-3.5 flex flex-col gap-3 sm:gap-4">
           {feedbackMsg && (
             <div
               role="status"
@@ -417,7 +417,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
           )}
 
           {activeTab === 'photo' && (
-            <form id="field-mode-photo-form" onSubmit={handleSaveFieldNote} className="flex flex-col gap-4">
+            <form id="field-mode-photo-form" onSubmit={handleSaveFieldNote} className="flex flex-col gap-3 sm:gap-4">
               {/* Bed Quick-Tap Strip */}
               {beds.length > 0 && (
                 <div className="flex flex-col gap-1.5">

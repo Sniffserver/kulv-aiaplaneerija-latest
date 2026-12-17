@@ -219,7 +219,7 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
         </div>
 
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--kulv-border,#C9BFA9)]">
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-[var(--kulv-border,#C9BFA9)]">
           <div className="flex items-center gap-2 min-w-0">
             <History size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
             <div className="min-w-0">
@@ -250,7 +250,7 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-4">
+        <div className="flex-1 overflow-y-auto px-3.5 sm:px-5 py-3 sm:py-3.5 space-y-3 sm:space-y-4">
           {/* Past Year Switcher */}
           <div>
             <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] mb-1.5">
@@ -389,7 +389,7 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
                 onChange={(e) => setQuery(e.target.value)}
                 data-testid="bed_history_crop_search"
                 placeholder={isEn ? 'Filter by crop or family...' : 'Otsi taime või taimerühma...'}
-                className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-sm text-[var(--kulv-text,#2A2E24)]"
+                className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)]"
               />
               {query.length > 0 && (
                 <button
@@ -449,11 +449,11 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
         </div>
 
         {/* Sticky Thumb-Zone Footer */}
-        <div className="px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)]/90 flex items-center gap-2">
+        <div className="px-3.5 sm:px-5 pt-2.5 sm:pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)]/90 flex items-center gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[48px] px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-sm font-semibold whitespace-nowrap cursor-pointer"
+            className="min-h-[44px] sm:min-h-[48px] px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer"
           >
             {isEn ? 'Cancel' : 'Loobu'}
           </button>
@@ -461,7 +461,7 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
             type="button"
             data-testid="bed_history_save_btn"
             onClick={handleSave}
-            className="flex-1 min-h-[48px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold whitespace-nowrap cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors"
+            className="flex-1 min-h-[44px] sm:min-h-[48px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors"
           >
             {isEn ? `Save ${editYear} History` : `Salvesta ${editYear}. a ajalugu`}
           </button>

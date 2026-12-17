@@ -97,18 +97,18 @@ export const Sheet: React.FC<SheetProps> = ({
         className={`kulv-sheet-panel relative z-10 w-full ${width} bg-[var(--kulv-surface,#FFFDF8)] border-l border-[var(--kulv-border,#C9BFA9)] shadow-2xl flex flex-col h-full overflow-hidden`}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 p-4 sm:p-5 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]">
+        <div className="flex items-start justify-between gap-2.5 sm:gap-3 px-3.5 py-3 sm:p-5 border-b border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]">
           <div className="min-w-0">
             <h2
               id="sheet-title"
-              className="font-serif-display text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0 truncate"
+              className="font-serif-display text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)] m-0 truncate"
             >
               {title}
             </h2>
             {description && (
               <p
                 id="sheet-description"
-                className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0"
+                className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-0.5 sm:mt-1 mb-0"
               >
                 {description}
               </p>
@@ -126,13 +126,13 @@ export const Sheet: React.FC<SheetProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-3.5 py-3 sm:p-5 flex flex-col gap-3 sm:gap-4">
           {children}
         </div>
 
         {/* Footer */}
         {footer && (
-          <div className="p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]">
+          <div className="px-3.5 pt-2.5 sm:px-5 sm:pt-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]">
             {footer}
           </div>
         )}

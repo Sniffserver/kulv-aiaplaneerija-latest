@@ -173,7 +173,7 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
       className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] overflow-hidden"
     >
       {/* Calm Header Bar with Segmented Tabs + Collapse Toggle */}
-      <div className="p-4 sm:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="p-3.5 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2
@@ -260,7 +260,7 @@ export const HomeDeepDiveWorkbench: React.FC<HomeDeepDiveWorkbenchProps> = ({
       {isExpanded && (
         <div
           id="home-deep-dive-body"
-          className="p-4 sm:p-5 border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)]/55"
+          className="p-3.5 sm:p-5 border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)]/55"
         >
           {/* TAB 1: Frost & Climate */}
           {activeTab === 'climate' && (

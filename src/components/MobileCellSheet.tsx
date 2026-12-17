@@ -163,13 +163,13 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Archival Herbarium Header Band */}
-        <div className="kulv-herbarium-surface px-4 sm:px-5 pt-3 pb-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex flex-col gap-2.5 shrink-0">
+        <div className="kulv-herbarium-surface px-3.5 sm:px-5 pt-2.5 sm:pt-3 pb-3 sm:pb-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex flex-col gap-2 sm:gap-2.5 shrink-0">
           {/* Drag Handle */}
           <div className="sm:hidden flex justify-center w-full" aria-hidden="true">
             <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
           </div>
 
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-2.5 sm:gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div
                 className={`w-12 h-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)] flex items-center justify-center shrink-0 ${
@@ -218,7 +218,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
         </div>
 
         {/* Scrollable Sheet Body */}
-        <div className="flex-1 px-4 sm:px-5 py-3.5 overflow-y-auto flex flex-col gap-3.5">
+        <div className="flex-1 px-3.5 sm:px-5 py-3 sm:py-3.5 overflow-y-auto flex flex-col gap-2.5 sm:gap-3.5">
           {/* Action Feedback Toast */}
           {actionFeedback && (
             <div

@@ -229,16 +229,16 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
             <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
           </div>
 
-          <div className="flex items-start justify-between gap-3 px-5 sm:px-6 pt-4 pb-3.5">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <span className="inline-flex items-center justify-center w-11 h-11 shrink-0" aria-hidden="true">
-                <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} plantIcon={plant.icon} size={40} ariaHidden />
+          <div className="flex items-start justify-between gap-2.5 sm:gap-3 px-3.5 sm:px-6 pt-3 sm:pt-4 pb-3 sm:pb-3.5">
+            <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+              <span className="inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 shrink-0" aria-hidden="true">
+                <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} plantIcon={plant.icon} size={38} ariaHidden />
               </span>
               <div className="min-w-0">
-                <div className="flex items-baseline gap-2.5 flex-wrap">
+                <div className="flex items-baseline gap-2 flex-wrap">
                   <h2
                     id="plant-detail-dialog-title"
-                    className="font-serif-display m-0 text-2xl font-bold text-[var(--kulv-text,#2A2E24)]"
+                    className="font-serif-display m-0 text-xl sm:text-2xl font-bold text-[var(--kulv-text,#2A2E24)]"
                   >
                     {displayName}
                   </h2>

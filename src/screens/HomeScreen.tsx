@@ -3,6 +3,7 @@ import { useGarden } from '../context/GardenContext';
 import { TaskCard } from '../components/TaskCard';
 import { TaskBulkActionBar } from '../components/tasks/TaskBulkActionBar';
 import { CalmTodayHeader } from '../components/home/CalmTodayHeader';
+import { EstonianRegionalWeatherStrip } from '../components/home/EstonianRegionalWeatherStrip';
 import { GardenGlanceRail } from '../components/home/GardenGlanceRail';
 import {
   HomeDeepDiveTab,
@@ -14,9 +15,13 @@ import { BotanicalImage } from '../components/common/BotanicalImage';
 import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
 import { KULV_ILLUSTRATIONS } from '../data/kulvIllustrations';
 import { ESTONIAN_REGIONS } from '../logic/estonianFrostEngine';
+import {
+  resolveEstonianCountyProfile,
+  type EstonianCountyProfile
+} from '../logic/estonianRegions';
 import { formatCount } from '../logic/pluralize';
 import type { EstonianRegionId } from '../types/rotation';
-import type { Task } from '../types';
+import type { DailyForecastItem, Task } from '../types';
 import {
   COMFORT_PREFS_EVENT,
   loadComfortPreferences,
@@ -690,15 +695,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setReminderPrefs(next);
   }, [reminderPrefs, todayDateIso]);
 
+  const handleAddFrostProtectionTaskForDay = useCallback(
+    (targetDay: DailyForecastItem) => {
+      const title = isEn
+        ? `Cover tender plants & close greenhouse (${targetDay.tempMin}°C expected)`
+        : `Kata tundlikud taimed kattelooriga ja sulge kasvuhoone (ootel ${targetDay.tempMin}°C)`;
+      addTask(title, targetDay.date, 'general');
+      if (upcomingFrostAlert) {
+        handleSnoozeFrostToday();
+      }
+      showCalmToast(
+        isEn ? 'Frost protection task added' : 'Öökülma kaitse ülesanne lisatud',
+        isEn
+          ? `Scheduled for ${targetDay.dayName} (${targetDay.date}).`
+          : `Planeeritud päevaks ${targetDay.dayName} (${targetDay.date}).`
+      );
+    },
+    [isEn, addTask, upcomingFrostAlert, handleSnoozeFrostToday, showCalmToast]
+  );
+
   const handleAddFrostTaskFromBanner = useCallback(() => {
     if (!upcomingFrostAlert) return;
-    const targetDay = upcomingFrostAlert.nextFrostDay;
-    const title = isEn
-      ? `Cover tender plants & close greenhouse (${targetDay.tempMin}°C expected)`
-      : `Kata tundlikud taimed kattelooriga ja sulge kasvuhoone (ootel ${targetDay.tempMin}°C)`;
-    addTask(title, targetDay.date, 'general');
-    handleSnoozeFrostToday();
-  }, [upcomingFrostAlert, isEn, addTask, handleSnoozeFrostToday]);
+    handleAddFrostProtectionTaskForDay(upcomingFrostAlert.nextFrostDay);
+  }, [upcomingFrostAlert, handleAddFrostProtectionTaskForDay]);
 
   const handleExportFrostAlertIcs = useCallback(() => {
     if (!upcomingFrostAlert) return;
@@ -720,6 +739,65 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const activeEstonianRegion: EstonianRegionId =
     settings?.nordicRegion || selectedRegion || 'north_coast';
+
+  const activeEstonianCountyProfile = useMemo(
+    () =>
+      resolveEstonianCountyProfile({
+        locationName: settings?.locationName || weather.locationName,
+        lat: settings?.lat ?? weather.lat,
+        lng: settings?.lng ?? weather.lng,
+        fallbackRegionId: activeEstonianRegion
+      }),
+    [
+      settings?.locationName,
+      settings?.lat,
+      settings?.lng,
+      weather.locationName,
+      weather.lat,
+      weather.lng,
+      activeEstonianRegion
+    ]
+  );
+
+  const handleSelectEstonianCounty = useCallback(
+    (countyProfile: EstonianCountyProfile) => {
+      const nextRegion = countyProfile.regionId;
+      setSelectedRegion?.(nextRegion);
+      const regionalFrost = ESTONIAN_REGIONS[nextRegion];
+      if (regionalFrost && updateSettings) {
+        updateSettings(
+          isEn ? countyProfile.locationLabelEn : countyProfile.locationLabelEt,
+          countyProfile.lat,
+          countyProfile.lng,
+          regionalFrost.avgLastSpringFrost,
+          regionalFrost.avgFirstAutumnFrost,
+          settings?.themeMode,
+          settings?.soilType,
+          settings?.microclimateOffset,
+          settings?.advancedMode,
+          nextRegion
+        );
+      }
+      showCalmToast(
+        isEn
+          ? `Switched weather to ${countyProfile.county}`
+          : `Ilmavaade lülitati: ${countyProfile.county}`,
+        isEn
+          ? `Fetching live Open-Meteo forecast for ${countyProfile.center} (Zone ${countyProfile.hardinessZone}).`
+          : `Laadin reaalajas Open-Meteo prognoosi (${countyProfile.center}, tsoon ${countyProfile.hardinessZone}).`
+      );
+    },
+    [
+      setSelectedRegion,
+      updateSettings,
+      isEn,
+      settings?.themeMode,
+      settings?.soilType,
+      settings?.microclimateOffset,
+      settings?.advancedMode,
+      showCalmToast
+    ]
+  );
 
   const handleChangeEstonianRegion = useCallback(
     (nextRegion: EstonianRegionId) => {
@@ -1043,59 +1121,77 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         onOpenClimateDrawer={() => openDeepDiveTab('climate')}
       />
 
-      {/* Calm Frost Alert Strip (only shown when upcoming forecast <= configured frost threshold) */}
-      {upcomingFrostAlert && (
-        <aside
-          role="region"
-          data-testid="home_frost_reminder_banner"
-          aria-label={isEn ? 'Upcoming frost reminder' : 'Öökülma meelespea'}
-          className="p-3 sm:p-3.5 sm:px-4 rounded-xl border border-[var(--kulv-info,#2B6CB0)]/45 bg-[var(--kulv-info-bg,#E0F2FE)]/70 dark:bg-[#17283A]/75 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs"
-        >
-          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-            <Snowflake
-              size={16}
-              className="text-[var(--kulv-info-text,#1E3A8A)] dark:text-[#93C5FD] shrink-0 mt-0.5 sm:mt-0"
-              aria-hidden="true"
-            />
-            <div className="min-w-0">
-              <span className="font-bold text-[var(--kulv-info-text,#1E3A8A)] dark:text-[#BFDBFE]">
-                {isEn
-                  ? `Frost caution: ${upcomingFrostAlert.lowestTempC}°C forecast`
-                  : `Öökülma hoiatus: prognoosis kuni ${upcomingFrostAlert.lowestTempC}°C`}
-              </span>
-              <span className="text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
-                {' · '}
-                {upcomingFrostAlert.nextFrostDay.dayName} ({upcomingFrostAlert.nextFrostDay.date})
-              </span>
+      {/* ZONE 1B: Real-Time Estonian Regional Weather Strip (15 Counties, Frost Warnings & 7-Day Cards) */}
+      {!calmFocusMode ? (
+        <EstonianRegionalWeatherStrip
+          weather={weather}
+          activeCounty={activeEstonianCountyProfile.county}
+          onSelectCounty={handleSelectEstonianCounty}
+          isWeatherLoading={isWeatherLoading}
+          onRefreshWeather={() => {
+            void refreshWeather(true);
+          }}
+          upcomingFrostAlert={upcomingFrostAlert}
+          onAddFrostProtectionTask={handleAddFrostProtectionTaskForDay}
+          onExportFrostIcs={handleExportFrostAlertIcs}
+          onSnoozeFrostToday={handleSnoozeFrostToday}
+          onOpenClimateDetails={() => openDeepDiveTab('climate')}
+          language={langCode}
+        />
+      ) : (
+        upcomingFrostAlert && (
+          <aside
+            role="region"
+            data-testid="home_frost_reminder_banner"
+            aria-label={isEn ? 'Upcoming frost reminder' : 'Öökülma meelespea'}
+            className="p-3 sm:p-3.5 sm:px-4 rounded-xl border border-[var(--kulv-info,#2B6CB0)]/45 bg-[var(--kulv-info-bg,#E0F2FE)]/70 dark:bg-[#17283A]/75 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs"
+          >
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+              <Snowflake
+                size={16}
+                className="text-[var(--kulv-info-text,#1E3A8A)] dark:text-[#93C5FD] shrink-0 mt-0.5 sm:mt-0"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <span className="font-bold text-[var(--kulv-info-text,#1E3A8A)] dark:text-[#BFDBFE]">
+                  {isEn
+                    ? `Frost caution: ${upcomingFrostAlert.lowestTempC}°C forecast`
+                    : `Öökülma hoiatus: prognoosis kuni ${upcomingFrostAlert.lowestTempC}°C`}
+                </span>
+                <span className="text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
+                  {' · '}
+                  {upcomingFrostAlert.nextFrostDay.dayName} ({upcomingFrostAlert.nextFrostDay.date})
+                </span>
+              </div>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              data-testid="home_frost_add_task_btn"
-              onClick={handleAddFrostTaskFromBanner}
-              className="min-h-[44px] px-3.5 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] font-bold cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
-            >
-              {isEn ? 'Add protection task' : 'Lisa kaitseülesanne'}
-            </button>
-            <button
-              type="button"
-              data-testid="home_frost_ics_btn"
-              onClick={handleExportFrostAlertIcs}
-              className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
-            >
-              {isEn ? 'Calendar (.ics)' : 'Kalender (.ics)'}
-            </button>
-            <button
-              type="button"
-              data-testid="home_frost_snooze_btn"
-              onClick={handleSnoozeFrostToday}
-              className="min-h-[44px] px-3 rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] font-semibold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
-            >
-              {isEn ? 'Snooze today' : 'Lükka edasi'}
-            </button>
-          </div>
-        </aside>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-testid="home_frost_add_task_btn"
+                onClick={handleAddFrostTaskFromBanner}
+                className="min-h-[44px] px-3.5 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] font-bold cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+              >
+                {isEn ? 'Add protection task' : 'Lisa kaitseülesanne'}
+              </button>
+              <button
+                type="button"
+                data-testid="home_frost_ics_btn"
+                onClick={handleExportFrostAlertIcs}
+                className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+              >
+                {isEn ? 'Calendar (.ics)' : 'Kalender (.ics)'}
+              </button>
+              <button
+                type="button"
+                data-testid="home_frost_snooze_btn"
+                onClick={handleSnoozeFrostToday}
+                className="min-h-[44px] px-3 rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] font-semibold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+              >
+                {isEn ? 'Snooze today' : 'Lükka edasi'}
+              </button>
+            </div>
+          </aside>
+        )
       )}
 
       {/* Alert-Only Banner: Crop Rotation Conflict (shown strictly when active conflicts exist) */}

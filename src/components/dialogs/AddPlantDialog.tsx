@@ -100,10 +100,10 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
             <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
           </div>
 
-          <div className="flex items-center justify-between gap-3 px-5 py-3.5">
+          <div className="flex items-center justify-between gap-2.5 sm:gap-3 px-3.5 sm:px-5 py-2.5 sm:py-3.5">
             <h2
               id="add-plant-dialog-title"
-              className="font-serif-display m-0 text-xl font-bold text-[var(--kulv-text,#2A2E24)]"
+              className="font-serif-display m-0 text-lg sm:text-xl font-bold text-[var(--kulv-text,#2A2E24)]"
             >
               {isEn ? 'Add custom plant' : 'Lisa oma kohandatud taim'}
             </h2>
@@ -118,7 +118,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
           </div>
         </div>
 
-        <form id="add-plant-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-4">
+        <form id="add-plant-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-3.5 sm:px-5 py-3 sm:py-4 flex flex-col gap-3 sm:gap-4">
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
               {isEn ? 'Plant name' : 'Taime nimetus'}
@@ -131,11 +131,11 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
               onChange={(e) => setName(e.target.value)}
               data-testid="add_custom_plant_name_input"
               required
-              className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+              className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
             />
           </label>
 
-          <div className="flex gap-3">
+          <div className="flex gap-2.5 sm:gap-3">
             <label className="flex-1 flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
                 {isEn ? 'Family / category' : 'Sugukond / kategooria'}
@@ -144,7 +144,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
                 type="text"
                 value={family}
                 onChange={(e) => setFamily(e.target.value)}
-                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
               />
             </label>
             <div className="w-20 flex flex-col gap-1.5">
@@ -227,7 +227,7 @@ export const AddPlantDialog: React.FC<AddPlantDialogProps> = ({ isOpen, onDismis
           </label>
         </form>
 
-        <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-end gap-2.5">
+        <div className="px-3.5 sm:px-5 pt-2.5 sm:pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex items-center justify-end gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={onDismiss}

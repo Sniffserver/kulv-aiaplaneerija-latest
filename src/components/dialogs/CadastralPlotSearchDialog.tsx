@@ -326,7 +326,7 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
         className="kulv-modal-enter w-full sm:max-w-[780px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#252A22)] shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="kulv-herbarium-surface px-5 sm:px-6 py-4 border-b border-[var(--kulv-border,#C9BFA9)] flex items-center justify-between gap-3 shrink-0">
+        <div className="kulv-herbarium-surface px-3.5 sm:px-6 py-3 sm:py-4 border-b border-[var(--kulv-border,#C9BFA9)] flex items-center justify-between gap-2.5 sm:gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div
               aria-hidden="true"
@@ -362,7 +362,7 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto px-3.5 sm:px-6 py-3 sm:py-4 flex flex-col gap-3 sm:gap-4">
           {/* Mode Tabs */}
           <div
             role="tablist"
@@ -732,7 +732,7 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
         </div>
 
         {/* Footer Actions */}
-        <div className="px-5 sm:px-6 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <div className="px-3.5 sm:px-6 pt-2.5 sm:pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 flex flex-wrap items-center justify-between gap-2 sm:gap-2.5 shrink-0">
           {plan.boundaryPolygon ? (
             <button
               type="button"

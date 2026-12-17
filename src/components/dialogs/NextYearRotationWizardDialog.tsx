@@ -148,7 +148,7 @@ export const NextYearRotationWizardDialog: React.FC<NextYearRotationWizardDialog
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 flex flex-col gap-3 sm:gap-4">
           {/* Strategy Selector + Archive Toggle */}
           <div className="flex flex-col gap-3">
             <div

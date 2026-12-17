@@ -358,7 +358,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
             <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
           </div>
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center justify-between gap-2.5 sm:gap-3 px-3.5 sm:px-5 py-2.5 sm:py-3">
             <div className="flex items-center gap-2 min-w-0">
               <Scale size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
               <div className="min-w-0">
@@ -388,7 +388,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
         </div>
 
         {/* Scrollable Form Body */}
-        <form id="quick-harvest-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-4 py-3.5 flex flex-col gap-4">
+        <form id="quick-harvest-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-3.5 sm:px-5 py-3 sm:py-3.5 flex flex-col gap-3 sm:gap-4">
           {/* Confirmation banner after "Save & log another" */}
           {loggedBanner && (
             <div

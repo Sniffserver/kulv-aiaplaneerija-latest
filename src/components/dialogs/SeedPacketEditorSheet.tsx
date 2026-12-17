@@ -216,7 +216,7 @@ export const SeedPacketEditorSheet: React.FC<SeedPacketEditorSheetProps> = ({
         id={`${baseId}-form`}
         data-testid="seed_packet_editor_form"
         onSubmit={handleSubmit}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-3 sm:gap-4"
       >
         {errorMsg && (
           <div
@@ -250,7 +250,7 @@ export const SeedPacketEditorSheet: React.FC<SeedPacketEditorSheetProps> = ({
               data-testid="seed_packet_plant_select"
               value={selectedPlantId}
               onChange={(e) => handleSelectCatalogPlant(e.target.value)}
-              className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+              className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)]"
             >
               <option value="">
                 {isEn ? '— Custom / unlisted crop —' : '— Kohandatud / muu kultuur —'}
@@ -265,7 +265,7 @@ export const SeedPacketEditorSheet: React.FC<SeedPacketEditorSheetProps> = ({
         </div>
 
         {/* Crop name & Variety */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor={`${baseId}-crop`}
@@ -281,7 +281,7 @@ export const SeedPacketEditorSheet: React.FC<SeedPacketEditorSheetProps> = ({
               value={cropName}
               onChange={(e) => setCropName(e.target.value)}
               placeholder={isEn ? 'e.g. Tomato' : 'nt Tomat'}
-              className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+              className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)]"
             />
           </div>
 
@@ -299,13 +299,13 @@ export const SeedPacketEditorSheet: React.FC<SeedPacketEditorSheetProps> = ({
               value={variety}
               onChange={(e) => setVariety(e.target.value)}
               placeholder={isEn ? 'e.g. Malle F1, Nantes 4' : 'nt Malle F1, Nantes 4'}
-              className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)]"
+              className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)]"
             />
           </div>
         </div>
 
         {/* Packets Remaining Stepper + Seeds/Packet */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
               {isEn ? 'Packets in Vault' : 'Pakke varus'}

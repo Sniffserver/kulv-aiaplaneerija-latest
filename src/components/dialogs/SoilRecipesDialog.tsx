@@ -180,8 +180,8 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
         className="kulv-modal-enter w-full sm:max-w-[760px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="kulv-herbarium-surface px-5 py-3.5 border-b border-[var(--kulv-border,#C9BFA9)] flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="kulv-herbarium-surface px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[var(--kulv-border,#C9BFA9)] flex items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div
               aria-hidden="true"
               className="w-10 h-10 rounded-xl bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#E59B6E] flex items-center justify-center shrink-0"
@@ -191,7 +191,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
             <div className="min-w-0">
               <h2
                 id="soil-recipes-dialog-title"
-                className="font-serif-display m-0 text-lg sm:text-xl font-bold text-[var(--kulv-text,#2A2E24)] truncate"
+                className="font-serif-display m-0 text-base sm:text-xl font-bold text-[var(--kulv-text,#2A2E24)] truncate"
               >
                 {t('soil_modal_title')}
               </h2>
@@ -217,7 +217,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
         <div
           role="tablist"
           aria-label={isEn ? 'Soil recipe categories' : 'Mullaretseptide kategooriad'}
-          className="px-5 py-2.5 flex items-center gap-2 border-b border-[var(--kulv-border,#C9BFA9)]/60 bg-[var(--kulv-surface,#FFFDF8)] overflow-x-auto shrink-0"
+          className="px-3.5 sm:px-5 py-2 sm:py-2.5 flex items-center gap-1.5 sm:gap-2 border-b border-[var(--kulv-border,#C9BFA9)]/60 bg-[var(--kulv-surface,#FFFDF8)] overflow-x-auto shrink-0"
         >
           {categoryTabs.map((tab, idx) => {
             const active = selectedCategory === tab.id;
