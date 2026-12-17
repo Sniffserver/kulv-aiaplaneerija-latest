@@ -468,6 +468,68 @@
         }
       },
       "required": ["ownerId", "monthKey", "usedCount", "planSnapshot", "createdAt", "updatedAt"]
+    },
+    "BillingOrderServerDoc": {
+      "title": "BillingOrderServerDoc",
+      "description": "Server-only billing order ledger accessible exclusively via Firebase Admin SDK (client read/write denied).",
+      "type": "object",
+      "properties": {
+        "merchantReference": {
+          "type": "string",
+          "minLength": 11,
+          "maxLength": 54,
+          "pattern": "^KULV-[A-Z0-9\\-]{6,48}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "planId": {
+          "type": "string",
+          "enum": ["pro_monthly", "pro_annual"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "paid", "failed", "voided"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["merchantReference", "planId", "status", "createdAt", "updatedAt"]
+    },
+    "AiQuotaServerDoc": {
+      "title": "AiQuotaServerDoc",
+      "description": "Server-only monthly AI quota counter accessible exclusively via Firebase Admin SDK (client read/write denied).",
+      "type": "object",
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "enum": ["clinic", "advisor"]
+        },
+        "bucketKey": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "used": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["namespace", "bucketKey", "used", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -477,7 +539,7 @@
     },
     "/users/{userId}/gardenState/{docId}": {
       "schema": { "$ref": "#/entities/GardenCoreState" },
-      "description": "Core garden settings, yard master plan, crop rotation, and microclimate state."
+      "description": "Core garden settings, yard master plan, crop rotation, and microclimate state (singleton docId 'core')."
     },
     "/users/{userId}/beds/{bedId}": {
       "schema": { "$ref": "#/entities/GardenBedDoc" },
@@ -509,7 +571,15 @@
     },
     "/sharedGardens/{shareId}": {
       "schema": { "$ref": "#/entities/SharedGardenDoc" },
-      "description": "PII-free read-only shared garden snapshots (exact get by shareId only, no list)."
+      "description": "PII-free read-only shared garden snapshots (exact get by shareId only, no list; bounded beds <= 200, careTasks <= 40)."
+    },
+    "/billingOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/BillingOrderServerDoc" },
+      "description": "Server-only billing order records (strictly denied to all client SDK reads/writes)."
+    },
+    "/aiQuotas/{quotaId}": {
+      "schema": { "$ref": "#/entities/AiQuotaServerDoc" },
+      "description": "Server-only AI quota counters (strictly denied to all client SDK reads/writes)."
     }
   }
 }

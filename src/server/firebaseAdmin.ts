@@ -230,6 +230,7 @@ export function createFirebaseAuthVerifier(
   }
 
   const getServices = () => getFirebaseAdminServices(overrides?.env ?? process.env);
+  let warnedRevocationFallback = false;
 
   return {
     isConfigured: () => Boolean(getServices()),
@@ -251,6 +252,12 @@ export function createFirebaseAuthVerifier(
           services.hasIamCredentials &&
           (code === 'auth/insufficient-permission' || code === 'app/invalid-credential')
         ) {
+          if (!warnedRevocationFallback) {
+            warnedRevocationFallback = true;
+            console.warn(
+              '[KÜLV Auth] Token revocation lookup unavailable due to IAM credentials; falling back to signature/expiry verification.'
+            );
+          }
           try {
             const decoded = await services.auth.verifyIdToken(token, false);
             if (!decoded?.uid) return null;
@@ -335,6 +342,15 @@ export function getFirestoreConfigSummary(): {
   };
 }
 
+export const MIN_ADMIN_METRICS_TOKEN_LENGTH = 16;
+
+export function isValidConfiguredAdminToken(raw: string | undefined): raw is string {
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '-') return false;
+  return trimmed.length >= MIN_ADMIN_METRICS_TOKEN_LENGTH;
+}
+
 export async function verifyAdminRequest(
   req: Pick<Request, 'header'>,
   env: NodeJS.ProcessEnv,
@@ -343,7 +359,7 @@ export async function verifyAdminRequest(
   const expectedAdminToken = env.ADMIN_METRICS_TOKEN?.trim();
   const providedAdminToken = req.header('x-kulv-admin-token')?.trim();
   if (
-    expectedAdminToken &&
+    isValidConfiguredAdminToken(expectedAdminToken) &&
     providedAdminToken &&
     timingSafeEqualsString(providedAdminToken, expectedAdminToken)
   ) {

@@ -466,6 +466,17 @@ export function createWebhookLimiter(trustProxyHops: number = getTrustProxyHops(
 
 const SAFE_REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
 
+function formatSafeErrorSummary(error: unknown): string {
+  if (error instanceof Error) {
+    const code =
+      'code' in error && typeof (error as { code?: unknown }).code === 'string'
+        ? `[${(error as { code: string }).code}] `
+        : '';
+    return `${code}${error.name}: ${error.message.slice(0, 200)}`;
+  }
+  return 'Unknown error';
+}
+
 export function sanitizeRequestId(raw: string | undefined): string {
   if (typeof raw === 'string') {
     const trimmed = raw.trim();
@@ -629,7 +640,7 @@ export function createApp(deps: AppDependencies = {}): Express {
     }
     if (authResult.user && sqlDb) {
       void upsertSqlUser(authResult.user.uid, authResult.user.email ?? '', sqlDb).catch((err) => {
-        console.warn('[KÜLV SQL] Background user sync failed:', err);
+        console.warn('[KÜLV SQL] Background user sync failed:', formatSafeErrorSummary(err));
       });
     }
     return { ok: true, user: authResult.user };
@@ -1267,17 +1278,15 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   app.get('/api/affiliate/metrics', billingLimiter, async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (production || Boolean(process.env.ADMIN_METRICS_TOKEN?.trim())) {
-      const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
-      if (!isAdmin) {
-        return res.status(403).json({ error: 'Admin privileges required.', code: 'ADMIN_REQUIRED' });
-      }
+    const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin privileges required.', code: 'ADMIN_REQUIRED' });
     }
     try {
       const metrics = await affiliateService.getMetricsAsync();
       return res.json(metrics);
     } catch (error: unknown) {
-      console.error('[KÜLV API] Failed to load affiliate metrics:', error);
+      console.error('[KÜLV API] Failed to load affiliate metrics:', formatSafeErrorSummary(error));
       return res.status(500).json({ error: 'Failed to load affiliate metrics.', code: 'METRICS_ERROR' });
     }
   });
@@ -1425,7 +1434,7 @@ export function createApp(deps: AppDependencies = {}): Express {
       }
       return res.status(200).json({ subscription });
     } catch (error: unknown) {
-      console.error('[KÜLV Billing] Subscription lookup failed:', error);
+      console.error('[KÜLV Billing] Subscription lookup failed:', formatSafeErrorSummary(error));
       return res.status(500).json({
         error: 'Failed to retrieve active subscription.',
         code: 'SUBSCRIPTION_LOOKUP_ERROR'
@@ -1471,7 +1480,7 @@ export function createApp(deps: AppDependencies = {}): Express {
       );
       return res.status(result.valid ? 200 : 403).json(result);
     } catch (error: unknown) {
-      console.error('[KÜLV Billing] Subscription sync failed:', error);
+      console.error('[KÜLV Billing] Subscription sync failed:', formatSafeErrorSummary(error));
       return res.status(500).json({
         valid: false,
         reason: 'SUBSCRIPTION_SYNC_ERROR'
@@ -1542,7 +1551,10 @@ export function createApp(deps: AppDependencies = {}): Express {
       ]);
 
       if (!billingResult.ok) {
-        console.error('[KÜLV Admin] Billing analytics aggregation failed:', billingResult.error);
+        console.error(
+          '[KÜLV Admin] Billing analytics aggregation failed:',
+          formatSafeErrorSummary(billingResult.error)
+        );
         if (cloudSql.status === 'degraded') {
           const degradedPayload: AdminMetricsResponse = {
             generatedAt,
@@ -1572,7 +1584,7 @@ export function createApp(deps: AppDependencies = {}): Express {
       };
       return res.status(200).json(payload);
     } catch (error: unknown) {
-      console.error('[KÜLV Admin] Unexpected admin metrics error:', error);
+      console.error('[KÜLV Admin] Unexpected admin metrics error:', formatSafeErrorSummary(error));
       return res.status(500).json({
         error: 'Failed to load admin metrics.',
         code: 'ADMIN_METRICS_ERROR'
@@ -1593,7 +1605,7 @@ export function createApp(deps: AppDependencies = {}): Express {
       if (error instanceof BillingServiceError) {
         return res.status(error.status).json({ error: error.message, code: error.code });
       }
-      console.error('[KÜLV Webhook] Montonio processing error:', error);
+      console.error('[KÜLV Webhook] Montonio processing error:', formatSafeErrorSummary(error));
       return res.status(503).json({ error: 'Temporary webhook persistence failure.', code: 'WEBHOOK_STORAGE_ERROR' });
     }
   });
@@ -1616,7 +1628,7 @@ export function createApp(deps: AppDependencies = {}): Express {
         if (error instanceof BillingServiceError) {
           return res.status(error.status).json({ error: error.message, code: error.code });
         }
-        console.error('[KÜLV Webhook] MakeCommerce processing error:', error);
+        console.error('[KÜLV Webhook] MakeCommerce processing error:', formatSafeErrorSummary(error));
         return res.status(503).json({ error: 'Temporary webhook persistence failure.', code: 'WEBHOOK_STORAGE_ERROR' });
       }
     }
@@ -1629,7 +1641,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   });
 
   app.use('/api', (err: unknown, _req: Request, res: Response, _next: express.NextFunction) => {
-    console.error('[KÜLV API] Unhandled error:', err);
+    console.error('[KÜLV API] Unhandled error:', formatSafeErrorSummary(err));
     res.setHeader('Cache-Control', 'no-store');
     res.status(500).json({
       error: 'Internal server error.',

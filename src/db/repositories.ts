@@ -69,9 +69,20 @@ const VALID_MEDIUMS: ReadonlyArray<AffiliateMedium> = [
   'plant_clinic'
 ];
 
+function formatSafeSqlError(error: unknown): string {
+  if (error instanceof Error) {
+    const pgCode =
+      'code' in error && typeof (error as { code?: unknown }).code === 'string'
+        ? `[${(error as { code: string }).code}] `
+        : '';
+    return `${pgCode}${error.message.slice(0, 180)}`;
+  }
+  return 'unknown database error';
+}
+
 function sanitizeDbError(context: string, error: unknown): Error {
-  console.error(`[KÜLV SQL] ${context}:`, error);
-  return new Error('Database operation failed. Please try again later.', { cause: error });
+  console.error(`[KÜLV SQL] ${context}:`, formatSafeSqlError(error));
+  return new Error('Database operation failed. Please try again later.');
 }
 
 export async function upsertSqlUser(
@@ -224,7 +235,8 @@ export function createSqlOrderStore(
             .onConflictDoUpdate({
               target: billingOrders.merchantReference,
               set: {
-                ownerUid: record.ownerUid ?? null,
+                // Never clear or reassign an already-bound owner_uid on subsequent upserts
+                ownerUid: sql`COALESCE(${billingOrders.ownerUid}, ${record.ownerUid ?? null})`,
                 planId: record.planId,
                 paymentMethod: record.paymentMethod,
                 amountCents: record.amountCents,
@@ -235,7 +247,7 @@ export function createSqlOrderStore(
                 vatRatePercent: record.vatRatePercent,
                 provider: record.provider,
                 status: record.status,
-                referralCode: record.referralCode ?? null,
+                referralCode: sql`COALESCE(${billingOrders.referralCode}, ${record.referralCode ?? null})`,
                 ...(normalizedRegion ? { region: normalizedRegion } : {}),
                 expiresAt: record.expiresAt ?? null,
                 updatedAt: record.updatedAt
@@ -444,7 +456,7 @@ export function createSqlQuotaBackend(
             )
           );
       } catch (error) {
-        console.warn('[KÜLV SQL] Quota rollback failed:', error);
+        console.warn('[KÜLV SQL] Quota rollback failed:', formatSafeSqlError(error));
       }
     }
   };
@@ -475,7 +487,7 @@ export function createSqlAffiliateMetricsStore(
             }
           });
       } catch (error) {
-        console.warn('[KÜLV SQL] Affiliate click persistence failed:', error);
+        console.warn('[KÜLV SQL] Affiliate click persistence failed:', formatSafeSqlError(error));
       }
     },
     getAggregatedMetrics: async (fallbackSinceIso) => {

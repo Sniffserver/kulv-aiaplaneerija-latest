@@ -21,6 +21,8 @@ export function isCloudSqlConfigured(env: NodeJS.ProcessEnv = process.env): bool
 }
 
 export const SQL_POOL_MAX_CONNECTIONS = 10;
+export const SQL_POOL_IDLE_TIMEOUT_MS = 30_000;
+export const SQL_STATEMENT_TIMEOUT_MS = 15_000;
 
 export interface SqlPoolStats {
   initialized: boolean;
@@ -31,19 +33,26 @@ export interface SqlPoolStats {
   maxConnections: number;
 }
 
+export function buildSqlPoolConfig(env: NodeJS.ProcessEnv = process.env) {
+  return {
+    host: env['SQL_HOST'],
+    user: env['SQL_USER'],
+    password: env['SQL_PASSWORD'],
+    database: env['SQL_DB_NAME'],
+    max: SQL_POOL_MAX_CONNECTIONS,
+    connectionTimeoutMillis: 15_000,
+    idleTimeoutMillis: SQL_POOL_IDLE_TIMEOUT_MS,
+    statement_timeout: SQL_STATEMENT_TIMEOUT_MS,
+    query_timeout: SQL_STATEMENT_TIMEOUT_MS
+  };
+}
+
 export const createPool = (): Pool => {
   if (!globalThis._postgresPool) {
-    globalThis._postgresPool = new Pool({
-      host: process.env['SQL_HOST'],
-      user: process.env['SQL_USER'],
-      password: process.env['SQL_PASSWORD'],
-      database: process.env['SQL_DB_NAME'],
-      max: SQL_POOL_MAX_CONNECTIONS,
-      connectionTimeoutMillis: 15000
-    });
+    globalThis._postgresPool = new Pool(buildSqlPoolConfig(process.env));
 
     globalThis._postgresPool.on('error', (err) => {
-      console.error('Unexpected error on idle SQL pool client:', err);
+      console.error('Unexpected error on idle SQL pool client:', err instanceof Error ? err.message : 'unknown');
     });
   }
   return globalThis._postgresPool;

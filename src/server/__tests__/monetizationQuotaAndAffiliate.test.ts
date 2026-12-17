@@ -157,24 +157,37 @@ describe('Round 54: AI Garden Advisor Quota & Affiliate Redirect Gateway', () =>
     expect(encodedAttack.status).toBe(404);
     expect(encodedAttack.headers.location).toBeUndefined();
 
-    // Non-PII metrics endpoint aggregates counts without leaking partner secret values
-    const metricsRes = await request(app).get('/api/affiliate/metrics');
-    expect(metricsRes.status).toBe(200);
-    expect(metricsRes.headers['cache-control']).toBe('no-store');
-    expect(metricsRes.body.totalClicks).toBe(2);
-    expect(metricsRes.body.byStore.bauhof).toBe(1);
-    expect(metricsRes.body.byStore.gardest).toBe(1);
-    expect(metricsRes.body.byCategory.materials).toBe(1);
-    expect(metricsRes.body.byCategory.remedies).toBe(1);
-    expect(metricsRes.body.byMedium.yard_bom).toBe(1);
-    expect(metricsRes.body.byMedium.plant_clinic).toBe(1);
-    expect(metricsRes.body.partnerTagsConfigured).toEqual({
-      seemnemaailm: false,
-      hansaplant: false,
-      gardest: true,
-      bauhof: true,
-      krauta: false
-    });
-    expect(JSON.stringify(metricsRes.body)).not.toContain('kulv_bauhof_partner_secret');
+    // Non-PII metrics endpoint is strictly admin-gated in all environments
+    const unauthMetrics = await request(app).get('/api/affiliate/metrics');
+    expect(unauthMetrics.status).toBe(403);
+    expect(unauthMetrics.body.code).toBe('ADMIN_REQUIRED');
+
+    const prevAdminToken = process.env.ADMIN_METRICS_TOKEN;
+    process.env.ADMIN_METRICS_TOKEN = 'test-affiliate-admin-token-012345';
+    try {
+      const metricsRes = await request(app)
+        .get('/api/affiliate/metrics')
+        .set('X-Kulv-Admin-Token', 'test-affiliate-admin-token-012345');
+      expect(metricsRes.status).toBe(200);
+      expect(metricsRes.headers['cache-control']).toBe('no-store');
+      expect(metricsRes.body.totalClicks).toBe(2);
+      expect(metricsRes.body.byStore.bauhof).toBe(1);
+      expect(metricsRes.body.byStore.gardest).toBe(1);
+      expect(metricsRes.body.byCategory.materials).toBe(1);
+      expect(metricsRes.body.byCategory.remedies).toBe(1);
+      expect(metricsRes.body.byMedium.yard_bom).toBe(1);
+      expect(metricsRes.body.byMedium.plant_clinic).toBe(1);
+      expect(metricsRes.body.partnerTagsConfigured).toEqual({
+        seemnemaailm: false,
+        hansaplant: false,
+        gardest: true,
+        bauhof: true,
+        krauta: false
+      });
+      expect(JSON.stringify(metricsRes.body)).not.toContain('kulv_bauhof_partner_secret');
+    } finally {
+      if (prevAdminToken === undefined) delete process.env.ADMIN_METRICS_TOKEN;
+      else process.env.ADMIN_METRICS_TOKEN = prevAdminToken;
+    }
   });
 });

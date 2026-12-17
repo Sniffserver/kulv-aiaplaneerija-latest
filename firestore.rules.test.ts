@@ -66,6 +66,16 @@ describe('Firestore Security Rules & Blueprint Invariants', () => {
     expect(rules).toContain('data.includeCareChecklist is bool');
     expect(rules).toContain('data.allowPlanCopy is bool');
     expect(rules).toContain('data.snapshot.careTasks.size() <= 40');
+    expect(rules).toContain("data.snapshot.keys().hasAll(['yardWidthM', 'yardLengthM', 'beds'])");
+    expect(rules).toContain('data.snapshot.beds is list');
+    expect(rules).toContain('data.snapshot.beds.size() <= 200');
+    expect(rules).toContain('data.snapshot.beds[0] is map');
+    expect(rules).toContain('data.snapshot.yardWidthM is number');
+    expect(rules).toContain("data.email.matches('^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$')");
+    expect(rules).toContain("allow get: if isOwner(userId) && isValidId(userId) && docId == 'core';");
+    expect(rules).toContain("allow delete: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'core';");
+    expect(blueprint.firestore['/billingOrders/{orderId}']).toBeDefined();
+    expect(blueprint.firestore['/aiQuotas/{quotaId}']).toBeDefined();
     expect(blueprint.entities.CloudClinicUsageDoc.properties.usedCount.maximum).toBe(30);
     expect(rules).toContain('data.usedCount <= 30');
   });

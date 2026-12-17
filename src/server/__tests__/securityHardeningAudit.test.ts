@@ -5,6 +5,7 @@ import request from 'supertest';
 import { createApp } from '../../../server.ts';
 import {
   createBillingService,
+  isValidEntitlementSecret,
   merchantReferenceParamSchema,
   resolveSafePublicBaseUrl
 } from '../billingService.ts';
@@ -13,6 +14,12 @@ import { createGardenAdvisorQuotaStore } from '../gardenAdvisorQuota.ts';
 import { PlantDiagnosisServiceError } from '../plantDiagnosisService.ts';
 import { GardenAdvisorServiceError } from '../gardenAdvisorService.ts';
 import { resolvePublicOrigin } from '../seoService.ts';
+import { isValidConfiguredAdminToken } from '../firebaseAdmin.ts';
+import {
+  buildSqlPoolConfig,
+  SQL_POOL_IDLE_TIMEOUT_MS,
+  SQL_STATEMENT_TIMEOUT_MS
+} from '../../db/index.ts';
 import type { PlantDiagnosisResult } from '../../types/plantDiagnosis.ts';
 import type { GardenAdvisorResponse } from '../../types/gardenAdvisor.ts';
 
@@ -508,6 +515,136 @@ describe('Security Hardening Regression & PoC Verification', () => {
         if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
         else process.env.NODE_ENV = prevNodeEnv;
       }
+    });
+  });
+
+  describe('Security Audit Remediations (Admin Auth, Secret Strength, Sync Order Ownership & SQL Pool)', () => {
+    it('enforces admin auth on /api/affiliate/metrics even in non-production when ADMIN_METRICS_TOKEN is unset', async () => {
+      const prevToken = process.env.ADMIN_METRICS_TOKEN;
+      delete process.env.ADMIN_METRICS_TOKEN;
+      try {
+        const app = createApp();
+        const res = await request(app).get('/api/affiliate/metrics');
+        expect(res.status).toBe(403);
+        expect(res.body.code).toBe('ADMIN_REQUIRED');
+      } finally {
+        if (prevToken !== undefined) process.env.ADMIN_METRICS_TOKEN = prevToken;
+      }
+    });
+
+    it('rejects placeholder and weak ADMIN_METRICS_TOKEN and KULV_ENTITLEMENT_SECRET values', async () => {
+      expect(isValidConfiguredAdminToken(undefined)).toBe(false);
+      expect(isValidConfiguredAdminToken('-')).toBe(false);
+      expect(isValidConfiguredAdminToken('short-token')).toBe(false);
+      expect(isValidConfiguredAdminToken('valid-strong-admin-token-1234')).toBe(true);
+
+      expect(isValidEntitlementSecret(undefined)).toBe(false);
+      expect(isValidEntitlementSecret('-')).toBe(false);
+      expect(isValidEntitlementSecret('too-short')).toBe(false);
+      expect(isValidEntitlementSecret('valid-entitlement-signing-secret-1234')).toBe(true);
+
+      const prevToken = process.env.ADMIN_METRICS_TOKEN;
+      process.env.ADMIN_METRICS_TOKEN = '-';
+      try {
+        const app = createApp();
+        const res = await request(app)
+          .get('/api/admin/metrics')
+          .set('X-Kulv-Admin-Token', '-');
+        expect(res.status).toBe(403);
+        expect(res.body.code).toBe('ADMIN_REQUIRED');
+      } finally {
+        if (prevToken === undefined) delete process.env.ADMIN_METRICS_TOKEN;
+        else process.env.ADMIN_METRICS_TOKEN = prevToken;
+      }
+
+      const weakReadiness = createBillingService({
+        env: { KULV_ENTITLEMENT_SECRET: '-' }
+      }).getReadiness();
+      expect(weakReadiness.checks.entitlementSecretConfigured).toBe(false);
+    });
+
+    it('enforces ownerUid isolation in synchronous getOrderStatus and monthlyQuotaStore.resolveSubject', async () => {
+      const secret = 'test-montonio-sync-owner-secret-0123456789';
+      const mockFetch = vi.fn(async () => ({
+        ok: true,
+        status: 201,
+        json: async () => ({ paymentUrl: 'https://sandbox-payments.montonio.com/pay/sync-owner' })
+      })) as unknown as typeof fetch;
+
+      const billingService = createBillingService({
+        env: {
+          MONTONIO_ACCESS_KEY: 'ak-sync',
+          MONTONIO_SECRET_KEY: secret,
+          MONTONIO_SANDBOX: 'true',
+          APP_URL: 'https://kulv.ee'
+        },
+        fetchImpl: mockFetch
+      });
+
+      const checkout = await billingService.initiateCheckout(
+        {
+          planId: 'pro_annual',
+          paymentMethod: 'swedbank',
+          customerEmail: 'alice@kulv.ee',
+          acceptedTerms: true,
+          acceptedWithdrawalWaiver: true,
+          language: 'et'
+        },
+        'kulv.ee',
+        { ownerUid: 'alice-uid-sync' }
+      );
+
+      const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+      const body = Buffer.from(
+        JSON.stringify({
+          accessKey: 'ak-sync',
+          merchantReference: checkout.merchantReference,
+          paymentStatus: 'PAID',
+          grandTotal: 29.0,
+          currency: 'EUR',
+          exp: Math.floor(Date.now() / 1000) + 600
+        })
+      ).toString('base64url');
+      const sig = crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest('base64url');
+      billingService.processMontonioWebhook(`${header}.${body}.${sig}`);
+
+      // Unauthenticated and cross-account sync order lookups must throw
+      expect(() => billingService.getOrderStatus(checkout.merchantReference)).toThrow(/Authentication required/i);
+      expect(() =>
+        billingService.getOrderStatus(checkout.merchantReference, { requesterUid: 'bob-uid-sync' })
+      ).toThrow(/another account/i);
+      expect(
+        billingService.getOrderStatus(checkout.merchantReference, { requesterUid: 'alice-uid-sync' })?.status
+      ).toBe('paid');
+
+      // Synchronous quota subject resolution must NOT grant Pro tier to unauthenticated or Bob
+      const quotaStore = createPlantClinicQuotaStore();
+      const unauthSubject = quotaStore.resolveSubject('198.51.100.10', checkout.merchantReference, billingService);
+      expect(unauthSubject.plan).toBe('free');
+
+      const bobSubject = quotaStore.resolveSubject('198.51.100.10', checkout.merchantReference, billingService, {
+        authenticatedUid: 'bob-uid-sync'
+      });
+      expect(bobSubject.plan).toBe('free');
+
+      const aliceSubject = quotaStore.resolveSubject('198.51.100.10', checkout.merchantReference, billingService, {
+        authenticatedUid: 'alice-uid-sync'
+      });
+      expect(aliceSubject.plan).toBe('pro');
+    });
+
+    it('configures PostgreSQL pool with bounded idle and statement/query timeouts', () => {
+      const cfg = buildSqlPoolConfig({
+        SQL_HOST: '/app/cloudsql/p:r:i',
+        SQL_USER: 'app_user',
+        SQL_PASSWORD: 'secret-password',
+        SQL_DB_NAME: 'kulv_db'
+      });
+      expect(cfg.max).toBe(10);
+      expect(cfg.connectionTimeoutMillis).toBe(15_000);
+      expect(cfg.idleTimeoutMillis).toBe(SQL_POOL_IDLE_TIMEOUT_MS);
+      expect(cfg.statement_timeout).toBe(SQL_STATEMENT_TIMEOUT_MS);
+      expect(cfg.query_timeout).toBe(SQL_STATEMENT_TIMEOUT_MS);
     });
   });
 });

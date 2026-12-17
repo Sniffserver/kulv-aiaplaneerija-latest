@@ -22,17 +22,9 @@ export interface FirestoreErrorInfo {
   operationType: OperationType;
   path: string | null;
   authInfo: {
-    userId: string | undefined;
-    email: string | null | undefined;
-    emailVerified: boolean | undefined;
-    isAnonymous: boolean | undefined;
-    tenantId: string | null | undefined;
-    providerInfo: {
-      providerId: string;
-      displayName: string | null;
-      email: string | null;
-      photoUrl: string | null;
-    }[];
+    isSignedIn: boolean;
+    emailVerified: boolean;
+    isAnonymous: boolean;
   };
 }
 
@@ -40,22 +32,31 @@ let firebaseApp: FirebaseApp | null = null;
 let firebaseAuth: Auth | null = null;
 let firebaseDb: Firestore | null = null;
 
+function isUsableFirebaseConfigValue(value: unknown, placeholderPrefix: string): boolean {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === '-') return false;
+  return !trimmed.toLowerCase().startsWith(placeholderPrefix);
+}
+
 function isFirebaseConfigured(): boolean {
   return Boolean(
     firebaseConfig &&
-      typeof firebaseConfig.apiKey === 'string' &&
-      firebaseConfig.apiKey.length > 0 &&
-      typeof firebaseConfig.projectId === 'string' &&
-      firebaseConfig.projectId.length > 0
+      isUsableFirebaseConfigValue(firebaseConfig.apiKey, 'remixed-') &&
+      isUsableFirebaseConfigValue(firebaseConfig.projectId, 'remixed-')
   );
 }
 
 if (isFirebaseConfigured()) {
   firebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
   firebaseAuth = getAuth(firebaseApp);
-  firebaseDb = firebaseConfig.firestoreDatabaseId
-    ? getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId)
-    : getFirestore(firebaseApp);
+  const databaseId = isUsableFirebaseConfigValue(firebaseConfig.firestoreDatabaseId, 'remixed-')
+    ? firebaseConfig.firestoreDatabaseId.trim()
+    : '';
+  firebaseDb =
+    databaseId && databaseId !== '(default)'
+      ? getFirestore(firebaseApp, databaseId)
+      : getFirestore(firebaseApp);
 }
 
 export const app = firebaseApp;

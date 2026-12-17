@@ -68,7 +68,7 @@ service cloud.firestore {
         && data.schemaVersion >= 1
         && data.schemaVersion <= 100
         && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
-        && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+        && (!('email' in data) || (data.email is string && data.email.size() >= 3 && data.email.size() <= 254 && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -309,7 +309,17 @@ service cloud.firestore {
         && data.plantCount >= 0
         && data.plantCount <= 2000
         && data.snapshot is map
+        && data.snapshot.keys().hasAll(['yardWidthM', 'yardLengthM', 'beds'])
         && data.snapshot.keys().hasOnly(['yardWidthM', 'yardLengthM', 'beds', 'careTasks'])
+        && data.snapshot.yardWidthM is number
+        && data.snapshot.yardWidthM >= 1
+        && data.snapshot.yardWidthM <= 500
+        && data.snapshot.yardLengthM is number
+        && data.snapshot.yardLengthM >= 1
+        && data.snapshot.yardLengthM <= 500
+        && data.snapshot.beds is list
+        && data.snapshot.beds.size() <= 200
+        && (data.snapshot.beds.size() == 0 || data.snapshot.beds[0] is map)
         && (!('careTasks' in data.snapshot) || (data.snapshot.careTasks is list && data.snapshot.careTasks.size() <= 40 && (data.snapshot.careTasks.size() == 0 || data.snapshot.careTasks[0] is map)))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -338,7 +348,7 @@ service cloud.firestore {
 
       // --- Collection 2: Core Garden State ---
       match /gardenState/{docId} {
-        allow get: if isOwner(userId) && isValidId(userId) && isValidId(docId);
+        allow get: if isOwner(userId) && isValidId(userId) && docId == 'core';
         allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
 
         allow create: if isVerifiedOwner(userId)
@@ -368,7 +378,7 @@ service cloud.firestore {
           ])
           && hasOwnerParent(userId);
 
-        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(docId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'core';
       }
 
       // --- Collection 3: Garden Beds ---

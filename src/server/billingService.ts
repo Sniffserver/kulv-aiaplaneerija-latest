@@ -535,6 +535,15 @@ export function resolveSafePublicBaseUrl(env: NodeJS.ProcessEnv, fallbackHostHea
   return env.NODE_ENV === 'production' ? 'https://kulv.ee' : 'http://localhost:3000';
 }
 
+export const MIN_ENTITLEMENT_SECRET_LENGTH = 16;
+
+export function isValidEntitlementSecret(raw: string | undefined): raw is string {
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '-') return false;
+  return trimmed.length >= MIN_ENTITLEMENT_SECRET_LENGTH;
+}
+
 export function createBillingService(config: BillingServiceConfig = {}) {
   const getEnv = () => config.env ?? process.env;
   const fetchImpl = config.fetchImpl ?? fetch;
@@ -599,7 +608,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     const hasMakeCommerce = Boolean(
       env.MAKECOMMERCE_SHOP_ID?.trim() && env.MAKECOMMERCE_SECRET_KEY?.trim()
     );
-    const entitlementSecretConfigured = Boolean(env.KULV_ENTITLEMENT_SECRET?.trim());
+    const entitlementSecretConfigured = isValidEntitlementSecret(env.KULV_ENTITLEMENT_SECRET);
     const configuredAppUrl = env.APP_URL?.trim() || '';
     let appUrlHttps = false;
     if (configuredAppUrl) {
@@ -945,17 +954,25 @@ export function createBillingService(config: BillingServiceConfig = {}) {
 
   const ephemeralEntitlementSecret = crypto.randomBytes(32).toString('hex');
   let warnedMissingEntitlementSecret = false;
+  let warnedShortProdEntitlementSecret = false;
 
   const getEntitlementSigningSecret = (): string => {
     const env = getEnv();
     const configured = env.KULV_ENTITLEMENT_SECRET?.trim();
-    if (configured) {
+    const isProdEnv = env.NODE_ENV === 'production' || Boolean(env.K_SERVICE);
+    if (isValidEntitlementSecret(configured)) {
+      if (isProdEnv && configured.length < 32 && !warnedShortProdEntitlementSecret) {
+        warnedShortProdEntitlementSecret = true;
+        console.warn(
+          '[KÜLV Billing] KULV_ENTITLEMENT_SECRET is shorter than 32 characters in production; rotate to a 32+ character secret.'
+        );
+      }
       return configured;
     }
-    if ((env.NODE_ENV === 'production' || Boolean(env.K_SERVICE)) && !warnedMissingEntitlementSecret) {
+    if (isProdEnv && !warnedMissingEntitlementSecret) {
       warnedMissingEntitlementSecret = true;
       console.warn(
-        '[KÜLV Billing] KULV_ENTITLEMENT_SECRET is not configured in production; using ephemeral per-process secret.'
+        '[KÜLV Billing] KULV_ENTITLEMENT_SECRET is missing or too weak in production; using ephemeral 256-bit process secret.'
       );
     }
     return ephemeralEntitlementSecret;
@@ -1409,9 +1426,28 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     return response;
   };
 
-  const getOrderStatus = (merchantReference: string): OrderVerificationResponse | null => {
+  const getOrderStatus = (
+    merchantReference: string,
+    options?: { requesterUid?: string }
+  ): OrderVerificationResponse | null => {
     const existing = getOrderSync(merchantReference);
     if (!existing) return null;
+    if (existing.ownerUid) {
+      if (!options?.requesterUid) {
+        throw new BillingServiceError(
+          401,
+          'AUTH_REQUIRED',
+          'Authentication required to access this order'
+        );
+      }
+      if (options.requesterUid !== existing.ownerUid) {
+        throw new BillingServiceError(
+          403,
+          'ORDER_OWNERSHIP_MISMATCH',
+          'Order belongs to another account'
+        );
+      }
+    }
     return formatOrderResponse(existing, getNow());
   };
 

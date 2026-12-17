@@ -112,17 +112,23 @@ export function createMonthlyQuotaStore(options: CreateMonthlyQuotaStoreOptions)
     if (typeof rawOrderRef === 'string' && rawOrderRef.trim().length > 0) {
       const parsedRef = merchantReferenceParamSchema.safeParse(rawOrderRef.trim());
       if (parsedRef.success) {
-        const verifiedOrder = billingService.getOrderStatus(parsedRef.data);
-        const notExpired =
-          !verifiedOrder?.expiresAt || Date.parse(verifiedOrder.expiresAt) > nowMs;
-        if (verifiedOrder && verifiedOrder.status === 'paid' && notExpired) {
-          return {
-            bucketKey: `${monthKey}:order:${verifiedOrder.merchantReference}`,
-            plan: 'pro',
-            limit: proLimit,
-            monthKey,
-            resetAt
-          };
+        try {
+          const verifiedOrder = billingService.getOrderStatus(parsedRef.data, {
+            requesterUid: subjectOptions.authenticatedUid
+          });
+          const notExpired =
+            !verifiedOrder?.expiresAt || Date.parse(verifiedOrder.expiresAt) > nowMs;
+          if (verifiedOrder && verifiedOrder.status === 'paid' && notExpired) {
+            return {
+              bucketKey: `${monthKey}:order:${verifiedOrder.merchantReference}`,
+              plan: 'pro',
+              limit: proLimit,
+              monthKey,
+              resetAt
+            };
+          }
+        } catch {
+          // Order belongs to another user or requires auth — fall through to Free tier
         }
       }
     }
