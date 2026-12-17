@@ -14,7 +14,7 @@ interface PlantCardProps {
   sowingWindowLabel?: string;
 }
 
-export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWindowLabel }) => {
+export const PlantCard: React.FC<PlantCardProps> = React.memo(({ plant, onClick, sowingWindowLabel }) => {
   const garden = useGarden();
   const language = garden?.language || 'et';
   const beds = garden?.beds || [];
@@ -62,9 +62,7 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWind
     let stageName = language === 'en' ? 'Vegetative' : 'Lehekasv';
 
     if (isPlanted) {
-      const dates = plantedInfo.cells
-        .map((p) => new Date(p.dateAdded).getTime())
-        .filter((t) => !isNaN(t));
+      const dates = plantedInfo.cells.map((p) => new Date(p.dateAdded).getTime()).filter((t) => !isNaN(t));
       const latestDate = dates.length > 0 ? Math.max(...dates) : Date.now();
       const elapsedDays = Math.max(1, Math.floor((Date.now() - latestDate) / (1000 * 60 * 60 * 24)));
       pct = Math.min(100, Math.max(8, Math.round((elapsedDays / daysToMaturity) * 100)));
@@ -112,9 +110,7 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWind
           ? `In ${plantedInfo.bedNames.length} beds · ${plantedInfo.count} planted`
           : `${plantedInfo.bedNames.length} peenras · ${formatEtCount(plantedInfo.count, 'istutus', 'istutust')}`;
       }
-      return language === 'en'
-        ? `In your garden · ${plantedInfo.count}`
-        : `Sinu aias · ${plantedInfo.count}`;
+      return language === 'en' ? `In your garden · ${plantedInfo.count}` : `Sinu aias · ${plantedInfo.count}`;
     }
     return computedSowingWindow;
   }, [plantedInfo, language, computedSowingWindow]);
@@ -125,9 +121,7 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWind
       onClick={onClick}
       data-testid={`plant_card_${plant.id}`}
       className={`kulv-plant-card kulv-spring-card kulv-spring-press items-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
-        growthInfo.isPlanted
-          ? 'kulv-herbarium-surface border-[var(--kulv-primary,#4F6B45)]/65'
-          : ''
+        growthInfo.isPlanted ? 'kulv-herbarium-surface border-[var(--kulv-primary,#4F6B45)]/65' : ''
       }`}
       aria-label={
         language === 'en'
@@ -143,9 +137,7 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWind
         <span className="kulv-plant-card__name flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
           <span className="min-w-0 truncate">
             {primaryName}
-            {secondaryName && (
-              <span className="kulv-plant-card__secondary"> ({secondaryName})</span>
-            )}
+            {secondaryName && <span className="kulv-plant-card__secondary"> ({secondaryName})</span>}
           </span>
           <span
             data-testid={`plant_growth_badge_${plant.id}`}
@@ -199,25 +191,21 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant, onClick, sowingWind
         </span>
 
         {/* Life cycle visual progress bar */}
-        <div
-          data-testid={`plant_growth_progress_${plant.id}`}
-          className="w-full mt-2"
-          aria-hidden="true"
-        >
-          <div className="flex items-center justify-between text-[11px] text-[var(--kulv-text-muted)] font-medium mb-1">
+        <span data-testid={`plant_growth_progress_${plant.id}`} className="block w-full mt-2" aria-hidden="true">
+          <span className="flex items-center justify-between text-[11px] text-[var(--kulv-text-muted)] font-medium mb-1">
             <span>{language === 'en' ? 'Life cycle' : 'Elutsükkel'}</span>
             <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
               {growthInfo.pct}%
             </span>
-          </div>
-          <div className="w-full h-1.5 rounded-full bg-[var(--kulv-border)]/50 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200 motion-reduce:transition-none"
+          </span>
+          <span className="block w-full h-1.5 rounded-full bg-[var(--kulv-border)]/50 overflow-hidden">
+            <span
+              className="block h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-200 motion-reduce:transition-none"
               style={{ width: `${growthInfo.pct}%` }}
             />
-          </div>
-        </div>
+          </span>
+        </span>
       </span>
     </button>
   );
-};
+});

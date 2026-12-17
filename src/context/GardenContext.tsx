@@ -678,19 +678,27 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const locationNameRef = useRef(settings.locationName);
   locationNameRef.current = settings.locationName;
+  const weatherReqIdRef = useRef(0);
 
   // Load live weather when settings latitude or longitude change (supports forceRefresh)
   const refreshWeather = useCallback(
     async (forceRefresh = false) => {
+      const reqId = ++weatherReqIdRef.current;
       const currentName = locationNameRef.current;
       setIsWeatherLoading(true);
       try {
         const data = await fetchLiveWeather(settings.lat, settings.lng, currentName, forceRefresh);
-        setWeather(data);
+        if (reqId === weatherReqIdRef.current) {
+          setWeather(data);
+        }
       } catch {
-        setWeather(getFallbackWeather(settings.lat, settings.lng, currentName));
+        if (reqId === weatherReqIdRef.current) {
+          setWeather(getFallbackWeather(settings.lat, settings.lng, currentName));
+        }
       } finally {
-        setIsWeatherLoading(false);
+        if (reqId === weatherReqIdRef.current) {
+          setIsWeatherLoading(false);
+        }
       }
     },
     [settings.lat, settings.lng]
@@ -1727,76 +1735,138 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const localizedWeather = useMemo(() => localizeWeatherInfo(weather, language), [weather, language]);
 
-  return (
-    <GardenContext.Provider
-      value={{
-        plants,
-        beds,
-        tasks,
-        journal,
-        settings,
-        yardPlan,
-        weather: localizedWeather,
-        isWeatherLoading,
-        saveStatus,
-        saveState,
-        retrySave,
-        language,
-        setLanguage,
-        t,
-        refreshWeather,
-        exportBackup,
-        importBackup,
-        isDarkMode,
-        toggleDarkMode,
-        resetToDefaults,
-        quickWaterAllPlants,
-        scheduleFrostProtectionTask,
-        soilType,
-        setSoilType,
-        microclimateProfile,
-        updateMicroclimateOffset,
-        addMicroclimateSample,
-        removeMicroclimateSample,
-        addBed,
-        updateBedConfig,
-        duplicateBed,
-        deleteBed,
-        updateBedRotationPlan,
-        plantInBed,
-        removePlantFromBed,
-        setBedLayoutMode,
-        replaceBedPlantings,
-        plantFreeInBed,
-        movePlantInBed,
-        removePlantById,
-        addPlant,
-        addTask,
-        addTasksBatch,
-        rescheduleTask,
-        removeTasksByIds,
-        completeTasksBatch,
-        deferTasksBatch,
-        restoreTasksSnapshot,
-        toggleTask,
-        deleteTask,
-        addJournalEntry,
-        deleteJournalEntry,
-        updateSettings,
-        addYardEntity,
-        updateYardEntity,
-        deleteYardEntity,
-        toggleLayerVisibility,
-        toggleLayerLock,
-        updateYardDimensions,
-        showWarnings,
-        toggleShowWarnings,
-        isHydrated
-      }}
-    >
-      {children}
-    </GardenContext.Provider>
+  const contextValue = useMemo<GardenContextType>(
+    () => ({
+      plants,
+      beds,
+      tasks,
+      journal,
+      settings,
+      yardPlan,
+      weather: localizedWeather,
+      isWeatherLoading,
+      saveStatus,
+      saveState,
+      retrySave,
+      language,
+      setLanguage,
+      t,
+      refreshWeather,
+      exportBackup,
+      importBackup,
+      isDarkMode,
+      toggleDarkMode,
+      resetToDefaults,
+      quickWaterAllPlants,
+      scheduleFrostProtectionTask,
+      soilType,
+      setSoilType,
+      microclimateProfile,
+      updateMicroclimateOffset,
+      addMicroclimateSample,
+      removeMicroclimateSample,
+      addBed,
+      updateBedConfig,
+      duplicateBed,
+      deleteBed,
+      updateBedRotationPlan,
+      plantInBed,
+      removePlantFromBed,
+      setBedLayoutMode,
+      replaceBedPlantings,
+      plantFreeInBed,
+      movePlantInBed,
+      removePlantById,
+      addPlant,
+      addTask,
+      addTasksBatch,
+      rescheduleTask,
+      removeTasksByIds,
+      completeTasksBatch,
+      deferTasksBatch,
+      restoreTasksSnapshot,
+      toggleTask,
+      deleteTask,
+      addJournalEntry,
+      deleteJournalEntry,
+      updateSettings,
+      addYardEntity,
+      updateYardEntity,
+      deleteYardEntity,
+      toggleLayerVisibility,
+      toggleLayerLock,
+      updateYardDimensions,
+      showWarnings,
+      toggleShowWarnings,
+      isHydrated
+    }),
+    [
+      plants,
+      beds,
+      tasks,
+      journal,
+      settings,
+      yardPlan,
+      localizedWeather,
+      isWeatherLoading,
+      saveStatus,
+      saveState,
+      retrySave,
+      language,
+      setLanguage,
+      t,
+      refreshWeather,
+      exportBackup,
+      importBackup,
+      isDarkMode,
+      toggleDarkMode,
+      resetToDefaults,
+      quickWaterAllPlants,
+      scheduleFrostProtectionTask,
+      soilType,
+      setSoilType,
+      microclimateProfile,
+      updateMicroclimateOffset,
+      addMicroclimateSample,
+      removeMicroclimateSample,
+      addBed,
+      updateBedConfig,
+      duplicateBed,
+      deleteBed,
+      updateBedRotationPlan,
+      plantInBed,
+      removePlantFromBed,
+      setBedLayoutMode,
+      replaceBedPlantings,
+      plantFreeInBed,
+      movePlantInBed,
+      removePlantById,
+      addPlant,
+      addTask,
+      addTasksBatch,
+      rescheduleTask,
+      removeTasksByIds,
+      completeTasksBatch,
+      deferTasksBatch,
+      restoreTasksSnapshot,
+      toggleTask,
+      deleteTask,
+      addJournalEntry,
+      deleteJournalEntry,
+      updateSettings,
+      addYardEntity,
+      updateYardEntity,
+      deleteYardEntity,
+      toggleLayerVisibility,
+      toggleLayerLock,
+      updateYardDimensions,
+      showWarnings,
+      toggleShowWarnings,
+      isHydrated
+    ]
   );
+
+  return <GardenContext.Provider value={contextValue}>{children}</GardenContext.Provider>;
 };
 
 export const useGarden = () => {

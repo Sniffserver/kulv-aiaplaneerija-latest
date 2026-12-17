@@ -239,6 +239,7 @@ self.addEventListener('fetch', (event) => {
   // Never cache API sync state, auth tokens, Firestore traffic, sensors, or server probes
   if (
     url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/go/') ||
     url.pathname === '/health' ||
     url.pathname === '/readyz' ||
     url.pathname === '/robots.txt' ||
@@ -258,7 +259,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Strategy D: Weather API (Open-Meteo) -> NetworkFirst with 429 cooldown & offline/stale cache fallback
-  if (url.hostname.includes('open-meteo.com')) {
+  if (url.hostname === 'open-meteo.com' || url.hostname.endsWith('.open-meteo.com')) {
     event.respondWith(
       (async () => {
         const now = Date.now();
@@ -357,12 +358,27 @@ self.addEventListener('fetch', (event) => {
         (async () => {
           try {
             const response = await fetchWithTimeout(event.request, NAVIGATION_NETWORK_TIMEOUT_MS);
-            if (response && response.status === 200) {
-              const cache = await caches.open(CACHE_NAMES.APP_SHELL);
-              await Promise.all([
-                cache.put(event.request, response.clone()),
-                cache.put(new URL('index.html', SCOPE).toString(), response.clone()),
-              ]);
+            const contentType = (response.headers.get('content-type') || '').toLowerCase();
+            if (
+              response &&
+              response.status === 200 &&
+              response.type === 'basic' &&
+              !response.redirected &&
+              contentType.includes('text/html')
+            ) {
+              const reqClone = response.clone();
+              const idxClone = response.clone();
+              event.waitUntil(
+                caches
+                  .open(CACHE_NAMES.APP_SHELL)
+                  .then((cache) =>
+                    Promise.all([
+                      cache.put(event.request, reqClone),
+                      cache.put(new URL('index.html', SCOPE).toString(), idxClone)
+                    ])
+                  )
+                  .catch(() => {})
+              );
             }
             return response;
           } catch {
@@ -397,9 +413,12 @@ self.addEventListener('fetch', (event) => {
           return fetch(event.request).then((networkResponse) => {
             if (networkResponse && networkResponse.status === 200) {
               const clone = networkResponse.clone();
-              caches.open(CACHE_NAMES.ASSETS).then((cache) => {
-                cache.put(event.request, clone);
-              });
+              event.waitUntil(
+                caches
+                  .open(CACHE_NAMES.ASSETS)
+                  .then((cache) => cache.put(event.request, clone))
+                  .catch(() => {})
+              );
             }
             return networkResponse;
           }).catch(async () => {
@@ -423,14 +442,18 @@ self.addEventListener('fetch', (event) => {
           .then((networkResponse) => {
             if (networkResponse && networkResponse.status === 200) {
               const clone = networkResponse.clone();
-              caches.open(CACHE_NAMES.STATIC).then((cache) => {
-                cache.put(event.request, clone);
-              });
+              event.waitUntil(
+                caches
+                  .open(CACHE_NAMES.STATIC)
+                  .then((cache) => cache.put(event.request, clone))
+                  .catch(() => {})
+              );
             }
             return networkResponse;
           })
           .catch(() => cachedResponse);
 
+        event.waitUntil(fetchPromise.catch(() => {}));
         return cachedResponse || fetchPromise;
       })
     );

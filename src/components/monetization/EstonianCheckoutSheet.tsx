@@ -24,6 +24,7 @@ import type {
   PaidBillingPlanId,
   ReferralQuoteResponse
 } from '../../types/billing';
+import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 
 export interface EstonianCheckoutSheetProps {
   isOpen: boolean;
@@ -94,45 +95,31 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
     }
   }, [isOpen, initialPlanId, initialEmail, initialReferralCode]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    previousActiveRef.current = document.activeElement as HTMLElement | null;
-    const rafId = window.requestAnimationFrame(() => {
-      closeBtnRef.current?.focus();
-    });
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener('keydown', handleKey);
-      previousActiveRef.current?.focus?.();
-    };
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap({
+    isOpen,
+    containerRef: dialogRef,
+    onClose,
+    initialFocusRef: closeBtnRef
+  });
 
   if (!isOpen) return null;
 
   const activeCatalog = catalog.plans.length > 0 ? catalog : DEFAULT_BILLING_CATALOG;
-  const monthlyPlan =
-    activeCatalog.plans.find((p) => p.id === 'pro_monthly') ?? DEFAULT_BILLING_CATALOG.plans[1];
-  const annualPlan =
-    activeCatalog.plans.find((p) => p.id === 'pro_annual') ?? DEFAULT_BILLING_CATALOG.plans[2];
+  const monthlyPlan = activeCatalog.plans.find((p) => p.id === 'pro_monthly') ?? DEFAULT_BILLING_CATALOG.plans[1];
+  const annualPlan = activeCatalog.plans.find((p) => p.id === 'pro_annual') ?? DEFAULT_BILLING_CATALOG.plans[2];
   const annualSavingsPercent =
     monthlyPlan.priceCents > 0
       ? Math.max(0, Math.round((1 - annualPlan.priceCents / (monthlyPlan.priceCents * 12)) * 100))
       : 59;
-  const selectedPlan =
-    activeCatalog.plans.find((p) => p.id === planId) ?? DEFAULT_BILLING_CATALOG.plans[2];
+  const selectedPlan = activeCatalog.plans.find((p) => p.id === planId) ?? DEFAULT_BILLING_CATALOG.plans[2];
 
   const effectiveFinalCents =
     appliedQuote && appliedQuote.valid && appliedQuote.planId === planId
       ? appliedQuote.finalCents
       : selectedPlan.priceCents;
   const effectiveDiscountCents =
-    appliedQuote && appliedQuote.valid && appliedQuote.planId === planId
-      ? appliedQuote.discountCents
-      : 0;
+    appliedQuote && appliedQuote.valid && appliedQuote.planId === planId ? appliedQuote.discountCents : 0;
   const effectiveNetCents = Math.round(effectiveFinalCents / (1 + activeCatalog.vatRatePercent / 100));
   const effectiveVatCents = effectiveFinalCents - effectiveNetCents;
 
@@ -159,15 +146,9 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
   };
 
   const handlePlanRadioKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (
-      e.key === 'ArrowRight' ||
-      e.key === 'ArrowLeft' ||
-      e.key === 'ArrowUp' ||
-      e.key === 'ArrowDown'
-    ) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
-      const nextPlan: PaidBillingPlanId =
-        planId === 'pro_monthly' ? 'pro_annual' : 'pro_monthly';
+      const nextPlan: PaidBillingPlanId = planId === 'pro_monthly' ? 'pro_annual' : 'pro_monthly';
       void handlePlanSwitch(nextPlan);
       if (nextPlan === 'pro_monthly') {
         monthlyRadioRef.current?.focus();
@@ -290,6 +271,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="estonian-checkout-title"
@@ -441,9 +423,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
             >
               <Tag size={13} aria-hidden="true" />
               <span>
-                {isEn
-                  ? 'Partner or garden club code (optional)'
-                  : 'Partneri või aiaklubi sooduskood (valikuline)'}
+                {isEn ? 'Partner or garden club code (optional)' : 'Partneri või aiaklubi sooduskood (valikuline)'}
               </span>
             </label>
             <div className="flex gap-2">
@@ -462,13 +442,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                 data-testid="checkout_apply_referral_btn"
                 className={`kulv-spring-press min-h-[44px] px-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING_CLASS}`}
               >
-                {validatingCode
-                  ? isEn
-                    ? 'Checking...'
-                    : 'Kontrollin...'
-                  : isEn
-                    ? 'Apply'
-                    : 'Rakenda'}
+                {validatingCode ? (isEn ? 'Checking...' : 'Kontrollin...') : isEn ? 'Apply' : 'Rakenda'}
               </button>
             </div>
             {appliedQuote?.valid && (
@@ -503,12 +477,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
           </form>
 
           {/* Main Checkout Form */}
-          <form
-            id="estonian-checkout-form"
-            noValidate
-            onSubmit={handleSubmitCheckout}
-            className="flex flex-col gap-4"
-          >
+          <form id="estonian-checkout-form" noValidate onSubmit={handleSubmitCheckout} className="flex flex-col gap-4">
             {/* Email */}
             <div className="flex flex-col gap-1.5">
               <label
@@ -536,9 +505,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                 }}
                 placeholder="nimi@naide.ee"
                 className={`min-h-[44px] px-3 rounded-xl border bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS} ${
-                  emailError
-                    ? 'border-[var(--kulv-danger,#B85C33)]'
-                    : 'border-[var(--kulv-border,#C9BFA9)]'
+                  emailError ? 'border-[var(--kulv-danger,#B85C33)]' : 'border-[var(--kulv-border,#C9BFA9)]'
                 }`}
               />
               {emailError && (
@@ -558,11 +525,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
             <div className="flex flex-col gap-2">
               <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1.5">
                 <Landmark size={13} aria-hidden="true" />
-                <span>
-                  {isEn
-                    ? 'Choose Estonian bank link or card'
-                    : 'Vali Eesti pangalink või kaardimakse'}
-                </span>
+                <span>{isEn ? 'Choose Estonian bank link or card' : 'Vali Eesti pangalink või kaardimakse'}</span>
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {activeCatalog.paymentMethods.map((method) => {
@@ -614,12 +577,8 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
               </div>
               {effectiveDiscountCents > 0 && (
                 <div className="flex items-center justify-between text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-semibold">
-                  <span>
-                    {isEn ? `Referral (${appliedQuote?.code})` : `Sooduskood (${appliedQuote?.code})`}
-                  </span>
-                  <span className="font-mono tabular-nums">
-                    −{formatEurCents(effectiveDiscountCents, language)}
-                  </span>
+                  <span>{isEn ? `Referral (${appliedQuote?.code})` : `Sooduskood (${appliedQuote?.code})`}</span>
+                  <span className="font-mono tabular-nums">−{formatEurCents(effectiveDiscountCents, language)}</span>
                 </div>
               )}
               <div className="flex items-center justify-between text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
@@ -628,9 +587,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                     ? `Includes ${activeCatalog.vatRatePercent}% Estonian VAT (net ${formatEurCents(effectiveNetCents, language)})`
                     : `Sisaldab ${activeCatalog.vatRatePercent}% käibemaksu (neto ${formatEurCents(effectiveNetCents, language)})`}
                 </span>
-                <span className="font-mono tabular-nums">
-                  {formatEurCents(effectiveVatCents, language)}
-                </span>
+                <span className="font-mono tabular-nums">{formatEurCents(effectiveVatCents, language)}</span>
               </div>
               <div className="pt-2 mt-1 border-t border-[var(--kulv-border,#C9BFA9)] flex items-center justify-between text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
                 <span>{isEn ? 'Total due today' : 'Kokku tasuda'}</span>

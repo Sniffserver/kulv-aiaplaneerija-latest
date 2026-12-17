@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { useGarden } from '../../context/GardenContext';
 import { useAuth } from '../../context/AuthContext';
 import { useCloudSync } from '../../context/CloudSyncContext';
@@ -51,7 +51,7 @@ import {
   buildImportedBedsFromSharedSnapshot,
   parseShareIdFromHash,
   type SharedGardenRecord
-} from '../../services/sharedGardenService';
+} from '../../logic/sharedGardenHelpers';
 import { syncSeoMetadata } from '../../lib/seoMetadata';
 import {
   ensureTrialStarted,
@@ -252,7 +252,11 @@ export const AppShell: React.FC = () => {
   );
   const [entitlementsTick, setEntitlementsTick] = useState<number>(0);
 
-  const entitlements = getClientEntitlements();
+  const entitlements = useMemo(() => {
+    void entitlementsTick;
+    void entitlementsRevision;
+    return getClientEntitlements();
+  }, [entitlementsTick, entitlementsRevision]);
   // Keep entitlements synced when user verifies checkout, restores from cloud, or updates storage in another tab
   useEffect(() => {
     const refresh = () => setEntitlementsTick((n) => n + 1);
@@ -263,8 +267,6 @@ export const AppShell: React.FC = () => {
       window.removeEventListener(VERIFIED_PLAN_CHANGED_EVENT, refresh);
     };
   }, []);
-  void entitlementsTick;
-  void entitlementsRevision;
 
   const [currentScreen, setCurrentScreen] = useState<NavigationScreen>(() => {
     if (typeof window !== 'undefined') {
@@ -319,7 +321,7 @@ export const AppShell: React.FC = () => {
   currentScreenRef.current = currentScreen;
 
   useEffect(() => {
-    if (import.meta.env.MODE === 'test' || typeof window === 'undefined') return;
+    if (import.meta.env.MODE === 'test' || typeof window === 'undefined' || publicView !== null) return;
     const warmScreens = () => {
       (['garden', 'plants', 'calendar', 'journal'] as NavigationScreen[]).forEach((s) => {
         if (s !== currentScreenRef.current) prefetchScreenChunk(s);
@@ -1017,7 +1019,7 @@ export const AppShell: React.FC = () => {
       </aside>
 
       {/* Main View Area */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflowX: 'hidden' }}>
+      <div className="overflow-x-clip" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {/* Contextual Top Bar */}
         <header
           data-testid="contextual_top_bar"
@@ -1175,12 +1177,23 @@ export const AppShell: React.FC = () => {
 
         {/* Main Content Area with Skip-Link Target, Error Boundary & Suspense */}
         <main id="main-content" tabIndex={-1} className="app-main-content" style={{ flex: 1 }}>
-          <TrialAndRenewalBanner
-            entitlements={entitlements}
-            bedCount={beds.length}
-            language={isEn ? 'en' : 'et'}
-            onOpenPricing={() => openPublicView('pricing')}
-          />
+          {checkoutReturnRef ? (
+            <Suspense fallback={null}>
+              <CheckoutReturnBanner
+                merchantReference={checkoutReturnRef}
+                language={isEn ? 'en' : 'et'}
+                onDismiss={() => setCheckoutReturnRef(null)}
+                onPlanVerified={() => setEntitlementsTick((n) => n + 1)}
+              />
+            </Suspense>
+          ) : (
+            <TrialAndRenewalBanner
+              entitlements={entitlements}
+              bedCount={beds.length}
+              language={isEn ? 'en' : 'et'}
+              onOpenPricing={() => openPublicView('pricing')}
+            />
+          )}
           <ScreenErrorBoundary
             resetKey={currentScreen}
             language={isEn ? 'en' : 'et'}
@@ -1252,15 +1265,8 @@ export const AppShell: React.FC = () => {
               {currentScreen === 'blog' && <BlogScreen />}
             </Suspense>
           </ScreenErrorBoundary>
-          {checkoutReturnRef && (
-            <Suspense fallback={null}>
-              <CheckoutReturnBanner
-                merchantReference={checkoutReturnRef}
-                language={isEn ? 'en' : 'et'}
-                onDismiss={() => setCheckoutReturnRef(null)}
-                onPlanVerified={() => setEntitlementsTick((n) => n + 1)}
-              />
-            </Suspense>
+          {!checkoutReturnRef && (
+            <PrivacyStorageNoticeBar language={isEn ? 'en' : 'et'} onOpenLegal={(tab) => setLegalModalTab(tab)} />
           )}
         </main>
 

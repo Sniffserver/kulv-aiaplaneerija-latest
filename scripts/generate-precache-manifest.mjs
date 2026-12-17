@@ -16,10 +16,30 @@ export function generatePrecacheArtifacts(distDir = join(process.cwd(), 'dist'))
 
   const assetFiles = [];
 
+  const LAZY_ONLY_CHUNK_PREFIXES = [
+    'vendor-firebase-',
+    'vendor-recharts-',
+    'GardenBinderPrintDialog-',
+    'BlogScreen-',
+    'blogArticles-',
+    'SettingsModal-',
+    'PlantDetailDialog-',
+    'SoilCompostCarePanel-',
+    'OrchardPerennialCarePanel-',
+    'SeedTransplantShoppingPanel-',
+    'CropRotationTimeline-',
+    'BedDetailDrawer-',
+    'GardenCanvasScreen-'
+  ];
+
   const distAssetsDir = join(distDir, 'assets');
   if (existsSync(distAssetsDir)) {
     const files = readdirSync(distAssetsDir)
-      .filter((file) => file.endsWith('.js') || file.endsWith('.css'))
+      .filter(
+        (file) =>
+          (file.endsWith('.js') || file.endsWith('.css')) &&
+          !LAZY_ONLY_CHUNK_PREFIXES.some((prefix) => file.startsWith(prefix))
+      )
       .sort();
     for (const file of files) {
       assetFiles.push(`assets/${file}`);

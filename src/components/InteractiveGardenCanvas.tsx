@@ -22,10 +22,7 @@ import { useCropRotationStore } from '../stores/cropRotationStore';
 import { MobileCellSheet } from './MobileCellSheet';
 import { FreePlacementBedCanvas } from './garden/bed-designer/FreePlacementBedCanvas';
 import { CompanionConnectionOverlay } from './garden/CompanionConnectionOverlay';
-import {
-  buildGridCompanionConnections,
-  CompanionConnectionEdge
-} from '../logic/companionConnectionEngine';
+import { buildGridCompanionConnections, CompanionConnectionEdge } from '../logic/companionConnectionEngine';
 import { BedCapacitySpacingPanel } from './garden/bed-designer/BedCapacitySpacingPanel';
 import { BedAutoArrangePanel } from './garden/bed-designer/BedAutoArrangePanel';
 import { BedAgronomyAdvisorPanel } from './garden/bed-designer/BedAgronomyAdvisorPanel';
@@ -35,14 +32,8 @@ import { BedConstructionPanel } from './garden/bed-designer/BedConstructionPanel
 import { SeasonalWaveSwitcher } from './garden/bed-designer/SeasonalWaveSwitcher';
 import { BedPlantPickerDock } from './garden/bed-designer/BedPlantPickerDock';
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
-import {
-  calculateSpecializedBedInsights,
-  resolveComposableBed
-} from '../logic/bedConstructionEngine';
-import {
-  computeBedPlantingGuides,
-  evaluateBedCmPlacement
-} from '../logic/bedPlantingGeometry';
+import { calculateSpecializedBedInsights, resolveComposableBed } from '../logic/bedConstructionEngine';
+import { computeBedPlantingGuides, evaluateBedCmPlacement } from '../logic/bedPlantingGeometry';
 import { filterPlantingsByWave, resolvePlantingWave } from '../logic/bedRowPlantingEngine';
 
 import { lazyWithRetry } from '../lib/lazyWithRetry';
@@ -189,10 +180,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   } | null>(null);
 
   const writeWave: SeasonWave | undefined = activeWave === 'all' ? undefined : activeWave;
-  const visiblePlantings = useMemo(
-    () => filterPlantingsByWave(bed.plantings, activeWave),
-    [bed.plantings, activeWave]
-  );
+  const visiblePlantings = useMemo(() => filterPlantingsByWave(bed.plantings, activeWave), [bed.plantings, activeWave]);
 
   const bedHarmony = useMemo(
     () => CompanionEngine.calculateBedHarmony(visiblePlantings, allPlants, language),
@@ -222,9 +210,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
 
   const gridSpotlightNodeIds = useMemo(() => {
     if (hoveredCell) {
-      const hoveredPlanting = visiblePlantings.find(
-        (p) => p.gridX === hoveredCell.x && p.gridY === hoveredCell.y
-      );
+      const hoveredPlanting = visiblePlantings.find((p) => p.gridX === hoveredCell.x && p.gridY === hoveredCell.y);
       if (hoveredPlanting) return [hoveredPlanting.id];
     }
     if (inspectingCell) {
@@ -275,9 +261,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     replaceBedPlantings(bed.id, remaining, bed.layoutMode);
     setInspectingCell(null);
     setInspectingFreeId(null);
-    setWaveActionNotice(
-      language === 'en' ? `Cleared ${wave} wave plantings.` : `Laine (${wave}) taimed eemaldatud.`
-    );
+    setWaveActionNotice(language === 'en' ? `Cleared ${wave} wave plantings.` : `Laine (${wave}) taimed eemaldatud.`);
   };
 
   const handleModeSwitch = (targetMode: BedLayoutMode) => {
@@ -437,10 +421,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     date: string;
     notes: string;
   }) => {
-    const title =
-      language === 'en'
-        ? `Harvest: ${payload.plantName}`
-        : `Saagikoristus: ${payload.plantName}`;
+    const title = language === 'en' ? `Harvest: ${payload.plantName}` : `Saagikoristus: ${payload.plantName}`;
     const defaultBody =
       language === 'en'
         ? `Harvested ${payload.quantity} ${payload.unit} from "${bed.name}".`
@@ -503,49 +484,55 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     [spacingAnalysis.nodes]
   );
 
-  const tabs: Array<{ id: DesignerTab; mode: DesignerMode; labelEt: string; labelEn: string; icon: React.ReactNode }> = [
-    {
-      id: 'layout',
-      mode: 'layout',
-      labelEt: 'Istutus & Mahutavus',
-      labelEn: 'Planting & Capacity',
-      icon: <Ruler size={14} aria-hidden="true" />
-    },
-    {
-      id: 'geometry',
-      mode: 'layout',
-      labelEt: 'Kuju & Geomeetria',
-      labelEn: 'Shape & Geometry',
-      icon: <PenTool size={14} aria-hidden="true" />
-    },
-    {
-      id: 'arrange',
-      mode: 'growing',
-      labelEt: 'Automaatpaigutus',
-      labelEn: 'Auto-Arrange',
-      icon: <Sparkles size={14} aria-hidden="true" />
-    },
-    {
-      id: 'agronomy',
-      mode: 'growing',
-      labelEt: 'Kaaslased · Külvikord',
-      labelEn: 'Companions · Rotation',
-      icon: <RotateCcw size={14} aria-hidden="true" />
-    },
-    {
-      id: 'harvest',
-      mode: 'growing',
-      labelEt: 'Saak & Saagikus',
-      labelEn: 'Harvest & Yield',
-      icon: <Scale size={14} aria-hidden="true" />
-    }
-  ];
+  const tabs: Array<{ id: DesignerTab; mode: DesignerMode; labelEt: string; labelEn: string; icon: React.ReactNode }> =
+    [
+      {
+        id: 'layout',
+        mode: 'layout',
+        labelEt: 'Istutus & Mahutavus',
+        labelEn: 'Planting & Capacity',
+        icon: <Ruler size={14} aria-hidden="true" />
+      },
+      {
+        id: 'geometry',
+        mode: 'layout',
+        labelEt: 'Kuju & Geomeetria',
+        labelEn: 'Shape & Geometry',
+        icon: <PenTool size={14} aria-hidden="true" />
+      },
+      {
+        id: 'arrange',
+        mode: 'growing',
+        labelEt: 'Automaatpaigutus',
+        labelEn: 'Auto-Arrange',
+        icon: <Sparkles size={14} aria-hidden="true" />
+      },
+      {
+        id: 'agronomy',
+        mode: 'growing',
+        labelEt: 'Kaaslased · Külvikord',
+        labelEn: 'Companions · Rotation',
+        icon: <RotateCcw size={14} aria-hidden="true" />
+      },
+      {
+        id: 'harvest',
+        mode: 'growing',
+        labelEt: 'Saak & Saagikus',
+        labelEn: 'Harvest & Yield',
+        icon: <Scale size={14} aria-hidden="true" />
+      }
+    ];
 
   const handleSelectDesignerMode = (nextMode: DesignerMode) => {
     setDesignerMode(nextMode);
     if (nextMode === 'layout' && activeTab !== 'layout' && activeTab !== 'geometry') {
       setActiveTab('layout');
-    } else if (nextMode === 'growing' && activeTab !== 'arrange' && activeTab !== 'agronomy' && activeTab !== 'harvest') {
+    } else if (
+      nextMode === 'growing' &&
+      activeTab !== 'arrange' &&
+      activeTab !== 'agronomy' &&
+      activeTab !== 'harvest'
+    ) {
       setActiveTab('agronomy');
     }
   };
@@ -566,10 +553,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     (showHarmonyDrawer ? 1 : 0);
 
   return (
-    <div
-      data-testid="interactive_garden_canvas"
-      className="flex flex-col gap-3 h-full"
-    >
+    <div data-testid="interactive_garden_canvas" className="flex flex-col gap-3 h-full">
       {/* Calm 3-Mode Primary Bar */}
       <div
         role="tablist"
@@ -628,19 +612,11 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
 
       {/* Guided 2-Step Planting Banner + Single "View Options" Disclosure Toggle */}
       <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] kulv-herbarium-surface p-3 flex flex-col gap-2.5">
-        <div
-          data-testid="guided_planting_banner"
-          className="flex items-center justify-between gap-2.5 flex-wrap"
-        >
+        <div data-testid="guided_planting_banner" className="flex items-center justify-between gap-2.5 flex-wrap">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             {selectedPlant && designerMode !== 'construction' && activeTab !== 'geometry' ? (
               <div className="w-10 h-10 rounded-xl bg-[var(--kulv-accent-soft,#F3D8C2)]/80 border border-[var(--kulv-accent-strong,#8F3E14)]/30 flex items-center justify-center shrink-0">
-                <BotanicalPlantIcon
-                  plantId={selectedPlant.id}
-                  plantName={selectedPlant.name}
-                  size={26}
-                  ariaHidden
-                />
+                <BotanicalPlantIcon plantId={selectedPlant.id} plantName={selectedPlant.name} size={26} ariaHidden />
               </div>
             ) : (
               <div className="w-10 h-10 rounded-xl bg-[var(--kulv-primary-soft,#E2ECE3)] flex items-center justify-center text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
@@ -663,11 +639,22 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                   <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5 truncate">
                     {visiblePlantings.length}/{cols * rows} {language === 'en' ? 'slots' : 'pesa'} ·{' '}
                     {bedHarmony.harmonyPercentage}% {language === 'en' ? 'harmony' : 'koosmõju'} ·{' '}
-                    <Sun size={11} className="inline -mt-0.5 text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />{' '}
+                    <Sun
+                      size={11}
+                      className="inline -mt-0.5 text-[var(--kulv-accent-strong,#8F3E14)]"
+                      aria-hidden="true"
+                    />{' '}
                     {bed.calculatedSunHours}h
                     {bedInsights.thermalBoostC > 0 && (
                       <>
-                        {' '}· <Thermometer size={11} className="inline -mt-0.5 text-[var(--kulv-primary,#385A40)]" aria-hidden="true" /> +{bedInsights.thermalBoostC}°C
+                        {' '}
+                        ·{' '}
+                        <Thermometer
+                          size={11}
+                          className="inline -mt-0.5 text-[var(--kulv-primary,#385A40)]"
+                          aria-hidden="true"
+                        />{' '}
+                        +{bedInsights.thermalBoostC}°C
                       </>
                     )}
                   </div>
@@ -678,8 +665,9 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                     {bed.name}
                   </div>
                   <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5 truncate">
-                    {resolvedSpec.metrics.boundingWidthM} × {resolvedSpec.metrics.boundingLengthM} m · {resolvedSpec.metrics.netAreaM2} m² ·{' '}
-                    {bed.calculatedSunHours}h {language === 'en' ? 'sun' : 'päikest'}
+                    {resolvedSpec.metrics.boundingWidthM} × {resolvedSpec.metrics.boundingLengthM} m ·{' '}
+                    {resolvedSpec.metrics.netAreaM2} m² · {bed.calculatedSunHours}h{' '}
+                    {language === 'en' ? 'sun' : 'päikest'}
                   </div>
                 </>
               )}
@@ -719,7 +707,11 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               {activeViewOverlayCount > 0 && (
                 <span className="font-mono tabular-nums text-[11px]">· {activeViewOverlayCount}</span>
               )}
-              {showViewOptions ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+              {showViewOptions ? (
+                <ChevronUp size={14} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={14} aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
@@ -816,7 +808,11 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               <span className="font-mono tabular-nums">
                 {bedHarmony.harmonyPercentage}% {language === 'en' ? 'Harmony' : 'Koosmõju'}
               </span>
-              {showHarmonyDrawer ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}
+              {showHarmonyDrawer ? (
+                <ChevronUp size={12} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={12} aria-hidden="true" />
+              )}
             </button>
 
             {/* Companion Curved Connection Links Toggle */}
@@ -1013,32 +1009,33 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
       )}
 
       {/* MODE 3: STRUCTURE-AWARE GROWING INTELLIGENCE BANNER */}
-      {designerMode === 'growing' && (bedInsights.thermalBoostC > 0 || bedInsights.perennialAgeYears !== undefined || resolvedSpec.growingMethod === 'hugelkultur') && (
-        <div
-          data-testid="growing_mode_structure_banner"
-          className="rounded-xl border border-[var(--kulv-primary,#4F6B45)]/35 bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs"
-        >
-          <div className="flex items-center gap-2 text-[var(--kulv-text,#2A2E24)]">
-            <Thermometer size={15} className="text-[var(--kulv-primary,#385A40)] shrink-0" aria-hidden="true" />
-            <span>
-              <strong>
-                {language === 'en' ? 'Bed Microclimate & Profile:' : 'Peenra mikrokliima ja profiil:'}
-              </strong>{' '}
-              {bedInsights.thermalBoostC > 0 && `+${bedInsights.thermalBoostC} °C`}
-              {bedInsights.seasonExtensionWeeks > 0 &&
-                (language === 'en'
-                  ? ` (+${bedInsights.seasonExtensionWeeks} wks)`
-                  : ` (+${bedInsights.seasonExtensionWeeks} näd.)`)}
-              {' · '}
-              {language === 'en' ? bedInsights.drainageLabelEn : bedInsights.drainageLabelEt}
-              {bedInsights.perennialAgeYears !== undefined &&
-                (language === 'en'
-                  ? ` · Perennial age ${bedInsights.perennialAgeYears} yrs`
-                  : ` · Püsikute vanus ${bedInsights.perennialAgeYears} a`)}
-            </span>
+      {designerMode === 'growing' &&
+        (bedInsights.thermalBoostC > 0 ||
+          bedInsights.perennialAgeYears !== undefined ||
+          resolvedSpec.growingMethod === 'hugelkultur') && (
+          <div
+            data-testid="growing_mode_structure_banner"
+            className="rounded-xl border border-[var(--kulv-primary,#4F6B45)]/35 bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs"
+          >
+            <div className="flex items-center gap-2 text-[var(--kulv-text,#2A2E24)]">
+              <Thermometer size={15} className="text-[var(--kulv-primary,#385A40)] shrink-0" aria-hidden="true" />
+              <span>
+                <strong>{language === 'en' ? 'Bed Microclimate & Profile:' : 'Peenra mikrokliima ja profiil:'}</strong>{' '}
+                {bedInsights.thermalBoostC > 0 && `+${bedInsights.thermalBoostC} °C`}
+                {bedInsights.seasonExtensionWeeks > 0 &&
+                  (language === 'en'
+                    ? ` (+${bedInsights.seasonExtensionWeeks} wks)`
+                    : ` (+${bedInsights.seasonExtensionWeeks} näd.)`)}
+                {' · '}
+                {language === 'en' ? bedInsights.drainageLabelEn : bedInsights.drainageLabelEt}
+                {bedInsights.perennialAgeYears !== undefined &&
+                  (language === 'en'
+                    ? ` · Perennial age ${bedInsights.perennialAgeYears} yrs`
+                    : ` · Püsikute vanus ${bedInsights.perennialAgeYears} a`)}
+              </span>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
       {/* Seasonal Succession Wave Switcher (Visible in Planting Layout & Growing Modes) */}
       {designerMode !== 'construction' && activeTab !== 'geometry' && (
@@ -1079,587 +1076,597 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
 
       {/* Main Bed Planting Canvas Area (Visible in Planting Layout & Growing Modes) */}
       {designerMode !== 'construction' && activeTab !== 'geometry' && (
-      <div className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 p-3.5 flex flex-col items-center gap-2.5">
-        {activeMode === 'free' ? (
-          <FreePlacementBedCanvas
-            bed={bed}
-            allPlants={allPlants}
-            selectedPlant={selectedPlant}
-            spacingAnalysis={spacingAnalysis}
-            showSpacingRings={showSpacingRings}
-            showStructureGuides={showStructureGuides}
-            heatmapActive={heatmapActive}
-            showCompanionLinks={linksOverlayActive}
-            northAngleDeg={yardPlan.northAngleDeg || 0}
-            inspectingPlantingId={inspectingFreeId}
-            language={language}
-            isDarkMode={isDarkMode}
-            onPlaceFree={(xCm, yCm) => {
-              if (selectedPlant) {
+        <div className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 p-3.5 flex flex-col items-center gap-2.5">
+          {activeMode === 'free' ? (
+            <FreePlacementBedCanvas
+              bed={bed}
+              allPlants={allPlants}
+              selectedPlant={selectedPlant}
+              spacingAnalysis={spacingAnalysis}
+              showSpacingRings={showSpacingRings}
+              showStructureGuides={showStructureGuides}
+              heatmapActive={heatmapActive}
+              showCompanionLinks={linksOverlayActive}
+              northAngleDeg={yardPlan.northAngleDeg || 0}
+              inspectingPlantingId={inspectingFreeId}
+              language={language}
+              isDarkMode={isDarkMode}
+              onPlaceFree={(xCm, yCm) => {
+                if (selectedPlant) {
+                  captureUndoSnapshot();
+                  plantFreeInBed(bed.id, selectedPlant, xCm, yCm, writeWave);
+                }
+              }}
+              onMovePlant={(plantingId, xCm, yCm) => movePlantInBed(bed.id, plantingId, xCm, yCm)}
+              onSelectPlanting={(planting) => setInspectingFreeId(planting.id)}
+              onRemovePlanting={(plantingId) => {
                 captureUndoSnapshot();
-                plantFreeInBed(bed.id, selectedPlant, xCm, yCm, writeWave);
-              }
-            }}
-            onMovePlant={(plantingId, xCm, yCm) => movePlantInBed(bed.id, plantingId, xCm, yCm)}
-            onSelectPlanting={(planting) => setInspectingFreeId(planting.id)}
-            onRemovePlanting={(plantingId) => {
-              captureUndoSnapshot();
-              removePlantById(bed.id, plantingId);
-              if (inspectingFreeId === plantingId) setInspectingFreeId(null);
-            }}
-          />
-        ) : (
-          <>
-            <div className="flex items-center justify-between gap-2 min-h-[20px] w-full max-w-[480px] text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
-              <span className="shrink-0 whitespace-nowrap">
-                ↔ {language === 'en' ? 'Length' : 'Pikkus'}: {bed.length} m
-              </span>
-              {activeSynergy && activeSynergy.status !== 'neutral' && (
-                <span
-                  className={`inline-flex items-center gap-1 min-w-0 font-bold ${
-                    activeSynergy.status === 'good'
-                      ? 'text-[var(--kulv-primary,#4F6B45)]'
-                      : 'text-[var(--kulv-accent-strong,#8F3E14)]'
-                  }`}
-                >
-                  {activeSynergy.status === 'good' ? (
-                    <CheckCircle size={13} className="shrink-0" aria-hidden="true" />
-                  ) : (
-                    <AlertTriangle size={13} className="shrink-0" aria-hidden="true" />
-                  )}
-                  <span className="truncate">{activeSynergy.reason}</span>
+                removePlantById(bed.id, plantingId);
+                if (inspectingFreeId === plantingId) setInspectingFreeId(null);
+              }}
+            />
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2 min-h-[20px] w-full max-w-[480px] text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                <span className="shrink-0 whitespace-nowrap">
+                  ↔ {language === 'en' ? 'Length' : 'Pikkus'}: {bed.length} m
                 </span>
-              )}
-            </div>
-
-            <div className="flex items-center w-full max-w-[480px] gap-2">
-              <div
-                className="text-[10px] font-bold text-[var(--kulv-text-muted,#5F675A)]"
-                style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
-              >
-                ↕ {bed.width} m
-              </div>
-
-              <div className="relative flex-1">
-                <div
-                  role="grid"
-                  aria-label={`${bed.name} istutusruudustik`}
-                  style={{
-                    width: '100%',
-                    backgroundColor: isDarkMode ? '#2B211A' : '#5A4638',
-                    border: '4px solid #79634F',
-                    boxShadow: 'inset 0 0 0 2px #433226, inset 0 2px 8px rgba(0,0,0,0.25)',
-                    borderRadius: '12px',
-                    padding: '10px',
-                    display: 'grid',
-                    gridTemplateColumns: `repeat(${cols}, 1fr)`,
-                    gap: '8px',
-                    minHeight: '150px'
-                  }}
-                >
-                {Array.from({ length: rows }).map((_, r) => (
-                  <div key={`row_${r}`} role="row" style={{ display: 'contents' }}>
-                    {Array.from({ length: cols }).map((_, c) => {
-                      const cellEval = evaluateGridCell(c, r);
-                      const isUsableCell = cellEval.inside;
-                      const planted = isUsableCell
-                        ? visiblePlantings.find((p) => p.gridX === c && p.gridY === r)
-                        : undefined;
-                      const isHovered = isUsableCell && hoveredCell?.x === c && hoveredCell?.y === r;
-                      const isInspected = isUsableCell && inspectingCell?.x === c && inspectingCell?.y === r;
-                      const nodeSpacing = planted ? spacingByPlantingId.get(planted.id) : undefined;
-                      const plantedSpec = planted ? allPlants.find((p) => p.id === planted.plantId) : undefined;
-                      const perCellCount = plantedSpec ? calculateBedCapacity(bed, plantedSpec).gridBlock.plantsPerCell : 1;
-
-                      const cellSynergy = planted
-                        ? CompanionEngine.getPlantedCellSynergy(planted, visiblePlantings, allPlants)
-                        : null;
-
-                      if (!isUsableCell) {
-                        const isHole = cellEval.reason === 'hole';
-                        const voidLabel = isHole
-                          ? plantingGuides.isKeyholeLike
-                            ? language === 'en'
-                              ? 'Compost'
-                              : 'Kompost'
-                            : language === 'en'
-                              ? 'Cutout'
-                              : 'Ava'
-                          : '×';
-                        return (
-                          <div
-                            key={`cell_${c}_${r}`}
-                            role="gridcell"
-                            style={{ aspectRatio: '1', position: 'relative' }}
-                          >
-                            <button
-                              type="button"
-                              disabled
-                              aria-disabled="true"
-                              data-cell-coord={`${c}-${r}`}
-                              data-cell-usable="false"
-                              data-cell-void-reason={cellEval.reason}
-                              data-testid={`canvas_cell_${c}_${r}`}
-                              aria-label={
-                                isHole
-                                  ? language === 'en'
-                                    ? `Row ${r + 1}, col ${c + 1}: Inner cutout zone (not plantable)`
-                                    : `Rida ${r + 1}, veerg ${c + 1}: Sisemine ava (ei istutata)`
-                                  : language === 'en'
-                                    ? `Row ${r + 1}, col ${c + 1}: Outside bed shape`
-                                    : `Rida ${r + 1}, veerg ${c + 1}: Väljaspool peenra kuju`
-                              }
-                              style={{
-                                width: '100%',
-                                height: '100%',
-                                borderRadius: '8px',
-                                backgroundImage: isHole
-                                  ? 'repeating-linear-gradient(-45deg, rgba(212,163,115,0.22), rgba(212,163,115,0.22) 5px, rgba(42,35,27,0.28) 5px, rgba(42,35,27,0.28) 10px)'
-                                  : 'repeating-linear-gradient(45deg, rgba(255,253,248,0.06), rgba(255,253,248,0.06) 5px, transparent 5px, transparent 10px)',
-                                backgroundColor: isHole
-                                  ? isDarkMode
-                                    ? '#2E251C'
-                                    : '#433528'
-                                  : isDarkMode
-                                    ? '#181410'
-                                    : '#3A2E25',
-                                borderWidth: '1px',
-                                borderStyle: 'dashed',
-                                borderColor: isHole ? '#C89B6E' : 'rgba(255,253,248,0.16)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'not-allowed',
-                                opacity: isHole ? 0.92 : 0.45,
-                                padding: 0
-                              }}
-                            >
-                              <span
-                                style={{
-                                  fontSize: isHole ? '9.5px' : '11px',
-                                  fontWeight: 700,
-                                  color: isHole ? '#F3DEC0' : 'rgba(255,253,248,0.45)'
-                                }}
-                              >
-                                {voidLabel}
-                              </span>
-                            </button>
-                          </div>
-                        );
-                      }
-
-                      let cellBg = isInspected
-                        ? isDarkMode
-                          ? '#5E381C'
-                          : '#8A542E'
-                        : isHovered
-                          ? isDarkMode
-                            ? '#31442D'
-                            : '#455E3C'
-                          : planted
-                            ? isDarkMode
-                              ? '#2C221A'
-                              : '#634E3E'
-                            : isDarkMode
-                              ? '#1E1712'
-                              : '#4C3B2F';
-
-                      let cellBorderWidth = isInspected || isHovered ? '2px' : planted ? '1.5px' : '1px';
-                      const cellBorderStyle: 'solid' | 'dashed' =
-                        planted || isInspected || isHovered ? 'solid' : 'dashed';
-
-                      let cellBorderColor = isInspected
-                        ? '#E08A3C'
-                        : isHovered
-                          ? 'var(--kulv-primary, #4F6B45)'
-                          : planted
-                            ? isDarkMode
-                              ? '#4D3B2C'
-                              : '#7D6553'
-                            : isDarkMode
-                              ? '#3A2E24'
-                              : '#6A5343';
-
-                      let cellBoxShadow: string | undefined = isInspected
-                        ? '0 0 0 2px rgba(224, 138, 60, 0.45)'
-                        : undefined;
-
-                      if (
-                        showStructureGuides &&
-                        resolvedSpec.structure === 'ground' &&
-                        !isInspected &&
-                        !isHovered &&
-                        !heatmapActive
-                      ) {
-                        const furrowRowHighlight =
-                          resolvedSpec.features.ground?.furrowOrientation === 'crosswise'
-                            ? c % 2 === 1
-                            : r % 2 === 1;
-                        if (furrowRowHighlight && !planted) {
-                          cellBg = isDarkMode ? '#241C16' : '#564336';
-                        }
-                      }
-
-                      if (!planted && isHovered && selectedPlant) {
-                        const syn = CompanionEngine.getCellSynergy(c, r, selectedPlant, visiblePlantings, allPlants);
-                        if (syn.status === 'good') {
-                          cellBorderColor = isDarkMode ? '#A7C080' : 'var(--kulv-primary, #4F6B45)';
-                          cellBorderWidth = '2px';
-                          cellBoxShadow = '0 0 0 3px rgba(79, 107, 69, 0.35)';
-                        } else if (syn.status === 'bad') {
-                          cellBorderColor = isDarkMode ? '#F2A6A6' : 'var(--kulv-accent, #D97A3D)';
-                          cellBorderWidth = '2px';
-                          cellBoxShadow = '0 0 0 3px rgba(217, 122, 61, 0.35)';
-                        }
-                      }
-
-                      if (heatmapActive && planted && cellSynergy) {
-                        if (cellSynergy.status === 'positive') {
-                          cellBg = 'rgba(79, 107, 69, 0.48)';
-                          cellBorderColor = 'var(--kulv-primary, #4F6B45)';
-                          cellBorderWidth = '2px';
-                        } else if (cellSynergy.status === 'negative') {
-                          cellBg = 'rgba(217, 122, 61, 0.48)';
-                          cellBorderColor = 'var(--kulv-accent, #D97A3D)';
-                          cellBorderWidth = '2px';
-                        } else if (cellSynergy.status === 'mixed') {
-                          cellBg = 'rgba(217, 180, 61, 0.35)';
-                          cellBorderColor = '#D9A03D';
-                          cellBorderWidth = '2px';
-                        }
-                      }
-
-                      // Proportional spacing ring diameter relative to a 50cm cell (clamped 40%..94%)
-                      const ringDiameterPct = nodeSpacing
-                        ? Math.max(40, Math.min(94, Math.round((nodeSpacing.spacingCm / 50) * 100)))
-                        : 70;
-
-                      return (
-                        <div
-                          key={`cell_${c}_${r}`}
-                          role="gridcell"
-                          onMouseEnter={() => setHoveredCell({ x: c, y: r })}
-                          onMouseLeave={handleDragLeave}
-                          onDragOver={(e) => handleDragOver(e, c, r)}
-                          onDrop={(e) => handleDrop(e, c, r)}
-                          style={{ aspectRatio: '1', position: 'relative' }}
-                        >
-                          <button
-                            type="button"
-                            data-cell-coord={`${c}-${r}`}
-                            data-cell-usable="true"
-                            data-testid={`canvas_cell_${c}_${r}`}
-                            aria-label={`Rida ${r + 1}, veerg ${c + 1}: ${planted ? planted.plantName : 'Tühi muld, valmis istutamiseks'}`}
-                            onClick={() => handleCellClick(c, r)}
-                            onKeyDown={(e) => handleKeyDown(e, c, r)}
-                            className="kulv-soil-cell"
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              borderRadius: '8px',
-                              backgroundColor: cellBg,
-                              borderWidth: cellBorderWidth,
-                              borderStyle: cellBorderStyle,
-                              borderColor: cellBorderColor,
-                              boxShadow: cellBoxShadow,
-                              display: 'flex',
-                              flexDirection: 'column',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              position: 'relative',
-                              cursor: 'pointer',
-                              userSelect: 'none',
-                              padding: 0,
-                              overflow: 'hidden'
-                            }}
-                          >
-                            {planted ? (
-                              <>
-                                {/* Inline Grid Spacing Ring visualization */}
-                                {showSpacingRings && nodeSpacing && (
-                                  <span
-                                    aria-hidden="true"
-                                    data-testid={`grid_spacing_ring_${c}_${r}`}
-                                    style={{
-                                      position: 'absolute',
-                                      width: `${ringDiameterPct}%`,
-                                      height: `${ringDiameterPct}%`,
-                                      borderRadius: '50%',
-                                      border: `1.5px dashed ${nodeSpacing.isCrowded ? '#FCA5A5' : 'rgba(167, 192, 128, 0.85)'}`,
-                                      backgroundColor: nodeSpacing.isCrowded
-                                        ? 'rgba(239, 68, 68, 0.16)'
-                                        : 'rgba(167, 192, 128, 0.12)',
-                                      pointerEvents: 'none'
-                                    }}
-                                  />
-                                )}
-
-                                <span
-                                  key={planted.plantId}
-                                  className="kulv-check-bloom inline-flex items-center justify-center relative z-[1]"
-                                >
-                                  <BotanicalPlantIcon
-                                    plantId={planted.plantId}
-                                    plantName={planted.plantName}
-                                    size={26}
-                                    ariaHidden
-                                  />
-                                </span>
-                                <span
-                                  style={{
-                                    fontSize: '10px',
-                                    fontWeight: 700,
-                                    color: '#FFFDF8',
-                                    marginTop: '2px',
-                                    maxWidth: '92%',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                    position: 'relative',
-                                    zIndex: 1
-                                  }}
-                                >
-                                  {planted.plantName}
-                                </span>
-
-                                {showSpacingRings && (
-                                  <span
-                                    className="kulv-tabular"
-                                    style={{
-                                      fontSize: '9px',
-                                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                      fontWeight: 600,
-                                      color: '#F5EFE6',
-                                      position: 'relative',
-                                      zIndex: 1
-                                    }}
-                                  >
-                                    {perCellCount > 1 ? `×${perCellCount}` : `${nodeSpacing?.spacingCm || 30}cm`}
-                                  </span>
-                                )}
-
-                                {heatmapActive && cellSynergy && cellSynergy.status !== 'neutral' && (
-                                  <span
-                                    style={{
-                                      position: 'absolute',
-                                      top: '2px',
-                                      left: '2px',
-                                      fontSize: '9px',
-                                      fontWeight: 800,
-                                      color: '#FFFFFF',
-                                      backgroundColor:
-                                        cellSynergy.status === 'positive'
-                                          ? 'var(--kulv-primary, #4F6B45)'
-                                          : 'var(--kulv-accent-strong, #8F3E14)',
-                                      borderRadius: '5px',
-                                      padding: '1px 4px',
-                                      lineHeight: 1.2
-                                    }}
-                                  >
-                                    {cellSynergy.status === 'positive' ? `+${cellSynergy.goodCount}` : '!'}
-                                  </span>
-                                )}
-                              </>
-                            ) : (
-                              <>
-                                <span
-                                  style={{
-                                    color: '#FFFDF8',
-                                    fontSize: '13px',
-                                    fontWeight: 700,
-                                    lineHeight: 1.1
-                                  }}
-                                >
-                                  {isHovered ? (language === 'en' ? 'Plant' : 'Istuta') : '+'}
-                                </span>
-                                <span
-                                  style={{
-                                    fontSize: '9px',
-                                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                    fontWeight: 600,
-                                    color: '#F5EFE6'
-                                  }}
-                                >
-                                  50cm
-                                </span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))}
-                </div>
-
-                {/* Curved Companion Species Connection Overlay (Grid 50 cm Mode) */}
-                {linksOverlayActive && gridCompanionEdges.length > 0 && (
-                  <CompanionConnectionOverlay
-                    edges={gridCompanionEdges}
-                    viewBoxWidth={cols * 100}
-                    viewBoxHeight={rows * 100}
-                    strokeUnit={3.4}
-                    surface="soil"
-                    isDarkMode={isDarkMode}
-                    language={language}
-                    spotlightNodeIds={gridSpotlightNodeIds}
-                    hoveredEdge={activeHoveredGridEdge}
-                    onHoverEdge={setHoveredGridEdge}
-                    insetPx={14}
-                    testId="grid_companion_connection_overlay"
-                  />
+                {activeSynergy && activeSynergy.status !== 'neutral' && (
+                  <span
+                    className={`inline-flex items-center gap-1 min-w-0 font-bold ${
+                      activeSynergy.status === 'good'
+                        ? 'text-[var(--kulv-primary,#4F6B45)]'
+                        : 'text-[var(--kulv-accent-strong,#8F3E14)]'
+                    }`}
+                  >
+                    {activeSynergy.status === 'good' ? (
+                      <CheckCircle size={13} className="shrink-0" aria-hidden="true" />
+                    ) : (
+                      <AlertTriangle size={13} className="shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="truncate">{activeSynergy.reason}</span>
+                  </span>
                 )}
               </div>
-            </div>
 
-            {/* Quiet unboxed legend bar when curved companion links are active */}
-            {linksOverlayActive && (
-              <div
-                data-testid="grid_companion_links_legend"
-                className="flex items-center justify-between gap-3 flex-wrap w-full max-w-[480px] text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
-              >
-                <div className="flex items-center gap-3 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 font-medium">
-                    <span
-                      aria-hidden="true"
-                      className="inline-block w-4 h-0.5 rounded-full bg-emerald-600 dark:bg-emerald-400"
+              <div className="flex items-center w-full max-w-[480px] gap-2">
+                <div
+                  className="text-[10px] font-bold text-[var(--kulv-text-muted,#5F675A)]"
+                  style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+                >
+                  ↕ {bed.width} m
+                </div>
+
+                <div className="relative flex-1">
+                  <div
+                    role="grid"
+                    aria-label={language === 'en' ? `${bed.name} planting grid` : `${bed.name} istutusruudustik`}
+                    style={{
+                      width: '100%',
+                      backgroundColor: isDarkMode ? '#2B211A' : '#5A4638',
+                      border: '4px solid #79634F',
+                      boxShadow: 'inset 0 0 0 2px #433226, inset 0 2px 8px rgba(0,0,0,0.25)',
+                      borderRadius: '12px',
+                      padding: '10px',
+                      display: 'grid',
+                      gridTemplateColumns: `repeat(${cols}, 1fr)`,
+                      gap: '8px',
+                      minHeight: '150px'
+                    }}
+                  >
+                    {Array.from({ length: rows }).map((_, r) => (
+                      <div key={`row_${r}`} role="row" style={{ display: 'contents' }}>
+                        {Array.from({ length: cols }).map((_, c) => {
+                          const cellEval = evaluateGridCell(c, r);
+                          const isUsableCell = cellEval.inside;
+                          const planted = isUsableCell
+                            ? visiblePlantings.find((p) => p.gridX === c && p.gridY === r)
+                            : undefined;
+                          const isHovered = isUsableCell && hoveredCell?.x === c && hoveredCell?.y === r;
+                          const isInspected = isUsableCell && inspectingCell?.x === c && inspectingCell?.y === r;
+                          const nodeSpacing = planted ? spacingByPlantingId.get(planted.id) : undefined;
+                          const plantedSpec = planted ? allPlants.find((p) => p.id === planted.plantId) : undefined;
+                          const perCellCount = plantedSpec
+                            ? calculateBedCapacity(bed, plantedSpec).gridBlock.plantsPerCell
+                            : 1;
+
+                          const cellSynergy = planted
+                            ? CompanionEngine.getPlantedCellSynergy(planted, visiblePlantings, allPlants)
+                            : null;
+
+                          if (!isUsableCell) {
+                            const isHole = cellEval.reason === 'hole';
+                            const voidLabel = isHole
+                              ? plantingGuides.isKeyholeLike
+                                ? language === 'en'
+                                  ? 'Compost'
+                                  : 'Kompost'
+                                : language === 'en'
+                                  ? 'Cutout'
+                                  : 'Ava'
+                              : '×';
+                            return (
+                              <div
+                                key={`cell_${c}_${r}`}
+                                role="gridcell"
+                                style={{ aspectRatio: '1', position: 'relative' }}
+                              >
+                                <button
+                                  type="button"
+                                  disabled
+                                  aria-disabled="true"
+                                  data-cell-coord={`${c}-${r}`}
+                                  data-cell-usable="false"
+                                  data-cell-void-reason={cellEval.reason}
+                                  data-testid={`canvas_cell_${c}_${r}`}
+                                  aria-label={
+                                    isHole
+                                      ? language === 'en'
+                                        ? `Row ${r + 1}, col ${c + 1}: Inner cutout zone (not plantable)`
+                                        : `Rida ${r + 1}, veerg ${c + 1}: Sisemine ava (ei istutata)`
+                                      : language === 'en'
+                                        ? `Row ${r + 1}, col ${c + 1}: Outside bed shape`
+                                        : `Rida ${r + 1}, veerg ${c + 1}: Väljaspool peenra kuju`
+                                  }
+                                  style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    borderRadius: '8px',
+                                    backgroundImage: isHole
+                                      ? 'repeating-linear-gradient(-45deg, rgba(212,163,115,0.22), rgba(212,163,115,0.22) 5px, rgba(42,35,27,0.28) 5px, rgba(42,35,27,0.28) 10px)'
+                                      : 'repeating-linear-gradient(45deg, rgba(255,253,248,0.06), rgba(255,253,248,0.06) 5px, transparent 5px, transparent 10px)',
+                                    backgroundColor: isHole
+                                      ? isDarkMode
+                                        ? '#2E251C'
+                                        : '#433528'
+                                      : isDarkMode
+                                        ? '#181410'
+                                        : '#3A2E25',
+                                    borderWidth: '1px',
+                                    borderStyle: 'dashed',
+                                    borderColor: isHole ? '#C89B6E' : 'rgba(255,253,248,0.16)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: 'not-allowed',
+                                    opacity: isHole ? 0.92 : 0.45,
+                                    padding: 0
+                                  }}
+                                >
+                                  <span
+                                    style={{
+                                      fontSize: isHole ? '9.5px' : '11px',
+                                      fontWeight: 700,
+                                      color: isHole ? '#F3DEC0' : 'rgba(255,253,248,0.45)'
+                                    }}
+                                  >
+                                    {voidLabel}
+                                  </span>
+                                </button>
+                              </div>
+                            );
+                          }
+
+                          let cellBg = isInspected
+                            ? isDarkMode
+                              ? '#5E381C'
+                              : '#8A542E'
+                            : isHovered
+                              ? isDarkMode
+                                ? '#31442D'
+                                : '#455E3C'
+                              : planted
+                                ? isDarkMode
+                                  ? '#2C221A'
+                                  : '#634E3E'
+                                : isDarkMode
+                                  ? '#1E1712'
+                                  : '#4C3B2F';
+
+                          let cellBorderWidth = isInspected || isHovered ? '2px' : planted ? '1.5px' : '1px';
+                          const cellBorderStyle: 'solid' | 'dashed' =
+                            planted || isInspected || isHovered ? 'solid' : 'dashed';
+
+                          let cellBorderColor = isInspected
+                            ? '#E08A3C'
+                            : isHovered
+                              ? 'var(--kulv-primary, #4F6B45)'
+                              : planted
+                                ? isDarkMode
+                                  ? '#4D3B2C'
+                                  : '#7D6553'
+                                : isDarkMode
+                                  ? '#3A2E24'
+                                  : '#6A5343';
+
+                          let cellBoxShadow: string | undefined = isInspected
+                            ? '0 0 0 2px rgba(224, 138, 60, 0.45)'
+                            : undefined;
+
+                          if (
+                            showStructureGuides &&
+                            resolvedSpec.structure === 'ground' &&
+                            !isInspected &&
+                            !isHovered &&
+                            !heatmapActive
+                          ) {
+                            const furrowRowHighlight =
+                              resolvedSpec.features.ground?.furrowOrientation === 'crosswise'
+                                ? c % 2 === 1
+                                : r % 2 === 1;
+                            if (furrowRowHighlight && !planted) {
+                              cellBg = isDarkMode ? '#241C16' : '#564336';
+                            }
+                          }
+
+                          if (!planted && isHovered && selectedPlant) {
+                            const syn = CompanionEngine.getCellSynergy(
+                              c,
+                              r,
+                              selectedPlant,
+                              visiblePlantings,
+                              allPlants
+                            );
+                            if (syn.status === 'good') {
+                              cellBorderColor = isDarkMode ? '#A7C080' : 'var(--kulv-primary, #4F6B45)';
+                              cellBorderWidth = '2px';
+                              cellBoxShadow = '0 0 0 3px rgba(79, 107, 69, 0.35)';
+                            } else if (syn.status === 'bad') {
+                              cellBorderColor = isDarkMode ? '#F2A6A6' : 'var(--kulv-accent, #D97A3D)';
+                              cellBorderWidth = '2px';
+                              cellBoxShadow = '0 0 0 3px rgba(217, 122, 61, 0.35)';
+                            }
+                          }
+
+                          if (heatmapActive && planted && cellSynergy) {
+                            if (cellSynergy.status === 'positive') {
+                              cellBg = 'rgba(79, 107, 69, 0.48)';
+                              cellBorderColor = 'var(--kulv-primary, #4F6B45)';
+                              cellBorderWidth = '2px';
+                            } else if (cellSynergy.status === 'negative') {
+                              cellBg = 'rgba(217, 122, 61, 0.48)';
+                              cellBorderColor = 'var(--kulv-accent, #D97A3D)';
+                              cellBorderWidth = '2px';
+                            } else if (cellSynergy.status === 'mixed') {
+                              cellBg = 'rgba(217, 180, 61, 0.35)';
+                              cellBorderColor = '#D9A03D';
+                              cellBorderWidth = '2px';
+                            }
+                          }
+
+                          // Proportional spacing ring diameter relative to a 50cm cell (clamped 40%..94%)
+                          const ringDiameterPct = nodeSpacing
+                            ? Math.max(40, Math.min(94, Math.round((nodeSpacing.spacingCm / 50) * 100)))
+                            : 70;
+
+                          return (
+                            <div
+                              key={`cell_${c}_${r}`}
+                              role="gridcell"
+                              onMouseEnter={() => setHoveredCell({ x: c, y: r })}
+                              onMouseLeave={handleDragLeave}
+                              onDragOver={(e) => handleDragOver(e, c, r)}
+                              onDrop={(e) => handleDrop(e, c, r)}
+                              style={{ aspectRatio: '1', position: 'relative' }}
+                            >
+                              <button
+                                type="button"
+                                data-cell-coord={`${c}-${r}`}
+                                data-cell-usable="true"
+                                data-testid={`canvas_cell_${c}_${r}`}
+                                aria-label={
+                                  language === 'en'
+                                    ? `Row ${r + 1}, column ${c + 1}: ${planted ? planted.plantName : 'Empty soil, ready for planting'}`
+                                    : `Rida ${r + 1}, veerg ${c + 1}: ${planted ? planted.plantName : 'Tühi muld, valmis istutamiseks'}`
+                                }
+                                onClick={() => handleCellClick(c, r)}
+                                onKeyDown={(e) => handleKeyDown(e, c, r)}
+                                className="kulv-soil-cell"
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  borderRadius: '8px',
+                                  backgroundColor: cellBg,
+                                  borderWidth: cellBorderWidth,
+                                  borderStyle: cellBorderStyle,
+                                  borderColor: cellBorderColor,
+                                  boxShadow: cellBoxShadow,
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  position: 'relative',
+                                  cursor: 'pointer',
+                                  userSelect: 'none',
+                                  padding: 0,
+                                  overflow: 'hidden'
+                                }}
+                              >
+                                {planted ? (
+                                  <>
+                                    {/* Inline Grid Spacing Ring visualization */}
+                                    {showSpacingRings && nodeSpacing && (
+                                      <span
+                                        aria-hidden="true"
+                                        data-testid={`grid_spacing_ring_${c}_${r}`}
+                                        style={{
+                                          position: 'absolute',
+                                          width: `${ringDiameterPct}%`,
+                                          height: `${ringDiameterPct}%`,
+                                          borderRadius: '50%',
+                                          border: `1.5px dashed ${nodeSpacing.isCrowded ? '#FCA5A5' : 'rgba(167, 192, 128, 0.85)'}`,
+                                          backgroundColor: nodeSpacing.isCrowded
+                                            ? 'rgba(239, 68, 68, 0.16)'
+                                            : 'rgba(167, 192, 128, 0.12)',
+                                          pointerEvents: 'none'
+                                        }}
+                                      />
+                                    )}
+
+                                    <span
+                                      key={planted.plantId}
+                                      className="kulv-check-bloom inline-flex items-center justify-center relative z-[1]"
+                                    >
+                                      <BotanicalPlantIcon
+                                        plantId={planted.plantId}
+                                        plantName={planted.plantName}
+                                        size={26}
+                                        ariaHidden
+                                      />
+                                    </span>
+                                    <span
+                                      style={{
+                                        fontSize: '10px',
+                                        fontWeight: 700,
+                                        color: '#FFFDF8',
+                                        marginTop: '2px',
+                                        maxWidth: '92%',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                        position: 'relative',
+                                        zIndex: 1
+                                      }}
+                                    >
+                                      {planted.plantName}
+                                    </span>
+
+                                    {showSpacingRings && (
+                                      <span
+                                        className="kulv-tabular"
+                                        style={{
+                                          fontSize: '9px',
+                                          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                          fontWeight: 600,
+                                          color: '#F5EFE6',
+                                          position: 'relative',
+                                          zIndex: 1
+                                        }}
+                                      >
+                                        {perCellCount > 1 ? `×${perCellCount}` : `${nodeSpacing?.spacingCm || 30}cm`}
+                                      </span>
+                                    )}
+
+                                    {heatmapActive && cellSynergy && cellSynergy.status !== 'neutral' && (
+                                      <span
+                                        style={{
+                                          position: 'absolute',
+                                          top: '2px',
+                                          left: '2px',
+                                          fontSize: '9px',
+                                          fontWeight: 800,
+                                          color: '#FFFFFF',
+                                          backgroundColor:
+                                            cellSynergy.status === 'positive'
+                                              ? 'var(--kulv-primary, #4F6B45)'
+                                              : 'var(--kulv-accent-strong, #8F3E14)',
+                                          borderRadius: '5px',
+                                          padding: '1px 4px',
+                                          lineHeight: 1.2
+                                        }}
+                                      >
+                                        {cellSynergy.status === 'positive' ? `+${cellSynergy.goodCount}` : '!'}
+                                      </span>
+                                    )}
+                                  </>
+                                ) : (
+                                  <>
+                                    <span
+                                      style={{
+                                        color: '#FFFDF8',
+                                        fontSize: '13px',
+                                        fontWeight: 700,
+                                        lineHeight: 1.1
+                                      }}
+                                    >
+                                      {isHovered ? (language === 'en' ? 'Plant' : 'Istuta') : '+'}
+                                    </span>
+                                    <span
+                                      style={{
+                                        fontSize: '9px',
+                                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                        fontWeight: 600,
+                                        color: '#F5EFE6'
+                                      }}
+                                    >
+                                      50cm
+                                    </span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Curved Companion Species Connection Overlay (Grid 50 cm Mode) */}
+                  {linksOverlayActive && gridCompanionEdges.length > 0 && (
+                    <CompanionConnectionOverlay
+                      edges={gridCompanionEdges}
+                      viewBoxWidth={cols * 100}
+                      viewBoxHeight={rows * 100}
+                      strokeUnit={3.4}
+                      surface="soil"
+                      isDarkMode={isDarkMode}
+                      language={language}
+                      spotlightNodeIds={gridSpotlightNodeIds}
+                      hoveredEdge={activeHoveredGridEdge}
+                      onHoverEdge={setHoveredGridEdge}
+                      insetPx={14}
+                      testId="grid_companion_connection_overlay"
                     />
-                    <span className="font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]">
-                      {gridBeneficialLinkCount}
-                    </span>{' '}
-                    {language === 'en' ? 'beneficial' : 'soodne'}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1.5 font-medium">
-                    <span
-                      aria-hidden="true"
-                      className="inline-block w-4 border-t-2 border-dashed border-red-600 dark:border-red-400"
-                    />
-                    <span className="font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]">
-                      {gridConflictLinkCount}
-                    </span>{' '}
-                    {language === 'en' ? 'conflict' : 'konflikt'}
+                  )}
+                </div>
+              </div>
+
+              {/* Quiet unboxed legend bar when curved companion links are active */}
+              {linksOverlayActive && (
+                <div
+                  data-testid="grid_companion_links_legend"
+                  className="flex items-center justify-between gap-3 flex-wrap w-full max-w-[480px] text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
+                >
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <span
+                        aria-hidden="true"
+                        className="inline-block w-4 h-0.5 rounded-full bg-emerald-600 dark:bg-emerald-400"
+                      />
+                      <span className="font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]">
+                        {gridBeneficialLinkCount}
+                      </span>{' '}
+                      {language === 'en' ? 'beneficial' : 'soodne'}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <span
+                        aria-hidden="true"
+                        className="inline-block w-4 border-t-2 border-dashed border-red-600 dark:border-red-400"
+                      />
+                      <span className="font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]">
+                        {gridConflictLinkCount}
+                      </span>{' '}
+                      {language === 'en' ? 'conflict' : 'konflikt'}
+                    </span>
+                  </div>
+                  <span className="text-[10.5px]">
+                    {language === 'en' ? 'Hover curve or plant to inspect' : 'Liiguta kursor joonele või taimele'}
                   </span>
                 </div>
-                <span className="text-[10.5px]">
-                  {language === 'en'
-                    ? 'Hover curve or plant to inspect'
-                    : 'Liiguta kursor joonele või taimele'}
-                </span>
-              </div>
-            )}
+              )}
 
-            {/* Touch-Safe Occupied Grid Cell Action Bar */}
-            {inspectingCell && (
-              <div
-                data-testid="occupied_cell_action_bar"
-                className="w-full max-w-[480px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-2.5"
-              >
-                {(() => {
-                  const plantInfo = allPlants.find((p) => p.id === inspectingCell.planting.plantId);
-                  const familyName = plantInfo?.family || 'Taim';
-                  const canonicalFam = CropRotationEngine.normalizeFamily(familyName);
-                  const canSwapWithSelected =
-                    Boolean(selectedPlant) && selectedPlant!.id !== inspectingCell.planting.plantId;
-                  return (
-                    <>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <BotanicalPlantIcon
-                            plantId={inspectingCell.planting.plantId}
-                            plantName={inspectingCell.planting.plantName}
-                            size={28}
-                            ariaHidden
-                          />
-                          <div className="min-w-0">
-                            <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
-                              {inspectingCell.planting.plantName}
-                            </div>
-                            <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] truncate">
-                              {canonicalFam} · ({inspectingCell.x + 1}, {inspectingCell.y + 1})
-                              {plantInfo ? ` · ${plantInfo.spacingCm} cm` : ''}
+              {/* Touch-Safe Occupied Grid Cell Action Bar */}
+              {inspectingCell && (
+                <div
+                  data-testid="occupied_cell_action_bar"
+                  className="w-full max-w-[480px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-2.5"
+                >
+                  {(() => {
+                    const plantInfo = allPlants.find((p) => p.id === inspectingCell.planting.plantId);
+                    const familyName = plantInfo?.family || 'Taim';
+                    const canonicalFam = CropRotationEngine.normalizeFamily(familyName);
+                    const canSwapWithSelected =
+                      Boolean(selectedPlant) && selectedPlant!.id !== inspectingCell.planting.plantId;
+                    return (
+                      <>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <BotanicalPlantIcon
+                              plantId={inspectingCell.planting.plantId}
+                              plantName={inspectingCell.planting.plantName}
+                              size={28}
+                              ariaHidden
+                            />
+                            <div className="min-w-0">
+                              <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+                                {inspectingCell.planting.plantName}
+                              </div>
+                              <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] truncate">
+                                {canonicalFam} · ({inspectingCell.x + 1}, {inspectingCell.y + 1})
+                                {plantInfo ? ` · ${plantInfo.spacingCm} cm` : ''}
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        <button
-                          type="button"
-                          aria-label={language === 'en' ? 'Close cell inspector' : 'Sulge lahtri vaade'}
-                          onClick={() => setInspectingCell(null)}
-                          className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer shrink-0"
-                        >
-                          <X size={16} aria-hidden="true" />
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {canSwapWithSelected && selectedPlant && (
                           <button
                             type="button"
-                            data-testid="inspected_cell_swap_btn"
+                            aria-label={language === 'en' ? 'Close cell inspector' : 'Sulge lahtri vaade'}
+                            onClick={() => setInspectingCell(null)}
+                            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer shrink-0"
+                          >
+                            <X size={16} aria-hidden="true" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {canSwapWithSelected && selectedPlant && (
+                            <button
+                              type="button"
+                              data-testid="inspected_cell_swap_btn"
+                              onClick={() => {
+                                captureUndoSnapshot();
+                                onPlantInCell(bed.id, selectedPlant, inspectingCell.x, inspectingCell.y, writeWave);
+                                setInspectingCell(null);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                            >
+                              <ArrowLeftRight size={13} aria-hidden="true" />
+                              <span>
+                                {language === 'en'
+                                  ? `Replace with ${selectedPlant.name}`
+                                  : `Asenda: ${selectedPlant.name}`}
+                              </span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('harvest')}
+                            className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                          >
+                            <Scale size={13} aria-hidden="true" />
+                            <span>{language === 'en' ? 'Log harvest' : 'Logi saak'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            aria-pressed={showDesktopGrowthChart}
+                            onClick={() => setShowDesktopGrowthChart((prev) => !prev)}
+                            className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                          >
+                            <LineChart size={13} aria-hidden="true" />
+                            <span>{language === 'en' ? 'Growth' : 'Kasv'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            data-testid="inspected_cell_remove_btn"
                             onClick={() => {
                               captureUndoSnapshot();
-                              onPlantInCell(bed.id, selectedPlant, inspectingCell.x, inspectingCell.y, writeWave);
+                              onRemoveFromCell(bed.id, inspectingCell.x, inspectingCell.y, writeWave);
                               setInspectingCell(null);
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-danger-text,#8C1D18)] text-xs font-bold cursor-pointer whitespace-nowrap"
                           >
-                            <ArrowLeftRight size={13} aria-hidden="true" />
-                            <span>
-                              {language === 'en'
-                                ? `Replace with ${selectedPlant.name}`
-                                : `Asenda: ${selectedPlant.name}`}
-                            </span>
+                            <Trash2 size={13} aria-hidden="true" />
+                            <span>{language === 'en' ? 'Remove' : 'Eemalda'}</span>
                           </button>
+                        </div>
+
+                        {showDesktopGrowthChart && plantInfo && (
+                          <Suspense fallback={null}>
+                            <PlantGrowthProgressChart planting={inspectingCell.planting} plant={plantInfo} />
+                          </Suspense>
                         )}
-
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab('harvest')}
-                          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold cursor-pointer whitespace-nowrap"
-                        >
-                          <Scale size={13} aria-hidden="true" />
-                          <span>{language === 'en' ? 'Log harvest' : 'Logi saak'}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          aria-pressed={showDesktopGrowthChart}
-                          onClick={() => setShowDesktopGrowthChart((prev) => !prev)}
-                          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold cursor-pointer whitespace-nowrap"
-                        >
-                          <LineChart size={13} aria-hidden="true" />
-                          <span>{language === 'en' ? 'Growth' : 'Kasv'}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          data-testid="inspected_cell_remove_btn"
-                          onClick={() => {
-                            captureUndoSnapshot();
-                            onRemoveFromCell(bed.id, inspectingCell.x, inspectingCell.y, writeWave);
-                            setInspectingCell(null);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-danger-text,#8C1D18)] text-xs font-bold cursor-pointer whitespace-nowrap"
-                        >
-                          <Trash2 size={13} aria-hidden="true" />
-                          <span>{language === 'en' ? 'Remove' : 'Eemalda'}</span>
-                        </button>
-                      </div>
-
-                      {showDesktopGrowthChart && plantInfo && (
-                        <Suspense fallback={null}>
-                          <PlantGrowthProgressChart planting={inspectingCell.planting} plant={plantInfo} />
-                        </Suspense>
-                      )}
-                    </>
-                  );
-                })()}
-              </div>
-            )}
-          </>
-        )}
-      </div>
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       )}
 
       {/* Active Workspace Tab Content */}

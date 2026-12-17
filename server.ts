@@ -316,155 +316,120 @@ function setAdvisorQuotaHeaders(res: Response, quota: GardenAdvisorQuotaSnapshot
   res.setHeader('X-Kulv-Advisor-Reset', quota.resetAt);
 }
 
-export function createWeatherLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
+interface EndpointRateLimiterOptions {
+  limit: number;
+  endpoint?: string;
+  error: string;
+  code?: string;
+  logExceeded?: boolean;
+}
+
+function createEndpointRateLimiter(
+  opts: EndpointRateLimiterOptions,
+  trustProxyHops: number = getTrustProxyHops()
+): RequestHandler {
   return rateLimit({
     windowMs: 60_000,
-    limit: 30,
+    limit: opts.limit,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
     handler: (req: Request, res: Response) => {
-      const requestId =
-        typeof res.locals.requestId === 'string' ? res.locals.requestId : sanitizeRequestId(req.header('x-request-id'));
-      console.warn(
-        JSON.stringify({
-          timestamp: new Date().toISOString(),
-          level: 'warn',
-          type: 'rate_limit_exceeded',
-          requestId,
-          endpoint: '/api/weather'
-        })
-      );
+      if (opts.logExceeded) {
+        const requestId =
+          typeof res.locals.requestId === 'string'
+            ? res.locals.requestId
+            : sanitizeRequestId(req.header('x-request-id'));
+        console.warn(
+          JSON.stringify({
+            timestamp: new Date().toISOString(),
+            level: 'warn',
+            type: 'rate_limit_exceeded',
+            requestId,
+            endpoint: opts.endpoint
+          })
+        );
+      }
       if (!res.getHeader('Retry-After')) {
         res.setHeader('Retry-After', '60');
       }
       res.status(429).json({
-        error: 'Too many weather requests, please try again later.',
+        error: opts.error,
+        ...(opts.code ? { code: opts.code } : {}),
         retryAfterSeconds: 60
       });
     }
   });
+}
+
+export function createWeatherLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
+  return createEndpointRateLimiter(
+    {
+      limit: 30,
+      endpoint: '/api/weather',
+      error: 'Too many weather requests, please try again later.',
+      logExceeded: true
+    },
+    trustProxyHops
+  );
 }
 
 export function createDiagnosisLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
-  return rateLimit({
-    windowMs: 60_000,
-    limit: 12,
-    standardHeaders: 'draft-7',
-    legacyHeaders: false,
-    keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
-    handler: (req: Request, res: Response) => {
-      const requestId =
-        typeof res.locals.requestId === 'string' ? res.locals.requestId : sanitizeRequestId(req.header('x-request-id'));
-      console.warn(
-        JSON.stringify({
-          timestamp: new Date().toISOString(),
-          level: 'warn',
-          type: 'rate_limit_exceeded',
-          requestId,
-          endpoint: '/api/diagnose-plant'
-        })
-      );
-      if (!res.getHeader('Retry-After')) {
-        res.setHeader('Retry-After', '60');
-      }
-      res.status(429).json({
-        error: 'Too many plant diagnosis requests, please wait a minute and try again.',
-        code: 'RATE_LIMITED',
-        retryAfterSeconds: 60
-      });
-    }
-  });
+  return createEndpointRateLimiter(
+    {
+      limit: 12,
+      endpoint: '/api/diagnose-plant',
+      error: 'Too many plant diagnosis requests, please wait a minute and try again.',
+      code: 'RATE_LIMITED',
+      logExceeded: true
+    },
+    trustProxyHops
+  );
 }
 
 export function createAdvisorLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
-  return rateLimit({
-    windowMs: 60_000,
-    limit: 18,
-    standardHeaders: 'draft-7',
-    legacyHeaders: false,
-    keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
-    handler: (req: Request, res: Response) => {
-      const requestId =
-        typeof res.locals.requestId === 'string' ? res.locals.requestId : sanitizeRequestId(req.header('x-request-id'));
-      console.warn(
-        JSON.stringify({
-          timestamp: new Date().toISOString(),
-          level: 'warn',
-          type: 'rate_limit_exceeded',
-          requestId,
-          endpoint: '/api/garden-advisor'
-        })
-      );
-      if (!res.getHeader('Retry-After')) {
-        res.setHeader('Retry-After', '60');
-      }
-      res.status(429).json({
-        error: 'Too many garden advisor requests, please wait a minute and try again.',
-        code: 'RATE_LIMITED',
-        retryAfterSeconds: 60
-      });
-    }
-  });
+  return createEndpointRateLimiter(
+    {
+      limit: 18,
+      endpoint: '/api/garden-advisor',
+      error: 'Too many garden advisor requests, please wait a minute and try again.',
+      code: 'RATE_LIMITED',
+      logExceeded: true
+    },
+    trustProxyHops
+  );
 }
 
 export function createBillingLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
-  return rateLimit({
-    windowMs: 60_000,
-    limit: 20,
-    standardHeaders: 'draft-7',
-    legacyHeaders: false,
-    keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
-    handler: (_req: Request, res: Response) => {
-      if (!res.getHeader('Retry-After')) {
-        res.setHeader('Retry-After', '60');
-      }
-      res.status(429).json({
-        error: 'Too many billing requests, please wait a minute and try again.',
-        code: 'RATE_LIMITED',
-        retryAfterSeconds: 60
-      });
-    }
-  });
+  return createEndpointRateLimiter(
+    {
+      limit: 20,
+      error: 'Too many billing requests, please wait a minute and try again.',
+      code: 'RATE_LIMITED'
+    },
+    trustProxyHops
+  );
 }
 
 export function createApiLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
-  return rateLimit({
-    windowMs: 60_000,
-    limit: 120,
-    standardHeaders: 'draft-7',
-    legacyHeaders: false,
-    keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
-    handler: (_req: Request, res: Response) => {
-      if (!res.getHeader('Retry-After')) {
-        res.setHeader('Retry-After', '60');
-      }
-      res.status(429).json({
-        error: 'Too many API requests, please try again later.',
-        retryAfterSeconds: 60
-      });
-    }
-  });
+  return createEndpointRateLimiter(
+    {
+      limit: 120,
+      error: 'Too many API requests, please try again later.'
+    },
+    trustProxyHops
+  );
 }
 
 export function createWebhookLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
-  return rateLimit({
-    windowMs: 60_000,
-    limit: 120,
-    standardHeaders: 'draft-7',
-    legacyHeaders: false,
-    keyGenerator: createTrustedIpKeyGenerator(trustProxyHops),
-    handler: (_req: Request, res: Response) => {
-      if (!res.getHeader('Retry-After')) {
-        res.setHeader('Retry-After', '60');
-      }
-      res.status(429).json({
-        error: 'Too many webhook requests, please retry shortly.',
-        code: 'RATE_LIMITED',
-        retryAfterSeconds: 60
-      });
-    }
-  });
+  return createEndpointRateLimiter(
+    {
+      limit: 120,
+      error: 'Too many webhook requests, please retry shortly.',
+      code: 'RATE_LIMITED'
+    },
+    trustProxyHops
+  );
 }
 
 const SAFE_REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
@@ -637,6 +602,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   // Skip global 100kb parser for /api/diagnose-plant so diagnosisLimiter runs before 5mb body parsing
   const defaultJsonParser = express.json({ limit: '100kb' });
   const diagnosisJsonParser = express.json({ limit: '5mb' });
+
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.path === '/api/diagnose-plant') {
       return next();
@@ -1452,6 +1418,14 @@ export async function registerStaticServing(app: Express): Promise<void> {
     })
   );
 
+  const indexPath = path.join(distPath, 'index.html');
+  let cachedIndexHtml: string | null = null;
+  try {
+    cachedIndexHtml = fs.readFileSync(indexPath, 'utf8');
+  } catch {
+    cachedIndexHtml = null;
+  }
+
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'GET') {
       return next();
@@ -1473,20 +1447,17 @@ export async function registerStaticServing(app: Express): Promise<void> {
       return res.status(404).type('text/plain').send('Asset not found');
     }
 
-    const indexPath = path.join(distPath, 'index.html');
     const origin = resolvePublicOrigin(process.env, req, {
       trustForwardedHeaders: getTrustProxyHops() > 0
     });
-    try {
-      const rawHtml = fs.readFileSync(indexPath, 'utf8');
-      const html = injectAbsoluteSeoUrls(rawHtml, origin);
+    if (cachedIndexHtml !== null) {
+      const html = injectAbsoluteSeoUrls(cachedIndexHtml, origin);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).send(html);
-    } catch {
-      res.setHeader('Cache-Control', 'no-store');
-      return res.sendFile(indexPath);
     }
+    res.setHeader('Cache-Control', 'no-store');
+    return res.sendFile(indexPath);
   });
 
   app.use((_req: Request, res: Response) => {

@@ -1,5 +1,6 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Point2D } from '../../types';
+import { useYardStore } from '../../stores/yardStore';
 import {
   DEFAULT_ZOOM,
   DEFAULT_PAN_OFFSET,
@@ -45,6 +46,18 @@ export function useYardCamera({
 }: UseYardCameraParams): YardCameraController {
   const [zoom, setZoomState] = useState<number>(DEFAULT_ZOOM);
   const [panOffset, setPanOffset] = useState<PanOffset>(DEFAULT_PAN_OFFSET);
+
+  // Sync external store camera requests (e.g. CadastralPlotSearchDialog) into active canvas camera
+  useEffect(() => {
+    return useYardStore.subscribe((state, prev) => {
+      if (state.zoom !== prev.zoom) {
+        setZoomState(clampZoom(state.zoom));
+      }
+      if (state.panOffset.x !== prev.panOffset.x || state.panOffset.y !== prev.panOffset.y) {
+        setPanOffset(state.panOffset);
+      }
+    });
+  }, []);
 
   const setZoom: React.Dispatch<React.SetStateAction<number>> = useCallback((next) => {
     setZoomState((prev) => clampZoom(typeof next === 'function' ? next(prev) : next));

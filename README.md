@@ -10,8 +10,7 @@ Põhjamaine aia- ja taimekasvatuse planeerija veebirakendus (React + Vite + Type
 - **Peenrad (Aia plaan)**: Interaktiivne peenarde ja kasvuhoonete planeerija, 2D ruudustiku visualiseerija, lohista-ja-aseta (drag-and-drop) taimede dokk, naabrusmõjude kontroll (head ja halvad naabrid) ning päikesetundide analüüs.
 - **Taimed (Entsüklopeedia)**: Eesti kliimasse sobivate köögiviljade, ürtide ja marjade kataloog. Sordid, idanemisajad, külvisügavused ja vahekaugused. Võimalus lisada oma sorte.
 - **Kalender**: Põhjamaine külvi- ja saagikalender kevadise ja sügisese öökülma kuupäevade baasil.
-- **Päevik**: Aiapäevik tähelepanekute, saagikuse ja ilmamärkmete talletamiseks.
-- **Ettekasvatus & Telk**: Siseruumide ja kasvuhoone mikrokliima jälgimine (temperatuur, niiskus, VPD).
+- **Päevik**: Aiapäevik tähelepanekute, saagikuse, taimekliiniku analüüside ja ilmamärkmete talletamiseks.
 - **Seaded & Värvipaletid**: Toetab palette "Päevakas aed" (Meadow), "KÜLV klassikaline", "Gruvbox" ja "Catppuccin" ning kohalikke Eesti asukohapresette.
 
 ---
@@ -19,6 +18,7 @@ Põhjamaine aia- ja taimekasvatuse planeerija veebirakendus (React + Vite + Type
 ## Nõuded ja Pakitihaldur (Package Manager Requirement)
 
 **TÄHTIS / IMPORTANT**: KÜLV kasutab kanoonilise ja ainsa paketihaldurina **`npm`**-i (`package-lock.json`).
+
 - Teised paketihaldurid (`bun`, `yarn`, `pnpm`) on repositooriumis keelatud.
 - Lock-faili `bun.lock` ega `yarn.lock` ei tohi repositooriumi lisada.
 - Node.js versioon: **22.x LTS** (või uuem).
@@ -74,13 +74,13 @@ npm run test:e2e
 
 Kõik serveri seadistused toimuvad läbi keskkonnamuutujate. Klientrakendus (Vite SPA) ei oma ligipääsu serveri saladustele.
 
-| Muutuja (Variable) | Tüüp / Vaikimisi | Kirjeldus / Otstarve |
-| :--- | :--- | :--- |
-| `PORT` | `number` (vaikimisi `3000`) | HTTP serveri kuulamisport. |
-| `HOST` | `string` (vaikimisi `0.0.0.0`) | Serveri võrguliidese aadress. |
-| `CORS_ORIGINS` | `string` (komaeraldusega) | Lubatud CORS päringute domeenid (nt `https://app.kulv.ee,http://localhost:3000`). |
-| `OPENWEATHER_API_KEY` | `string` (valikuline) | OpenWeatherMap API võti ilmapäringute vahendamiseks (`/api/weather`). Kui puudub, tagastab API mõistliku ja ohutu lokaalse tagavaravastuse (offline/fallback). |
-| `NODE_ENV` | `string` (`production` / `development`) | Tootmisrežiimi lipp. Määrab karmi CSP, HSTS päised ja staatilise `dist/` serveerimise. |
+| Muutuja (Variable)    | Tüüp / Vaikimisi                        | Kirjeldus / Otstarve                                                                                                                                           |
+| :-------------------- | :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                | `number` (vaikimisi `3000`)             | HTTP serveri kuulamisport.                                                                                                                                     |
+| `HOST`                | `string` (vaikimisi `0.0.0.0`)          | Serveri võrguliidese aadress.                                                                                                                                  |
+| `CORS_ORIGINS`        | `string` (komaeraldusega)               | Lubatud CORS päringute domeenid (nt `https://app.kulv.ee,http://localhost:3000`).                                                                              |
+| `OPENWEATHER_API_KEY` | `string` (valikuline)                   | OpenWeatherMap API võti ilmapäringute vahendamiseks (`/api/weather`). Kui puudub, tagastab API mõistliku ja ohutu lokaalse tagavaravastuse (offline/fallback). |
+| `NODE_ENV`            | `string` (`production` / `development`) | Tootmisrežiimi lipp. Määrab karmi CSP, HSTS päised ja staatilise `dist/` serveerimise.                                                                         |
 
 Vaata ka näidisfaili `.env.example`.
 

@@ -1,5 +1,6 @@
-import React, { Suspense, useState, useMemo, useEffect } from 'react';
+import React, { Suspense, useState, useMemo, useEffect, useDeferredValue } from 'react';
 import { useGarden } from '../context/GardenContext';
+import { useTablistNavigation } from '../hooks/useTablistNavigation';
 import { Plant } from '../types';
 import { PlantCard } from '../components/PlantCard';
 import { EmptyState } from '../components/common/EmptyState';
@@ -71,7 +72,13 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
   const comfortPrefs = useComfortPreferences();
 
   const [screenMode, setScreenMode] = useState<PlantsScreenMode>('catalog');
+  const handleScreenModeTabKeyDown = useTablistNavigation(
+    ['catalog', 'matrix', 'guilds'] as const,
+    screenMode,
+    setScreenMode
+  );
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [intentFilter, setIntentFilter] = useState<IntentFilter>('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -89,10 +96,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
     }
   }, [comfortPrefs.calmFocusMode]);
 
-  const todayParts = useMemo(
-    () => getTodayPartsInTimeZone(DEFAULT_GARDEN_TIMEZONE),
-    []
-  );
+  const todayParts = useMemo(() => getTodayPartsInTimeZone(DEFAULT_GARDEN_TIMEZONE), []);
   const currentMonthShort = useMemo(
     () => getMonthLabel(todayParts.month, language, 'short'),
     [todayParts.month, language]
@@ -199,7 +203,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
   };
 
   const filteredPlants = useMemo(() => {
-    const q = normalizeEstonianSearch(searchQuery);
+    const q = normalizeEstonianSearch(deferredSearchQuery);
     const list = plants.filter((plant) => {
       // 1. Diacritic-insensitive Text Search
       const matchesQuery =
@@ -286,7 +290,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
     });
   }, [
     plants,
-    searchQuery,
+    deferredSearchQuery,
     intentFilter,
     plantMetaById,
     selectedCategory,
@@ -303,15 +307,9 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
       {/* Modern Botanical Herbarium Encyclopedia Masthead */}
       <header className="p-4 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-4 kulv-organic-enter">
         <div
-          className={`grid grid-cols-1 gap-5 ${
-            comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
-          }`}
+          className={`grid grid-cols-1 gap-5 ${comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'}`}
         >
-          <div
-            className={`min-w-0 flex flex-col gap-3.5 ${
-              comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'
-            }`}
-          >
+          <div className={`min-w-0 flex flex-col gap-3.5 ${comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'}`}>
             <div className="min-w-0">
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                 <h1
@@ -346,11 +344,13 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
               <div
                 role="tablist"
                 aria-label={language === 'en' ? 'Plant encyclopedia views' : 'Taimede vaated'}
+                onKeyDown={handleScreenModeTabKeyDown}
                 className="kulv-segmented-control max-w-full overflow-x-auto"
               >
                 <button
                   type="button"
                   role="tab"
+                  tabIndex={screenMode === 'catalog' ? 0 : -1}
                   aria-selected={screenMode === 'catalog'}
                   data-testid="plants_tab_catalog"
                   onClick={() => setScreenMode('catalog')}
@@ -365,6 +365,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                 <button
                   type="button"
                   role="tab"
+                  tabIndex={screenMode === 'matrix' ? 0 : -1}
                   aria-selected={screenMode === 'matrix'}
                   data-testid="plants_tab_companion_matrix"
                   onClick={() => setScreenMode('matrix')}
@@ -379,6 +380,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                 <button
                   type="button"
                   role="tab"
+                  tabIndex={screenMode === 'guilds' ? 0 : -1}
                   aria-selected={screenMode === 'guilds'}
                   data-testid="plants_tab_nordic_guilds"
                   onClick={() => setScreenMode('guilds')}
@@ -519,10 +521,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   id: 'sow_now' as const,
                   testId: 'plant_intent_sow_now',
                   icon: <Sprout size={14} aria-hidden="true" />,
-                  label:
-                    language === 'en'
-                      ? `Sow now (${currentMonthShort})`
-                      : `Külva nüüd (${currentMonthShort})`,
+                  label: language === 'en' ? `Sow now (${currentMonthShort})` : `Külva nüüd (${currentMonthShort})`,
                   count: intentCounts.sow_now
                 },
                 {
@@ -627,7 +626,9 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                       onChange={(e) => setWaterFilter(e.target.value as WaterFilter)}
                       className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs sm:text-[13px] text-[var(--kulv-text,#2A2E24)]"
                     >
-                      <option value="all">{language === 'en' ? 'All water requirements' : 'Kõik kastmisvajadused'}</option>
+                      <option value="all">
+                        {language === 'en' ? 'All water requirements' : 'Kõik kastmisvajadused'}
+                      </option>
                       <option value="low">{language === 'en' ? 'Low (drought-tolerant)' : 'Madal (põuakindel)'}</option>
                       <option value="medium">{language === 'en' ? 'Moderate' : 'Mõõdukas'}</option>
                       <option value="high">{language === 'en' ? 'High (moist soil)' : 'Kõrge (niiske muld)'}</option>
@@ -653,9 +654,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                       <option value="indoor">
                         {language === 'en' ? 'Indoor pre-grow' : 'Ettekasvatus toas/kasvuhoones'}
                       </option>
-                      <option value="direct">
-                        {language === 'en' ? 'Direct sow outdoors' : 'Otsekülv avamaale'}
-                      </option>
+                      <option value="direct">{language === 'en' ? 'Direct sow outdoors' : 'Otsekülv avamaale'}</option>
                     </select>
                   </div>
 
@@ -681,9 +680,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                       <option value="late-spring">
                         {language === 'en' ? 'Late Spring (May)' : 'Hiliskevad (Mai)'}
                       </option>
-                      <option value="summer">
-                        {language === 'en' ? 'Summer (Jun–Jul)' : 'Suvi (Juuni–Juuli)'}
-                      </option>
+                      <option value="summer">{language === 'en' ? 'Summer (Jun–Jul)' : 'Suvi (Juuni–Juuli)'}</option>
                       <option value="autumn">
                         {language === 'en' ? 'Autumn Sow (Aug–Oct)' : 'Sügiskülv (August–Oktoober)'}
                       </option>

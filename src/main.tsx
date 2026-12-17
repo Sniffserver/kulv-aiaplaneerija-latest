@@ -21,11 +21,9 @@ export interface EssentialModulesBundle {
 export function getRuntimeCspNonce(): string | null {
   if (typeof document === 'undefined') return null;
 
-  const metaNonce =
-    document.querySelector('meta[name="csp-nonce"]')?.getAttribute('content')?.trim() || null;
+  const metaNonce = document.querySelector('meta[name="csp-nonce"]')?.getAttribute('content')?.trim() || null;
   const mainScript = document.getElementById('kulv-main-entry') as HTMLScriptElement | null;
-  const scriptNonce =
-    mainScript?.nonce?.trim() || mainScript?.getAttribute('nonce')?.trim() || null;
+  const scriptNonce = mainScript?.nonce?.trim() || mainScript?.getAttribute('nonce')?.trim() || null;
 
   if (metaNonce === CSP_NONCE_PLACEHOLDER || scriptNonce === CSP_NONCE_PLACEHOLDER) {
     throw new Error('Unreplaced CSP nonce placeholder detected in HTML entry');
@@ -83,8 +81,7 @@ function renderPreloadRecoveryFallback(rootElement: HTMLElement | null, errorMes
 
   const body = document.createElement('p');
   body.className = 'text-sm opacity-80';
-  body.textContent =
-    'Üks vajalikest rakenduse moodulitest ei vastanud oodatud kujul. Palun värskenda lehte.';
+  body.textContent = 'Üks vajalikest rakenduse moodulitest ei vastanud oodatud kujul. Palun värskenda lehte.';
 
   const details = document.createElement('p');
   details.className = 'text-xs font-mono opacity-60 break-words';
@@ -92,8 +89,7 @@ function renderPreloadRecoveryFallback(rootElement: HTMLElement | null, errorMes
 
   const button = document.createElement('button');
   button.type = 'button';
-  button.className =
-    'px-4 py-2 rounded-lg bg-[#2D5016] text-white text-sm font-medium cursor-pointer';
+  button.className = 'px-4 py-2 rounded-lg bg-[#2D5016] text-white text-sm font-medium cursor-pointer';
   button.textContent = 'Laadi uuesti / Reload';
   button.addEventListener('click', () => {
     window.location.reload();
@@ -112,14 +108,7 @@ export async function validateEssentialModules(): Promise<EssentialModulesBundle
   const cspNonce = getRuntimeCspNonce();
   applyCspNonceToPreloadLinks(cspNonce);
 
-  const [
-    typesMod,
-    translationsMod,
-    storageDbMod,
-    yardStoreMod,
-    gardenContextMod,
-    appMod
-  ] = await Promise.all([
+  const [typesMod, translationsMod, storageDbMod, yardStoreMod, gardenContextMod, appMod] = await Promise.all([
     import('./types'),
     import('./i18n/translations'),
     import('./logic/storageDb'),
@@ -134,10 +123,7 @@ export async function validateEssentialModules(): Promise<EssentialModulesBundle
   if (!translationsMod?.TRANSLATIONS || typeof translationsMod.TRANSLATIONS !== 'object') {
     throw new Error('Essential module ./i18n/translations missing TRANSLATIONS export');
   }
-  if (
-    typeof storageDbMod?.getStoredItem !== 'function' ||
-    typeof storageDbMod?.setStoredItem !== 'function'
-  ) {
+  if (typeof storageDbMod?.getStoredItem !== 'function' || typeof storageDbMod?.setStoredItem !== 'function') {
     throw new Error('Essential module ./logic/storageDb missing storage exports');
   }
   if (typeof yardStoreMod?.useYardStore !== 'function') {
@@ -158,23 +144,12 @@ export async function validateEssentialModules(): Promise<EssentialModulesBundle
   };
 }
 
-function registerBenchmarkGlobals(
-  useYardStore: typeof import('./stores/yardStore').useYardStore
-): void {
+function registerBenchmarkGlobals(useYardStore: typeof import('./stores/yardStore').useYardStore): void {
   if (typeof window === 'undefined') return;
 
   (window as any).__useYardStore = useYardStore;
   (window as any).__loadBenchmarkPlan = (count: number) => {
-    const categories: any[] = [
-      'bed',
-      'structure',
-      'tree',
-      'shrub',
-      'hedge',
-      'path',
-      'water',
-      'furniture'
-    ];
+    const categories: any[] = ['bed', 'structure', 'tree', 'shrub', 'hedge', 'path', 'water', 'furniture'];
     const entities: GardenEntity[] = [];
     for (let i = 0; i < count; i++) {
       const category = categories[i % categories.length];
@@ -235,7 +210,11 @@ async function bootstrapApp(): Promise<void> {
       registerBenchmarkGlobals(useYardStore);
     }
 
-    pwaMod.initPwaLifecycle();
+    if (document.readyState === 'complete') {
+      pwaMod.initPwaLifecycle();
+    } else {
+      window.addEventListener('load', () => pwaMod.initPwaLifecycle(), { once: true });
+    }
 
     const { AuthProvider } = authMod;
     const { CloudSyncProvider } = cloudSyncMod;

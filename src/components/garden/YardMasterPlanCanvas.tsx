@@ -33,19 +33,13 @@ const CompanionConnectionTooltip = lazyWithRetry(() =>
 const CompanionInspectorPanel = lazyWithRetry(() =>
   import('./CompanionInspectorPanel').then((m) => ({ default: m.CompanionInspectorPanel }))
 );
-const CompanionLegend = lazyWithRetry(() =>
-  import('./CompanionLegend').then((m) => ({ default: m.CompanionLegend }))
-);
+const CompanionLegend = lazyWithRetry(() => import('./CompanionLegend').then((m) => ({ default: m.CompanionLegend })));
 import { YardPlanToolbar } from './YardPlanToolbar';
 import { BedInspector } from './BedInspector';
 import { YardShortcutsModal, YardPresetsModal, YardPresetToast } from './YardPlanModals';
 import { YardDrawingStatusBanners, YardCanvasOverlayChrome } from './YardCanvasHud';
 import { YardSidebarInspector } from './YardSidebarInspector';
-import {
-  YardSvgDefs,
-  YardGridSurfaceLayer,
-  YardBoundaryAndChromeLayer
-} from './layers/YardGridAndBoundaryLayer';
+import { YardSvgDefs, YardGridSurfaceLayer, YardBoundaryAndChromeLayer } from './layers/YardGridAndBoundaryLayer';
 import { YardShadowsLayer, RenderedShadowItem } from './layers/YardShadowsLayer';
 import { YardEntitiesLayer } from './layers/YardEntitiesLayer';
 import { YardInteractionOverlayLayer } from './layers/YardInteractionOverlayLayer';
@@ -140,6 +134,17 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   const [drawError, setDrawError] = useState<string | null>(null);
   const [isEditingShape, setIsEditingShape] = useState<boolean>(false);
   const [draggingVertexIdx, setDraggingVertexIdx] = useState<number | null>(null);
+  const [vertexDragPreview, setVertexDragPreview] = useState<{
+    id: string;
+    x: number;
+    y: number;
+    width: number;
+    length: number;
+    customPolygon: Point2D[];
+    geometry: NonNullable<GardenEntity['bedData']>['geometry'];
+  } | null>(null);
+  const vertexDragPreviewRef = useRef(vertexDragPreview);
+  vertexDragPreviewRef.current = vertexDragPreview;
   const [solarHour, setSolarHour] = useState<number>(14.0);
   const [isSimulatingSun] = useState<boolean>(true);
   const [showSunHeatmap, setShowSunHeatmap] = useState<boolean>(false);
@@ -394,9 +399,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     };
     addEntity(copyEntity);
     selection.setSelectedEntityId(copyId);
-    showActionToast(
-      language === 'en' ? `Duplicated "${entity.name}"` : `Dubleeritud: "${entity.name}"`
-    );
+    showActionToast(language === 'en' ? `Duplicated "${entity.name}"` : `Dubleeritud: "${entity.name}"`);
   }, [selection, language, yardWidth, yardLength, addEntity, showActionToast]);
 
   const handleDeleteSelected = useCallback(() => {
@@ -404,9 +407,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     const removedName = selection.selectedEntity.name;
     deleteEntity(selection.selectedEntity.id, true);
     selection.setSelectedEntityId(null);
-    showActionToast(
-      language === 'en' ? `Moved "${removedName}" to trash` : `"${removedName}" tõsteti prügikasti`
-    );
+    showActionToast(language === 'en' ? `Moved "${removedName}" to trash` : `"${removedName}" tõsteti prügikasti`);
   }, [selection, deleteEntity, showActionToast, language]);
 
   const canEditSelectedShape = Boolean(
@@ -462,16 +463,75 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     [yardWidth, yardLength, updateEntity]
   );
 
+  const commitVertexDrag = useCallback(() => {
+    const preview = vertexDragPreviewRef.current;
+    setDraggingVertexIdx(null);
+    if (!preview) return;
+    setVertexDragPreview(null);
+    const ent = plan.entities.find((e) => e.id === preview.id);
+    if (!ent) return;
+    updateEntity(ent.id, {
+      x: preview.x,
+      y: preview.y,
+      width: preview.width,
+      length: preview.length,
+      shapeType: 'polygon',
+      customPolygon: preview.customPolygon,
+      bedData: {
+        type: ent.bedData?.type || 'raisedBed',
+        coverType: ent.bedData?.coverType || 'none',
+        plantings: ent.bedData?.plantings || [],
+        calculatedSunHours: ent.bedData?.calculatedSunHours || 7.5,
+        ...ent.bedData,
+        geometry: preview.geometry
+      }
+    });
+  }, [plan.entities, updateEntity]);
+
   const handleMouseMove = useCallback(
     (e: React.MouseEvent) => {
       if (draggingVertexIdx !== null && isEditingShape && selection.selectedEntity) {
         const worldPt = camera.getSnappedWorldPoint(e.clientX, e.clientY);
         const ent = selection.selectedEntity;
+        const preview = vertexDragPreviewRef.current;
+        const baseX = preview && preview.id === ent.id ? preview.x : ent.x;
+        const baseY = preview && preview.id === ent.id ? preview.y : ent.y;
+        const baseWidth = preview && preview.id === ent.id ? preview.width : ent.width;
+        const baseLength = preview && preview.id === ent.id ? preview.length : ent.length;
+        const baseGeometry =
+          preview && preview.id === ent.id
+            ? preview.geometry
+            : ent.bedData?.geometry ||
+              (ent.shapeType === 'polygon' && ent.customPolygon && ent.customPolygon.length >= 3
+                ? { type: 'polygon' as const, points: ent.customPolygon }
+                : undefined);
+
+        const currentGeom = resolveBedGeometry({
+          width: baseWidth,
+          length: baseLength,
+          geometry: baseGeometry
+        });
         const localPt = {
-          x: Math.round((worldPt.x - ent.x) * 100) / 100,
-          y: Math.round((worldPt.y - ent.y) * 100) / 100
+          x: Math.round((worldPt.x - baseX) * 100) / 100,
+          y: Math.round((worldPt.y - baseY) * 100) / 100
         };
-        applySelectedBedVertexMutation(ent, (geom) => movePolygonVertex(geom, draggingVertexIdx, localPt));
+        const res = movePolygonVertex(currentGeom, draggingVertexIdx, localPt);
+        if (!res.ok || !res.geometry || (res.geometry.type !== 'polygon' && res.geometry.type !== 'freeform')) {
+          if (res.error) setDrawError(res.error);
+          return;
+        }
+        setDrawError(null);
+        const nextX = Math.max(0, Math.min(yardWidth - res.width, Math.round((baseX + res.offsetDx) * 100) / 100));
+        const nextY = Math.max(0, Math.min(yardLength - res.length, Math.round((baseY + res.offsetDy) * 100) / 100));
+        setVertexDragPreview({
+          id: ent.id,
+          x: nextX,
+          y: nextY,
+          width: res.width,
+          length: res.length,
+          customPolygon: res.geometry.points,
+          geometry: res.geometry
+        });
         return;
       }
       if (!drag.draggedEntityId) {
@@ -480,7 +540,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
       }
       drag.processDragMove(e.clientX, e.clientY);
     },
-    [draggingVertexIdx, isEditingShape, selection, camera, applySelectedBedVertexMutation, drag]
+    [draggingVertexIdx, isEditingShape, selection, camera, yardWidth, yardLength, drag]
   );
 
   // Selected entity static overlap warning (non-blocking)
@@ -498,13 +558,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
       spatialIndex,
       isLayerVisible
     });
-  }, [
-    drag.dragOverlapWarning,
-    selection.selectedEntityId,
-    selection.selectedEntity,
-    spatialIndex,
-    isLayerVisible
-  ]);
+  }, [drag.dragOverlapWarning, selection.selectedEntityId, selection.selectedEntity, spatialIndex, isLayerVisible]);
 
   const overlappingEntityIds = useMemo(() => {
     const ids = new Set<string>();
@@ -569,6 +623,31 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     const rows = Math.max(2, Math.round(selectedMatchedBed.width / 0.5));
     return cols * rows;
   }, [selectedMatchedBed]);
+
+  const renderedEntities = useMemo(() => {
+    if (!vertexDragPreview) return activeEntities;
+    return activeEntities.map((ent) =>
+      ent.id === vertexDragPreview.id
+        ? {
+            ...ent,
+            x: vertexDragPreview.x,
+            y: vertexDragPreview.y,
+            width: vertexDragPreview.width,
+            length: vertexDragPreview.length,
+            shapeType: 'polygon' as const,
+            customPolygon: vertexDragPreview.customPolygon,
+            bedData: {
+              type: ent.bedData?.type || 'raisedBed',
+              coverType: ent.bedData?.coverType || 'none',
+              plantings: ent.bedData?.plantings || [],
+              calculatedSunHours: ent.bedData?.calculatedSunHours || 7.5,
+              ...ent.bedData,
+              geometry: vertexDragPreview.geometry
+            }
+          }
+        : ent
+    );
+  }, [activeEntities, vertexDragPreview]);
 
   return (
     <div className="flex flex-col gap-2.5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 relative">
@@ -741,9 +820,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                   className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                 >
                   <Sprout size={14} aria-hidden="true" />
-                  <span>
-                    {language === 'en' ? `Plant in ${beds[0].name}` : `Istuta: ${beds[0].name}`}
-                  </span>
+                  <span>{language === 'en' ? `Plant in ${beds[0].name}` : `Istuta: ${beds[0].name}`}</span>
                 </button>
               )}
             </>
@@ -790,23 +867,19 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
         >
           <svg
             ref={svgRef}
-            role="img"
+            role="group"
             aria-label={language === 'en' ? 'Interactive 2D yard master plan' : 'Interaktiivne 2D aiakrundiplaan'}
             width={camera.canvasDimensions.width}
             height={camera.canvasDimensions.height}
             onMouseMove={handleMouseMove}
             onMouseLeave={() => {
-              setDraggingVertexIdx(null);
+              commitVertexDrag();
               selection.clearHover();
             }}
             onMouseUp={() => {
-              setDraggingVertexIdx(null);
+              commitVertexDrag();
               drag.commitDragEnd();
             }}
-            onTouchStart={gestures.handleCanvasTouchStart}
-            onTouchMove={gestures.handleCanvasTouchMove}
-            onTouchEnd={gestures.handleCanvasTouchEnd}
-            onTouchCancel={gestures.handleCanvasTouchEnd}
             onClick={(e) => {
               if (toolMode !== 'select') {
                 const pt = camera.getSnappedWorldPoint(e.clientX, e.clientY);
@@ -863,7 +936,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
 
               {/* Layer 5: Active Yard Entities */}
               <YardEntitiesLayer
-                entities={activeEntities}
+                entities={renderedEntities}
                 beds={beds}
                 zoom={camera.zoom}
                 selectedEntityId={selection.selectedEntityId}
@@ -874,6 +947,14 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                 isLayerVisible={isLayerVisible}
                 onEntityMouseDown={drag.handleEntityMouseDown}
                 onEntityTouchStart={drag.handleEntityTouchStart}
+                onSelectEntity={(entity) => selection.setSelectedEntityId(entity.id)}
+                onNudgeEntity={(entity, dx, dy) => {
+                  if (entity.locked) return;
+                  updateEntity(entity.id, {
+                    x: Math.max(0, Number((entity.x + dx).toFixed(2))),
+                    y: Math.max(0, Number((entity.y + dy).toFixed(2)))
+                  });
+                }}
               />
 
               {/* Layer 6: Companion Intelligence Overlay */}
@@ -905,7 +986,11 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                 yardWidth={yardWidth}
                 yardLength={yardLength}
                 zoom={camera.zoom}
-                editingEntity={isEditingShape ? selection.selectedEntity : null}
+                editingEntity={
+                  isEditingShape
+                    ? (renderedEntities.find((e) => e.id === selection.selectedEntity?.id) ?? selection.selectedEntity)
+                    : null
+                }
                 onStartVertexDrag={(idx) => setDraggingVertexIdx(idx)}
                 onInsertVertexAtEdge={(edgeIdx) => {
                   if (selection.selectedEntity) {
@@ -943,12 +1028,10 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
               <CompanionConnectionTooltip
                 edge={hoveredSpeciesEdge}
                 anchorXRatio={
-                  (hoveredSpeciesEdge.midX + camera.panOffset.x) /
-                  Math.max(1, camera.canvasDimensions.width)
+                  (hoveredSpeciesEdge.midX + camera.panOffset.x) / Math.max(1, camera.canvasDimensions.width)
                 }
                 anchorYRatio={
-                  (hoveredSpeciesEdge.midY + camera.panOffset.y) /
-                  Math.max(1, camera.canvasDimensions.height)
+                  (hoveredSpeciesEdge.midY + camera.panOffset.y) / Math.max(1, camera.canvasDimensions.height)
                 }
                 language={language}
               />
@@ -1061,9 +1144,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
           setPresetToConfirm(null);
           setShowPresetsModal(false);
           showActionToast(
-            language === 'en'
-              ? `Preset "${title}" loaded successfully!`
-              : `Näidismall "${title}" edukalt laaditud!`,
+            language === 'en' ? `Preset "${title}" loaded successfully!` : `Näidismall "${title}" edukalt laaditud!`,
             3500
           );
         }}

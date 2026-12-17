@@ -87,19 +87,3 @@ export async function testConnection(): Promise<void> {
     // Skip logging for other errors, as this is simply a connection test.
   }
 }
-
-const isTestEnv =
-  (typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test') ||
-  (typeof process !== 'undefined' && process.env?.NODE_ENV === 'test');
-
-if (typeof window !== 'undefined' && !isTestEnv && isCloudSyncAvailable) {
-  const scheduleCheck = () => {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-    void testConnection();
-  };
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(scheduleCheck, { timeout: 3500 });
-  } else {
-    window.setTimeout(scheduleCheck, 1500);
-  }
-}

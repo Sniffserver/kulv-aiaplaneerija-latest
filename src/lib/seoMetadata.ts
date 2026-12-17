@@ -4,15 +4,7 @@
  */
 
 export type SeoViewKey =
-  | 'landing'
-  | 'pricing'
-  | 'legal'
-  | 'home'
-  | 'garden'
-  | 'plants'
-  | 'calendar'
-  | 'journal'
-  | 'blog';
+  'landing' | 'pricing' | 'legal' | 'home' | 'garden' | 'plants' | 'calendar' | 'journal' | 'blog';
 
 interface SeoDescriptor {
   titleEt: string;
@@ -34,7 +26,7 @@ const SEO_DESCRIPTORS: Record<SeoViewKey, SeoDescriptor> = {
     titleEt: 'KÜLV Pro hinnakiri – Eesti pangalingid ja aastapass',
     titleEn: 'KÜLV Pro Pricing – Estonian Bank Links & Annual Pass',
     descriptionEt:
-      'Alusta tasuta või vali KÜLV Pro kuumakse (€5.90) või aastapass (€29). Mugav tasumine Eesti pangalinkidega (Swedbank, SEB, LHV, Coop, Luminor).',
+      'Alusta tasuta või vali KÜLV Pro kuumakse (5,90 €) või aastapass (29 €). Mugav tasumine Eesti pangalinkidega (Swedbank, SEB, LHV, Coop, Luminor).',
     descriptionEn:
       'Start free or upgrade to KÜLV Pro (€5.90/mo or €29/yr) with Estonian bank links, 24% VAT receipts, unlimited beds, rotation, and AI Clinic.'
   },
@@ -211,9 +203,7 @@ export function syncArticleSeoMetadata(article: ArticleSeoInput): void {
       name: 'KÜLV',
       url: `${origin}/`
     },
-    ...(article.keywords && article.keywords.length > 0
-      ? { keywords: article.keywords.join(', ') }
-      : {})
+    ...(article.keywords && article.keywords.length > 0 ? { keywords: article.keywords.join(', ') } : {})
   };
 
   let scriptEl = document.getElementById(ARTICLE_JSONLD_ID) as HTMLScriptElement | null;
@@ -235,4 +225,3 @@ export function clearArticleSeoMetadata(language: 'et' | 'en'): void {
   upsertMeta('meta[property="og:type"]', 'property', 'og:type', 'website');
   syncSeoMetadata('blog', language);
 }
-

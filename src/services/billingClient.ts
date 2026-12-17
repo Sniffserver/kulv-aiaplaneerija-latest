@@ -169,7 +169,7 @@ export function getSafeSupportEmail(email?: string | null): string {
 
 let cachedReadiness: BillingReadinessResponse | null = null;
 let cachedReadinessTimestamp = 0;
-let inflightReadinessPromise: Promise<BillingReadinessResponse> | null = null;
+let inflightReadinessPromise: Promise<BillingReadinessResponse | null> | null = null;
 const READINESS_CACHE_TTL_MS = 60_000;
 
 export function clearBillingReadinessCache(): void {
@@ -201,23 +201,44 @@ export async function getCachedBillingReadiness(options?: {
   if (!forceRefresh && cachedReadiness && Date.now() - cachedReadinessTimestamp < READINESS_CACHE_TTL_MS) {
     return cachedReadiness;
   }
-  if (!forceRefresh && inflightReadinessPromise) {
-    try {
-      return await inflightReadinessPromise;
-    } catch {
-      return cachedReadiness;
-    }
+  const sharedPromise =
+    !forceRefresh && inflightReadinessPromise
+      ? inflightReadinessPromise
+      : (() => {
+          const requestPromise = fetchBillingReadiness().catch(() => cachedReadiness);
+          inflightReadinessPromise = requestPromise;
+          void requestPromise.finally(() => {
+            if (inflightReadinessPromise === requestPromise) {
+              inflightReadinessPromise = null;
+            }
+          });
+          return requestPromise;
+        })();
+
+  const signal = options?.signal;
+  if (signal?.aborted) {
+    return cachedReadiness;
   }
-  const requestPromise = fetchBillingReadiness(options?.signal);
-  inflightReadinessPromise = requestPromise;
+
   try {
-    return await requestPromise;
+    if (!signal) {
+      return await sharedPromise;
+    }
+    return await new Promise<BillingReadinessResponse | null>((resolve) => {
+      const onAbort = () => resolve(cachedReadiness);
+      signal.addEventListener('abort', onAbort, { once: true });
+      sharedPromise
+        .then((res) => {
+          signal.removeEventListener('abort', onAbort);
+          resolve(res);
+        })
+        .catch(() => {
+          signal.removeEventListener('abort', onAbort);
+          resolve(cachedReadiness);
+        });
+    });
   } catch {
     return cachedReadiness;
-  } finally {
-    if (inflightReadinessPromise === requestPromise) {
-      inflightReadinessPromise = null;
-    }
   }
 }
 

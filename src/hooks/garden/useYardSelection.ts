@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { GardenEntity, Point2D } from '../../types';
 import { GardenSpatialIndex } from '../../logic/spatialIndex';
 import { SunExposureHeatmap } from '../../logic/solarEngine';
@@ -43,6 +43,8 @@ export function useYardSelection({
     [activeEntities, selectedEntityId]
   );
 
+  const lastHoveredCellKeyRef = useRef<string | null>(null);
+
   const updateHoverFromWorldPoint = useCallback(
     (worldPt: Point2D | null) => {
       if (!worldPt) return;
@@ -61,18 +63,26 @@ export function useYardSelection({
       ) {
         const col = Math.min(sunHeatmap.cols - 1, Math.max(0, Math.floor(worldPt.x / sunHeatmap.cellSizeM)));
         const row = Math.min(sunHeatmap.rows - 1, Math.max(0, Math.floor(worldPt.y / sunHeatmap.cellSizeM)));
-        const cell = sunHeatmap.cells[row * sunHeatmap.cols + col];
-        setHoveredHeatmapCell(cell ? { x: worldPt.x, y: worldPt.y, sunHours: cell.sunHours } : null);
-      } else if (hoveredHeatmapCell) {
+        const cellKey = `${row}:${col}`;
+        if (lastHoveredCellKeyRef.current !== cellKey) {
+          lastHoveredCellKeyRef.current = cellKey;
+          const cell = sunHeatmap.cells[row * sunHeatmap.cols + col];
+          setHoveredHeatmapCell(cell ? { x: worldPt.x, y: worldPt.y, sunHours: cell.sunHours } : null);
+        }
+      } else if (lastHoveredCellKeyRef.current !== null) {
+        lastHoveredCellKeyRef.current = null;
         setHoveredHeatmapCell(null);
       }
     },
-    [spatialIndex, isLayerVisible, showSunHeatmap, sunHeatmap, yardWidth, yardLength, hoveredHeatmapCell]
+    [spatialIndex, isLayerVisible, showSunHeatmap, sunHeatmap, yardWidth, yardLength]
   );
 
   const clearHover = useCallback(() => {
     setHoveredEntityId(null);
-    setHoveredHeatmapCell(null);
+    if (lastHoveredCellKeyRef.current !== null) {
+      lastHoveredCellKeyRef.current = null;
+      setHoveredHeatmapCell(null);
+    }
   }, []);
 
   return {

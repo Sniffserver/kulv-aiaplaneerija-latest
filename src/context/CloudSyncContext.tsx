@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { useGarden } from './GardenContext';
 import { useYardStore } from '../stores/yardStore';
@@ -721,30 +721,46 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [user, isAvailable]
   );
 
-  return (
-    <CloudSyncContext.Provider
-      value={{
-        status,
-        lastSyncedAt,
-        syncError,
-        cloudSummary,
-        cloudPlanSynced,
-        cloudClinicUsed,
-        cloudClinicMonthKey,
-        entitlementsRevision,
-        hasPendingLocalChanges,
-        syncNow,
-        checkCloudUpdates,
-        chooseUploadLocal,
-        chooseLoadCloud,
-        syncVerifiedPlanToCloud,
-        restoreOrderReference,
-        recordClinicUsageToCloud
-      }}
-    >
-      {children}
-    </CloudSyncContext.Provider>
+  const contextValue = useMemo<CloudSyncContextValue>(
+    () => ({
+      status,
+      lastSyncedAt,
+      syncError,
+      cloudSummary,
+      cloudPlanSynced,
+      cloudClinicUsed,
+      cloudClinicMonthKey,
+      entitlementsRevision,
+      hasPendingLocalChanges,
+      syncNow,
+      checkCloudUpdates,
+      chooseUploadLocal,
+      chooseLoadCloud,
+      syncVerifiedPlanToCloud,
+      restoreOrderReference,
+      recordClinicUsageToCloud
+    }),
+    [
+      status,
+      lastSyncedAt,
+      syncError,
+      cloudSummary,
+      cloudPlanSynced,
+      cloudClinicUsed,
+      cloudClinicMonthKey,
+      entitlementsRevision,
+      hasPendingLocalChanges,
+      syncNow,
+      checkCloudUpdates,
+      chooseUploadLocal,
+      chooseLoadCloud,
+      syncVerifiedPlanToCloud,
+      restoreOrderReference,
+      recordClinicUsageToCloud
+    ]
   );
+
+  return <CloudSyncContext.Provider value={contextValue}>{children}</CloudSyncContext.Provider>;
 };
 
 export function useCloudSync(): CloudSyncContextValue {

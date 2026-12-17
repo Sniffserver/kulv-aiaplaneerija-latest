@@ -16,7 +16,9 @@ import type { GardenBed, JournalEntry, Plant, Task } from '../../types';
 import { compressImageFile } from '../../logic/imageCompressor';
 import { getTodayInTimeZone } from '../../logic/dateTime';
 import { resolveHarvestWeightKg } from '../../logic/cropYieldComparison';
-import { formatEtCount } from '../../i18n/estonianGrammar';
+import { formatEtCount, formatEtDecimal } from '../../i18n/estonianGrammar';
+import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
+import { useTablistNavigation } from '../../hooks/useTablistNavigation';
 
 export type FieldModeTab = 'photo' | 'harvest' | 'tasks';
 
@@ -109,40 +111,26 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
     setPhotoError(null);
   }, [isOpen, initialTab, initialBedId, beds]);
 
-  // Focus restoration & Escape close
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap({
+    isOpen,
+    containerRef: dialogRef,
+    onClose,
+    initialFocusRef: closeBtnRef
+  });
+
   useEffect(() => {
     if (!isOpen) return;
-    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-
-    const frame = window.requestAnimationFrame(() => {
-      closeBtnRef.current?.focus();
-    });
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = prevOverflow;
-      const prev = previousFocusRef.current;
-      previousFocusRef.current = null;
-      if (prev && prev.isConnected) {
-        prev.focus();
-      }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
-  const selectedBed = useMemo(
-    () => beds.find((b) => b.id === selectedBedId) || null,
-    [beds, selectedBedId]
-  );
+  const handleFieldTabKeyDown = useTablistNavigation(['photo', 'harvest', 'tasks'] as const, activeTab, setActiveTab);
+
+  const selectedBed = useMemo(() => beds.find((b) => b.id === selectedBedId) || null, [beds, selectedBedId]);
 
   const prioritizedPlants = useMemo(() => {
     const plantedIds = new Set((selectedBed?.plantings || []).map((p) => p.plantId));
@@ -156,9 +144,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
   }, [selectedBed, plants]);
 
   const fieldTasks = useMemo(() => {
-    const dueOrOverdue = tasks.filter(
-      (task) => !task.dueDate || task.dueDate <= todayStr || !task.completed
-    );
+    const dueOrOverdue = tasks.filter((task) => !task.dueDate || task.dueDate <= todayStr || !task.completed);
     return dueOrOverdue
       .sort((a, b) => {
         if (a.completed !== b.completed) return a.completed ? 1 : -1;
@@ -167,10 +153,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
       .slice(0, 12);
   }, [tasks, todayStr]);
 
-  const openTaskCount = useMemo(
-    () => fieldTasks.filter((t) => !t.completed).length,
-    [fieldTasks]
-  );
+  const openTaskCount = useMemo(() => fieldTasks.filter((t) => !t.completed).length, [fieldTasks]);
 
   const todayHarvestStats = useMemo(() => {
     const todays = journal.filter((e) => e.category === 'harvest' && e.date === todayStr);
@@ -295,6 +278,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="mobile-field-mode-title"
@@ -349,11 +333,13 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
           <div
             role="tablist"
             aria-label={isEn ? 'Field mode tools' : 'Põllurežiimi tööriistad'}
+            onKeyDown={handleFieldTabKeyDown}
             className="grid grid-cols-3 gap-1.5 px-4 pb-3"
           >
             <button
               type="button"
               role="tab"
+              tabIndex={activeTab === 'photo' ? 0 : -1}
               aria-selected={activeTab === 'photo'}
               data-testid="field_mode_tab_photo"
               onClick={() => setActiveTab('photo')}
@@ -370,6 +356,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
             <button
               type="button"
               role="tab"
+              tabIndex={activeTab === 'harvest' ? 0 : -1}
               aria-selected={activeTab === 'harvest'}
               data-testid="field_mode_tab_harvest"
               onClick={() => setActiveTab('harvest')}
@@ -386,6 +373,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
             <button
               type="button"
               role="tab"
+              tabIndex={activeTab === 'tasks' ? 0 : -1}
               aria-selected={activeTab === 'tasks'}
               data-testid="field_mode_tab_tasks"
               onClick={() => setActiveTab('tasks')}
@@ -559,13 +547,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
                     >
                       <Camera size={18} aria-hidden="true" />
                       <span>
-                        {isCompressing
-                          ? isEn
-                            ? 'Compressing...'
-                            : 'Tihendan...'
-                          : isEn
-                            ? 'Take Photo'
-                            : 'Tee foto'}
+                        {isCompressing ? (isEn ? 'Compressing...' : 'Tihendan...') : isEn ? 'Take Photo' : 'Tee foto'}
                       </span>
                     </button>
 
@@ -634,9 +616,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
                     data-testid="field_mode_note_input"
                     value={noteText}
                     onChange={(e) => setNoteText(e.target.value)}
-                    placeholder={
-                      isEn ? 'Leave blank for instant auto-title...' : 'Jäta tühjaks kiirpealkirja jaoks...'
-                    }
+                    placeholder={isEn ? 'Leave blank for instant auto-title...' : 'Jäta tühjaks kiirpealkirja jaoks...'}
                     className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING}`}
                   />
                 </label>
@@ -652,7 +632,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
                     {isEn ? "Today's logged harvest" : 'Tänane salvestatud saak'}
                   </div>
                   <div className="text-lg font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] mt-0.5">
-                    {todayHarvestStats.totalKg.toFixed(2)} kg
+                    {isEn ? todayHarvestStats.totalKg.toFixed(2) : formatEtDecimal(todayHarvestStats.totalKg, 2)} kg
                   </div>
                 </div>
                 <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
@@ -726,9 +706,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
 
               {fieldTasks.length === 0 ? (
                 <div className="py-8 px-4 text-center rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] text-xs text-[var(--kulv-text-muted,#5F675A)]">
-                  {isEn
-                    ? 'All garden tasks are caught up for today.'
-                    : 'Kõik tänased aiatööd on tehtud.'}
+                  {isEn ? 'All garden tasks are caught up for today.' : 'Kõik tänased aiatööd on tehtud.'}
                 </div>
               ) : (
                 <ul className="m-0 p-0 list-none flex flex-col gap-2">

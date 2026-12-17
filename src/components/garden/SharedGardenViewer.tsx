@@ -45,9 +45,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
   const [focusedBedId, setFocusedBedId] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [liveStatus, setLiveStatus] = useState<string>('');
-  const [checkedTaskIds, setCheckedTaskIds] = useState<string[]>(() =>
-    getHelperCheckedTaskIds(shareId)
-  );
+  const [checkedTaskIds, setCheckedTaskIds] = useState<string[]>(() => getHelperCheckedTaskIds(shareId));
   const [confirmCopyBeds, setConfirmCopyBeds] = useState<boolean>(false);
   const [copiedBedsCount, setCopiedBedsCount] = useState<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -75,9 +73,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
         await navigator.clipboard.writeText(shareUrl);
       }
       setCopiedLink(true);
-      setLiveStatus(
-        isEn ? 'Share link copied to clipboard.' : 'Jagamislink kopeeritud lõikelauale.'
-      );
+      setLiveStatus(isEn ? 'Share link copied to clipboard.' : 'Jagamislink kopeeritud lõikelauale.');
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
@@ -99,9 +95,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
   const handleResetHelperTasks = () => {
     setCheckedTaskIds([]);
     setHelperCheckedTaskIds(shareId, []);
-    setLiveStatus(
-      isEn ? 'Checklist marks cleared.' : 'Tööde nimekirja märked tühjendatud.'
-    );
+    setLiveStatus(isEn ? 'Checklist marks cleared.' : 'Tööde nimekirja märked tühjendatud.');
   };
 
   const handleConfirmCopyBeds = () => {
@@ -111,8 +105,8 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
     setConfirmCopyBeds(false);
     setLiveStatus(
       isEn
-        ? `Copied ${importedCount} beds into your garden workspace.`
-        : `Kopeeriti ${importedCount} peenart Sinu aeda.`
+        ? `Copied ${importedCount} ${importedCount === 1 ? 'bed' : 'beds'} into your garden workspace.`
+        : `Kopeeriti ${importedCount} ${importedCount === 1 ? 'peenar' : 'peenart'} Sinu aeda.`
     );
   };
 
@@ -228,12 +222,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
       className="min-h-screen bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] flex flex-col"
     >
       {/* Polite screen-reader announcement region */}
-      <span
-        role="status"
-        aria-live="polite"
-        data-testid="shared_garden_live_status"
-        className="sr-only"
-      >
+      <span role="status" aria-live="polite" data-testid="shared_garden_live_status" className="sr-only">
         {liveStatus}
       </span>
 
@@ -273,13 +262,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                     <Copy size={15} aria-hidden="true" />
                   )}
                   <span className="hidden sm:inline">
-                    {copiedLink
-                      ? isEn
-                        ? 'Copied'
-                        : 'Kopeeritud'
-                      : isEn
-                        ? 'Copy link'
-                        : 'Kopeeri link'}
+                    {copiedLink ? (isEn ? 'Copied' : 'Kopeeritud') : isEn ? 'Copy link' : 'Kopeeri link'}
                   </span>
                 </button>
                 <button
@@ -378,7 +361,8 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                       aria-hidden="true"
                     />
                     <span>
-                      {record.bedCount} {isEn ? 'beds' : 'peenart'}
+                      {record.bedCount}{' '}
+                      {isEn ? (record.bedCount === 1 ? 'bed' : 'beds') : record.bedCount === 1 ? 'peenar' : 'peenart'}
                     </span>
                   </span>
                   <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
@@ -388,7 +372,14 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                       aria-hidden="true"
                     />
                     <span>
-                      {record.plantCount} {isEn ? 'plants' : 'taime'}
+                      {record.plantCount}{' '}
+                      {isEn
+                        ? record.plantCount === 1
+                          ? 'plant'
+                          : 'plants'
+                        : record.plantCount === 1
+                          ? 'taim'
+                          : 'taime'}
                     </span>
                   </span>
                 </div>
@@ -404,9 +395,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                       className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                     >
                       <CopyPlus size={15} aria-hidden="true" />
-                      <span>
-                        {isEn ? 'Copy beds to my garden' : 'Kopeeri peenrad minu aeda'}
-                      </span>
+                      <span>{isEn ? 'Copy beds to my garden' : 'Kopeeri peenrad minu aeda'}</span>
                     </button>
                   ) : (
                     <div className="kulv-organic-enter flex flex-wrap items-center gap-2">
@@ -419,8 +408,8 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                         <Check size={14} aria-hidden="true" />
                         <span>
                           {isEn
-                            ? `Confirm copy (${record.snapshot.beds.length} beds)`
-                            : `Kinnita (${record.snapshot.beds.length} peenart)`}
+                            ? `Confirm copy (${record.snapshot.beds.length} ${record.snapshot.beds.length === 1 ? 'bed' : 'beds'})`
+                            : `Kinnita (${record.snapshot.beds.length} ${record.snapshot.beds.length === 1 ? 'peenar' : 'peenart'})`}
                         </span>
                       </button>
                       <button
@@ -445,8 +434,8 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
               >
                 <p className="m-0 text-xs sm:text-sm font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                   {isEn
-                    ? `Added ${copiedBedsCount} shared beds to your local garden workspace without overwriting existing beds.`
-                    : `Lisati ${copiedBedsCount} jagatud peenart Sinu aeda ilma olemasolevaid peenraid üle kirjutamata.`}
+                    ? `Added ${copiedBedsCount} shared ${copiedBedsCount === 1 ? 'bed' : 'beds'} to your local garden workspace without overwriting existing beds.`
+                    : `Lisati ${copiedBedsCount} jagatud ${copiedBedsCount === 1 ? 'peenar' : 'peenart'} Sinu aeda ilma olemasolevaid peenraid üle kirjutamata.`}
                 </p>
                 <button
                   type="button"
@@ -565,11 +554,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                                   ? 'var(--kulv-info-bg, #E4F2F6)'
                                   : 'var(--kulv-primary-soft, #E2ECE3)'
                             }
-                            stroke={
-                              isSelected
-                                ? 'var(--kulv-accent, #C26D3D)'
-                                : 'var(--kulv-primary, #4F6B45)'
-                            }
+                            stroke={isSelected ? 'var(--kulv-accent, #C26D3D)' : 'var(--kulv-primary, #4F6B45)'}
                             strokeWidth={isSelected ? 0.14 : 0.08}
                           />
                           <text
@@ -691,24 +676,31 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                 {record.snapshot.beds.map((bed) => {
                   const isSelected = selectedBedId === bed.id;
                   return (
-                    <article
+                    <div
                       key={bed.id}
                       ref={(el) => {
                         bedCardRefs.current[bed.id] = el;
                       }}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={isSelected}
                       data-testid={`shared_bed_card_${bed.id}`}
                       data-selected={isSelected ? 'true' : 'false'}
                       onClick={() => setSelectedBedId((prev) => (prev === bed.id ? null : bed.id))}
-                      className={`print-avoid-break kulv-spring-card p-4 rounded-2xl border bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2.5 cursor-pointer transition-colors ${
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedBedId((prev) => (prev === bed.id ? null : bed.id));
+                        }
+                      }}
+                      className={`print-avoid-break kulv-spring-card p-4 rounded-2xl border bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                         isSelected
                           ? 'border-[var(--kulv-accent,#C26D3D)] ring-2 ring-[var(--kulv-accent,#C26D3D)]/25'
                           : 'border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)]'
                       }`}
                     >
                       <div className="flex items-baseline justify-between gap-2">
-                        <h3 className="m-0 text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
-                          {bed.name}
-                        </h3>
+                        <h3 className="m-0 text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">{bed.name}</h3>
                         <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] shrink-0">
                           {bed.width}×{bed.length} m · {coverLabel(bed.coverType)}
                         </span>
@@ -726,11 +718,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                               className="py-1.5 flex items-center justify-between gap-2 text-xs"
                             >
                               <span className="text-[var(--kulv-text,#2A2E24)] font-medium truncate inline-flex items-center gap-1.5 min-w-0">
-                                <BotanicalPlantIcon
-                                  plantId={crop.plantId}
-                                  plantName={crop.plantName}
-                                  size={17}
-                                />
+                                <BotanicalPlantIcon plantId={crop.plantId} plantName={crop.plantName} size={17} />
                                 <span className="truncate">{crop.plantName}</span>
                               </span>
                               <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
@@ -740,7 +728,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                           ))}
                         </ul>
                       )}
-                    </article>
+                    </div>
                   );
                 })}
               </div>

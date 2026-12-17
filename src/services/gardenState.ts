@@ -11,9 +11,8 @@ import {
   SoilCareSnapshot
 } from '../types';
 import { DEFAULT_PLANTS } from '../data/defaultPlants';
-import { validateGardenBackup } from '../lib/validation/backupSchema';
-import { importPlan } from '../lib/import/importPlan';
-import { CURRENT_SCHEMA_VERSION } from '../lib/migrations';
+import { validateGardenBackup, validateGardenBackupObject } from '../lib/validation/backupSchema';
+import { importPlan, CURRENT_SCHEMA_VERSION } from '../lib/migrations';
 import { replaceAllStoresTransactionally, readStoredEntry } from '../logic/storageDb';
 import { persistenceCoordinator } from './persistenceCoordinator';
 
@@ -122,8 +121,7 @@ export async function replaceGardenState(
     }
 
     // 2. Validate against schema BEFORE cancelling any pending saves
-    const jsonString = typeof raw === 'string' ? raw : JSON.stringify(raw);
-    const validation = validateGardenBackup(jsonString);
+    const validation = typeof raw === 'string' ? validateGardenBackup(raw) : validateGardenBackupObject(parsed);
     if (!validation.success || !validation.data) {
       return {
         ok: false,

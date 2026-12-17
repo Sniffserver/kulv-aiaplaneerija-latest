@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import { useGarden } from '../context/GardenContext';
+import { useTablistNavigation } from '../hooks/useTablistNavigation';
 import { useYardStore } from '../stores/yardStore';
 import { YardObjectDock } from '../components/garden/YardObjectDock';
 import { YardMasterPlanCanvas } from '../components/garden/YardMasterPlanCanvas';
@@ -54,9 +55,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     rotationFocusRequest ? 'timeline' : 'yard'
   );
   const [rotationSubMode, setRotationSubMode] = useState<'matrix' | 'gantt'>('matrix');
-  const [focusedRotationBedId, setFocusedRotationBedId] = useState<string | null>(
-    rotationFocusRequest?.bedId ?? null
-  );
+  const [focusedRotationBedId, setFocusedRotationBedId] = useState<string | null>(rotationFocusRequest?.bedId ?? null);
   const [isBedDrawerOpen, setIsBedDrawerOpen] = useState(false);
   const [selectedBedId, setSelectedBedId] = useState<string>(() => beds[0]?.id || '');
   const [bedToDelete, setBedToDelete] = useState<GardenBed | null>(null);
@@ -125,12 +124,15 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     setPlannerMode('timeline');
   };
 
-  const totalPlantedCount = useMemo(
-    () => beds.reduce((sum, bed) => sum + (bed.plantings?.length || 0), 0),
-    [beds]
-  );
+  const totalPlantedCount = useMemo(() => beds.reduce((sum, bed) => sum + (bed.plantings?.length || 0), 0), [beds]);
 
   const isEn = language === 'en';
+
+  const handlePlannerModeTabKeyDown = useTablistNavigation(
+    ['yard', 'tracker', 'timeline'] as const,
+    plannerMode,
+    setPlannerMode
+  );
 
   return (
     <div className="flex flex-col h-full p-4 sm:p-6 gap-5 max-w-7xl mx-auto w-full">
@@ -156,8 +158,14 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                       : '2D aiaplaan'}
               </h1>
               <span className="font-mono text-xs font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                · {isEn ? `${beds.length} ${beds.length === 1 ? 'bed' : 'beds'}` : formatEtCount(beds.length, 'peenar', 'peenart')} ·{' '}
-                {isEn ? `${totalPlantedCount} ${totalPlantedCount === 1 ? 'planting' : 'plantings'}` : formatEtCount(totalPlantedCount, 'taim', 'taime')}
+                ·{' '}
+                {isEn
+                  ? `${beds.length} ${beds.length === 1 ? 'bed' : 'beds'}`
+                  : formatEtCount(beds.length, 'peenar', 'peenart')}{' '}
+                ·{' '}
+                {isEn
+                  ? `${totalPlantedCount} ${totalPlantedCount === 1 ? 'planting' : 'plantings'}`
+                  : formatEtCount(totalPlantedCount, 'taim', 'taime')}
               </span>
             </div>
             <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0">
@@ -226,12 +234,14 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
         <div
           role="tablist"
           aria-label={isEn ? 'Planner view mode' : 'Planeerija vaate režiim'}
+          onKeyDown={handlePlannerModeTabKeyDown}
           className="kulv-segmented-control self-start max-w-full overflow-x-auto"
         >
           {/* 2D Plan Button */}
           <button
             type="button"
             role="tab"
+            tabIndex={plannerMode === 'yard' ? 0 : -1}
             aria-selected={plannerMode === 'yard'}
             onClick={() => setPlannerMode('yard')}
             data-testid="planner_mode_yard_btn"
@@ -251,6 +261,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
           <button
             type="button"
             role="tab"
+            tabIndex={plannerMode === 'tracker' ? 0 : -1}
             aria-selected={plannerMode === 'tracker'}
             onClick={() => setPlannerMode('tracker')}
             data-testid="planner_mode_tracker_btn"
@@ -259,15 +270,14 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             }`}
           >
             <ClipboardList size={15} aria-hidden="true" />
-            <span>
-              {isEn ? `Beds & Tracker (${beds.length})` : `Peenrad ja ülevaade (${beds.length})`}
-            </span>
+            <span>{isEn ? `Beds & Tracker (${beds.length})` : `Peenrad ja ülevaade (${beds.length})`}</span>
           </button>
 
           {/* Crop Rotation & Succession Timeline Button */}
           <button
             type="button"
             role="tab"
+            tabIndex={plannerMode === 'timeline' ? 0 : -1}
             aria-selected={plannerMode === 'timeline'}
             onClick={() => setPlannerMode('timeline')}
             data-testid="planner_mode_timeline_btn"

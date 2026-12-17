@@ -115,58 +115,6 @@ export const SeasonalSowingPrintDialog: React.FC<SeasonalSowingPrintDialogProps>
       className="fixed inset-0 z-[1100] flex items-center justify-center bg-[rgba(20,24,18,0.72)] backdrop-blur-[4px] p-4"
       onClick={onClose}
     >
-      {/* Print-specific stylesheet */}
-      <style>{`
-        @page {
-          margin: 12mm;
-        }
-        @media print {
-          body * {
-            visibility: hidden !important;
-          }
-          #seasonal-sowing-printable, #seasonal-sowing-printable * {
-            visibility: visible !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-          #seasonal-sowing-printable {
-            position: absolute !important;
-            left: 0 !important;
-            top: 0 !important;
-            width: 100% !important;
-            background: #FFFFFF !important;
-            color: #1A1E18 !important;
-            padding: 16px !important;
-            margin: 0 !important;
-            box-shadow: none !important;
-            border: none !important;
-            overflow: visible !important;
-            max-height: none !important;
-          }
-          .no-print {
-            display: none !important;
-          }
-          table {
-            page-break-inside: auto;
-            width: 100%;
-            border-collapse: collapse;
-          }
-          thead {
-            display: table-header-group;
-          }
-          tr {
-            break-inside: avoid;
-            page-break-inside: avoid;
-            page-break-after: auto;
-          }
-          th, td {
-            border: 1px solid #CFC7B8 !important;
-            padding: 6px 8px !important;
-            font-size: 9.5pt !important;
-          }
-        }
-      `}</style>
-
       <div
         id="seasonal-sowing-printable"
         onClick={(e) => e.stopPropagation()}

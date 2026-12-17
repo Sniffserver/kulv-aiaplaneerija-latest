@@ -19,14 +19,10 @@ export const PrintableGardenReport: React.FC = () => {
   }, 0);
 
   return (
-    <div className="printable-report" style={{ display: 'none', padding: '24px', backgroundColor: '#FFFFFF', color: '#1F241B', fontFamily: 'serif' }}>
-      <style>{`
-        @page { margin: 12mm; }
-        @media print {
-          .printable-report { display: block !important; }
-          .printable-report-card { break-inside: avoid; page-break-inside: avoid; }
-        }
-      `}</style>
+    <div
+      className="printable-report"
+      style={{ display: 'none', padding: '24px', backgroundColor: '#FFFFFF', color: '#1F241B', fontFamily: 'serif' }}
+    >
       <div style={{ borderBottom: '2px solid #3E5637', paddingBottom: '12px', marginBottom: '20px' }}>
         <h1 style={{ margin: 0, fontSize: '24px', color: '#2B3A26' }}>
           {isEn ? 'KÜLV — Garden Plan & Plant Inventory' : 'KÜLV — Aiaplaan ja taimede pass'}
@@ -51,7 +47,9 @@ export const PrintableGardenReport: React.FC = () => {
               backgroundColor: '#FAF7F0'
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '8px' }}>
+            <div
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '8px' }}
+            >
               <strong style={{ fontSize: '15px', color: '#2B3A26' }}>{bed.name}</strong>
               <span style={{ fontSize: '12px', color: '#4E5648', fontFamily: 'monospace' }}>
                 {bed.width}m × {bed.length}m ({(bed.width * bed.length).toFixed(1)} m²)
@@ -108,7 +106,8 @@ export const PrintableGardenReport: React.FC = () => {
             {isEn ? `${currentYear} Harvest Summary` : `${currentYear}. aasta saagi kokkuvõte`}
           </h2>
           <p style={{ margin: '6px 0 0 0', fontSize: '12px', color: '#2A2E24', fontFamily: 'monospace' }}>
-            {yearHarvests.length} {isEn ? 'logged harvests' : 'saagikirjet'} · {totalHarvestKg.toFixed(2)} kg {isEn ? 'total' : 'kokku'}
+            {yearHarvests.length} {isEn ? 'logged harvests' : 'saagikirjet'} · {totalHarvestKg.toFixed(2)} kg{' '}
+            {isEn ? 'total' : 'kokku'}
           </p>
         </div>
       )}
@@ -133,7 +132,9 @@ export const PrintableGardenReport: React.FC = () => {
             <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={18} ariaHidden />
             <div>
               <div style={{ fontWeight: 700 }}>{plant.name}</div>
-              <div style={{ fontSize: '10px', color: '#4E5648', fontFamily: 'monospace' }}>{plant.family} · {plant.spacingCm}cm</div>
+              <div style={{ fontSize: '10px', color: '#4E5648', fontFamily: 'monospace' }}>
+                {plant.family} · {plant.spacingCm}cm
+              </div>
             </div>
           </div>
         ))}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { HERBARIUM_PLATES, HerbariumPlateId } from '../../data/herbariumPlates';
 import { KULV_ILLUSTRATION_DARK_LIFT_CLASS } from '../../data/kulvIllustrations';
 
@@ -23,12 +23,17 @@ export const HerbariumPlateFrame: React.FC<HerbariumPlateFrameProps> = ({
 }) => {
   const plate = HERBARIUM_PLATES[plateId];
   const isEn = language === 'en';
+  const imgRef = useRef<HTMLImageElement>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
-    setIsLoaded(false);
     setHasError(false);
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
+      setIsLoaded(true);
+    } else {
+      setIsLoaded(false);
+    }
   }, [plate.src]);
 
   const plateNumber = isEn ? plate.plateNumberEn : plate.plateNumberEt;
@@ -78,6 +83,7 @@ export const HerbariumPlateFrame: React.FC<HerbariumPlateFrameProps> = ({
               />
             )}
             <img
+              ref={imgRef}
               src={plate.src}
               alt={alt}
               width={plate.width}
@@ -88,7 +94,9 @@ export const HerbariumPlateFrame: React.FC<HerbariumPlateFrameProps> = ({
               referrerPolicy="no-referrer"
               onLoad={() => setIsLoaded(true)}
               onError={() => setHasError(true)}
-              className={`w-full h-full object-contain select-none kulv-plate-settle ${KULV_ILLUSTRATION_DARK_LIFT_CLASS} ${
+              className={`w-full h-full object-contain select-none kulv-plate-settle ${
+                priority === 'high' ? 'kulv-plate-settle--high' : ''
+              } ${KULV_ILLUSTRATION_DARK_LIFT_CLASS} ${
                 isLoaded ? 'kulv-plate-settle--loaded' : 'kulv-plate-settle--pending'
               } ${imageClassName}`}
             />

@@ -4,10 +4,7 @@ import { TaskCard } from '../components/TaskCard';
 import { TaskBulkActionBar } from '../components/tasks/TaskBulkActionBar';
 import { CalmTodayHeader } from '../components/home/CalmTodayHeader';
 import { GardenGlanceRail } from '../components/home/GardenGlanceRail';
-import {
-  HomeDeepDiveTab,
-  HomeDeepDiveWorkbench
-} from '../components/home/HomeDeepDiveWorkbench';
+import { HomeDeepDiveTab, HomeDeepDiveWorkbench } from '../components/home/HomeDeepDiveWorkbench';
 import { QuickTaskCaptureBar } from '../components/home/QuickTaskCaptureBar';
 import { HomeOnboardingChecklist } from '../components/onboarding/HomeOnboardingChecklist';
 import { BotanicalImage } from '../components/common/BotanicalImage';
@@ -23,15 +20,8 @@ import {
   type ComfortPreferences,
   type SprintDurationMinutes
 } from '../logic/comfortPreferences';
-import {
-  getEarlierOpenTasks,
-  pickActiveFocusTask
-} from '../logic/adhdTaskFlowEngine';
-import {
-  BulkDeferPresetDays,
-  pruneSelectedTaskIds,
-  TaskBatchSnapshot
-} from '../logic/taskBatchEngine';
+import { getEarlierOpenTasks, pickActiveFocusTask } from '../logic/adhdTaskFlowEngine';
+import { BulkDeferPresetDays, pruneSelectedTaskIds, TaskBatchSnapshot } from '../logic/taskBatchEngine';
 import {
   computeOnboardingMilestones,
   dismissOnboardingChecklist,
@@ -49,10 +39,7 @@ import {
   getTodayPartsInTimeZone,
   resolveGardenTimeZone
 } from '../logic/dateTime';
-import {
-  buildWeeklySchedule,
-  formatShortWeekRange
-} from '../logic/plantingTimelineScheduler';
+import { buildWeeklySchedule, formatShortWeekRange } from '../logic/plantingTimelineScheduler';
 import { useCropRotationStore } from '../stores/cropRotationStore';
 import { useSeedInventoryStore } from '../stores/seedInventoryStore';
 import { buildSeedShoppingReport, SeedActionType } from '../logic/seedTransplantShoppingEngine';
@@ -192,9 +179,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     quickWaterAllPlants
   } = useGarden();
 
-  const [feedbackToast, setFeedbackToast] = useState<{ title: string; subtitle: string } | null>(
-    null
-  );
+  const [feedbackToast, setFeedbackToast] = useState<{ title: string; subtitle: string } | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [showPrintDialog, setShowPrintDialog] = useState<boolean>(false);
@@ -224,9 +209,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
     return true;
   });
-  const [comfortPrefs, setComfortPrefs] = useState<ComfortPreferences>(() =>
-    loadComfortPreferences()
-  );
+  const [comfortPrefs, setComfortPrefs] = useState<ComfortPreferences>(() => loadComfortPreferences());
   const calmFocusMode = comfortPrefs.calmFocusMode;
 
   useEffect(() => {
@@ -272,9 +255,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [localOnboardingDismissed, setLocalOnboardingDismissed] = useState<boolean>(
     () => loadOnboardingPrefs().checklistDismissed
   );
-  const [reminderPrefs, setReminderPrefs] = useState<FrostReminderPreferences>(() =>
-    loadFrostReminderPrefs()
-  );
+  const [reminderPrefs, setReminderPrefs] = useState<FrostReminderPreferences>(() => loadFrostReminderPrefs());
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -311,9 +292,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     (presetId: StarterGardenPresetId) => {
       const preset = ESTONIAN_STARTER_GARDEN_PRESETS.find((p) => p.id === presetId);
       if (!preset || typeof addBed !== 'function') return;
-      const today = getTodayPartsInTimeZone(
-        resolveGardenTimeZone(weather?.timezone || DEFAULT_GARDEN_TIMEZONE)
-      );
+      const today = getTodayPartsInTimeZone(resolveGardenTimeZone(weather?.timezone || DEFAULT_GARDEN_TIMEZONE));
       const isEnglish = language === 'en';
       for (const blueprint of preset.beds) {
         const bedName = isEnglish ? blueprint.nameEn : blueprint.nameEt;
@@ -344,10 +323,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         ? `Added "${presetTitle}" (${preset.beds.length} ${preset.beds.length === 1 ? 'bed' : 'beds'}) to your garden without changing existing beds.`
         : `Lisatud näidis "${presetTitle}" (${preset.beds.length === 1 ? '1 peenar' : `${preset.beds.length} peenart`}) sinu aiaplaanile.`;
       setAppliedPresetNotice(notice);
-      showCalmToast(
-        isEnglish ? 'Starter template added' : 'Näidispeenrad lisatud',
-        notice
-      );
+      showCalmToast(isEnglish ? 'Starter template added' : 'Näidispeenrad lisatud', notice);
     },
     [addBed, replaceBedPlantings, plants, language, weather?.timezone, showCalmToast]
   );
@@ -363,12 +339,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     const safeTasks = tasks || [];
     const springFrostDate = settings?.springFrostDate || '05-20';
     const autumnFrostDate = settings?.autumnFrostDate || '09-25';
-    const today = getTodayPartsInTimeZone(
-      resolveGardenTimeZone(weather?.timezone || DEFAULT_GARDEN_TIMEZONE)
-    );
-    const hasBedsPlanted = safeBeds.some(
-      (b) => Array.isArray(b.plantings) && b.plantings.length > 0
-    );
+    const today = getTodayPartsInTimeZone(resolveGardenTimeZone(weather?.timezone || DEFAULT_GARDEN_TIMEZONE));
+    const hasBedsPlanted = safeBeds.some((b) => Array.isArray(b.plantings) && b.plantings.length > 0);
     const model = buildWeeklySchedule({
       beds: safeBeds,
       allPlants: safePlants,
@@ -380,8 +352,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       dailyForecast: weather?.dailyForecast || [],
       localNightOffsetC: microclimateProfile?.averageNightOffset ?? 0
     });
-    const currentBucket =
-      model.weeks.find((w) => w.weekKey === model.currentWeekKey) || model.weeks[0];
+    const currentBucket = model.weeks.find((w) => w.weekKey === model.currentWeekKey) || model.weeks[0];
     return { model, currentBucket };
   }, [
     beds,
@@ -424,16 +395,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const totalPlantings = beds.reduce((sum, b) => sum + b.plantings.length, 0);
 
   const activeTasks = useMemo(
-    () =>
-      tasks
-        .filter((t) => !t.completed)
-        .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || '')),
+    () => tasks.filter((t) => !t.completed).sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || '')),
     [tasks]
   );
   const completedTasks = useMemo(() => tasks.filter((t) => t.completed), [tasks]);
 
   useEffect(() => {
-    setSelectedTaskIds((prev) => pruneSelectedTaskIds(prev, activeTasks.map((t) => t.id)));
+    setSelectedTaskIds((prev) =>
+      pruneSelectedTaskIds(
+        prev,
+        activeTasks.map((t) => t.id)
+      )
+    );
     if (activeTasks.length === 0) {
       setIsBulkMode(false);
     }
@@ -491,8 +464,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     });
   }, []);
 
-  const allPendingSelected =
-    activeTasks.length > 0 && activeTasks.every((t) => selectedTaskIds.has(t.id));
+  const allPendingSelected = activeTasks.length > 0 && activeTasks.every((t) => selectedTaskIds.has(t.id));
 
   const handleToggleSelectAllPending = useCallback(() => {
     setSelectedTaskIds((prev) => {
@@ -578,25 +550,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       if (snapshots.length > 0 && target) {
         setBulkUndoState({
           snapshots,
-          message: isEn
-            ? `Moved "${target.title}" to tomorrow (+1d).`
-            : `Tõsteti "${target.title}" homseks (+1p).`
+          message: isEn ? `Moved "${target.title}" to tomorrow (+1d).` : `Tõsteti "${target.title}" homseks (+1p).`
         });
       }
     },
     [tasks, deferTasksBatch, isEn]
   );
 
-  const handleSkipFocusTask = useCallback((taskId: string) => {
-    setSkippedFocusIds((prev) => {
-      const next = new Set(prev);
-      next.add(taskId);
-      if (next.size >= activeTasks.length) {
-        return new Set();
-      }
-      return next;
-    });
-  }, [activeTasks.length]);
+  const handleSkipFocusTask = useCallback(
+    (taskId: string) => {
+      setSkippedFocusIds((prev) => {
+        const next = new Set(prev);
+        next.add(taskId);
+        if (next.size >= activeTasks.length) {
+          return new Set();
+        }
+        return next;
+      });
+    },
+    [activeTasks.length]
+  );
 
   const gardenTimeZone = resolveGardenTimeZone(weather.timezone || DEFAULT_GARDEN_TIMEZONE);
 
@@ -674,8 +647,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const successionSlots = useCropRotationStore((s) => s.successionSlots);
   const historyRecords = useCropRotationStore((s) => s.historyRecords);
 
-  const activeEstonianRegion: EstonianRegionId =
-    settings?.nordicRegion || selectedRegion || 'north_coast';
+  const activeEstonianRegion: EstonianRegionId = settings?.nordicRegion || selectedRegion || 'north_coast';
 
   const handleChangeEstonianRegion = useCallback(
     (nextRegion: EstonianRegionId) => {
@@ -765,7 +737,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       setTimeout(() => {
         const el = document.getElementById('home-deep-dive-workbench');
         if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const prefersReduced =
+            (typeof window !== 'undefined' &&
+              typeof window.matchMedia === 'function' &&
+              window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+            document.documentElement.dataset.reducedMotion === 'true';
+          el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
         }
       }, 40);
     }
@@ -792,10 +769,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     [beds, plants, successionSlots, historyRecords, selectedYear]
   );
 
-  const conflictBeds = useMemo(
-    () => rotationAudit.beds.filter((b) => b.status === 'conflict'),
-    [rotationAudit.beds]
-  );
+  const conflictBeds = useMemo(() => rotationAudit.beds.filter((b) => b.status === 'conflict'), [rotationAudit.beds]);
 
   const recentNotes = journal || [];
 
@@ -847,9 +821,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       const now = new Date();
       const startOfYear = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
       const todayDoy = Math.floor((now.getTime() - startOfYear.getTime()) / 86400000) + 1;
-      const futureItems = yardSeedReport.schedule.filter(
-        (item) => item.actionDate.doy >= todayDoy - 7
-      );
+      const futureItems = yardSeedReport.schedule.filter((item) => item.actionDate.doy >= todayDoy - 7);
       const chosen = (futureItems.length >= 3 ? futureItems : yardSeedReport.schedule).slice(0, 3);
 
       return {
@@ -880,10 +852,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const handleQuickWater = () => {
     const res = quickWaterAllPlants();
-    showCalmToast(
-      isEn ? 'Plants marked as watered' : 'Taimed märgitud kastetuks',
-      res.message
-    );
+    showCalmToast(isEn ? 'Plants marked as watered' : 'Taimed märgitud kastetuks', res.message);
   };
 
   const handleQuickCaptureAdd = useCallback(
@@ -891,18 +860,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       addTask(title, todayDateIso, category, { source: 'manual' });
       showCalmToast(
         isEn ? `Added for today: ${title}` : `Lisatud tänaseks: ${title}`,
-        isEn
-          ? 'Captured right into Today’s Focus.'
-          : 'Salvestatud otse tänasesse fookusesse.'
+        isEn ? 'Captured right into Today’s Focus.' : 'Salvestatud otse tänasesse fookusesse.'
       );
     },
     [addTask, todayDateIso, showCalmToast, isEn]
   );
 
-  const earlierOpenTasks = useMemo(
-    () => getEarlierOpenTasks(tasks, todayDateIso),
-    [tasks, todayDateIso]
-  );
+  const earlierOpenTasks = useMemo(() => getEarlierOpenTasks(tasks, todayDateIso), [tasks, todayDateIso]);
 
   const handleMoveEarlierTasksToToday = useCallback(() => {
     if (earlierOpenTasks.length === 0 || !rescheduleTask) return;
@@ -922,10 +886,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     });
   }, [earlierOpenTasks, rescheduleTask, todayDateIso, isEn]);
 
-  const focusQueue = useMemo(
-    () => pickActiveFocusTask(activeTasks, skippedFocusIds),
-    [activeTasks, skippedFocusIds]
-  );
+  const focusQueue = useMemo(() => pickActiveFocusTask(activeTasks, skippedFocusIds), [activeTasks, skippedFocusIds]);
 
   const nextFocusTask = activeTasks[0] ?? null;
   const remainingActiveTasks = activeTasks.slice(1);
@@ -946,12 +907,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <Check size={16} aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
-                {feedbackToast.title}
-              </div>
-              <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
-                {feedbackToast.subtitle}
-              </div>
+              <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">{feedbackToast.title}</div>
+              <div className="text-xs text-[var(--kulv-text-muted,#5F675A)] mt-0.5">{feedbackToast.subtitle}</div>
             </div>
           </div>
           <button
@@ -1070,9 +1027,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <button
             type="button"
             data-testid="home_rotation_conflict_btn"
-            onClick={() =>
-              onOpenRotation ? onOpenRotation(conflictBeds[0]?.bedId) : onNavigateToGarden()
-            }
+            onClick={() => (onOpenRotation ? onOpenRotation(conflictBeds[0]?.bedId) : onNavigateToGarden())}
             className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
           >
             <span>{isEn ? 'Review rotation' : 'Ava külvikord'}</span>
@@ -1158,10 +1113,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               className="rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface-muted,#EFE6D4)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
             >
               <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5">
-                <CheckCircle2
-                  className="w-4 h-4 text-[var(--kulv-primary,#4F6B45)] shrink-0"
-                  aria-hidden="true"
-                />
+                <CheckCircle2 className="w-4 h-4 text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
                 <span>{bulkUndoState.message}</span>
               </span>
               <div className="flex items-center gap-1.5">
@@ -1199,9 +1151,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
             >
               <span className="text-[var(--kulv-text,#2A2E24)]">
-                <span className="font-semibold">
-                  {isEn ? 'Ready when you are' : 'Omas tempos'}
-                </span>
+                <span className="font-semibold">{isEn ? 'Ready when you are' : 'Omas tempos'}</span>
                 <span className="text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
                   {' · '}
                   {isEn
@@ -1253,9 +1203,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 />
               </div>
               <p className="font-medium text-sm text-[var(--kulv-text,#2A2E24)] m-0 font-serif">
-                {isEn
-                  ? 'All tasks complete. Enjoy the calm of the garden.'
-                  : 'Kõik tööd on tehtud. Naudi aiarahu.'}
+                {isEn ? 'All tasks complete. Enjoy the calm of the garden.' : 'Kõik tööd on tehtud. Naudi aiarahu.'}
               </p>
               <button
                 type="button"
@@ -1352,13 +1300,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       </button>
                     </div>
                   )}
-                  <div
-                    className={
-                      !isBulkMode
-                        ? 'rounded-xl p-1 bg-[var(--kulv-primary-soft,#E2ECE3)]/55'
-                        : undefined
-                    }
-                  >
+                  <div className={!isBulkMode ? 'rounded-xl p-1 bg-[var(--kulv-primary-soft,#E2ECE3)]/55' : undefined}>
                     <TaskCard
                       task={nextFocusTask}
                       onToggle={handleToggleTaskWithFeedback}
@@ -1404,9 +1346,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <div className="pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/60 flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
-                      {isEn
-                        ? `Completed (${completedTasks.length})`
-                        : `Tehtud (${completedTasks.length})`}
+                      {isEn ? `Completed (${completedTasks.length})` : `Tehtud (${completedTasks.length})`}
                     </span>
                     {completedTasks.length > 2 && !isBulkMode && (
                       <button
@@ -1414,15 +1354,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         onClick={() => setShowCompletedList((prev) => !prev)}
                         className="min-h-[44px] px-2 text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] hover:underline inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer"
                       >
-                        <span>
-                          {showCompletedList
-                            ? isEn
-                              ? 'Hide'
-                              : 'Peida'
-                            : isEn
-                              ? 'Show all'
-                              : 'Näita kõiki'}
-                        </span>
+                        <span>{showCompletedList ? (isEn ? 'Hide' : 'Peida') : isEn ? 'Show all' : 'Näita kõiki'}</span>
                         {showCompletedList ? (
                           <ChevronUp size={13} aria-hidden="true" />
                         ) : (
@@ -1452,62 +1384,53 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
           {/* Slim Upcoming Sowing Windows Footer (hidden during Calm Focus to minimize visual noise) */}
           {!calmFocusMode && (
-          <div className="pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/70">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2">
-                <CalendarClock
-                  size={15}
-                  className="text-[var(--kulv-accent-strong,#8F3E14)]"
-                  aria-hidden="true"
-                />
-                <h3 className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] m-0">
-                  {isEn ? 'Upcoming Sowing Windows' : 'Eelseisvad külviajad'}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={onNavigateToCalendar}
-                className="min-h-[44px] px-2 text-xs text-[var(--kulv-primary,#4F6B45)] font-semibold hover:underline inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer whitespace-nowrap"
-              >
-                <span>{isEn ? 'Full Calendar' : 'Kogu kalender'}</span>
-                <ArrowRight size={12} aria-hidden="true" />
-              </button>
-            </div>
-
-            <div
-              data-testid="home_upcoming_sowings_list"
-              data-live-schedule={hasLiveSchedule ? 'true' : 'false'}
-              className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
-            >
-              {upcomingSowings.map((item) => (
-                <div
-                  key={item.id}
-                  className="p-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2.5"
+            <div className="pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/70">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <CalendarClock size={15} className="text-[var(--kulv-accent-strong,#8F3E14)]" aria-hidden="true" />
+                  <h3 className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] m-0">
+                    {isEn ? 'Upcoming Sowing Windows' : 'Eelseisvad külviajad'}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={onNavigateToCalendar}
+                  className="min-h-[44px] px-2 text-xs text-[var(--kulv-primary,#4F6B45)] font-semibold hover:underline inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer whitespace-nowrap"
                 >
-                  <span
-                    className="w-8 h-8 flex items-center justify-center shrink-0"
-                    aria-hidden="true"
+                  <span>{isEn ? 'Full Calendar' : 'Kogu kalender'}</span>
+                  <ArrowRight size={12} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div
+                data-testid="home_upcoming_sowings_list"
+                data-live-schedule={hasLiveSchedule ? 'true' : 'false'}
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+              >
+                {upcomingSowings.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2.5"
                   >
-                    <BotanicalPlantIcon
-                      plantId={item.plantId}
-                      plantName={item.name}
-                      plantIcon={item.icon}
-                      size={28}
-                      ariaHidden
-                    />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
-                      {item.name}
-                    </div>
-                    <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums truncate mt-0.5">
-                      {item.date} · {item.detail}
+                    <span className="w-8 h-8 flex items-center justify-center shrink-0" aria-hidden="true">
+                      <BotanicalPlantIcon
+                        plantId={item.plantId}
+                        plantName={item.name}
+                        plantIcon={item.icon}
+                        size={28}
+                        ariaHidden
+                      />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">{item.name}</div>
+                      <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums truncate mt-0.5">
+                        {item.date} · {item.detail}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
           )}
         </section>
 
@@ -1553,359 +1476,349 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       ) : (
         <>
-      {/* ZONE 2.5: Estonian Seasonal Sowing Digest & Browser Reminder Alerts */}
-      <React.Suspense
-        fallback={
-          <div
-            aria-hidden="true"
-            className="h-32 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 animate-pulse motion-reduce:animate-none"
-          />
-        }
-      >
-        <EstonianSowingDigestCard
-          regionId={activeEstonianRegion}
-          dailyForecast={weather.dailyForecast || []}
-          weatherSource={weather.source}
-          timeZone={weather.timezone}
-          microclimateProfile={microclimateProfile}
-          beds={beds}
-          plants={plants}
-          tasks={tasks}
-          language={langCode}
-          onAddDigestTask={handleCreateFrostTask}
-          onOpenShoppingList={() =>
-            onOpenSeedPlanner ? onOpenSeedPlanner('ledger') : onNavigateToCalendar()
-          }
-          onOpenCalendar={onNavigateToCalendar}
-        />
-      </React.Suspense>
-
-      {/* ZONE 3: Unified Collapsible Season Overview (Calm Hairline Shelf replacing 3 boxed banners) */}
-      <section
-        data-testid="home_season_overview_card"
-        aria-labelledby="home-season-overview-heading"
-        className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
-      >
-        <div className="px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2.5 bg-[var(--kulv-surface,#FFFDF8)]">
-          <div className="min-w-0">
-            <h2
-              id="home-season-overview-heading"
-              className="font-serif-display text-base font-bold text-[var(--kulv-text,#2A2E24)] m-0"
-            >
-              {isEn ? 'Season Overview' : 'Hooaja ülevaade'}
-            </h2>
-            <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-0.5 font-mono tabular-nums">
-              {isEn
-                ? `${seedReadiness.toBuyCropCount} seeds to buy · ~${careScheduleSummary.totalLitersNeeded} L watering`
-                : `${formatEtCount(seedReadiness.toBuyCropCount, 'sort osta', 'sorti osta')} · ~${careScheduleSummary.totalLitersNeeded} L kastmist`}
-            </p>
-          </div>
-          <button
-            type="button"
-            data-testid="home_season_overview_toggle"
-            aria-expanded={isSeasonOverviewOpen}
-            aria-controls="home-season-overview-body"
-            onClick={handleToggleSeasonOverview}
-            className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+          {/* ZONE 2.5: Estonian Seasonal Sowing Digest & Browser Reminder Alerts */}
+          <React.Suspense
+            fallback={
+              <div
+                aria-hidden="true"
+                className="h-32 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 animate-pulse motion-reduce:animate-none"
+              />
+            }
           >
-            <span>
-              {isSeasonOverviewOpen
-                ? isEn
-                  ? 'Collapse'
-                  : 'Peida'
-                : isEn
-                  ? 'Show overview'
-                  : 'Näita ülevaadet'}
-            </span>
-            {isSeasonOverviewOpen ? (
-              <ChevronUp size={15} aria-hidden="true" />
-            ) : (
-              <ChevronDown size={15} aria-hidden="true" />
-            )}
-          </button>
-        </div>
+            <EstonianSowingDigestCard
+              regionId={activeEstonianRegion}
+              dailyForecast={weather.dailyForecast || []}
+              weatherSource={weather.source}
+              timeZone={weather.timezone}
+              microclimateProfile={microclimateProfile}
+              beds={beds}
+              plants={plants}
+              tasks={tasks}
+              language={langCode}
+              onAddDigestTask={handleCreateFrostTask}
+              onOpenShoppingList={() => (onOpenSeedPlanner ? onOpenSeedPlanner('ledger') : onNavigateToCalendar())}
+              onOpenCalendar={onNavigateToCalendar}
+            />
+          </React.Suspense>
 
-        {isSeasonOverviewOpen && (
-          <div
-            id="home-season-overview-body"
-            className="divide-y divide-[var(--kulv-border,#C9BFA9)]/70 border-t border-[var(--kulv-border,#C9BFA9)]/70"
+          {/* ZONE 3: Unified Collapsible Season Overview (Calm Hairline Shelf replacing 3 boxed banners) */}
+          <section
+            data-testid="home_season_overview_card"
+            aria-labelledby="home-season-overview-heading"
+            className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
           >
-            {/* Row 1: Seed Readiness Summary */}
-            <aside
-              role="note"
-              data-testid="home_seed_readiness_banner"
-              aria-label={isEn ? 'Seed readiness summary' : 'Seemnevaru ja ostuvalmiduse kokkuvõte'}
-              className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-            >
-              <div className="flex items-start sm:items-center gap-3 min-w-0">
-                <Package
-                  size={17}
-                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5 sm:mt-0"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <div className="font-bold text-[var(--kulv-text,#2A2E24)]">
-                    {isEn ? 'Seed Readiness' : 'Seemnevaru ja ostud'}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[var(--kulv-text-muted,#5F675A)]">
-                    <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
-                      {isEn
-                        ? `${seedReadiness.toBuyCropCount} ${seedReadiness.toBuyCropCount === 1 ? 'crop to buy' : 'crops to buy'}`
-                        : formatEtCount(seedReadiness.toBuyCropCount, 'sort osta', 'sorti osta')}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums">
-                      {isEn
-                        ? `${seedReadiness.vaultUsablePackets} packets in vault`
-                        : formatEtCount(seedReadiness.vaultUsablePackets, 'pakk varus', 'pakki varus')}
-                    </span>
-                    {(seedReadiness.vaultExpiringSoonCount > 0 ||
-                      seedReadiness.vaultExpiredCount > 0) && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums font-semibold text-[var(--kulv-accent-strong,#8F3E14)]">
-                          {seedReadiness.vaultExpiringSoonCount > 0 && (
-                            <>
-                              {seedReadiness.vaultExpiringSoonCount}{' '}
-                              {isEn ? 'expiring soon' : 'aegub peagi'}
-                            </>
-                          )}
-                          {seedReadiness.vaultExpiringSoonCount > 0 &&
-                            seedReadiness.vaultExpiredCount > 0 &&
-                            ' / '}
-                          {seedReadiness.vaultExpiredCount > 0 && (
-                            <>
-                              {seedReadiness.vaultExpiredCount} {isEn ? 'expired' : 'aegunud'}
-                            </>
-                          )}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                <button
-                  type="button"
-                  data-testid="home_open_seed_shopping_btn"
-                  onClick={() =>
-                    onOpenSeedPlanner ? onOpenSeedPlanner('ledger') : onNavigateToCalendar()
-                  }
-                  className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+            <div className="px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2.5 bg-[var(--kulv-surface,#FFFDF8)]">
+              <div className="min-w-0">
+                <h2
+                  id="home-season-overview-heading"
+                  className="font-serif-display text-base font-bold text-[var(--kulv-text,#2A2E24)] m-0"
                 >
-                  <ShoppingCart size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
-                  <span>{isEn ? 'Shopping List' : 'Ostunimekiri'}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="home_open_seed_vault_btn"
-                  onClick={() =>
-                    onOpenSeedPlanner ? onOpenSeedPlanner('vault') : onNavigateToCalendar()
-                  }
-                  className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-                >
-                  <Package size={13} className="text-[var(--kulv-text-muted,#5F675A)]" aria-hidden="true" />
-                  <span>{isEn ? 'Seed Vault' : 'Seemnevaru'}</span>
-                </button>
+                  {isEn ? 'Season Overview' : 'Hooaja ülevaade'}
+                </h2>
+                <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-0.5 font-mono tabular-nums">
+                  {isEn
+                    ? `${seedReadiness.toBuyCropCount} seeds to buy · ~${careScheduleSummary.totalLitersNeeded} L watering`
+                    : `${formatEtCount(seedReadiness.toBuyCropCount, 'sort osta', 'sorti osta')} · ~${careScheduleSummary.totalLitersNeeded} L kastmist`}
+                </p>
               </div>
-            </aside>
-
-            {/* Row 2: Weekly Planting Schedule Summary */}
-            {weeklyStripModel.currentBucket && (
-              <aside
-                role="note"
-                data-testid="home_weekly_schedule_card"
-                aria-label={
-                  isEn
-                    ? 'This week planting schedule summary'
-                    : 'Selle nädala külvi- ja töökava kokkuvõte'
-                }
-                className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+              <button
+                type="button"
+                data-testid="home_season_overview_toggle"
+                aria-expanded={isSeasonOverviewOpen}
+                aria-controls="home-season-overview-body"
+                onClick={handleToggleSeasonOverview}
+                className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
-                <div className="flex items-start sm:items-center gap-3 min-w-0">
-                  <ListChecks
-                    size={17}
-                    className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5 sm:mt-0"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <div className="font-bold text-[var(--kulv-text,#2A2E24)]">
-                      {isEn ? 'Weekly Schedule' : 'Nädalakava'}{' '}
-                      <span className="font-mono tabular-nums font-normal text-[var(--kulv-text-muted,#5F675A)]">
-                        · {isEn ? 'W' : 'N'}
-                        {weeklyStripModel.currentBucket.weekNumber} (
-                        {formatShortWeekRange(
-                          weeklyStripModel.currentBucket.startDate,
-                          weeklyStripModel.currentBucket.endDate,
-                          langCode
-                        )}
-                        )
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[var(--kulv-text-muted,#5F675A)]">
-                      <span className="font-mono tabular-nums">
-                        {isEn
-                          ? `${weeklyStripModel.currentBucket.pendingTaskCount} open tasks`
-                          : formatEtCount(weeklyStripModel.currentBucket.pendingTaskCount, 'avatud töö', 'avatud tööd')}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">
-                        {isEn
-                          ? `${weeklyStripModel.currentBucket.unsyncedCount} planting steps ready`
-                          : formatEtCount(weeklyStripModel.currentBucket.unsyncedCount, 'külvisamm ootel', 'külvisammu ootel')}
-                      </span>
-                      {weeklyStripModel.currentBucket.frostAlertCount > 0 && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono tabular-nums font-semibold text-[var(--kulv-accent-strong,#8F3E14)]">
-                            {isEn
-                              ? `${weeklyStripModel.currentBucket.frostAlertCount} frost caution`
-                              : formatEtCount(weeklyStripModel.currentBucket.frostAlertCount, 'öökülma hoiatus', 'öökülma hoiatust')}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                <span>
+                  {isSeasonOverviewOpen ? (isEn ? 'Collapse' : 'Peida') : isEn ? 'Show overview' : 'Näita ülevaadet'}
+                </span>
+                {isSeasonOverviewOpen ? (
+                  <ChevronUp size={15} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={15} aria-hidden="true" />
+                )}
+              </button>
+            </div>
 
-                <button
-                  type="button"
-                  data-testid="home_open_weekly_scheduler_btn"
-                  onClick={() =>
-                    onOpenWeeklyScheduler ? onOpenWeeklyScheduler() : onNavigateToCalendar()
-                  }
-                  className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+            {isSeasonOverviewOpen && (
+              <div
+                id="home-season-overview-body"
+                className="divide-y divide-[var(--kulv-border,#C9BFA9)]/70 border-t border-[var(--kulv-border,#C9BFA9)]/70"
+              >
+                {/* Row 1: Seed Readiness Summary */}
+                <aside
+                  role="note"
+                  data-testid="home_seed_readiness_banner"
+                  aria-label={isEn ? 'Seed readiness summary' : 'Seemnevaru ja ostuvalmiduse kokkuvõte'}
+                  className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
-                  <span>{isEn ? 'Weekly Planner' : 'Ava nädalakava'}</span>
-                  <ArrowRight size={13} aria-hidden="true" />
-                </button>
-              </aside>
-            )}
-
-            {/* Row 3: Rainfall Watering & Seasonal Health Report Summary */}
-            <aside
-              role="note"
-              data-testid="home_care_health_card"
-              aria-label={
-                isEn ? 'Watering balance and seasonal health report' : 'Kastmisplaan ja hooaja terviseraport'
-              }
-              className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-            >
-              <div className="flex items-start sm:items-center gap-3 min-w-0">
-                <Droplets
-                  size={17}
-                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5 sm:mt-0"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <div className="font-bold text-[var(--kulv-text,#2A2E24)]">
-                    {isEn ? 'Watering & Garden Health' : 'Kastmine ja aia tervis'}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[var(--kulv-text-muted,#5F675A)]">
-                    <span className="font-mono tabular-nums">
-                      {isEn
-                        ? `${careScheduleSummary.advice.totalRain7Days.toFixed(1)} mm rain (7d)`
-                        : `${formatEtDecimal(careScheduleSummary.advice.totalRain7Days, 1)} mm vihma (7 päeva)`}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums">
-                      ~{careScheduleSummary.totalLitersNeeded} L (
-                      {isEn
-                        ? `${careScheduleSummary.bedsNeedingWaterCount} beds due`
-                        : formatEtBedsNeedWater(careScheduleSummary.bedsNeedingWaterCount)}
-                      )
-                    </span>
-                    {conflictBeds.length > 0 && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+                  <div className="flex items-start sm:items-center gap-3 min-w-0">
+                    <Package
+                      size={17}
+                      className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5 sm:mt-0"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                        {isEn ? 'Seed Readiness' : 'Seemnevaru ja ostud'}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[var(--kulv-text-muted,#5F675A)]">
+                        <span className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                           {isEn
-                            ? `${conflictBeds.length} rotation alerts`
-                            : formatEtCount(conflictBeds.length, 'külvikorra konflikt', 'külvikorra konflikti')}
+                            ? `${seedReadiness.toBuyCropCount} ${seedReadiness.toBuyCropCount === 1 ? 'crop to buy' : 'crops to buy'}`
+                            : formatEtCount(seedReadiness.toBuyCropCount, 'sort osta', 'sorti osta')}
                         </span>
-                      </>
-                    )}
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums">
+                          {isEn
+                            ? `${seedReadiness.vaultUsablePackets} packets in vault`
+                            : formatEtCount(seedReadiness.vaultUsablePackets, 'pakk varus', 'pakki varus')}
+                        </span>
+                        {(seedReadiness.vaultExpiringSoonCount > 0 || seedReadiness.vaultExpiredCount > 0) && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono tabular-nums font-semibold text-[var(--kulv-accent-strong,#8F3E14)]">
+                              {seedReadiness.vaultExpiringSoonCount > 0 && (
+                                <>
+                                  {seedReadiness.vaultExpiringSoonCount} {isEn ? 'expiring soon' : 'aegub peagi'}
+                                </>
+                              )}
+                              {seedReadiness.vaultExpiringSoonCount > 0 && seedReadiness.vaultExpiredCount > 0 && ' / '}
+                              {seedReadiness.vaultExpiredCount > 0 && (
+                                <>
+                                  {seedReadiness.vaultExpiredCount} {isEn ? 'expired' : 'aegunud'}
+                                </>
+                              )}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
 
-              <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                <button
-                  type="button"
-                  data-testid="home_open_watering_planner_btn"
-                  onClick={() =>
-                    onOpenWateringPlanner ? onOpenWateringPlanner() : onNavigateToCalendar()
-                  }
-                  className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-                >
-                  <Droplets size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
-                  <span>{isEn ? 'Water & Feed' : 'Kastmine ja väetamine'}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="home_open_plant_clinic_btn"
-                  onClick={() => (onOpenPlantClinic ? onOpenPlantClinic() : onNavigateToJournal())}
-                  className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-                >
-                  <Stethoscope size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
-                  <span>{isEn ? 'Plant Clinic' : 'Taimekliinik'}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="home_open_health_report_btn"
-                  onClick={() => {
-                    if (onOpenHealthReport) {
-                      onOpenHealthReport();
-                    } else {
-                      setBinderInitialMode('health');
-                      setShowBinderDialog(true);
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    <button
+                      type="button"
+                      data-testid="home_open_seed_shopping_btn"
+                      onClick={() => (onOpenSeedPlanner ? onOpenSeedPlanner('ledger') : onNavigateToCalendar())}
+                      className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <ShoppingCart size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                      <span>{isEn ? 'Shopping List' : 'Ostunimekiri'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="home_open_seed_vault_btn"
+                      onClick={() => (onOpenSeedPlanner ? onOpenSeedPlanner('vault') : onNavigateToCalendar())}
+                      className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <Package size={13} className="text-[var(--kulv-text-muted,#5F675A)]" aria-hidden="true" />
+                      <span>{isEn ? 'Seed Vault' : 'Seemnevaru'}</span>
+                    </button>
+                  </div>
+                </aside>
+
+                {/* Row 2: Weekly Planting Schedule Summary */}
+                {weeklyStripModel.currentBucket && (
+                  <aside
+                    role="note"
+                    data-testid="home_weekly_schedule_card"
+                    aria-label={
+                      isEn ? 'This week planting schedule summary' : 'Selle nädala külvi- ja töökava kokkuvõte'
                     }
-                  }}
-                  className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-                >
-                  <ClipboardCheck size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
-                  <span>{isEn ? 'Health Report (PDF)' : 'Terviseraport (PDF)'}</span>
-                </button>
-              </div>
-            </aside>
-          </div>
-        )}
-      </section>
+                    className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="flex items-start sm:items-center gap-3 min-w-0">
+                      <ListChecks
+                        size={17}
+                        className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5 sm:mt-0"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                          {isEn ? 'Weekly Schedule' : 'Nädalakava'}{' '}
+                          <span className="font-mono tabular-nums font-normal text-[var(--kulv-text-muted,#5F675A)]">
+                            · {isEn ? 'W' : 'N'}
+                            {weeklyStripModel.currentBucket.weekNumber} (
+                            {formatShortWeekRange(
+                              weeklyStripModel.currentBucket.startDate,
+                              weeklyStripModel.currentBucket.endDate,
+                              langCode
+                            )}
+                            )
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[var(--kulv-text-muted,#5F675A)]">
+                          <span className="font-mono tabular-nums">
+                            {isEn
+                              ? `${weeklyStripModel.currentBucket.pendingTaskCount} open tasks`
+                              : formatEtCount(
+                                  weeklyStripModel.currentBucket.pendingTaskCount,
+                                  'avatud töö',
+                                  'avatud tööd'
+                                )}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono tabular-nums">
+                            {isEn
+                              ? `${weeklyStripModel.currentBucket.unsyncedCount} planting steps ready`
+                              : formatEtCount(
+                                  weeklyStripModel.currentBucket.unsyncedCount,
+                                  'külvisamm ootel',
+                                  'külvisammu ootel'
+                                )}
+                          </span>
+                          {weeklyStripModel.currentBucket.frostAlertCount > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono tabular-nums font-semibold text-[var(--kulv-accent-strong,#8F3E14)]">
+                                {isEn
+                                  ? `${weeklyStripModel.currentBucket.frostAlertCount} frost caution`
+                                  : formatEtCount(
+                                      weeklyStripModel.currentBucket.frostAlertCount,
+                                      'öökülma hoiatus',
+                                      'öökülma hoiatust'
+                                    )}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
 
-      {/* ZONE 4: Expandable Deep-Dive Tabs & Drawers (Climate, Field Notes, Tools & Print) */}
-      <HomeDeepDiveWorkbench
-        isExpanded={isDeepDiveExpanded}
-        activeTab={activeDeepDiveTab}
-        onToggleExpanded={() => setIsDeepDiveExpanded((prev) => !prev)}
-        onSelectTab={handleSelectDeepDiveTab}
-        language={langCode}
-        regionId={activeEstonianRegion}
-        onChangeRegion={handleChangeEstonianRegion}
-        weather={weather}
-        isWeatherLoading={isWeatherLoading}
-        onRefreshWeather={refreshWeather}
-        beds={beds}
-        plants={plants}
-        tasks={tasks}
-        settings={settings}
-        microclimateProfile={microclimateProfile}
-        onAddMicroclimateSample={handleAddMicroclimateSampleSafe}
-        onRemoveMicroclimateSample={handleRemoveMicroclimateSampleSafe}
-        onCreateFrostTask={handleCreateFrostTask}
-        onUndoFrostTask={handleUndoFrostTask}
-        recentNotes={recentNotes}
-        onNavigateToJournal={onNavigateToJournal}
-        onOpenAddJournal={onOpenAddJournal}
-        onOpenBinderDialog={() => {
-          setBinderInitialMode('binder');
-          setShowBinderDialog(true);
-        }}
-        onOpenPrintDialog={() => setShowPrintDialog(true)}
-        onOpenSoilRecipes={onOpenSoilRecipes}
-        onNavigateToGarden={onNavigateToGarden}
-        onAskAdvisor={onAskAdvisor}
-      />
+                    <button
+                      type="button"
+                      data-testid="home_open_weekly_scheduler_btn"
+                      onClick={() => (onOpenWeeklyScheduler ? onOpenWeeklyScheduler() : onNavigateToCalendar())}
+                      className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <span>{isEn ? 'Weekly Planner' : 'Ava nädalakava'}</span>
+                      <ArrowRight size={13} aria-hidden="true" />
+                    </button>
+                  </aside>
+                )}
+
+                {/* Row 3: Rainfall Watering & Seasonal Health Report Summary */}
+                <aside
+                  role="note"
+                  data-testid="home_care_health_card"
+                  aria-label={
+                    isEn ? 'Watering balance and seasonal health report' : 'Kastmisplaan ja hooaja terviseraport'
+                  }
+                  className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                >
+                  <div className="flex items-start sm:items-center gap-3 min-w-0">
+                    <Droplets
+                      size={17}
+                      className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5 sm:mt-0"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                        {isEn ? 'Watering & Garden Health' : 'Kastmine ja aia tervis'}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[var(--kulv-text-muted,#5F675A)]">
+                        <span className="font-mono tabular-nums">
+                          {isEn
+                            ? `${careScheduleSummary.advice.totalRain7Days.toFixed(1)} mm rain (7d)`
+                            : `${formatEtDecimal(careScheduleSummary.advice.totalRain7Days, 1)} mm vihma (7 päeva)`}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums">
+                          ~{careScheduleSummary.totalLitersNeeded} L (
+                          {isEn
+                            ? `${careScheduleSummary.bedsNeedingWaterCount} beds due`
+                            : formatEtBedsNeedWater(careScheduleSummary.bedsNeedingWaterCount)}
+                          )
+                        </span>
+                        {conflictBeds.length > 0 && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono tabular-nums font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+                              {isEn
+                                ? `${conflictBeds.length} rotation alerts`
+                                : formatEtCount(conflictBeds.length, 'külvikorra konflikt', 'külvikorra konflikti')}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    <button
+                      type="button"
+                      data-testid="home_open_watering_planner_btn"
+                      onClick={() => (onOpenWateringPlanner ? onOpenWateringPlanner() : onNavigateToCalendar())}
+                      className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <Droplets size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                      <span>{isEn ? 'Water & Feed' : 'Kastmine ja väetamine'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="home_open_plant_clinic_btn"
+                      onClick={() => (onOpenPlantClinic ? onOpenPlantClinic() : onNavigateToJournal())}
+                      className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <Stethoscope size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                      <span>{isEn ? 'Plant Clinic' : 'Taimekliinik'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="home_open_health_report_btn"
+                      onClick={() => {
+                        if (onOpenHealthReport) {
+                          onOpenHealthReport();
+                        } else {
+                          setBinderInitialMode('health');
+                          setShowBinderDialog(true);
+                        }
+                      }}
+                      className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <ClipboardCheck size={13} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                      <span>{isEn ? 'Health Report (PDF)' : 'Terviseraport (PDF)'}</span>
+                    </button>
+                  </div>
+                </aside>
+              </div>
+            )}
+          </section>
+
+          {/* ZONE 4: Expandable Deep-Dive Tabs & Drawers (Climate, Field Notes, Tools & Print) */}
+          <HomeDeepDiveWorkbench
+            isExpanded={isDeepDiveExpanded}
+            activeTab={activeDeepDiveTab}
+            onToggleExpanded={() => setIsDeepDiveExpanded((prev) => !prev)}
+            onSelectTab={handleSelectDeepDiveTab}
+            language={langCode}
+            regionId={activeEstonianRegion}
+            onChangeRegion={handleChangeEstonianRegion}
+            weather={weather}
+            isWeatherLoading={isWeatherLoading}
+            onRefreshWeather={refreshWeather}
+            beds={beds}
+            plants={plants}
+            tasks={tasks}
+            settings={settings}
+            microclimateProfile={microclimateProfile}
+            onAddMicroclimateSample={handleAddMicroclimateSampleSafe}
+            onRemoveMicroclimateSample={handleRemoveMicroclimateSampleSafe}
+            onCreateFrostTask={handleCreateFrostTask}
+            onUndoFrostTask={handleUndoFrostTask}
+            recentNotes={recentNotes}
+            onNavigateToJournal={onNavigateToJournal}
+            onOpenAddJournal={onOpenAddJournal}
+            onOpenBinderDialog={() => {
+              setBinderInitialMode('binder');
+              setShowBinderDialog(true);
+            }}
+            onOpenPrintDialog={() => setShowPrintDialog(true)}
+            onOpenSoilRecipes={onOpenSoilRecipes}
+            onNavigateToGarden={onNavigateToGarden}
+            onAskAdvisor={onAskAdvisor}
+          />
         </>
       )}
 

@@ -1,10 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import {
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-  type User
-} from 'firebase/auth';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { auth, googleProvider, isCloudSyncAvailable } from '../lib/firebase';
 
 export interface AuthContextValue {
@@ -34,9 +29,7 @@ const AuthContext = createContext<AuthContextValue>(DEFAULT_GUEST_AUTH);
 function mapFirebaseAuthError(error: unknown, language: 'et' | 'en'): string {
   const isEn = language === 'en';
   const code =
-    typeof error === 'object' && error !== null && 'code' in error
-      ? String((error as { code?: unknown }).code)
-      : '';
+    typeof error === 'object' && error !== null && 'code' in error ? String((error as { code?: unknown }).code) : '';
 
   if (code === 'auth/popup-blocked') {
     return isEn
@@ -44,9 +37,7 @@ function mapFirebaseAuthError(error: unknown, language: 'et' | 'en'): string {
       : 'Brauser blokeeris sisselogimise akna. Luba hüpikaknad sellel lehel ja proovi uuesti.';
   }
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-    return isEn
-      ? 'Sign-in was canceled before completion.'
-      : 'Sisselogimine katkestati enne lõpetamist.';
+    return isEn ? 'Sign-in was canceled before completion.' : 'Sisselogimine katkestati enne lõpetamist.';
   }
   if (code === 'auth/network-request-failed') {
     return isEn
@@ -127,22 +118,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAuthError(null);
   }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        authReady,
-        isAvailable: isCloudSyncAvailable,
-        isSigningIn,
-        authError,
-        signInWithGoogle,
-        signOutUser,
-        clearAuthError
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const contextValue = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      authReady,
+      isAvailable: isCloudSyncAvailable,
+      isSigningIn,
+      authError,
+      signInWithGoogle,
+      signOutUser,
+      clearAuthError
+    }),
+    [user, authReady, isSigningIn, authError, signInWithGoogle, signOutUser, clearAuthError]
   );
+
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 };
 
 export function useAuth(): AuthContextValue {

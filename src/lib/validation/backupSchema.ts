@@ -467,6 +467,23 @@ export const gardenBackupSchema = z.object({
   soilCare: soilCareBackupSchema.optional()
 });
 
+export function validateGardenBackupObject(parsed: unknown): {
+  success: boolean;
+  data?: GardenBackup;
+  errorMessage?: string;
+} {
+  const result = gardenBackupSchema.safeParse(parsed);
+  if (result.success) {
+    return { success: true, data: result.data as GardenBackup };
+  }
+  const firstIssue = result.error.issues[0];
+  const path = firstIssue.path.join('.');
+  return {
+    success: false,
+    errorMessage: `Varukoopia valideerimistõrge (${path}): ${firstIssue.message}`
+  };
+}
+
 export function validateGardenBackup(jsonString: string): {
   success: boolean;
   data?: GardenBackup;
@@ -482,16 +499,7 @@ export function validateGardenBackup(jsonString: string): {
 
   try {
     const parsed = JSON.parse(jsonString);
-    const result = gardenBackupSchema.safeParse(parsed);
-    if (result.success) {
-      return { success: true, data: result.data as GardenBackup };
-    }
-    const firstIssue = result.error.issues[0];
-    const path = firstIssue.path.join('.');
-    return {
-      success: false,
-      errorMessage: `Varukoopia valideerimistõrge (${path}): ${firstIssue.message}`
-    };
+    return validateGardenBackupObject(parsed);
   } catch {
     return {
       success: false,

@@ -10,6 +10,7 @@ import {
   publishSharedGarden,
   revokeSharedGarden
 } from '../../services/sharedGardenService';
+import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 
 export interface ShareGardenModalProps {
   isOpen: boolean;
@@ -122,29 +123,15 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({ isOpen, onCl
     setLiveAnnouncement('');
   }, [isOpen, user, defaultTitle]);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const prevFocus = document.activeElement as HTMLElement | null;
-    const frame = window.requestAnimationFrame(() => {
-      closeBtnRef.current?.focus();
-    });
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('keydown', onKeyDown);
-      if (prevFocus && typeof prevFocus.focus === 'function') {
-        prevFocus.focus();
-      }
-    };
-  }, [isOpen, onClose]);
+  useDialogFocusTrap({
+    isOpen,
+    containerRef: dialogRef,
+    onClose,
+    initialFocusRef: closeBtnRef
+  });
 
   if (!isOpen) return null;
 
@@ -346,6 +333,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({ isOpen, onCl
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-garden-modal-title"
@@ -383,8 +371,13 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({ isOpen, onCl
                 </h2>
                 <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
                   <span className="font-mono tabular-nums">
-                    {beds.length} {isEn ? 'beds' : 'peenart'} · {totalPlants} {isEn ? 'plants' : 'taime'}
-                    {openTaskCount > 0 ? ` · ${openTaskCount} ${isEn ? 'open tasks' : 'ootel tööd'}` : ''}
+                    {beds.length}{' '}
+                    {isEn ? (beds.length === 1 ? 'bed' : 'beds') : beds.length === 1 ? 'peenar' : 'peenart'} ·{' '}
+                    {totalPlants}{' '}
+                    {isEn ? (totalPlants === 1 ? 'plant' : 'plants') : totalPlants === 1 ? 'taim' : 'taime'}
+                    {openTaskCount > 0
+                      ? ` · ${openTaskCount} ${isEn ? (openTaskCount === 1 ? 'open task' : 'open tasks') : openTaskCount === 1 ? 'ootel töö' : 'ootel tööd'}`
+                      : ''}
                   </span>
                 </p>
               </div>

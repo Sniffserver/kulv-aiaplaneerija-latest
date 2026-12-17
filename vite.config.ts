@@ -267,31 +267,38 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) {
+          if (id.includes('/node_modules/firebase/') || id.includes('/node_modules/@firebase/')) {
             return 'vendor-firebase';
           }
           if (
-            id.includes('node_modules/recharts') ||
-            id.includes('node_modules/d3-') ||
-            id.includes('node_modules/victory-vendor')
+            id.includes('/node_modules/recharts/') ||
+            id.includes('/node_modules/d3-') ||
+            id.includes('/node_modules/victory-vendor/') ||
+            id.includes('/node_modules/react-redux/') ||
+            id.includes('/node_modules/@reduxjs/toolkit/') ||
+            id.includes('/node_modules/redux/') ||
+            id.includes('/node_modules/reselect/') ||
+            id.includes('/node_modules/es-toolkit/') ||
+            id.includes('/node_modules/decimal.js-light/') ||
+            id.includes('/node_modules/react-is/')
           ) {
             return 'vendor-recharts';
           }
-          if (id.includes('node_modules/lucide-react')) {
+          if (id.includes('/node_modules/lucide-react/')) {
             return 'vendor-lucide';
           }
           if (
-            id.includes('node_modules/zustand') ||
-            id.includes('node_modules/immer') ||
-            id.includes('node_modules/zod') ||
-            id.includes('node_modules/zundo')
+            id.includes('/node_modules/zustand/') ||
+            id.includes('/node_modules/immer/') ||
+            id.includes('/node_modules/zod/') ||
+            id.includes('/node_modules/zundo/')
           ) {
             return 'vendor-state';
           }
           if (
-            id.includes('node_modules/react') ||
-            id.includes('node_modules/react-dom') ||
-            id.includes('node_modules/scheduler')
+            id.includes('/node_modules/react/') ||
+            id.includes('/node_modules/react-dom/') ||
+            id.includes('/node_modules/scheduler/')
           ) {
             return 'vendor-react';
           }

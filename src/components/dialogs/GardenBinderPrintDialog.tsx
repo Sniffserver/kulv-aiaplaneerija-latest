@@ -10,6 +10,7 @@ import { buildSeedShoppingReport } from '../../logic/seedTransplantShoppingEngin
 import { reconcileSeedShopping } from '../../logic/seedInventoryEngine';
 import { SOIL_CHARACTERISTICS, SoilType } from '../../logic/irrigationAdvisor';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
+import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 import {
   Printer,
   X,
@@ -61,8 +62,13 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
 }) => {
   const plan = useYardStore((s) => s.plan);
   const { beds, plants, journal, weather, settings } = useGarden();
-  const { successionSlots, historyRecords, selectedYear, selectedRegion } = useCropRotationStore();
-  const { packets, shoppingChecks, customItems } = useSeedInventoryStore();
+  const successionSlots = useCropRotationStore((s) => s.successionSlots);
+  const historyRecords = useCropRotationStore((s) => s.historyRecords);
+  const selectedYear = useCropRotationStore((s) => s.selectedYear);
+  const selectedRegion = useCropRotationStore((s) => s.selectedRegion);
+  const packets = useSeedInventoryStore((s) => s.packets);
+  const shoppingChecks = useSeedInventoryStore((s) => s.shoppingChecks);
+  const customItems = useSeedInventoryStore((s) => s.customItems);
   const printContentRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const tabRefs = useRef<Partial<Record<GardenPrintMode, HTMLButtonElement | null>>>({});
@@ -101,23 +107,26 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
 
   const healthReport = useMemo(
     () =>
-      buildSeasonalGardenHealthReport({
-        beds,
-        plants,
-        journal,
-        dailyForecast: weather?.dailyForecast || [],
-        successionSlots,
-        historyRecords,
-        packets,
-        shoppingChecks,
-        customItems,
-        selectedYear: activeYear,
-        selectedRegion: selectedRegion || 'north_coast',
-        soilType: (settings?.soilType as SoilType) || 'loam',
-        locationName: settings?.locationName || '',
-        language
-      }),
+      isOpen
+        ? buildSeasonalGardenHealthReport({
+            beds,
+            plants,
+            journal,
+            dailyForecast: weather?.dailyForecast || [],
+            successionSlots,
+            historyRecords,
+            packets,
+            shoppingChecks,
+            customItems,
+            selectedYear: activeYear,
+            selectedRegion: selectedRegion || 'north_coast',
+            soilType: (settings?.soilType as SoilType) || 'loam',
+            locationName: settings?.locationName || '',
+            language
+          })
+        : null,
     [
+      isOpen,
       beds,
       plants,
       journal,
@@ -133,7 +142,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
       settings?.locationName,
       language
     ]
-  );
+  )!;
 
   const safeBeds = beds || [];
   const safePlants = plants || [];
@@ -141,16 +150,19 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
 
   const yieldReport = useMemo(
     () =>
-      buildYardYieldReport({
-        beds: safeBeds,
-        journal: safeJournal,
-        allPlants: safePlants,
-        year: activeYear
-      }),
-    [safeBeds, safeJournal, safePlants, activeYear]
-  );
+      isOpen
+        ? buildYardYieldReport({
+            beds: safeBeds,
+            journal: safeJournal,
+            allPlants: safePlants,
+            year: activeYear
+          })
+        : null,
+    [isOpen, safeBeds, safeJournal, safePlants, activeYear]
+  )!;
 
   const seedSummary = useMemo(() => {
+    if (!isOpen) return null;
     const shoppingReport = buildSeedShoppingReport({
       beds: safeBeds,
       allPlants: safePlants,
@@ -164,7 +176,15 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
       customItems: customItems || [],
       referenceYear: activeYear
     });
-  }, [safeBeds, safePlants, selectedRegion, activeYear, packets, shoppingChecks, customItems]);
+  }, [isOpen, safeBeds, safePlants, selectedRegion, activeYear, packets, shoppingChecks, customItems])!;
+
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap({
+    isOpen,
+    containerRef: dialogRef,
+    onClose,
+    initialFocusRef: closeBtnRef
+  });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -172,22 +192,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
     setCustomLabelBedIds((prev) =>
       prev.length > 0 ? prev.filter((id) => safeBeds.some((b) => b.id === id)) : safeBeds.map((b) => b.id)
     );
-    const prevFocus = document.activeElement as HTMLElement | null;
-    const frame = window.requestAnimationFrame(() => {
-      closeBtnRef.current?.focus();
-    });
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('keydown', handleKeyDown);
-      if (prevFocus && typeof prevFocus.focus === 'function') {
-        prevFocus.focus();
-      }
-    };
-  }, [isOpen, initialMode, onClose]);
+  }, [isOpen, initialMode]);
 
   if (!isOpen) return null;
 
@@ -353,6 +358,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="garden_binder_dialog_title"
@@ -361,67 +367,6 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <style>{`
-        @page {
-          margin: 12mm;
-        }
-        @media print {
-          body * {
-            visibility: hidden !important;
-          }
-          #garden_binder_printable, #garden_binder_printable * {
-            visibility: visible !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-          #garden_binder_printable {
-            position: absolute !important;
-            left: 0 !important;
-            top: 0 !important;
-            width: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            background: #ffffff !important;
-            color: #1a1e18 !important;
-            box-shadow: none !important;
-          }
-          .binder-page {
-            page-break-after: always !important;
-            break-after: page !important;
-            min-height: 98vh !important;
-            padding: 18mm 14mm !important;
-            box-sizing: border-box !important;
-            background: #ffffff !important;
-          }
-          .binder-page:last-child {
-            page-break-after: auto !important;
-            break-after: auto !important;
-          }
-          thead {
-            display: table-header-group !important;
-          }
-          .print-avoid-break, tr {
-            break-inside: avoid !important;
-            page-break-inside: avoid !important;
-          }
-          .print-dossier-grid {
-            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-          }
-          .print-calendar-grid {
-            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-          }
-          .print-labels-grid-standard {
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-          }
-          .print-labels-grid-compact {
-            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-          }
-          .no-print {
-            display: none !important;
-          }
-        }
-      `}</style>
-
       <div
         className="w-full max-w-[960px] h-full sm:h-auto max-h-screen sm:max-h-[92vh] rounded-none sm:rounded-2xl border-0 sm:border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
@@ -429,37 +374,37 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
         {/* Modal Top Control Bar (Hidden during print) */}
         <div className="no-print px-4 sm:px-5 py-3 bg-[var(--kulv-surface-muted,#EFE6D4)] border-b border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-2.5 shrink-0">
           <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            {printMode === 'labels' ? (
-              <Tag size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-            ) : printMode === 'health' ? (
-              <ClipboardCheck size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-            ) : printMode === 'seeds_harvest' ? (
-              <Package size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-            ) : (
-              <FileText size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-            )}
-            <h2
-              id="garden_binder_dialog_title"
-              className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate"
-            >
-              {printMode === 'labels'
-                ? isEn
-                  ? 'Waterproof Bed Stake Labels (A4)'
-                  : 'Veekindlad peenrasildid (A4 väljalõige)'
-                : printMode === 'health'
+            <div className="flex items-center gap-2 min-w-0">
+              {printMode === 'labels' ? (
+                <Tag size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              ) : printMode === 'health' ? (
+                <ClipboardCheck size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              ) : printMode === 'seeds_harvest' ? (
+                <Package size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              ) : (
+                <FileText size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              )}
+              <h2
+                id="garden_binder_dialog_title"
+                className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate"
+              >
+                {printMode === 'labels'
                   ? isEn
-                    ? 'Seasonal Garden Health Report (PDF)'
-                    : 'Hooaja aia terviseraport (PDF)'
-                  : printMode === 'seeds_harvest'
+                    ? 'Waterproof Bed Stake Labels (A4)'
+                    : 'Veekindlad peenrasildid (A4 väljalõige)'
+                  : printMode === 'health'
                     ? isEn
-                      ? 'Seeds, Beds & Harvest Field Sheet'
-                      : 'Seemnete, peenarde ja saagi välitabel'
-                    : isEn
-                      ? 'Printable Garden Binder & Map'
-                      : 'Prinditav aiamapp ja plaan'}
-            </h2>
-          </div>
+                      ? 'Seasonal Garden Health Report (PDF)'
+                      : 'Hooaja aia terviseraport (PDF)'
+                    : printMode === 'seeds_harvest'
+                      ? isEn
+                        ? 'Seeds, Beds & Harvest Field Sheet'
+                        : 'Seemnete, peenarde ja saagi välitabel'
+                      : isEn
+                        ? 'Printable Garden Binder & Map'
+                        : 'Prinditav aiamapp ja plaan'}
+              </h2>
+            </div>
 
             <div className="flex items-center gap-2 shrink-0">
               <button
@@ -724,10 +669,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
               </div>
 
               {labelFilter === 'custom' && safeBeds.length > 0 && (
-                <div
-                  data-testid="print_labels_custom_bed_picker"
-                  className="flex flex-wrap items-center gap-1.5"
-                >
+                <div data-testid="print_labels_custom_bed_picker" className="flex flex-wrap items-center gap-1.5">
                   {safeBeds.map((bed) => {
                     const checked = customLabelBedIds.includes(bed.id);
                     return (
@@ -741,9 +683,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                           checked={checked}
                           onChange={() => {
                             setCustomLabelBedIds((prev) =>
-                              prev.includes(bed.id)
-                                ? prev.filter((id) => id !== bed.id)
-                                : [...prev, bed.id]
+                              prev.includes(bed.id) ? prev.filter((id) => id !== bed.id) : [...prev, bed.id]
                             );
                           }}
                           className="w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] cursor-pointer"
@@ -788,7 +728,15 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: '#4F6B45', textTransform: 'uppercase' }}>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      letterSpacing: '0.06em',
+                      color: '#4F6B45',
+                      textTransform: 'uppercase'
+                    }}
+                  >
                     {isEn ? `KÜLV · Field Sheet ${activeYear}` : `KÜLV · Välitabel ${activeYear}`}
                   </div>
                   <h3
@@ -798,12 +746,16 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     {isEn ? 'Bed Summary, Seed Checklist & Harvest Sheet' : 'Peenarde, seemnete ja saagi välitabel'}
                   </h3>
                   <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#4E5648' }}>
-                    {(settings?.locationName || (isEn ? 'Nordic Garden' : 'Põhjamaine aed'))} · {printDate}
+                    {settings?.locationName || (isEn ? 'Nordic Garden' : 'Põhjamaine aed')} · {printDate}
                   </p>
                 </div>
                 <div style={{ textAlign: 'right', fontSize: '11px', color: '#4E5648', fontFamily: 'monospace' }}>
-                  <div>{beds.length} {isEn ? 'beds' : 'peenart'} · {totalCultivatedAreaM2.toFixed(1)} m²</div>
-                  <div>{yieldReport.totalWeightKg.toFixed(2)} kg {isEn ? 'harvested' : 'koristatud'}</div>
+                  <div>
+                    {beds.length} {isEn ? 'beds' : 'peenart'} · {totalCultivatedAreaM2.toFixed(1)} m²
+                  </div>
+                  <div>
+                    {yieldReport.totalWeightKg.toFixed(2)} kg {isEn ? 'harvested' : 'koristatud'}
+                  </div>
                 </div>
               </div>
 
@@ -851,7 +803,15 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     <div style={{ fontSize: '10px', fontWeight: 700, color: '#5F675A', textTransform: 'uppercase' }}>
                       {stat.label}
                     </div>
-                    <div style={{ fontSize: '16px', fontWeight: 800, color: '#1C2419', fontFamily: 'monospace', marginTop: '2px' }}>
+                    <div
+                      style={{
+                        fontSize: '16px',
+                        fontWeight: 800,
+                        color: '#1C2419',
+                        fontFamily: 'monospace',
+                        marginTop: '2px'
+                      }}
+                    >
                       {stat.value}
                     </div>
                     <div style={{ fontSize: '10px', color: '#5F675A', fontFamily: 'monospace' }}>{stat.sub}</div>
@@ -861,7 +821,16 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
 
               {/* Section 1: Active Bed Crop Summary */}
               <div className="print-avoid-break" style={{ marginBottom: '20px' }}>
-                <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: 800, color: '#2B3A26', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <h4
+                  style={{
+                    margin: '0 0 8px 0',
+                    fontSize: '13px',
+                    fontWeight: 800,
+                    color: '#2B3A26',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em'
+                  }}
+                >
                   {isEn ? '1. Bed Layouts & Planted Crops' : '1. Peenarde jaotus ja kultuurid'}
                 </h4>
                 {beds.length === 0 ? (
@@ -869,12 +838,26 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     {isEn ? 'No garden beds created yet.' : 'Aias pole veel ühtegi peenart.'}
                   </p>
                 ) : (
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px', backgroundColor: '#FFFFFF', border: '1px solid #C9BFA9' }}>
+                  <table
+                    style={{
+                      width: '100%',
+                      borderCollapse: 'collapse',
+                      fontSize: '11.5px',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #C9BFA9'
+                    }}
+                  >
                     <thead>
                       <tr style={{ backgroundColor: '#F3EFE6', borderBottom: '1px solid #C9BFA9', textAlign: 'left' }}>
-                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>{isEn ? 'Bed' : 'Peenar'}</th>
-                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>{isEn ? 'Size' : 'Mõõdud'}</th>
-                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>{isEn ? 'Planted Crops' : 'Kultuurid'}</th>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>
+                          {isEn ? 'Bed' : 'Peenar'}
+                        </th>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>
+                          {isEn ? 'Size' : 'Mõõdud'}
+                        </th>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>
+                          {isEn ? 'Planted Crops' : 'Kultuurid'}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -890,15 +873,19 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                         return (
                           <tr key={bed.id} style={{ borderBottom: '1px solid #EAE5D9' }}>
                             <td style={{ padding: '7px 10px', fontWeight: 700, color: '#1C2419' }}>{bed.name}</td>
-                            <td style={{ padding: '7px 10px', fontFamily: 'monospace', color: '#4E5648', whiteSpace: 'nowrap' }}>
-                              {bed.length.toFixed(1)}×{bed.width.toFixed(1)} m ({(bed.length * bed.width).toFixed(1)} m²)
+                            <td
+                              style={{
+                                padding: '7px 10px',
+                                fontFamily: 'monospace',
+                                color: '#4E5648',
+                                whiteSpace: 'nowrap'
+                              }}
+                            >
+                              {bed.length.toFixed(1)}×{bed.width.toFixed(1)} m ({(bed.length * bed.width).toFixed(1)}{' '}
+                              m²)
                             </td>
                             <td style={{ padding: '7px 10px', color: '#2A2E24' }}>
-                              {crops.length > 0
-                                ? crops.join(', ')
-                                : isEn
-                                  ? 'Open / unplanted'
-                                  : 'Istutamata'}
+                              {crops.length > 0 ? crops.join(', ') : isEn ? 'Open / unplanted' : 'Istutamata'}
                             </td>
                           </tr>
                         );
@@ -910,7 +897,16 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
 
               {/* Section 2: Seed Vault & Shopping Checklist */}
               <div className="print-avoid-break" style={{ marginBottom: '20px' }}>
-                <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: 800, color: '#2B3A26', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <h4
+                  style={{
+                    margin: '0 0 8px 0',
+                    fontSize: '13px',
+                    fontWeight: 800,
+                    color: '#2B3A26',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em'
+                  }}
+                >
                   {isEn ? '2. Seed List & Nursery Checklist' : '2. Seemnete nimekiri ja ostukontroll'}
                 </h4>
                 {seedSummary.items.length === 0 && customItems.length === 0 ? (
@@ -920,23 +916,46 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                       : 'Lisa peenardesse kultuure või seemnepanka pakke, et koostada külvi- ja ostunimekiri.'}
                   </p>
                 ) : (
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px', backgroundColor: '#FFFFFF', border: '1px solid #C9BFA9' }}>
+                  <table
+                    style={{
+                      width: '100%',
+                      borderCollapse: 'collapse',
+                      fontSize: '11.5px',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #C9BFA9'
+                    }}
+                  >
                     <thead>
                       <tr style={{ backgroundColor: '#F3EFE6', borderBottom: '1px solid #C9BFA9', textAlign: 'left' }}>
                         <th style={{ padding: '7px 8px', width: '28px', textAlign: 'center' }}>✓</th>
-                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>{isEn ? 'Crop / Item' : 'Kultuur / tarvik'}</th>
-                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>{isEn ? 'Need' : 'Vaja'}</th>
-                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>{isEn ? 'In Stock' : 'Laos'}</th>
-                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>{isEn ? 'To Buy' : 'Osta'}</th>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>
+                          {isEn ? 'Crop / Item' : 'Kultuur / tarvik'}
+                        </th>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>
+                          {isEn ? 'Need' : 'Vaja'}
+                        </th>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>
+                          {isEn ? 'In Stock' : 'Laos'}
+                        </th>
+                        <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>
+                          {isEn ? 'To Buy' : 'Osta'}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {seedSummary.items.map((item) => {
-                        const unitLabel = item.unitKind === 'sets' ? (isEn ? 'sets' : 'tk') : (isEn ? 'pkt' : 'pakk');
+                        const unitLabel = item.unitKind === 'sets' ? (isEn ? 'sets' : 'tk') : isEn ? 'pkt' : 'pakk';
                         const isDone = item.checked || item.stockStatus === 'covered';
                         return (
                           <tr key={item.checkKey} style={{ borderBottom: '1px solid #EAE5D9' }}>
-                            <td style={{ padding: '6px 8px', textAlign: 'center', fontFamily: 'monospace', fontWeight: 700 }}>
+                            <td
+                              style={{
+                                padding: '6px 8px',
+                                textAlign: 'center',
+                                fontFamily: 'monospace',
+                                fontWeight: 700
+                              }}
+                            >
                               {isDone ? '[x]' : '[ ]'}
                             </td>
                             <td style={{ padding: '6px 10px', fontWeight: 600, color: '#1C2419' }}>
@@ -948,21 +967,48 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                             <td style={{ padding: '6px 10px', fontFamily: 'monospace', color: '#4E5648' }}>
                               {item.usableStockPackets}
                             </td>
-                            <td style={{ padding: '6px 10px', fontFamily: 'monospace', fontWeight: 700, color: item.plannedBuyUnits > 0 ? '#8F3E14' : '#3E5637' }}>
-                              {item.plannedBuyUnits > 0 ? `${item.plannedBuyUnits} ${unitLabel}` : isEn ? 'Ready' : 'Olemas'}
+                            <td
+                              style={{
+                                padding: '6px 10px',
+                                fontFamily: 'monospace',
+                                fontWeight: 700,
+                                color: item.plannedBuyUnits > 0 ? '#8F3E14' : '#3E5637'
+                              }}
+                            >
+                              {item.plannedBuyUnits > 0
+                                ? `${item.plannedBuyUnits} ${unitLabel}`
+                                : isEn
+                                  ? 'Ready'
+                                  : 'Olemas'}
                             </td>
                           </tr>
                         );
                       })}
                       {customItems.map((ci) => (
                         <tr key={ci.id} style={{ borderBottom: '1px solid #EAE5D9' }}>
-                          <td style={{ padding: '6px 8px', textAlign: 'center', fontFamily: 'monospace', fontWeight: 700 }}>
+                          <td
+                            style={{
+                              padding: '6px 8px',
+                              textAlign: 'center',
+                              fontFamily: 'monospace',
+                              fontWeight: 700
+                            }}
+                          >
                             {ci.checked ? '[x]' : '[ ]'}
                           </td>
                           <td style={{ padding: '6px 10px', fontWeight: 600, color: '#1C2419' }}>{ci.name}</td>
-                          <td style={{ padding: '6px 10px', fontFamily: 'monospace', color: '#4E5648' }}>{ci.quantity} {ci.unit}</td>
+                          <td style={{ padding: '6px 10px', fontFamily: 'monospace', color: '#4E5648' }}>
+                            {ci.quantity} {ci.unit}
+                          </td>
                           <td style={{ padding: '6px 10px', fontFamily: 'monospace', color: '#4E5648' }}>—</td>
-                          <td style={{ padding: '6px 10px', fontFamily: 'monospace', fontWeight: 700, color: ci.checked ? '#3E5637' : '#8F3E14' }}>
+                          <td
+                            style={{
+                              padding: '6px 10px',
+                              fontFamily: 'monospace',
+                              fontWeight: 700,
+                              color: ci.checked ? '#3E5637' : '#8F3E14'
+                            }}
+                          >
                             {ci.checked ? (isEn ? 'Bought' : 'Ostetud') : `${ci.quantity} ${ci.unit}`}
                           </td>
                         </tr>
@@ -974,17 +1020,44 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
 
               {/* Section 3: Season Harvest Yield Ledger & Paper Tally Rows */}
               <div className="print-avoid-break">
-                <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: 800, color: '#2B3A26', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <h4
+                  style={{
+                    margin: '0 0 8px 0',
+                    fontSize: '13px',
+                    fontWeight: 800,
+                    color: '#2B3A26',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em'
+                  }}
+                >
                   {isEn ? `3. ${activeYear} Harvest Yield Ledger` : `3. ${activeYear}. a saagi arvestusleht`}
                 </h4>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px', backgroundColor: '#FFFFFF', border: '1px solid #C9BFA9' }}>
+                <table
+                  style={{
+                    width: '100%',
+                    borderCollapse: 'collapse',
+                    fontSize: '11.5px',
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #C9BFA9'
+                  }}
+                >
                   <thead>
                     <tr style={{ backgroundColor: '#F3EFE6', borderBottom: '1px solid #C9BFA9', textAlign: 'left' }}>
-                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>{isEn ? 'Bed' : 'Peenar'}</th>
-                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>{isEn ? 'Logged (kg)' : 'Saak (kg)'}</th>
-                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>{isEn ? 'Target %' : 'Eesmärk %'}</th>
-                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>kg/m²</th>
-                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>{isEn ? 'Top Crop / Field Notes' : 'Põhikultuur / märkmed'}</th>
+                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>
+                        {isEn ? 'Bed' : 'Peenar'}
+                      </th>
+                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>
+                        {isEn ? 'Logged (kg)' : 'Saak (kg)'}
+                      </th>
+                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>
+                        {isEn ? 'Target %' : 'Eesmärk %'}
+                      </th>
+                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26', fontFamily: 'monospace' }}>
+                        kg/m²
+                      </th>
+                      <th style={{ padding: '7px 10px', fontWeight: 700, color: '#2B3A26' }}>
+                        {isEn ? 'Top Crop / Field Notes' : 'Põhikultuur / märkmed'}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1001,7 +1074,9 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                           {row.yieldPerSqmKg.toFixed(2)}
                         </td>
                         <td style={{ padding: '7px 10px', color: '#4E5648' }}>
-                          {row.byPlant[0] ? `${row.byPlant[0].plantName} (${row.byPlant[0].totalWeightKg.toFixed(1)} kg)` : '____________________'}
+                          {row.byPlant[0]
+                            ? `${row.byPlant[0].plantName} (${row.byPlant[0].totalWeightKg.toFixed(1)} kg)`
+                            : '____________________'}
                         </td>
                       </tr>
                     ))}
@@ -1040,7 +1115,15 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: '#4F6B45', textTransform: 'uppercase' }}>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      letterSpacing: '0.06em',
+                      color: '#4F6B45',
+                      textTransform: 'uppercase'
+                    }}
+                  >
                     {isEn ? `KÜLV · Season ${healthReport.year}` : `KÜLV · Hooaeg ${healthReport.year}`}
                   </div>
                   <h3
@@ -1050,7 +1133,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     {isEn ? 'Seasonal Garden Health & Agronomy Report' : 'Hooaja aia tervise- ja agronoomiaraport'}
                   </h3>
                   <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#4E5648' }}>
-                    {(healthReport.locationName || (isEn ? 'Nordic Garden' : 'Põhjamaine aed'))} ·{' '}
+                    {healthReport.locationName || (isEn ? 'Nordic Garden' : 'Põhjamaine aed')} ·{' '}
                     {isEn
                       ? SOIL_CHARACTERISTICS[healthReport.soilType].nameEn
                       : SOIL_CHARACTERISTICS[healthReport.soilType].name}{' '}
@@ -1069,8 +1152,8 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                   <strong>
                     {healthReport.overview.bedCount} {isEn ? 'beds' : 'peenart'}
                   </strong>{' '}
-                  · {healthReport.overview.totalAreaM2.toFixed(1)} m² ·{' '}
-                  {healthReport.overview.uniqueCropCount} {isEn ? 'crops' : 'kultuuri'}
+                  · {healthReport.overview.totalAreaM2.toFixed(1)} m² · {healthReport.overview.uniqueCropCount}{' '}
+                  {isEn ? 'crops' : 'kultuuri'}
                 </div>
               </div>
 
@@ -1120,17 +1203,21 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                       >
                         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', minWidth: 0 }}>
                           {action.severity === 'high' ? (
-                            <AlertTriangle size={15} style={{ color: '#9E3219', flexShrink: 0, marginTop: '2px' }} aria-hidden="true" />
+                            <AlertTriangle
+                              size={15}
+                              style={{ color: '#9E3219', flexShrink: 0, marginTop: '2px' }}
+                              aria-hidden="true"
+                            />
                           ) : (
-                            <CheckCircle2 size={15} style={{ color: '#355E3B', flexShrink: 0, marginTop: '2px' }} aria-hidden="true" />
+                            <CheckCircle2
+                              size={15}
+                              style={{ color: '#355E3B', flexShrink: 0, marginTop: '2px' }}
+                              aria-hidden="true"
+                            />
                           )}
                           <div>
-                            <div style={{ fontSize: '13px', fontWeight: 700, color: '#1C2419' }}>
-                              {action.title}
-                            </div>
-                            <div style={{ fontSize: '12px', color: '#4E5648', marginTop: '2px' }}>
-                              {action.detail}
-                            </div>
+                            <div style={{ fontSize: '13px', fontWeight: 700, color: '#1C2419' }}>{action.title}</div>
+                            <div style={{ fontSize: '12px', color: '#4E5648', marginTop: '2px' }}>{action.detail}</div>
                           </div>
                         </div>
                         {jumpHandler && (
@@ -1171,21 +1258,47 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     backgroundColor: '#FFFFFF'
                   }}
                 >
-                  <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#4F6B45' }}>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.04em',
+                      color: '#4F6B45'
+                    }}
+                  >
                     {isEn ? '1. Multi-Year Crop Rotation' : '1. Viljavahelduse audit'}
                   </div>
-                  <div style={{ marginTop: '6px', fontSize: '14px', fontWeight: 700, color: '#1C2419', fontVariantNumeric: 'tabular-nums' }}>
+                  <div
+                    style={{
+                      marginTop: '6px',
+                      fontSize: '14px',
+                      fontWeight: 700,
+                      color: '#1C2419',
+                      fontVariantNumeric: 'tabular-nums'
+                    }}
+                  >
                     {healthReport.rotation.conflictBedsCount} {isEn ? 'conflicts' : 'konflikti'} ·{' '}
                     {healthReport.rotation.cautionBedsCount} {isEn ? 'caution' : 'tähelepanu'} ·{' '}
                     {healthReport.rotation.safeBedsCount} {isEn ? 'safe' : 'korras'}
                   </div>
-                  <div style={{ marginTop: '4px', fontSize: '12px', color: '#4E5648', fontVariantNumeric: 'tabular-nums' }}>
+                  <div
+                    style={{ marginTop: '4px', fontSize: '12px', color: '#4E5648', fontVariantNumeric: 'tabular-nums' }}
+                  >
                     {isEn
                       ? `Bed history coverage: ${healthReport.rotation.historyCoveragePct}%`
                       : `Peenarde ajaloo kaetus: ${healthReport.rotation.historyCoveragePct}%`}
                   </div>
                   {healthReport.rotation.alerts.length > 0 ? (
-                    <ul style={{ margin: '10px 0 0 16px', padding: 0, fontSize: '12px', color: '#2A2E24', lineHeight: 1.45 }}>
+                    <ul
+                      style={{
+                        margin: '10px 0 0 16px',
+                        padding: 0,
+                        fontSize: '12px',
+                        color: '#2A2E24',
+                        lineHeight: 1.45
+                      }}
+                    >
                       {healthReport.rotation.alerts.slice(0, 4).map((a, idx) => (
                         <li key={`${a.bedId}-${idx}`} style={{ marginBottom: '4px' }}>
                           <strong>{a.bedName}:</strong> {a.message}
@@ -1211,15 +1324,39 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     backgroundColor: '#FFFFFF'
                   }}
                 >
-                  <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#4F6B45' }}>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.04em',
+                      color: '#4F6B45'
+                    }}
+                  >
                     {isEn ? '2. Companion Planting Balance' : '2. Seltsilistaimede tasakaal'}
                   </div>
-                  <div style={{ marginTop: '6px', fontSize: '14px', fontWeight: 700, color: '#1C2419', fontVariantNumeric: 'tabular-nums' }}>
+                  <div
+                    style={{
+                      marginTop: '6px',
+                      fontSize: '14px',
+                      fontWeight: 700,
+                      color: '#1C2419',
+                      fontVariantNumeric: 'tabular-nums'
+                    }}
+                  >
                     {healthReport.companions.beneficialPairsCount} {isEn ? 'beneficial' : 'toetavat'} ·{' '}
                     {healthReport.companions.conflictPairsCount} {isEn ? 'incompatible' : 'sobimatut'}
                   </div>
                   {healthReport.companions.conflicts.length > 0 ? (
-                    <ul style={{ margin: '10px 0 0 16px', padding: 0, fontSize: '12px', color: '#2A2E24', lineHeight: 1.45 }}>
+                    <ul
+                      style={{
+                        margin: '10px 0 0 16px',
+                        padding: 0,
+                        fontSize: '12px',
+                        color: '#2A2E24',
+                        lineHeight: 1.45
+                      }}
+                    >
                       {healthReport.companions.conflicts.slice(0, 4).map((c, idx) => (
                         <li key={`${c.bedId}-${idx}`} style={{ marginBottom: '4px' }}>
                           <strong>{c.bedName}:</strong> {c.plantA} + {c.plantB} — {c.reason}
@@ -1245,14 +1382,32 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     backgroundColor: '#FFFFFF'
                   }}
                 >
-                  <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#4F6B45' }}>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.04em',
+                      color: '#4F6B45'
+                    }}
+                  >
                     {isEn ? '3. Seed Vault & Readiness' : '3. Seemnevaru ja valmidus'}
                   </div>
-                  <div style={{ marginTop: '6px', fontSize: '14px', fontWeight: 700, color: '#1C2419', fontVariantNumeric: 'tabular-nums' }}>
+                  <div
+                    style={{
+                      marginTop: '6px',
+                      fontSize: '14px',
+                      fontWeight: 700,
+                      color: '#1C2419',
+                      fontVariantNumeric: 'tabular-nums'
+                    }}
+                  >
                     {healthReport.seeds.usablePackets} {isEn ? 'usable packets' : 'kasutuskõlblikku pakki'} ·{' '}
                     {healthReport.seeds.uncoveredCropsCount} {isEn ? 'to buy' : 'osta'}
                   </div>
-                  <div style={{ marginTop: '4px', fontSize: '12px', color: '#4E5648', fontVariantNumeric: 'tabular-nums' }}>
+                  <div
+                    style={{ marginTop: '4px', fontSize: '12px', color: '#4E5648', fontVariantNumeric: 'tabular-nums' }}
+                  >
                     {isEn
                       ? `Expiring this season: ${healthReport.seeds.expiringSoonCount} · Expired: ${healthReport.seeds.expiredCount}`
                       : `Aegub sel hooajal: ${healthReport.seeds.expiringSoonCount} · Aegunud: ${healthReport.seeds.expiredCount}`}
@@ -1281,14 +1436,32 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     backgroundColor: '#FFFFFF'
                   }}
                 >
-                  <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#4F6B45' }}>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.04em',
+                      color: '#4F6B45'
+                    }}
+                  >
                     {isEn ? '4. Water Balance & Harvest Totals' : '4. Veebilanss ja saagi kokkuvõte'}
                   </div>
-                  <div style={{ marginTop: '6px', fontSize: '14px', fontWeight: 700, color: '#1C2419', fontVariantNumeric: 'tabular-nums' }}>
+                  <div
+                    style={{
+                      marginTop: '6px',
+                      fontSize: '14px',
+                      fontWeight: 700,
+                      color: '#1C2419',
+                      fontVariantNumeric: 'tabular-nums'
+                    }}
+                  >
                     {healthReport.hydration.totalRain7Days.toFixed(1)} mm {isEn ? 'rain (7d)' : 'vihma (7p)'} · ~
                     {healthReport.hydration.totalLitersNeeded} L
                   </div>
-                  <div style={{ marginTop: '4px', fontSize: '12px', color: '#4E5648', fontVariantNumeric: 'tabular-nums' }}>
+                  <div
+                    style={{ marginTop: '4px', fontSize: '12px', color: '#4E5648', fontVariantNumeric: 'tabular-nums' }}
+                  >
                     {healthReport.hydration.bedsNeedingWaterCount} {isEn ? 'beds due' : 'peenart vajab vett'} ·{' '}
                     {healthReport.hydration.greenhouseBedCount} {isEn ? 'rain-shielded' : 'vihmavarjus'}
                   </div>
@@ -1320,7 +1493,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                 style={{
                   textAlign: 'center',
                   fontSize: '11px',
-                  color: '#888F82',
+                  color: '#555C4F',
                   borderTop: '1px solid #EAE5D9',
                   paddingTop: '12px'
                 }}
@@ -1479,9 +1652,8 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                                 marginTop: '2px'
                               }}
                             >
-                              {bed.width.toFixed(1)} × {bed.length.toFixed(1)} m ·{' '}
-                              {(bed.width * bed.length).toFixed(1)} m² ·{' '}
-                              {getCoverLabel(bed.coverType, bed.type)}
+                              {bed.width.toFixed(1)} × {bed.length.toFixed(1)} m · {(bed.width * bed.length).toFixed(1)}{' '}
+                              m² · {getCoverLabel(bed.coverType, bed.type)}
                             </div>
                           </div>
                           <span
@@ -1517,8 +1689,22 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                                     fontSize: isCompact ? '11px' : '12px'
                                   }}
                                 >
-                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 700, color: '#1C2419', minWidth: 0 }}>
-                                    <BotanicalPlantIcon plantId={pl.id} plantName={cropLabel} size={isCompact ? 14 : 16} ariaHidden />
+                                  <span
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '5px',
+                                      fontWeight: 700,
+                                      color: '#1C2419',
+                                      minWidth: 0
+                                    }}
+                                  >
+                                    <BotanicalPlantIcon
+                                      plantId={pl.id}
+                                      plantName={cropLabel}
+                                      size={isCompact ? 14 : 16}
+                                      ariaHidden
+                                    />
                                     <span>{cropLabel}</span>
                                   </span>
                                   {includeCareNotes && (
@@ -1559,9 +1745,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                             gap: '6px'
                           }}
                         >
-                          <span>
-                            {isEn ? 'Sown:' : 'Külvatud:'} ________
-                          </span>
+                          <span>{isEn ? 'Sown:' : 'Külvatud:'} ________</span>
                           <span>
                             {isEn ? 'Sun:' : 'Päike:'} {(bed.calculatedSunHours ?? 7.5).toFixed(1)}h
                           </span>
@@ -1630,8 +1814,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                         color: '#1C2419'
                       }}
                     >
-                      {plan.name ||
-                        (isEn ? 'My Seasonal Garden Map & Binder' : 'Minu aia krundiplaan ja aiamapp')}
+                      {plan.name || (isEn ? 'My Seasonal Garden Map & Binder' : 'Minu aia krundiplaan ja aiamapp')}
                     </h1>
                     <div style={{ fontSize: '13px', color: '#555C4F', marginTop: '6px' }}>
                       {isEn ? 'Prepared:' : 'Dokument koostatud:'} <strong>{printDate}</strong> ·{' '}
@@ -1654,7 +1837,14 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                       <div style={{ fontSize: '10px', textTransform: 'uppercase', fontWeight: 700, color: '#6A7264' }}>
                         {isEn ? 'Cadastral ID' : 'Katastritunnus'}
                       </div>
-                      <div style={{ fontSize: '14px', fontWeight: 800, color: '#2B3A26', fontVariantNumeric: 'tabular-nums' }}>
+                      <div
+                        style={{
+                          fontSize: '14px',
+                          fontWeight: 800,
+                          color: '#2B3A26',
+                          fontVariantNumeric: 'tabular-nums'
+                        }}
+                      >
                         {plan.cadastralCode || (isEn ? 'Not set' : 'Määramata')}
                       </div>
                     </div>
@@ -1662,7 +1852,14 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                       <div style={{ fontSize: '10px', textTransform: 'uppercase', fontWeight: 700, color: '#6A7264' }}>
                         {isEn ? 'Official Area' : 'Ametlik pindala'}
                       </div>
-                      <div style={{ fontSize: '14px', fontWeight: 800, color: '#2B3A26', fontVariantNumeric: 'tabular-nums' }}>
+                      <div
+                        style={{
+                          fontSize: '14px',
+                          fontWeight: 800,
+                          color: '#2B3A26',
+                          fontVariantNumeric: 'tabular-nums'
+                        }}
+                      >
                         {plan.cadastralAreaM2
                           ? `${plan.cadastralAreaM2.toLocaleString(isEn ? 'en-US' : 'et-EE')} m²`
                           : `${plan.widthM * plan.lengthM} m²`}
@@ -1672,7 +1869,14 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                       <div style={{ fontSize: '10px', textTransform: 'uppercase', fontWeight: 700, color: '#6A7264' }}>
                         {isEn ? 'Plot Dimensions' : 'Krundi mõõtmed'}
                       </div>
-                      <div style={{ fontSize: '14px', fontWeight: 800, color: '#2B3A26', fontVariantNumeric: 'tabular-nums' }}>
+                      <div
+                        style={{
+                          fontSize: '14px',
+                          fontWeight: 800,
+                          color: '#2B3A26',
+                          fontVariantNumeric: 'tabular-nums'
+                        }}
+                      >
                         {plan.widthM} m × {plan.lengthM} m
                       </div>
                     </div>
@@ -1680,7 +1884,14 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                       <div style={{ fontSize: '10px', textTransform: 'uppercase', fontWeight: 700, color: '#6A7264' }}>
                         {isEn ? 'Cultivated Area' : 'Haritav peenrapind'}
                       </div>
-                      <div style={{ fontSize: '14px', fontWeight: 800, color: '#2B3A26', fontVariantNumeric: 'tabular-nums' }}>
+                      <div
+                        style={{
+                          fontSize: '14px',
+                          fontWeight: 800,
+                          color: '#2B3A26',
+                          fontVariantNumeric: 'tabular-nums'
+                        }}
+                      >
                         {totalCultivatedAreaM2.toFixed(1)} m² ({beds.length} {isEn ? 'beds' : 'tk'})
                       </div>
                     </div>
@@ -1700,7 +1911,15 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                       overflowX: 'auto'
                     }}
                   >
-                    <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', marginBottom: '8px', gap: '8px' }}>
+                    <div
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        marginBottom: '8px',
+                        gap: '8px'
+                      }}
+                    >
                       <span style={{ fontSize: '11px', fontWeight: 700, color: '#555C4F' }}>
                         {isEn ? 'PLOT MAP & BED LAYOUT' : 'KRUNDIPLAAN & OBJEKTIDE PAIGUTUS'}
                       </span>
@@ -1767,7 +1986,14 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                       </g>
                     </svg>
 
-                    <div style={{ marginTop: '8px', fontSize: '11px', color: '#6A7264', fontVariantNumeric: 'tabular-nums' }}>
+                    <div
+                      style={{
+                        marginTop: '8px',
+                        fontSize: '11px',
+                        color: '#6A7264',
+                        fontVariantNumeric: 'tabular-nums'
+                      }}
+                    >
                       {isEn
                         ? `Scale: 1 m ≈ ${Math.round(scale)} px · Official parcel boundary and seasonal bed layout`
                         : `Mõõtkava: 1 m ≈ ${Math.round(scale)} px · Kaardil on kujutatud ametlik krundipiir ja aiaplaneering`}
@@ -1838,14 +2064,23 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                               ({bed.width} m × {bed.length} m · {getCoverLabel(bed.coverType, bed.type)})
                             </span>
                           </div>
-                          <span style={{ fontSize: '12px', fontWeight: 600, color: '#4F6B45', fontVariantNumeric: 'tabular-nums' }}>
+                          <span
+                            style={{
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              color: '#4F6B45',
+                              fontVariantNumeric: 'tabular-nums'
+                            }}
+                          >
                             {isEn ? 'Area:' : 'Pindala:'} {(bed.width * bed.length).toFixed(1)} m²
                           </span>
                         </div>
 
                         {slots.length > 0 ? (
                           <div style={{ overflowX: 'auto' }}>
-                            <table style={{ width: '100%', fontSize: '12px', marginTop: '8px', borderCollapse: 'collapse' }}>
+                            <table
+                              style={{ width: '100%', fontSize: '12px', marginTop: '8px', borderCollapse: 'collapse' }}
+                            >
                               <thead>
                                 <tr style={{ color: '#6A7264', textAlign: 'left', borderBottom: '1px solid #EAE5D9' }}>
                                   <th style={{ padding: '4px 6px' }}>{isEn ? 'Phase' : 'Faas'}</th>
@@ -1878,15 +2113,19 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                                     <td style={{ padding: '4px 6px', color: '#555C4F' }}>
                                       {getFamilyLabel(s.botanicalFamily)}
                                     </td>
-                                    <td style={{ padding: '4px 6px', fontVariantNumeric: 'tabular-nums' }}>{s.sowDate}</td>
-                                    <td style={{ padding: '4px 6px', fontVariantNumeric: 'tabular-nums' }}>{s.harvestDate}</td>
+                                    <td style={{ padding: '4px 6px', fontVariantNumeric: 'tabular-nums' }}>
+                                      {s.sowDate}
+                                    </td>
+                                    <td style={{ padding: '4px 6px', fontVariantNumeric: 'tabular-nums' }}>
+                                      {s.harvestDate}
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>
                             </table>
                           </div>
                         ) : (
-                          <div style={{ fontSize: '12px', color: '#888F82', fontStyle: 'italic', marginTop: '6px' }}>
+                          <div style={{ fontSize: '12px', color: '#555C4F', fontStyle: 'italic', marginTop: '6px' }}>
                             {isEn
                               ? 'No active succession phases scheduled for this bed yet.'
                               : 'Peenrale pole veel lisatud aktiivseid järjestikülvi faase.'}
@@ -1896,7 +2135,15 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                         {/* Visual Bed Layout Strip with Soil Fill & Botanical Vector Stamps */}
                         {bed.plantings && bed.plantings.length > 0 && (
                           <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px dashed #E5DFD3' }}>
-                            <div style={{ fontSize: '11px', fontWeight: 700, color: '#4F6B45', marginBottom: '6px', fontVariantNumeric: 'tabular-nums' }}>
+                            <div
+                              style={{
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                color: '#4F6B45',
+                                marginBottom: '6px',
+                                fontVariantNumeric: 'tabular-nums'
+                              }}
+                            >
                               {isEn
                                 ? `Planted bed map (${bed.plantings.length} placements):`
                                 : `Külviasetus peenras (${bed.plantings.length} taime):`}
@@ -1929,9 +2176,16 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                                       fontSize: '11px'
                                     }}
                                   >
-                                    <BotanicalPlantIcon plantId={p.plantId} plantName={cropLabel} size={16} ariaHidden />
+                                    <BotanicalPlantIcon
+                                      plantId={p.plantId}
+                                      plantName={cropLabel}
+                                      size={16}
+                                      ariaHidden
+                                    />
                                     <span style={{ fontWeight: 600 }}>{cropLabel}</span>
-                                    <span style={{ fontSize: '9px', color: '#D5C7B7', fontVariantNumeric: 'tabular-nums' }}>
+                                    <span
+                                      style={{ fontSize: '9px', color: '#D5C7B7', fontVariantNumeric: 'tabular-nums' }}
+                                    >
                                       ({p.gridX + 1},{p.gridY + 1})
                                     </span>
                                   </div>
@@ -2050,14 +2304,16 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     {isEn ? (
                       <span>
                         1. Avoid planting nightshades (tomato, potato, pepper) in the same bed for 3–4 years. <br />
-                        2. Keep a minimum 4-year break for brassicas (cabbage, radish, rocket) to prevent clubroot. <br />
+                        2. Keep a minimum 4-year break for brassicas (cabbage, radish, rocket) to prevent clubroot.{' '}
+                        <br />
                         3. Legumes (peas, bush beans) fix atmospheric nitrogen ahead of heavy-feeding crops.
                       </span>
                     ) : (
                       <span>
-                        1. Ära istuta maavitsalisi (tomat, kartul, paprika) samale peenrale varem kui 3–4 aasta pärast. <br />
-                        2. Ristõieliste (kapsad, redis, rukola) vaheaeg peab nuutrite vältimiseks olema vähemalt 4 aastat.{' '}
+                        1. Ära istuta maavitsalisi (tomat, kartul, paprika) samale peenrale varem kui 3–4 aasta pärast.{' '}
                         <br />
+                        2. Ristõieliste (kapsad, redis, rukola) vaheaeg peab nuutrite vältimiseks olema vähemalt 4
+                        aastat. <br />
                         3. Liblikõielised (hernes, aeduba) rikastavad mulda loodusliku lämmastikuga enne toitainerikkaid
                         kultuure.
                       </span>
@@ -2115,7 +2371,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                       marginTop: '30px',
                       textAlign: 'center',
                       fontSize: '11px',
-                      color: '#888F82',
+                      color: '#555C4F',
                       borderTop: '1px solid #EAE5D9',
                       paddingTop: '16px'
                     }}
@@ -2175,13 +2431,34 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                           <th style={{ padding: '8px 10px', textAlign: 'left', width: '22%' }}>
                             {isEn ? 'Bed / Location' : 'Peenar / Asukoht'}
                           </th>
-                          <th style={{ padding: '8px 8px', textAlign: 'left', width: '18%', fontVariantNumeric: 'tabular-nums' }}>
+                          <th
+                            style={{
+                              padding: '8px 8px',
+                              textAlign: 'left',
+                              width: '18%',
+                              fontVariantNumeric: 'tabular-nums'
+                            }}
+                          >
                             {isEn ? `Year 1 (${activeYear})` : `Aasta 1 (${activeYear})`}
                           </th>
-                          <th style={{ padding: '8px 8px', textAlign: 'left', width: '18%', fontVariantNumeric: 'tabular-nums' }}>
+                          <th
+                            style={{
+                              padding: '8px 8px',
+                              textAlign: 'left',
+                              width: '18%',
+                              fontVariantNumeric: 'tabular-nums'
+                            }}
+                          >
                             {isEn ? `Year 2 (${activeYear + 1})` : `Aasta 2 (${activeYear + 1})`}
                           </th>
-                          <th style={{ padding: '8px 8px', textAlign: 'left', width: '18%', fontVariantNumeric: 'tabular-nums' }}>
+                          <th
+                            style={{
+                              padding: '8px 8px',
+                              textAlign: 'left',
+                              width: '18%',
+                              fontVariantNumeric: 'tabular-nums'
+                            }}
+                          >
                             {isEn ? `Year 3 (${activeYear + 2})` : `Aasta 3 (${activeYear + 2})`}
                           </th>
                           <th style={{ padding: '8px 8px', textAlign: 'left', width: '24%' }}>
@@ -2213,12 +2490,18 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                               }}
                             >
                               <td style={{ padding: '10px 10px', verticalAlign: 'top' }}>
-                                <strong style={{ display: 'block', color: '#2B3A26', fontSize: '12px' }}>{b.name}</strong>
-                                <span style={{ fontSize: '10px', color: '#6A7264', fontVariantNumeric: 'tabular-nums' }}>
+                                <strong style={{ display: 'block', color: '#2B3A26', fontSize: '12px' }}>
+                                  {b.name}
+                                </strong>
+                                <span
+                                  style={{ fontSize: '10px', color: '#6A7264', fontVariantNumeric: 'tabular-nums' }}
+                                >
                                   {b.width} m × {b.length} m ({getCoverLabel(b.coverType, b.type)})
                                 </span>
                               </td>
-                              <td style={{ padding: '10px 8px', verticalAlign: 'top', color: '#2B3A26', fontWeight: 600 }}>
+                              <td
+                                style={{ padding: '10px 8px', verticalAlign: 'top', color: '#2B3A26', fontWeight: 600 }}
+                              >
                                 {currentCropStr}
                               </td>
                               <td
@@ -2226,7 +2509,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                                   padding: '10px 8px',
                                   verticalAlign: 'top',
                                   borderLeft: '1px dotted #D5CEBE',
-                                  color: '#888F82'
+                                  color: '#555C4F'
                                 }}
                               >
                                 <div style={{ height: '22px', borderBottom: '1px dashed #C9BFA9' }} />
@@ -2236,7 +2519,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                                   padding: '10px 8px',
                                   verticalAlign: 'top',
                                   borderLeft: '1px dotted #D5CEBE',
-                                  color: '#888F82'
+                                  color: '#555C4F'
                                 }}
                               >
                                 <div style={{ height: '22px', borderBottom: '1px dashed #C9BFA9' }} />
@@ -2246,7 +2529,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                                   padding: '10px 8px',
                                   verticalAlign: 'top',
                                   borderLeft: '1px dotted #D5CEBE',
-                                  color: '#888F82'
+                                  color: '#555C4F'
                                 }}
                               >
                                 <div style={{ height: '22px', borderBottom: '1px dashed #C9BFA9' }} />
@@ -2269,9 +2552,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     }}
                   >
                     <div style={{ fontSize: '11px', fontWeight: 700, color: '#2B3A26', marginBottom: '8px' }}>
-                      {isEn
-                        ? 'SEASON SUMMARY & SOIL FEEDING LOG:'
-                        : 'HOOAJA KOKKUVÕTE JA VÄETAMISE PÄEVIK:'}
+                      {isEn ? 'SEASON SUMMARY & SOIL FEEDING LOG:' : 'HOOAJA KOKKUVÕTE JA VÄETAMISE PÄEVIK:'}
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                       {(isEn
@@ -2288,7 +2569,10 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                             'Parim saagikus / tähelepanek:'
                           ]
                       ).map((label) => (
-                        <div key={label} style={{ display: 'flex', alignItems: 'baseline', gap: '8px', fontSize: '11px' }}>
+                        <div
+                          key={label}
+                          style={{ display: 'flex', alignItems: 'baseline', gap: '8px', fontSize: '11px' }}
+                        >
                           <span style={{ color: '#555C4F', minWidth: '150px' }}>{label}</span>
                           <div style={{ flex: 1, borderBottom: '1px dotted #999', minHeight: '14px' }} />
                         </div>
@@ -2300,7 +2584,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                     style={{
                       textAlign: 'center',
                       fontSize: '11px',
-                      color: '#888F82',
+                      color: '#555C4F',
                       borderTop: '1px solid #EAE5D9',
                       paddingTop: '12px'
                     }}

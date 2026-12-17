@@ -129,7 +129,7 @@ describe('YardMasterPlanCanvas — Phase 3 Interaction Regressions', () => {
     useYardStore.getState().setPlan(createTestPlan([bedA, bedB]));
 
     render(<YardMasterPlanCanvas />);
-    const svg = screen.getByRole('img', { name: /Interaktiivne 2D aiakrundiplaan/i });
+    const svg = screen.getByRole('group', { name: /Interaktiivne 2D aiakrundiplaan/i });
     const entityA = screen.getByTestId('yard_entity_bed-a');
 
     // Default zoom is 24 px/m: dragging right by 96px (+4m) places bedA directly onto bedB at x = 6
@@ -172,7 +172,7 @@ describe('YardMasterPlanCanvas — Phase 3 Interaction Regressions', () => {
     render(<YardMasterPlanCanvas onDropPreset={onDropPreset} />);
 
     const wrapper = screen.getByTestId('yard_canvas_touch_wrapper');
-    const svg = screen.getByRole('img', { name: /Interaktiivne 2D aiakrundiplaan/i });
+    const svg = screen.getByRole('group', { name: /Interaktiivne 2D aiakrundiplaan/i });
     vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue({
       left: 0,
       top: 0,
@@ -223,7 +223,7 @@ describe('YardMasterPlanCanvas — Phase 3 Interaction Regressions', () => {
     useYardStore.getState().setPlan(createTestPlan([makeEntity()]));
 
     render(<YardMasterPlanCanvas />);
-    const svg = screen.getByRole('img', { name: /Interaktiivne 2D aiakrundiplaan/i });
+    const svg = screen.getByRole('group', { name: /Interaktiivne 2D aiakrundiplaan/i });
     vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue({
       left: 0,
       top: 0,

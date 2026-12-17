@@ -65,6 +65,9 @@ export class GardenPersistenceCoordinator {
   private writeEpoch = 0;
   private lifecycleBound = false;
   private channel: BroadcastChannel | null = null;
+  private onPageHide: (() => void) | null = null;
+  private onVisibilityChange: (() => void) | null = null;
+  private lastEmittedSnapshot: SaveStateSnapshot | null = null;
 
   public bindLifecycle(): void {
     if (this.lifecycleBound || typeof window === 'undefined') return;
@@ -73,14 +76,18 @@ export class GardenPersistenceCoordinator {
     const flush = () => {
       void this.flushAll();
     };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        flush();
+      }
+    };
+
+    this.onPageHide = flush;
+    this.onVisibilityChange = onVisibility;
 
     window.addEventListener('pagehide', flush);
     if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') {
-          flush();
-        }
-      });
+      document.addEventListener('visibilitychange', onVisibility);
     }
 
     this.ensureBroadcastChannel();
@@ -163,6 +170,20 @@ export class GardenPersistenceCoordinator {
 
   private emitState(prevStatus: SaveStatus): void {
     const snapshot = this.getSnapshot();
+    const prev = this.lastEmittedSnapshot;
+    const isUnchanged =
+      prev !== null &&
+      prev.status === snapshot.status &&
+      prev.pendingCount === snapshot.pendingCount &&
+      prev.failedKeys.length === snapshot.failedKeys.length &&
+      prev.degradedKeys.length === snapshot.degradedKeys.length &&
+      prev.lastCommittedAt === snapshot.lastCommittedAt &&
+      prev.lastError === snapshot.lastError &&
+      prev.storageMode === snapshot.storageMode;
+    if (isUnchanged) {
+      return;
+    }
+    this.lastEmittedSnapshot = snapshot;
     if (prevStatus !== this.status) {
       for (const listener of this.statusListeners) {
         listener(this.status);
@@ -249,11 +270,7 @@ export class GardenPersistenceCoordinator {
    * Records a completed external atomic transaction (e.g. backup restore or reset)
    * and notifies sibling browser tabs.
    */
-  public recordExternalAtomicCommit(
-    result: StorageCommitResult | void,
-    keys: string[],
-    isFullReplace = false
-  ): void {
+  public recordExternalAtomicCommit(result: StorageCommitResult | void, keys: string[], isFullReplace = false): void {
     const normalized = normalizeCommitResult(result);
     const prevStatus = this.status;
 
@@ -402,6 +419,15 @@ export class GardenPersistenceCoordinator {
 
   public dispose(): void {
     this.cancelAllPending();
+    if (typeof window !== 'undefined' && this.onPageHide) {
+      window.removeEventListener('pagehide', this.onPageHide);
+      this.onPageHide = null;
+    }
+    if (typeof document !== 'undefined' && this.onVisibilityChange) {
+      document.removeEventListener('visibilitychange', this.onVisibilityChange);
+      this.onVisibilityChange = null;
+    }
+    this.lifecycleBound = false;
     if (this.channel) {
       try {
         this.channel.close();
