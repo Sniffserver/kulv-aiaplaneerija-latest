@@ -116,32 +116,7 @@ vi.mock('../context/GardenContext', () => ({
 }));
 
 describe('HomeScreen Component', () => {
-  it('renders modern hero HomeOverview, toolstrip quick actions, and task section', () => {
-    render(
-      <HomeScreen
-        onNavigateToGarden={() => {}}
-        onNavigateToPlants={() => {}}
-        onNavigateToJournal={() => {}}
-        onNavigateToCalendar={() => {}}
-        onOpenAddTask={() => {}}
-        onOpenAddJournal={() => {}}
-        onOpenSoilRecipes={() => {}}
-      />
-    );
-
-    expect(screen.getByText('Tere tulemast aeda!')).toBeInTheDocument();
-    expect(screen.getByText('Tänane fookus')).toBeInTheDocument();
-    expect(screen.getByTestId('quick_actions_section')).toBeInTheDocument();
-    expect(screen.getByTestId('quick_action_water_plants')).toBeInTheDocument();
-    expect(screen.getByTestId('quick_action_check_calendar')).toBeInTheDocument();
-    expect(screen.getByText('Kasta tomateid')).toBeInTheDocument();
-    expect(screen.getByTestId('home_live_yard_minimap')).toBeInTheDocument();
-    const sowingsList = screen.getByTestId('home_upcoming_sowings_list');
-    expect(sowingsList).toHaveAttribute('data-live-schedule', 'true');
-    expect(sowingsList).toHaveTextContent('Peenar 1');
-  });
-
-  it('triggers quick water toast and action correctly', async () => {
+  it('renders calm 2-block default layout with compact weather bar, Today focus tasks, and quiet collapsed More drawer', async () => {
     const user = userEvent.setup();
     render(
       <HomeScreen
@@ -155,6 +130,46 @@ describe('HomeScreen Component', () => {
       />
     );
 
+    expect(screen.getByText('Tere tulemast aeda!')).toBeInTheDocument();
+    expect(screen.getByTestId('home_regional_weather_strip')).toBeInTheDocument();
+    expect(screen.getByTestId('home_weather_expand_toggle')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('Tänane fookus')).toBeInTheDocument();
+    expect(screen.getByText('Kasta tomateid')).toBeInTheDocument();
+
+    // Secondary garden panels stay tucked inside the quiet bottom More drawer by default
+    const moreToggle = screen.getByTestId('home_more_drawer_toggle');
+    expect(moreToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('quick_actions_section')).not.toBeInTheDocument();
+
+    // Opening More reveals Overview & Quick Care and Sowing & Season tabs
+    await user.click(moreToggle);
+    expect(moreToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('quick_actions_section')).toBeInTheDocument();
+    expect(screen.getByTestId('quick_action_water_plants')).toBeInTheDocument();
+    expect(screen.getByTestId('quick_action_check_calendar')).toBeInTheDocument();
+    expect(screen.getByTestId('home_live_yard_minimap')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('home_more_tab_season'));
+    const sowingsList = screen.getByTestId('home_upcoming_sowings_list');
+    expect(sowingsList).toHaveAttribute('data-live-schedule', 'true');
+    expect(sowingsList).toHaveTextContent('Peenar 1');
+  });
+
+  it('triggers quick water toast and action correctly inside the bottom More drawer', async () => {
+    const user = userEvent.setup();
+    render(
+      <HomeScreen
+        onNavigateToGarden={() => {}}
+        onNavigateToPlants={() => {}}
+        onNavigateToJournal={() => {}}
+        onNavigateToCalendar={() => {}}
+        onOpenAddTask={() => {}}
+        onOpenAddJournal={() => {}}
+        onOpenSoilRecipes={() => {}}
+      />
+    );
+
+    await user.click(screen.getByTestId('home_more_drawer_toggle'));
     const waterBtn = screen.getByTestId('quick_action_water_plants');
     await user.click(waterBtn);
 
@@ -186,7 +201,7 @@ describe('HomeScreen Component', () => {
     expect(screen.getByText('Kõik tänased tööd on tehtud')).toBeInTheDocument();
   });
 
-  it('keeps deep-dive climate, notes, and tools collapsed by default and opens on tab selection', async () => {
+  it('keeps deep-dive climate, notes, and tools inside the quiet bottom More drawer and opens on tab selection', async () => {
     const user = userEvent.setup();
     render(
       <HomeScreen
@@ -200,19 +215,24 @@ describe('HomeScreen Component', () => {
       />
     );
 
-    const toggleBtn = screen.getByTestId('home_deep_dive_toggle_btn');
-    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+    const moreToggle = screen.getByTestId('home_more_drawer_toggle');
+    expect(moreToggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByTestId('quick_action_soil_recipes')).not.toBeInTheDocument();
 
-    await user.click(screen.getByTestId('home_deep_dive_tab_tools'));
+    await user.click(moreToggle);
+    await user.click(screen.getByTestId('home_more_tab_tools'));
+
+    const toggleBtn = screen.getByTestId('home_deep_dive_toggle_btn');
     expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(screen.getByTestId('home_deep_dive_tab_tools'));
     expect(screen.getByTestId('quick_action_soil_recipes')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('home_deep_dive_tab_journal'));
     expect(screen.getByText('Hiljutised aiamärkmed')).toBeInTheDocument();
 
-    await user.click(toggleBtn);
-    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+    await user.click(moreToggle);
+    expect(moreToggle).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('passes axe accessibility checks without violations', async () => {

@@ -141,7 +141,13 @@ describe('Round 40 — ADHD-Friendly UX Overhaul & Plain-Estonian Language Polis
       </GardenProvider>
     );
 
-    // Unified collapsible Season Overview card
+    // Quiet bottom More drawer keeps Season Overview tucked away until opened
+    const moreToggle = screen.getByTestId('home_more_drawer_toggle');
+    expect(moreToggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(moreToggle);
+    fireEvent.click(screen.getByTestId('home_more_tab_season'));
+
+    // Unified collapsible Season Overview card inside Sowing & Season tab
     expect(screen.getByTestId('home_season_overview_card')).toBeInTheDocument();
     const overviewToggle = screen.getByTestId('home_season_overview_toggle');
     expect(overviewToggle).toHaveAttribute('aria-expanded', 'true');

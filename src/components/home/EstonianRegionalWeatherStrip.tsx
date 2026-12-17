@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   Calendar,
   CalendarPlus,
+  ChevronDown,
+  ChevronUp,
   Cloud,
   CloudFog,
   CloudLightning,
@@ -126,6 +128,7 @@ export interface EstonianRegionalWeatherStripProps {
   onExportFrostIcs?: () => void;
   onSnoozeFrostToday?: () => void;
   onOpenClimateDetails?: () => void;
+  defaultExpanded?: boolean;
   language: 'et' | 'en';
 }
 
@@ -140,9 +143,11 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
   onExportFrostIcs,
   onSnoozeFrostToday,
   onOpenClimateDetails,
+  defaultExpanded = false,
   language
 }) => {
   const isEn = language === 'en';
+  const [isExpanded, setIsExpanded] = useState<boolean>(defaultExpanded);
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(0);
   const [taskAddedFeedback, setTaskAddedFeedback] = useState<string | null>(null);
   const dayButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -248,37 +253,39 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
       aria-labelledby="home-regional-weather-heading"
       className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden flex flex-col"
     >
-      {/* Top Bar: Live County Telemetry, Current Temp Summary, 15-County Selector & Refresh */}
-      <div className="kulv-herbarium-surface px-3.5 py-3 sm:px-5 sm:py-3.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+      {/* Compact Top Summary Bar (Calm Default View) */}
+      <div
+        className={`px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col md:flex-row md:items-center justify-between gap-2.5 ${
+          isExpanded || (activeFrostDay && activeFrostLowestC !== null)
+            ? 'border-b border-[var(--kulv-border,#C9BFA9)]/70'
+            : ''
+        }`}
+      >
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <div
             aria-hidden="true"
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface,#FFFDF8)] inline-flex items-center justify-center shrink-0"
+            className="w-10 h-10 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/50 inline-flex items-center justify-center shrink-0"
           >
-            {renderForecastIcon(weather.icon, 26)}
+            {renderForecastIcon(weather.icon, 22)}
           </div>
 
           <div className="min-w-0 flex flex-col">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <h2
                 id="home-regional-weather-heading"
-                className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate"
+                className="font-serif-display m-0 text-sm sm:text-base font-bold text-[var(--kulv-text,#2A2E24)] truncate"
               >
                 {isEn ? countyProfile.locationLabelEn : countyProfile.locationLabelEt}
               </h2>
               <span
                 data-testid="home_weather_current_temp"
-                className="font-mono tabular-nums text-lg sm:text-xl font-extrabold text-[var(--kulv-text,#2A2E24)] leading-none"
+                className="font-mono tabular-nums text-base sm:text-lg font-extrabold text-[var(--kulv-text,#2A2E24)] leading-none"
               >
                 {weather.temperature.toFixed(1)}°C
               </span>
-              {weather.apparentTemperature !== undefined && (
-                <span className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                  {isEn
-                    ? `feels ${weather.apparentTemperature.toFixed(1)}°`
-                    : `tajutav ${weather.apparentTemperature.toFixed(1)}°`}
-                </span>
-              )}
+              <span className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                {weather.tempMax}° / {weather.tempMin}°
+              </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
@@ -289,24 +296,24 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
               <span className="font-mono tabular-nums">
                 {isEn ? `Zone ${countyProfile.hardinessZone}` : `Tsoon ${countyProfile.hardinessZone}`}
               </span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono tabular-nums">
-                {weather.isLive
-                  ? isEn
-                    ? 'Live Open-Meteo'
-                    : 'Reaalajas Open-Meteo'
-                  : isEn
-                    ? 'Cached forecast'
-                    : 'Salvestatud prognoos'}
-                {weather.lastUpdated ? ` · ${weather.lastUpdated}` : ''}
-              </span>
+              {!activeFrostDay && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span
+                    data-testid="home_weather_compact_frost_safe"
+                    className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-medium"
+                  >
+                    {isEn ? 'Frost-free (7d)' : 'Öökülmata (7p)'}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>
 
-        {/* 15 Estonian Counties Selector & Manual Refresh */}
-        <div className="flex items-center gap-2 shrink-0 w-full lg:w-auto">
-          <label className="relative flex-1 lg:flex-initial inline-flex items-center min-w-0">
+        {/* Compact Controls: 15-County Selector, Refresh & 7-Day Forecast Toggle */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 w-full md:w-auto">
+          <label className="relative flex-1 md:flex-initial inline-flex items-center min-w-0">
             <MapPin
               size={14}
               aria-hidden="true"
@@ -320,7 +327,7 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
               aria-label={isEn ? 'Select Estonian county' : 'Vali Eesti maakond'}
               value={activeCounty}
               onChange={handleCountySelectChange}
-              className="w-full lg:w-auto min-h-[44px] pl-8 pr-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1"
+              className="w-full md:w-auto min-h-[44px] pl-8 pr-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1"
             >
               {ESTONIAN_COUNTY_LIST.map((profile) => (
                 <option key={profile.county} value={profile.county}>
@@ -339,71 +346,50 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
               aria-busy={isWeatherLoading}
               aria-label={isEn ? 'Refresh regional weather forecast' : 'Värskenda piirkondlikku ilmateadet'}
               title={isEn ? 'Refresh regional weather forecast' : 'Värskenda piirkondlikku ilmateadet'}
-              className="touch-target kulv-spring-press min-h-[44px] min-w-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-wait transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1"
+              className="touch-target kulv-spring-press min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-wait transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1"
             >
               <RefreshCw
                 size={15}
                 aria-hidden="true"
                 className={isWeatherLoading ? 'animate-spin motion-reduce:animate-none' : ''}
               />
-              <span className="hidden sm:inline">{isEn ? 'Refresh' : 'Värskenda'}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            data-testid="home_weather_expand_toggle"
+            aria-expanded={isExpanded}
+            aria-controls="home-weather-forecast-panel"
+            onClick={() => setIsExpanded((prev) => !prev)}
+            className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1 ${
+              isExpanded
+                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
+                : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+            }`}
+          >
+            <span>{isEn ? '7-day' : '7 päeva'}</span>
+            {isExpanded ? (
+              <ChevronUp size={15} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={15} aria-hidden="true" />
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Body Stack */}
-      <div className="p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3">
-        {/* Compact Real-Time Telemetry Line (High/Low, Wind, Rain, Humidity) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 font-mono tabular-nums text-xs">
-          <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/45 px-2.5 py-2 flex items-center justify-between gap-1.5">
-            <span className="font-sans text-[11px] text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1">
-              <Thermometer size={12} aria-hidden="true" className="shrink-0" />
-              <span>{isEn ? 'Hi / Lo' : 'Päev / Öö'}</span>
-            </span>
-            <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
-              {weather.tempMax}° / {weather.tempMin}°
-            </span>
-          </div>
-
-          <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/45 px-2.5 py-2 flex items-center justify-between gap-1.5">
-            <span className="font-sans text-[11px] text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1">
-              <Wind size={12} aria-hidden="true" className="shrink-0" />
-              <span>{isEn ? 'Wind' : 'Tuul'}</span>
-            </span>
-            <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
-              {weather.windSpeed} m/s
-            </span>
-          </div>
-
-          <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/45 px-2.5 py-2 flex items-center justify-between gap-1.5">
-            <span className="font-sans text-[11px] text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1">
-              <CloudRain size={12} aria-hidden="true" className="shrink-0" />
-              <span>{isEn ? 'Rain' : 'Sademed'}</span>
-            </span>
-            <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
-              {weather.precipitation} mm
-            </span>
-          </div>
-
-          <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/45 px-2.5 py-2 flex items-center justify-between gap-1.5">
-            <span className="font-sans text-[11px] text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1">
-              <Droplets size={12} aria-hidden="true" className="shrink-0" />
-              <span>{isEn ? 'Humidity' : 'Niiskus'}</span>
-            </span>
-            <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
-              {weather.relativeHumidity ?? 65}%
-            </span>
-          </div>
-        </div>
-
-        {/* Dynamic Frost Warning Strip (Active Frost Alert OR Calm Frost-Free Baseline) */}
-        {activeFrostDay && activeFrostLowestC !== null ? (
+      {/* Safety-First Frost Alert Strip (Always Visible When Frost Risk Exists, Even When Collapsed) */}
+      {activeFrostDay && activeFrostLowestC !== null && (
+        <div
+          className={`px-3.5 py-2.5 sm:px-4 ${
+            isExpanded ? 'border-b border-[var(--kulv-border,#C9BFA9)]/65' : ''
+          }`}
+        >
           <aside
             role="note"
             data-testid={upcomingFrostAlert ? 'home_frost_reminder_banner' : 'home_weather_frost_warning'}
             aria-label={isEn ? 'Regional frost warning' : 'Piirkondlik öökülma hoiatus'}
-            className={`rounded-xl border px-3 py-2.5 sm:px-3.5 sm:py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-xs ${
+            className={`rounded-xl border px-3 py-2 sm:px-3.5 sm:py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2 text-xs ${
               isSevereFrost
                 ? 'border-[var(--kulv-danger,#B85C33)]/60 bg-[var(--kulv-accent-soft,#F3D8C2)]/65 dark:bg-[#3A221B]/75'
                 : 'border-[var(--kulv-info-text,#0F556D)]/40 bg-[var(--kulv-info-soft,#E0F2FE)]/60 dark:bg-[#17253B]/80'
@@ -412,13 +398,13 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
             <div className="flex items-start gap-2.5 min-w-0">
               {isSevereFrost ? (
                 <Snowflake
-                  size={17}
+                  size={16}
                   aria-hidden="true"
                   className="text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] shrink-0 mt-0.5"
                 />
               ) : (
                 <AlertTriangle
-                  size={17}
+                  size={16}
                   aria-hidden="true"
                   className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0 mt-0.5"
                 />
@@ -490,185 +476,262 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
                   {isEn ? 'Snooze today' : 'Lükka edasi'}
                 </button>
               )}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Expandable 7-Day Forecast & Detailed Telemetry Panel */}
+      {isExpanded && (
+        <div
+          id="home-weather-forecast-panel"
+          data-testid="home_weather_expanded_panel"
+          className="p-3.5 sm:p-4 flex flex-col gap-2.5 sm:gap-3 kulv-organic-enter"
+        >
+          {/* Real-Time Telemetry Line (High/Low, Wind, Rain, Humidity) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 font-mono tabular-nums text-xs">
+            <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/45 px-2.5 py-2 flex items-center justify-between gap-1.5">
+              <span className="font-sans text-[11px] text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1">
+                <Thermometer size={12} aria-hidden="true" className="shrink-0" />
+                <span>{isEn ? 'Hi / Lo' : 'Päev / Öö'}</span>
+              </span>
+              <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                {weather.tempMax}° / {weather.tempMin}°
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/45 px-2.5 py-2 flex items-center justify-between gap-1.5">
+              <span className="font-sans text-[11px] text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1">
+                <Wind size={12} aria-hidden="true" className="shrink-0" />
+                <span>{isEn ? 'Wind' : 'Tuul'}</span>
+              </span>
+              <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                {weather.windSpeed} m/s
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/45 px-2.5 py-2 flex items-center justify-between gap-1.5">
+              <span className="font-sans text-[11px] text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1">
+                <CloudRain size={12} aria-hidden="true" className="shrink-0" />
+                <span>{isEn ? 'Rain' : 'Sademed'}</span>
+              </span>
+              <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                {weather.precipitation} mm
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/45 px-2.5 py-2 flex items-center justify-between gap-1.5">
+              <span className="font-sans text-[11px] text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1">
+                <Droplets size={12} aria-hidden="true" className="shrink-0" />
+                <span>{isEn ? 'Humidity' : 'Niiskus'}</span>
+              </span>
+              <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                {weather.relativeHumidity ?? 65}%
+              </span>
+            </div>
+          </div>
+
+          {/* Calm Frost-Free Baseline & Microclimate Link */}
+          {!activeFrostDay && (
+            <div
+              data-testid="home_weather_frost_safe_bar"
+              className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/75 bg-[var(--kulv-primary-soft,#E2ECE3)]/45 dark:bg-[var(--kulv-primary-soft,#1E3024)]/60 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+            >
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
+                <ShieldCheck
+                  size={15}
+                  aria-hidden="true"
+                  className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+                />
+                <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                  {isEn ? 'No frost expected in next 7 days' : 'Järgmise 7 päeva jooksul öökülmaohtu pole'}
+                </span>
+                <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">
+                  ·
+                </span>
+                <span className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn
+                    ? `Norm ${regionalNorm.avgLastSpringFrost} – ${regionalNorm.avgFirstAutumnFrost}`
+                    : `Kliimanorm ${regionalNorm.avgLastSpringFrost} – ${regionalNorm.avgFirstAutumnFrost}`}
+                </span>
+              </div>
 
               {onOpenClimateDetails && (
                 <button
                   type="button"
                   data-testid="home_weather_open_climate_btn"
                   onClick={onOpenClimateDetails}
-                  className="kulv-spring-press min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  className="kulv-spring-press min-h-[44px] px-2.5 -my-1.5 rounded-lg border-0 bg-transparent text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <SlidersHorizontal size={13} aria-hidden="true" />
-                  <span>{isEn ? 'Microclimate' : 'Mikrokliima'}</span>
+                  <span>{isEn ? 'Microclimate & charts' : 'Mikrokliima ja graafik'}</span>
                 </button>
               )}
             </div>
-          </aside>
-        ) : (
-          <div
-            data-testid="home_weather_frost_safe_bar"
-            className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/75 bg-[var(--kulv-primary-soft,#E2ECE3)]/45 dark:bg-[var(--kulv-primary-soft,#1E3024)]/60 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
-          >
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
-              <ShieldCheck
-                size={15}
-                aria-hidden="true"
-                className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
-              />
-              <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
-                {isEn ? 'No frost expected in next 7 days' : 'Järgmise 7 päeva jooksul öökülmaohtu pole'}
-              </span>
-              <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">
-                ·
-              </span>
-              <span className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                {isEn
-                  ? `Norm ${regionalNorm.avgLastSpringFrost} – ${regionalNorm.avgFirstAutumnFrost}`
-                  : `Kliimanorm ${regionalNorm.avgLastSpringFrost} – ${regionalNorm.avgFirstAutumnFrost}`}
-              </span>
-            </div>
+          )}
 
-            {onOpenClimateDetails && (
-              <button
-                type="button"
-                data-testid="home_weather_open_climate_btn"
-                onClick={onOpenClimateDetails}
-                className="kulv-spring-press min-h-[44px] px-2.5 -my-1.5 rounded-lg border-0 bg-transparent text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-              >
-                <SlidersHorizontal size={13} aria-hidden="true" />
-                <span>{isEn ? 'Microclimate & charts' : 'Mikrokliima ja graafik'}</span>
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* 7-Day Forecast Cards (Snap Rail on Mobile, 7-Column Grid on Desktop) */}
-        {forecast.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-              <span className="font-bold text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1.5">
-                <Calendar size={12} aria-hidden="true" />
-                <span>
-                  {isEn ? '7-day forecast' : '7 päeva ilmaprognoos'}
+          {/* 7-Day Forecast Cards (Snap Rail on Mobile, 7-Column Grid on Desktop) */}
+          {forecast.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                <span className="font-bold text-[var(--kulv-text-muted,#5F675A)] inline-flex items-center gap-1.5">
+                  <Calendar size={12} aria-hidden="true" />
+                  <span>
+                    {isEn ? '7-day forecast' : '7 päeva ilmaprognoos'}
+                  </span>
                 </span>
-              </span>
-              {selectedDay && (
-                <span className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                  {selectedDay.dayName} · {selectedDay.date} · {selectedDay.weatherDescription}
-                </span>
-              )}
-            </div>
-
-            <div
-              role="group"
-              data-testid="home_weather_7day_cards"
-              aria-label={isEn ? '7-day regional weather forecast' : '7 päeva piirkondlik ilmaprognoos'}
-              className="flex gap-1.5 overflow-x-auto snap-x snap-mandatory pb-1 lg:grid lg:grid-cols-7 lg:overflow-visible lg:pb-0 font-mono tabular-nums"
-            >
-              {forecast.map((day, idx) => {
-                const isSelected = safeIndex === idx;
-                const freezing = isDayFreezing(day);
-                const frostWatch = hasDayFrostWatch(day);
-
-                const spokenLabel = isEn
-                  ? `${day.dayName} ${day.date}: high ${day.tempMax}°C, low ${day.tempMin}°C, ${day.weatherDescription}${freezing ? ', freeze warning' : frostWatch ? ', frost watch' : ''}`
-                  : `${day.dayName} ${day.date}: päeval ${day.tempMax}°C, öösel ${day.tempMin}°C, ${day.weatherDescription}${freezing ? ', miinuskraadid' : frostWatch ? ', öökülmaoht' : ''}`;
-
-                return (
-                  <button
-                    key={day.date}
-                    ref={(el) => {
-                      dayButtonRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    data-testid={`home_weather_day_card_${idx}`}
-                    aria-pressed={isSelected}
-                    aria-label={spokenLabel}
-                    onClick={() => setSelectedDayIndex(idx)}
-                    onKeyDown={(e) => handleForecastKeyDown(e, idx)}
-                    className={`kulv-spring-press snap-start min-w-[78px] lg:min-w-0 min-h-[84px] px-2 py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
-                      isSelected
-                        ? 'border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 dark:bg-[var(--kulv-primary-soft,#24382A)] shadow-xs'
-                        : freezing
-                          ? 'border border-[var(--kulv-danger,#B85C33)]/70 bg-[var(--kulv-accent-soft,#F3D8C2)]/45 dark:bg-[#3A221B]/65'
-                          : frostWatch
-                            ? 'border border-[var(--kulv-accent,#D97A3D)]/70 bg-[var(--kulv-surface-muted,#EFE6D4)]/65'
-                            : 'border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 hover:border-[var(--kulv-primary,#4F6B45)]'
-                    }`}
-                  >
-                    <span className="font-sans text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] truncate max-w-full">
-                      {day.dayName}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                  {selectedDay && (
+                    <span>
+                      {selectedDay.dayName} · {selectedDay.date} · {selectedDay.weatherDescription}
                     </span>
-                    <span aria-hidden="true" className="my-0.5 inline-flex items-center justify-center">
-                      {renderForecastIcon(day.icon, 18)}
-                    </span>
-                    <span className="text-xs font-extrabold text-[var(--kulv-text,#2A2E24)]">
-                      {day.tempMax}°
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-0.5 text-[10px] ${
-                        freezing
-                          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] font-bold'
-                          : frostWatch
-                            ? 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold'
-                            : 'text-[var(--kulv-text-muted,#5F675A)] font-medium'
-                      }`}
+                  )}
+                  {activeFrostDay && onOpenClimateDetails && (
+                    <button
+                      type="button"
+                      data-testid="home_weather_open_climate_btn"
+                      onClick={onOpenClimateDetails}
+                      className="font-sans min-h-[44px] px-2 -my-2 rounded-lg border-0 bg-transparent text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                     >
-                      <span>{day.tempMin}°</span>
-                      {freezing ? (
-                        <Snowflake size={10} aria-hidden="true" className="shrink-0" />
-                      ) : frostWatch ? (
-                        <AlertTriangle size={10} aria-hidden="true" className="shrink-0" />
-                      ) : null}
-                    </span>
-                    {day.precipitationProbability !== undefined && day.precipitationProbability > 20 ? (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
-                        <CloudRain size={10} aria-hidden="true" className="shrink-0" />
-                        <span>{day.precipitationProbability}%</span>
-                      </span>
-                    ) : day.precipitationSum > 0 ? (
-                      <span className="text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
-                        {day.precipitationSum}mm
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]/75">
-                        0mm
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Selected Day Garden Takeaway */}
-            {selectedDay && selectedDayTakeaway && (
-              <div
-                key={selectedDay.date}
-                aria-live="polite"
-                data-testid="home_weather_selected_day_detail"
-                className="kulv-organic-enter rounded-xl border border-[var(--kulv-border,#C9BFA9)]/75 bg-[var(--kulv-surface-muted,#EFE6D4)]/45 px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
-              >
-                <p className="m-0 text-[var(--kulv-text,#2A2E24)] leading-relaxed">
-                  <span className="font-bold">{selectedDay.dayName}:</span>{' '}
-                  <span className="text-[var(--kulv-text-muted,#5F675A)]">{selectedDayTakeaway}</span>
-                </p>
-                <div className="flex items-center gap-2 font-mono tabular-nums text-[11px] shrink-0 text-[var(--kulv-text-muted,#5F675A)]">
-                  <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
-                    {selectedDay.tempMax}° / {selectedDay.tempMin}°C
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] font-semibold">
-                    {selectedDay.precipitationSum} mm
-                    {selectedDay.precipitationProbability !== undefined
-                      ? ` (${selectedDay.precipitationProbability}%)`
-                      : ''}
-                  </span>
+                      <SlidersHorizontal size={12} aria-hidden="true" />
+                      <span>{isEn ? 'Microclimate' : 'Mikrokliima'}</span>
+                    </button>
+                  )}
                 </div>
               </div>
+
+              <div
+                role="group"
+                data-testid="home_weather_7day_cards"
+                aria-label={isEn ? '7-day regional weather forecast' : '7 päeva piirkondlik ilmaprognoos'}
+                className="flex gap-1.5 overflow-x-auto snap-x snap-mandatory pb-1 lg:grid lg:grid-cols-7 lg:overflow-visible lg:pb-0 font-mono tabular-nums"
+              >
+                {forecast.map((day, idx) => {
+                  const isSelected = safeIndex === idx;
+                  const freezing = isDayFreezing(day);
+                  const frostWatch = hasDayFrostWatch(day);
+
+                  const spokenLabel = isEn
+                    ? `${day.dayName} ${day.date}: high ${day.tempMax}°C, low ${day.tempMin}°C, ${day.weatherDescription}${freezing ? ', freeze warning' : frostWatch ? ', frost watch' : ''}`
+                    : `${day.dayName} ${day.date}: päeval ${day.tempMax}°C, öösel ${day.tempMin}°C, ${day.weatherDescription}${freezing ? ', miinuskraadid' : frostWatch ? ', öökülmaoht' : ''}`;
+
+                  return (
+                    <button
+                      key={day.date}
+                      ref={(el) => {
+                        dayButtonRefs.current[idx] = el;
+                      }}
+                      type="button"
+                      data-testid={`home_weather_day_card_${idx}`}
+                      aria-pressed={isSelected}
+                      aria-label={spokenLabel}
+                      onClick={() => setSelectedDayIndex(idx)}
+                      onKeyDown={(e) => handleForecastKeyDown(e, idx)}
+                      className={`kulv-spring-press snap-start min-w-[78px] lg:min-w-0 min-h-[84px] px-2 py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                        isSelected
+                          ? 'border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 dark:bg-[var(--kulv-primary-soft,#24382A)] shadow-xs'
+                          : freezing
+                            ? 'border border-[var(--kulv-danger,#B85C33)]/70 bg-[var(--kulv-accent-soft,#F3D8C2)]/45 dark:bg-[#3A221B]/65'
+                            : frostWatch
+                              ? 'border border-[var(--kulv-accent,#D97A3D)]/70 bg-[var(--kulv-surface-muted,#EFE6D4)]/65'
+                              : 'border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 hover:border-[var(--kulv-primary,#4F6B45)]'
+                      }`}
+                    >
+                      <span className="font-sans text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] truncate max-w-full">
+                        {day.dayName}
+                      </span>
+                      <span aria-hidden="true" className="my-0.5 inline-flex items-center justify-center">
+                        {renderForecastIcon(day.icon, 18)}
+                      </span>
+                      <span className="text-xs font-extrabold text-[var(--kulv-text,#2A2E24)]">
+                        {day.tempMax}°
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-0.5 text-[10px] ${
+                          freezing
+                            ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] font-bold'
+                            : frostWatch
+                              ? 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold'
+                              : 'text-[var(--kulv-text-muted,#5F675A)] font-medium'
+                        }`}
+                      >
+                        <span>{day.tempMin}°</span>
+                        {freezing ? (
+                          <Snowflake size={10} aria-hidden="true" className="shrink-0" />
+                        ) : frostWatch ? (
+                          <AlertTriangle size={10} aria-hidden="true" className="shrink-0" />
+                        ) : null}
+                      </span>
+                      {day.precipitationProbability !== undefined && day.precipitationProbability > 20 ? (
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
+                          <CloudRain size={10} aria-hidden="true" className="shrink-0" />
+                          <span>{day.precipitationProbability}%</span>
+                        </span>
+                      ) : day.precipitationSum > 0 ? (
+                        <span className="text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
+                          {day.precipitationSum}mm
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]/75">
+                          0mm
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Selected Day Garden Takeaway */}
+              {selectedDay && selectedDayTakeaway && (
+                <div
+                  key={selectedDay.date}
+                  aria-live="polite"
+                  data-testid="home_weather_selected_day_detail"
+                  className="kulv-organic-enter rounded-xl border border-[var(--kulv-border,#C9BFA9)]/75 bg-[var(--kulv-surface-muted,#EFE6D4)]/45 px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
+                >
+                  <p className="m-0 text-[var(--kulv-text,#2A2E24)] leading-relaxed">
+                    <span className="font-bold">{selectedDay.dayName}:</span>{' '}
+                    <span className="text-[var(--kulv-text-muted,#5F675A)]">{selectedDayTakeaway}</span>
+                  </p>
+                  <div className="flex items-center gap-2 font-mono tabular-nums text-[11px] shrink-0 text-[var(--kulv-text-muted,#5F675A)]">
+                    <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
+                      {selectedDay.tempMax}° / {selectedDay.tempMin}°C
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] font-semibold">
+                      {selectedDay.precipitationSum} mm
+                      {selectedDay.precipitationProbability !== undefined
+                        ? ` (${selectedDay.precipitationProbability}%)`
+                        : ''}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Subtle Source Caption */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+            <span>
+              {weather.isLive
+                ? isEn
+                  ? 'Live Open-Meteo'
+                  : 'Reaalajas Open-Meteo'
+                : isEn
+                  ? 'Cached forecast'
+                  : 'Salvestatud prognoos'}
+              {weather.lastUpdated ? ` · ${weather.lastUpdated}` : ''}
+            </span>
+            {weather.apparentTemperature !== undefined && (
+              <span>
+                {isEn
+                  ? `Feels like ${weather.apparentTemperature.toFixed(1)}°C`
+                  : `Tajutav ${weather.apparentTemperature.toFixed(1)}°C`}
+              </span>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 };

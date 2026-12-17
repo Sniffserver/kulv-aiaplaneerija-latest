@@ -126,7 +126,7 @@ describe('EstonianRegionalWeatherStrip', () => {
     expect(onRefreshWeather).toHaveBeenCalledTimes(1);
   });
 
-  it('displays frost warning banner when overnight temperatures drop to frost risk and creates task on click', () => {
+  it('displays frost warning banner even while collapsed and creates frost protection task on click', () => {
     const onAddFrostProtectionTask = vi.fn();
     const weather = buildWeather([4, -1, 5, 6, 7, 8, 9]);
 
@@ -140,6 +140,10 @@ describe('EstonianRegionalWeatherStrip', () => {
       />
     );
 
+    const toggleBtn = screen.getByTestId('home_weather_expand_toggle');
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('home_weather_7day_cards')).toBeNull();
+
     const warning = screen.getByTestId('home_weather_frost_warning');
     expect(warning.textContent).toContain('Frost warning');
     expect(warning.textContent).toContain('-1°C');
@@ -152,7 +156,7 @@ describe('EstonianRegionalWeatherStrip', () => {
     );
   });
 
-  it('shows frost-free status bar when all 7 forecast nights remain above 3°C', () => {
+  it('shows compact frost-free cue while collapsed and full frost-free status bar when expanded', () => {
     const weather = buildWeather([6, 7, 8, 9, 10, 9, 8]);
 
     render(
@@ -164,11 +168,15 @@ describe('EstonianRegionalWeatherStrip', () => {
       />
     );
 
-    expect(screen.getByTestId('home_weather_frost_safe_bar')).toBeTruthy();
+    expect(screen.getByTestId('home_weather_compact_frost_safe')).toBeTruthy();
     expect(screen.queryByTestId('home_weather_frost_warning')).toBeNull();
+    expect(screen.queryByTestId('home_weather_frost_safe_bar')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('home_weather_expand_toggle'));
+    expect(screen.getByTestId('home_weather_frost_safe_bar')).toBeTruthy();
   });
 
-  it('renders 7 interactive forecast cards with keyboard and click day selection', () => {
+  it('expands on toggle to render 7 interactive forecast cards with keyboard and click day selection', () => {
     const weather = buildWeather([6, -1, 7, 8, 9, 8, 7]);
 
     render(
@@ -179,6 +187,13 @@ describe('EstonianRegionalWeatherStrip', () => {
         language="en"
       />
     );
+
+    const toggleBtn = screen.getByTestId('home_weather_expand_toggle');
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('home_weather_7day_cards')).toBeNull();
+
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
 
     for (let i = 0; i < 7; i += 1) {
       expect(screen.getByTestId(`home_weather_day_card_${i}`)).toBeTruthy();

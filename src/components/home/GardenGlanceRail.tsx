@@ -3,8 +3,10 @@ import {
   ArrowRight,
   BookOpen,
   Calendar as CalendarIcon,
+  Camera,
   Droplets,
   Map,
+  Scale,
   Snowflake,
   Wrench
 } from 'lucide-react';
@@ -29,6 +31,9 @@ export interface GardenGlanceRailProps {
   onOpenFrostDrawer: () => void;
   onOpenAddJournal: () => void;
   onOpenToolsDrawer: () => void;
+  onOpenQuickHarvest?: () => void;
+  onOpenFieldMode?: () => void;
+  horizontalLayout?: boolean;
 }
 
 export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
@@ -44,7 +49,10 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
   onNavigateToCalendar,
   onOpenFrostDrawer,
   onOpenAddJournal,
-  onOpenToolsDrawer
+  onOpenToolsDrawer,
+  onOpenQuickHarvest,
+  onOpenFieldMode,
+  horizontalLayout = false
 }) => {
   const isEn = language === 'en';
 
@@ -104,8 +112,16 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
     });
   }, [beds]);
 
+  const shortcutCount = 4 + (onOpenQuickHarvest ? 1 : 0) + (onOpenFieldMode ? 1 : 0);
+
   return (
-    <div className="flex flex-col gap-3.5 sm:gap-5">
+    <div
+      className={
+        horizontalLayout
+          ? 'grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 items-start'
+          : 'flex flex-col gap-3.5 sm:gap-5'
+      }
+    >
       {/* Unified Garden & Climate Glance Card */}
       <section
         data-testid="home_garden_glance_card"
@@ -251,7 +267,7 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
         </div>
       </section>
 
-      {/* Calm 4-Action Field Care Strip */}
+      {/* Calm Field Care Shortcuts Card */}
       <section
         data-testid="home_quick_care_card"
         aria-labelledby="quick-actions-title"
@@ -264,8 +280,8 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
           >
             {isEn ? 'Quick Field Care' : 'Kiirtegevused'}
           </h2>
-          <span className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
-            {isEn ? '4 daily shortcuts' : '4 põhitegevust'}
+          <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn ? `${shortcutCount} shortcuts` : `${shortcutCount} otseteed`}
           </span>
         </div>
 
@@ -333,6 +349,40 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
               />
               <span className="truncate">{isEn ? 'Field Note' : 'Lisa märge'}</span>
             </button>
+
+            {onOpenQuickHarvest && (
+              <button
+                type="button"
+                onClick={onOpenQuickHarvest}
+                data-testid="home_quick_harvest_btn"
+                aria-label={isEn ? 'Log harvest' : 'Lisa saak'}
+                className="kulv-spring-press min-h-[44px] px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-1.5 sm:gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              >
+                <Scale
+                  size={15}
+                  className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="truncate">{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
+              </button>
+            )}
+
+            {onOpenFieldMode && (
+              <button
+                type="button"
+                onClick={onOpenFieldMode}
+                data-testid="home_field_mode_btn"
+                aria-label={isEn ? 'Open field mode' : 'Ava põllurežiim'}
+                className="kulv-spring-press min-h-[44px] px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/80 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] flex items-center gap-1.5 sm:gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              >
+                <Camera
+                  size={15}
+                  className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="truncate">{isEn ? 'Field Mode' : 'Põllurežiim'}</span>
+              </button>
+            )}
           </div>
 
           <button
