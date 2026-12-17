@@ -4,7 +4,11 @@
  */
 
 import type { User } from 'firebase/auth';
-import type { AdminMetricsResponse } from '../types/adminMetrics';
+import type {
+  AdminMetricsResponse,
+  SignedAdminSnapshot,
+  SignedSnapshotVerificationResult
+} from '../types/adminMetrics';
 import { getAuthHeaders } from './authTokenHelper';
 
 export const CLIENT_ADMIN_OWNER_EMAIL = 'sniffserver@gmail.com';
@@ -66,3 +70,65 @@ export async function fetchAdminMetrics(signal?: AbortSignal): Promise<AdminMetr
 
   return body as AdminMetricsResponse;
 }
+
+export async function fetchSignedAdminSnapshot(
+  signal?: AbortSignal
+): Promise<SignedAdminSnapshot> {
+  const authHeaders = await getAuthHeaders();
+  const response = await fetch('/api/admin/metrics/snapshot', {
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+      ...authHeaders
+    },
+    signal
+  });
+
+  const body = (await response.json().catch(() => ({}))) as Partial<SignedAdminSnapshot> & {
+    error?: string;
+    code?: string;
+  };
+
+  if (!response.ok) {
+    throw new AdminMetricsClientError(
+      response.status,
+      body.code || `HTTP_${response.status}`,
+      body.error || 'Could not generate signed admin snapshot.'
+    );
+  }
+
+  return body as SignedAdminSnapshot;
+}
+
+export async function verifySignedAdminSnapshot(
+  snapshot: unknown,
+  signal?: AbortSignal
+): Promise<SignedSnapshotVerificationResult> {
+  const authHeaders = await getAuthHeaders();
+  const response = await fetch('/api/admin/metrics/snapshot/verify', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...authHeaders
+    },
+    body: JSON.stringify({ snapshot }),
+    signal
+  });
+
+  const body = (await response.json().catch(() => ({}))) as Partial<SignedSnapshotVerificationResult> & {
+    error?: string;
+    code?: string;
+  };
+
+  if (!response.ok) {
+    throw new AdminMetricsClientError(
+      response.status,
+      body.code || `HTTP_${response.status}`,
+      body.error || 'Could not verify signed admin snapshot.'
+    );
+  }
+
+  return body as SignedSnapshotVerificationResult;
+}
+

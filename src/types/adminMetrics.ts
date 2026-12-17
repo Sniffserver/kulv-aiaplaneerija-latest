@@ -65,3 +65,44 @@ export interface AdminMetricsResponse {
   cloudSql: CloudSqlHealthTelemetry;
   firestore: FirestoreSyncTelemetry;
 }
+
+export interface SignedSnapshotIntegrity {
+  algorithm: 'HMAC-SHA256';
+  canonicalization: 'sorted-keys-json-v1';
+  keyId: string;
+  payloadSha256: string;
+  signature: string;
+  ephemeralKey: boolean;
+}
+
+export interface SignedAdminSnapshot {
+  schemaVersion: 'kulv-admin-snapshot-v1';
+  snapshotId: string;
+  issuedAt: string;
+  issuer: 'kulv-billing-admin';
+  payload: AdminMetricsResponse;
+  integrity: SignedSnapshotIntegrity;
+}
+
+export type SignedSnapshotVerificationReason =
+  | 'VALID'
+  | 'DIGEST_MISMATCH'
+  | 'SIGNATURE_MISMATCH'
+  | 'KEY_MISMATCH'
+  | 'INVALID_SCHEMA';
+
+export interface SignedSnapshotVerificationResult {
+  valid: boolean;
+  reason: SignedSnapshotVerificationReason;
+  verifiedAt: string;
+  snapshotId: string | null;
+  issuedAt: string | null;
+  keyId: string | null;
+  expectedKeyId: string;
+  payloadSha256: string | null;
+  computedPayloadSha256: string | null;
+  digestMatched: boolean;
+  signatureMatched: boolean;
+  ephemeralKey: boolean;
+}
+

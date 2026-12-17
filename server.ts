@@ -62,6 +62,11 @@ import {
   upsertSqlUser
 } from './src/db/repositories.ts';
 import { normalizeEstonianCounty } from './src/logic/estonianRegions.ts';
+import {
+  buildSignedSnapshotFilename,
+  signAdminSnapshot,
+  verifyAdminSnapshot
+} from './src/server/adminSnapshotService.ts';
 import type { AdminMetricsResponse } from './src/types/adminMetrics.ts';
 import type {
   PlantClinicQuotaSnapshot,
@@ -547,6 +552,7 @@ export interface AppDependencies {
   authVerifier?: ServerAuthVerifier;
   orderStore?: BillingOrderStore;
   getAdminMetrics?: () => Promise<AdminMetricsResponse>;
+  adminSnapshotSecret?: string;
   now?: () => number;
 }
 
@@ -1488,40 +1494,35 @@ export function createApp(deps: AppDependencies = {}): Express {
     }
   });
 
-  app.get('/api/admin/metrics', billingLimiter, async (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
-    if (!isAdmin) {
-      return res.status(403).json({
-        error: 'Admin privileges required.',
-        code: 'ADMIN_REQUIRED'
-      });
+  const collectAdminMetricsPayload = async (): Promise<
+    | { ok: true; payload: AdminMetricsResponse }
+    | { ok: false; status: number; error: string; code: string }
+  > => {
+    if (deps.getAdminMetrics) {
+      const customPayload = await deps.getAdminMetrics();
+      return { ok: true, payload: customPayload };
     }
 
-    try {
-      if (deps.getAdminMetrics) {
-        const customPayload = await deps.getAdminMetrics();
-        return res.status(200).json(customPayload);
-      }
+    const nowMs = getNow();
+    const generatedAt = new Date(nowMs).toISOString();
+    const firestoreSummary = getFirestoreConfigSummary();
+    const firestore = {
+      configured: firestoreSummary.configured,
+      syncArchitecture:
+        sqlDb && firestoreSummary.configured
+          ? ('hybrid_firestore_garden_sql_billing' as const)
+          : firestoreSummary.configured
+            ? ('firestore_only' as const)
+            : ('local_only' as const),
+      authVerifierReady: authVerifier.isConfigured(),
+      clientGardenSyncEnabled: firestoreSummary.configured,
+      databaseMode: firestoreSummary.databaseMode
+    };
 
-      const nowMs = getNow();
-      const generatedAt = new Date(nowMs).toISOString();
-      const firestoreSummary = getFirestoreConfigSummary();
-      const firestore = {
-        configured: firestoreSummary.configured,
-        syncArchitecture:
-          sqlDb && firestoreSummary.configured
-            ? ('hybrid_firestore_garden_sql_billing' as const)
-            : firestoreSummary.configured
-              ? ('firestore_only' as const)
-              : ('local_only' as const),
-        authVerifierReady: authVerifier.isConfigured(),
-        clientGardenSyncEnabled: firestoreSummary.configured,
-        databaseMode: firestoreSummary.databaseMode
-      };
-
-      if (!sqlDb) {
-        const payload: AdminMetricsResponse = {
+    if (!sqlDb) {
+      return {
+        ok: true,
+        payload: {
           generatedAt,
           billing: computeBillingAnalyticsFromRecords({
             subscriptions: [],
@@ -1538,25 +1539,27 @@ export function createApp(deps: AppDependencies = {}): Express {
             pool: getSqlPoolStats()
           },
           firestore
-        };
-        return res.status(200).json(payload);
-      }
+        }
+      };
+    }
 
-      const [billingResult, cloudSql] = await Promise.all([
-        queryBillingAnalytics(sqlDb, nowMs).then(
-          (value) => ({ ok: true as const, value }),
-          (error: unknown) => ({ ok: false as const, error })
-        ),
-        probeCloudSqlHealth(sqlDb)
-      ]);
+    const [billingResult, cloudSql] = await Promise.all([
+      queryBillingAnalytics(sqlDb, nowMs).then(
+        (value) => ({ ok: true as const, value }),
+        (error: unknown) => ({ ok: false as const, error })
+      ),
+      probeCloudSqlHealth(sqlDb)
+    ]);
 
-      if (!billingResult.ok) {
-        console.error(
-          '[KÜLV Admin] Billing analytics aggregation failed:',
-          formatSafeErrorSummary(billingResult.error)
-        );
-        if (cloudSql.status === 'degraded') {
-          const degradedPayload: AdminMetricsResponse = {
+    if (!billingResult.ok) {
+      console.error(
+        '[KÜLV Admin] Billing analytics aggregation failed:',
+        formatSafeErrorSummary(billingResult.error)
+      );
+      if (cloudSql.status === 'degraded') {
+        return {
+          ok: true,
+          payload: {
             generatedAt,
             billing: computeBillingAnalyticsFromRecords({
               subscriptions: [],
@@ -1567,22 +1570,47 @@ export function createApp(deps: AppDependencies = {}): Express {
             }),
             cloudSql,
             firestore
-          };
-          return res.status(200).json(degradedPayload);
-        }
-        return res.status(503).json({
-          error: 'Failed to load admin billing metrics.',
-          code: 'ADMIN_METRICS_ERROR'
-        });
+          }
+        };
       }
+      return {
+        ok: false,
+        status: 503,
+        error: 'Failed to load admin billing metrics.',
+        code: 'ADMIN_METRICS_ERROR'
+      };
+    }
 
-      const payload: AdminMetricsResponse = {
+    return {
+      ok: true,
+      payload: {
         generatedAt,
         billing: billingResult.value,
         cloudSql,
         firestore
-      };
-      return res.status(200).json(payload);
+      }
+    };
+  };
+
+  app.get('/api/admin/metrics', billingLimiter, async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
+    if (!isAdmin) {
+      return res.status(403).json({
+        error: 'Admin privileges required.',
+        code: 'ADMIN_REQUIRED'
+      });
+    }
+
+    try {
+      const collected = await collectAdminMetricsPayload();
+      if (!collected.ok) {
+        return res.status(collected.status).json({
+          error: collected.error,
+          code: collected.code
+        });
+      }
+      return res.status(200).json(collected.payload);
     } catch (error: unknown) {
       console.error('[KÜLV Admin] Unexpected admin metrics error:', formatSafeErrorSummary(error));
       return res.status(500).json({
@@ -1591,6 +1619,96 @@ export function createApp(deps: AppDependencies = {}): Express {
       });
     }
   });
+
+  app.get('/api/admin/metrics/snapshot', billingLimiter, async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
+    if (!isAdmin) {
+      return res.status(403).json({
+        error: 'Admin privileges required.',
+        code: 'ADMIN_REQUIRED'
+      });
+    }
+
+    try {
+      const collected = await collectAdminMetricsPayload();
+      if (!collected.ok) {
+        return res.status(collected.status).json({
+          error: collected.error,
+          code: collected.code
+        });
+      }
+
+      const signedSnapshot = signAdminSnapshot(collected.payload, {
+        env: process.env,
+        secret: deps.adminSnapshotSecret,
+        nowMs: getNow()
+      });
+
+      if (req.query.download === '1' || req.query.download === 'true') {
+        const filename = buildSignedSnapshotFilename(signedSnapshot.issuedAt);
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      }
+
+      return res.status(200).json(signedSnapshot);
+    } catch (error: unknown) {
+      console.error(
+        '[KÜLV Admin] Signed snapshot generation failed:',
+        formatSafeErrorSummary(error)
+      );
+      return res.status(500).json({
+        error: 'Failed to generate signed admin snapshot.',
+        code: 'ADMIN_SNAPSHOT_ERROR'
+      });
+    }
+  });
+
+  app.post(
+    '/api/admin/metrics/snapshot/verify',
+    billingLimiter,
+    async (req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-store');
+      const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
+      if (!isAdmin) {
+        return res.status(403).json({
+          error: 'Admin privileges required.',
+          code: 'ADMIN_REQUIRED'
+        });
+      }
+
+      if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+        return res.status(400).json({
+          error: 'A JSON snapshot object is required for verification.',
+          code: 'INVALID_SNAPSHOT_INPUT'
+        });
+      }
+
+      const candidate =
+        'snapshot' in req.body &&
+        req.body.snapshot &&
+        typeof req.body.snapshot === 'object'
+          ? (req.body as { snapshot: unknown }).snapshot
+          : req.body;
+
+      try {
+        const verification = verifyAdminSnapshot(candidate, {
+          env: process.env,
+          secret: deps.adminSnapshotSecret,
+          nowMs: getNow()
+        });
+        return res.status(200).json(verification);
+      } catch (error: unknown) {
+        console.error(
+          '[KÜLV Admin] Snapshot verification failed:',
+          formatSafeErrorSummary(error)
+        );
+        return res.status(500).json({
+          error: 'Failed to verify admin snapshot.',
+          code: 'ADMIN_SNAPSHOT_VERIFY_ERROR'
+        });
+      }
+    }
+  );
 
   app.post('/api/webhooks/montonio', webhookLimiter, async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');

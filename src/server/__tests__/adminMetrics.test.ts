@@ -308,4 +308,111 @@ describe('GET /api/admin/metrics authorization & response', () => {
     expect(byToken.status).toBe(200);
     expect(byToken.body.billing.totalActiveSubscribers).toBe(20);
   });
+
+  it('signs, exports, verifies, and detects tampering on /api/admin/metrics/snapshot endpoints', async () => {
+    const testSecret = 'kulv-snapshot-hmac-signing-secret-2026';
+    const app = createApp({
+      authVerifier,
+      getAdminMetrics: async () => SAMPLE_ADMIN_METRICS,
+      adminSnapshotSecret: testSecret,
+      now: () => Date.parse('2026-06-15T10:30:00.000Z')
+    });
+
+    // Reject unauthenticated and regular users on both endpoints
+    const unauthExport = await request(app).get('/api/admin/metrics/snapshot');
+    expect(unauthExport.status).toBe(403);
+    expect(unauthExport.body.code).toBe('ADMIN_REQUIRED');
+
+    const regularVerify = await request(app)
+      .post('/api/admin/metrics/snapshot/verify')
+      .set('Authorization', `Bearer ${REGULAR_USER_TOKEN}`)
+      .send({ snapshot: {} });
+    expect(regularVerify.status).toBe(403);
+    expect(regularVerify.body.code).toBe('ADMIN_REQUIRED');
+
+    // Export signed snapshot as verified owner with download header
+    const exported = await request(app)
+      .get('/api/admin/metrics/snapshot?download=1')
+      .set('Authorization', `Bearer ${OWNER_VERIFIED_TOKEN}`);
+    expect(exported.status).toBe(200);
+    expect(exported.headers['cache-control']).toBe('no-store');
+    expect(exported.headers['content-disposition']).toContain(
+      'attachment; filename="kulv-admin-snapshot-2026-06-15T10-30-00Z.json"'
+    );
+    expect(exported.body.schemaVersion).toBe('kulv-admin-snapshot-v1');
+    expect(exported.body.integrity.algorithm).toBe('HMAC-SHA256');
+    expect(exported.body.integrity.ephemeralKey).toBe(false);
+    expect(JSON.stringify(exported.body)).not.toContain(testSecret);
+
+    // Reorder keys in payload to verify canonical sorted-key invariance
+    const reorderedSnapshot = {
+      ...exported.body,
+      payload: {
+        firestore: exported.body.payload.firestore,
+        cloudSql: exported.body.payload.cloudSql,
+        generatedAt: exported.body.payload.generatedAt,
+        billing: exported.body.payload.billing
+      }
+    };
+
+    const verified = await request(app)
+      .post('/api/admin/metrics/snapshot/verify')
+      .set('Authorization', `Bearer ${ADMIN_CLAIM_TOKEN}`)
+      .send({ snapshot: reorderedSnapshot });
+    expect(verified.status).toBe(200);
+    expect(verified.headers['cache-control']).toBe('no-store');
+    expect(verified.body.valid).toBe(true);
+    expect(verified.body.reason).toBe('VALID');
+    expect(verified.body.digestMatched).toBe(true);
+    expect(verified.body.signatureMatched).toBe(true);
+
+    // Tamper with MRR metric -> must fail digest check
+    const tamperedPayload = structuredClone(exported.body);
+    tamperedPayload.payload.billing.mrrCents += 100;
+    const tamperedRes = await request(app)
+      .post('/api/admin/metrics/snapshot/verify')
+      .set('Authorization', `Bearer ${OWNER_VERIFIED_TOKEN}`)
+      .send({ snapshot: tamperedPayload });
+    expect(tamperedRes.status).toBe(200);
+    expect(tamperedRes.body.valid).toBe(false);
+    expect(tamperedRes.body.reason).toBe('DIGEST_MISMATCH');
+    expect(tamperedRes.body.digestMatched).toBe(false);
+
+    // Tamper with metadata issuedAt -> must fail HMAC signature check
+    const tamperedMeta = structuredClone(exported.body);
+    tamperedMeta.issuedAt = '2026-06-15T11:00:00.000Z';
+    const tamperedMetaRes = await request(app)
+      .post('/api/admin/metrics/snapshot/verify')
+      .set('Authorization', `Bearer ${OWNER_VERIFIED_TOKEN}`)
+      .send({ snapshot: tamperedMeta });
+    expect(tamperedMetaRes.status).toBe(200);
+    expect(tamperedMetaRes.body.valid).toBe(false);
+    expect(tamperedMetaRes.body.reason).toBe('SIGNATURE_MISMATCH');
+    expect(tamperedMetaRes.body.digestMatched).toBe(true);
+    expect(tamperedMetaRes.body.signatureMatched).toBe(false);
+
+    // Verify with a different server key -> KEY_MISMATCH
+    const otherKeyApp = createApp({
+      authVerifier,
+      getAdminMetrics: async () => SAMPLE_ADMIN_METRICS,
+      adminSnapshotSecret: 'different-server-hmac-secret-99999'
+    });
+    const wrongKeyRes = await request(otherKeyApp)
+      .post('/api/admin/metrics/snapshot/verify')
+      .set('Authorization', `Bearer ${OWNER_VERIFIED_TOKEN}`)
+      .send({ snapshot: exported.body });
+    expect(wrongKeyRes.status).toBe(200);
+    expect(wrongKeyRes.body.valid).toBe(false);
+    expect(wrongKeyRes.body.reason).toBe('KEY_MISMATCH');
+
+    // Invalid schema returns INVALID_SCHEMA
+    const invalidSchemaRes = await request(app)
+      .post('/api/admin/metrics/snapshot/verify')
+      .set('Authorization', `Bearer ${OWNER_VERIFIED_TOKEN}`)
+      .send({ snapshot: { schemaVersion: 'wrong' } });
+    expect(invalidSchemaRes.status).toBe(200);
+    expect(invalidSchemaRes.body.valid).toBe(false);
+    expect(invalidSchemaRes.body.reason).toBe('INVALID_SCHEMA');
+  });
 });
+
