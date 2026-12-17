@@ -21,6 +21,26 @@ export interface StoredOrderRecord {
   expiresAt?: string;
 }
 
+export interface StoredSubscriptionRecord {
+  ownerId: string;
+  planId: PaidBillingPlanId;
+  merchantReference: string;
+  entitlementToken: string;
+  provider: 'montonio' | 'makecommerce';
+  expiresAt: string;
+  receipt?: {
+    amountCents: number;
+    originalCents?: number;
+    discountCents?: number;
+    netCents: number;
+    vatCents: number;
+    vatRatePercent: number;
+    paymentMethod?: EstonianPaymentMethodId;
+    referralCode?: string;
+    issuedAt: string;
+  };
+}
+
 export interface BillingOrderStore {
   isDurable: boolean;
   get: (merchantReference: string) => Promise<StoredOrderRecord | null>;
@@ -32,6 +52,7 @@ export interface BillingOrderStore {
     record: StoredOrderRecord,
     entitlementToken?: string
   ) => Promise<void>;
+  getUserSubscription?: (uid: string) => Promise<StoredSubscriptionRecord | null>;
 }
 
 export function createInMemoryOrderStore(maxOrders: number = 2_000): BillingOrderStore {

@@ -50,6 +50,13 @@ import {
 } from './src/server/firebaseAdmin.ts';
 import { createFirestoreOrderStore, type BillingOrderStore } from './src/server/orderStore.ts';
 import { createFirestoreQuotaBackend } from './src/server/firestoreQuotaBackend.ts';
+import { getSqlDb, isCloudSqlConfigured } from './src/db/index.ts';
+import {
+  createSqlAffiliateMetricsStore,
+  createSqlOrderStore,
+  createSqlQuotaBackend,
+  upsertSqlUser
+} from './src/db/repositories.ts';
 import type {
   PlantClinicQuotaSnapshot,
   PlantDiagnosisRequest,
@@ -529,13 +536,20 @@ export function createApp(deps: AppDependencies = {}): Express {
   const app = express();
   const allowedOrigins = getAllowedOrigins();
   const trustProxyHops = getTrustProxyHops();
+  const useSql = isCloudSqlConfigured();
+  const sqlDb = useSql ? getSqlDb() : null;
   const adminServices =
     deps.authVerifier && deps.orderStore && deps.plantClinicQuota && deps.gardenAdvisorQuota
       ? null
       : getFirebaseAdminServices();
   const authVerifier = deps.authVerifier ?? createFirebaseAuthVerifier();
   const orderStore =
-    deps.orderStore ?? (adminServices?.db ? createFirestoreOrderStore(adminServices.db) : undefined);
+    deps.orderStore ??
+    (sqlDb
+      ? createSqlOrderStore(sqlDb)
+      : adminServices?.db
+        ? createFirestoreOrderStore(adminServices.db)
+        : undefined);
   const weatherCache = deps.weatherCache ?? new Map<string, CacheEntry>();
   const weatherLimiter = deps.weatherLimiter ?? createWeatherLimiter(trustProxyHops);
   const diagnosisLimiter = deps.diagnosisLimiter ?? createDiagnosisLimiter(trustProxyHops);
@@ -550,15 +564,28 @@ export function createApp(deps: AppDependencies = {}): Express {
     deps.plantClinicQuota ??
     createPlantClinicQuotaStore({
       now: getNow,
-      durableBackend: adminServices?.db ? createFirestoreQuotaBackend(adminServices.db, 'clinic') : undefined
+      durableBackend: sqlDb
+        ? createSqlQuotaBackend('clinic', sqlDb)
+        : adminServices?.db
+          ? createFirestoreQuotaBackend(adminServices.db, 'clinic')
+          : undefined
     });
   const gardenAdvisorQuota =
     deps.gardenAdvisorQuota ??
     createGardenAdvisorQuotaStore({
       now: getNow,
-      durableBackend: adminServices?.db ? createFirestoreQuotaBackend(adminServices.db, 'advisor') : undefined
+      durableBackend: sqlDb
+        ? createSqlQuotaBackend('advisor', sqlDb)
+        : adminServices?.db
+          ? createFirestoreQuotaBackend(adminServices.db, 'advisor')
+          : undefined
     });
-  const affiliateService = deps.affiliateService ?? createAffiliateService({ now: getNow });
+  const affiliateService =
+    deps.affiliateService ??
+    createAffiliateService({
+      now: getNow,
+      durableStore: sqlDb ? createSqlAffiliateMetricsStore(sqlDb) : undefined
+    });
 
   const resolveRequestUser = async (
     req: Request,
@@ -592,6 +619,11 @@ export function createApp(deps: AppDependencies = {}): Express {
         code: 'AUTH_REQUIRED'
       });
       return { ok: false };
+    }
+    if (authResult.user && sqlDb) {
+      void upsertSqlUser(authResult.user.uid, authResult.user.email ?? '', sqlDb).catch((err) => {
+        console.warn('[KÜLV SQL] Background user sync failed:', err);
+      });
     }
     return { ok: true, user: authResult.user };
   };
@@ -1234,7 +1266,13 @@ export function createApp(deps: AppDependencies = {}): Express {
         return res.status(403).json({ error: 'Admin privileges required.', code: 'ADMIN_REQUIRED' });
       }
     }
-    return res.json(affiliateService.getMetrics());
+    try {
+      const metrics = await affiliateService.getMetricsAsync();
+      return res.json(metrics);
+    } catch (error: unknown) {
+      console.error('[KÜLV API] Failed to load affiliate metrics:', error);
+      return res.status(500).json({ error: 'Failed to load affiliate metrics.', code: 'METRICS_ERROR' });
+    }
   });
 
   app.get('/api/billing/plans', billingLimiter, (_req: Request, res: Response) => {
@@ -1348,6 +1386,38 @@ export function createApp(deps: AppDependencies = {}): Express {
     return res.status(200).json(result);
   });
 
+  app.get('/api/billing/subscription', billingLimiter, async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const auth = await resolveRequestUser(req, res, { required: true });
+    if (!auth.ok || !auth.user) return;
+
+    try {
+      if (sqlDb) {
+        await upsertSqlUser(auth.user.uid, auth.user.email ?? '', sqlDb);
+      }
+      if (!orderStore?.getUserSubscription) {
+        return res.status(200).json({ subscription: null });
+      }
+      const subscription = await orderStore.getUserSubscription(auth.user.uid);
+      if (!subscription) {
+        return res.status(200).json({ subscription: null });
+      }
+      const verified = await billingService.verifyEntitlementTokenAsync(subscription.entitlementToken, {
+        expectedUid: auth.user.uid
+      });
+      if (!verified.valid) {
+        return res.status(200).json({ subscription: null });
+      }
+      return res.status(200).json({ subscription });
+    } catch (error: unknown) {
+      console.error('[KÜLV Billing] Subscription lookup failed:', error);
+      return res.status(500).json({
+        error: 'Failed to retrieve active subscription.',
+        code: 'SUBSCRIPTION_LOOKUP_ERROR'
+      });
+    }
+  });
+
   app.post('/api/billing/sync-subscription', billingLimiter, async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     const auth = await resolveRequestUser(req, res, { required: true });
@@ -1367,11 +1437,22 @@ export function createApp(deps: AppDependencies = {}): Express {
       });
     }
 
-    const result = await billingService.syncSubscriptionForUser(
-      auth.user.uid,
-      parsed.data.entitlementToken
-    );
-    return res.status(result.valid ? 200 : 403).json(result);
+    try {
+      if (sqlDb) {
+        await upsertSqlUser(auth.user.uid, auth.user.email ?? '', sqlDb);
+      }
+      const result = await billingService.syncSubscriptionForUser(
+        auth.user.uid,
+        parsed.data.entitlementToken
+      );
+      return res.status(result.valid ? 200 : 403).json(result);
+    } catch (error: unknown) {
+      console.error('[KÜLV Billing] Subscription sync failed:', error);
+      return res.status(500).json({
+        valid: false,
+        reason: 'SUBSCRIPTION_SYNC_ERROR'
+      });
+    }
   });
 
   app.post('/api/webhooks/montonio', webhookLimiter, async (req: Request, res: Response) => {

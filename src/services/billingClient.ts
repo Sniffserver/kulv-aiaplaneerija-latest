@@ -356,6 +356,40 @@ export async function verifyEntitlementTokenWithServer(
   };
 }
 
+export interface ServerSubscriptionPayload {
+  ownerId: string;
+  planId: PaidBillingPlanId;
+  merchantReference: string;
+  entitlementToken: string;
+  provider: 'montonio' | 'makecommerce';
+  expiresAt: string;
+  receipt?: StoredReceiptMetadata;
+}
+
+export async function fetchServerSubscription(
+  signal?: AbortSignal
+): Promise<ServerSubscriptionPayload | null> {
+  const authHeaders = await getAuthHeaders();
+  if (!authHeaders.Authorization) {
+    return null;
+  }
+  const response = await fetch('/api/billing/subscription', {
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+      ...authHeaders
+    },
+    signal
+  });
+  if (!response.ok) {
+    return null;
+  }
+  const body = (await response.json().catch(() => ({}))) as {
+    subscription?: ServerSubscriptionPayload | null;
+  };
+  return body.subscription ?? null;
+}
+
 export async function syncSubscriptionWithServer(
   entitlementToken: string,
   signal?: AbortSignal

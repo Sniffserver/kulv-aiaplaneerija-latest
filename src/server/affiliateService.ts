@@ -135,12 +135,29 @@ export interface AffiliateMetricsSnapshot {
   partnerTagsConfigured: Record<AffiliateStoreId, boolean>;
 }
 
+export interface DurableAffiliateMetricsStore {
+  recordClick: (
+    storeId: AffiliateStoreId,
+    category: AffiliateCategory,
+    medium: AffiliateMedium
+  ) => Promise<void>;
+  getAggregatedMetrics: (fallbackSinceIso: string) => Promise<{
+    since: string;
+    totalClicks: number;
+    byStore: Record<AffiliateStoreId, number>;
+    byCategory: Record<AffiliateCategory, number>;
+    byMedium: Record<AffiliateMedium, number>;
+  }>;
+}
+
 export function createAffiliateService(options: {
   env?: NodeJS.ProcessEnv;
   now?: () => number;
+  durableStore?: DurableAffiliateMetricsStore;
 } = {}) {
   const getEnv = () => options.env ?? process.env;
   const getNow = options.now ?? (() => Date.now());
+  const durableStore = options.durableStore;
   const startedAt = new Date(getNow()).toISOString();
 
   const byStore: Record<AffiliateStoreId, number> = {
@@ -171,6 +188,14 @@ export function createAffiliateService(options: {
     }
     return raw;
   };
+
+  const getPartnerTagsConfigured = (): Record<AffiliateStoreId, boolean> => ({
+    seemnemaailm: Boolean(getConfiguredPartnerTag(AFFILIATE_STORES.seemnemaailm)),
+    hansaplant: Boolean(getConfiguredPartnerTag(AFFILIATE_STORES.hansaplant)),
+    gardest: Boolean(getConfiguredPartnerTag(AFFILIATE_STORES.gardest)),
+    bauhof: Boolean(getConfiguredPartnerTag(AFFILIATE_STORES.bauhof)),
+    krauta: Boolean(getConfiguredPartnerTag(AFFILIATE_STORES.krauta))
+  });
 
   const resolveRedirectUrl = (input: {
     storeId: string;
@@ -209,6 +234,9 @@ export function createAffiliateService(options: {
       byStore[normalizedId] += 1;
       byCategory[category] += 1;
       byMedium[medium] += 1;
+      if (durableStore) {
+        void durableStore.recordClick(normalizedId, category, medium);
+      }
     }
 
     return {
@@ -226,18 +254,24 @@ export function createAffiliateService(options: {
     byStore: { ...byStore },
     byCategory: { ...byCategory },
     byMedium: { ...byMedium },
-    partnerTagsConfigured: {
-      seemnemaailm: Boolean(getConfiguredPartnerTag(AFFILIATE_STORES.seemnemaailm)),
-      hansaplant: Boolean(getConfiguredPartnerTag(AFFILIATE_STORES.hansaplant)),
-      gardest: Boolean(getConfiguredPartnerTag(AFFILIATE_STORES.gardest)),
-      bauhof: Boolean(getConfiguredPartnerTag(AFFILIATE_STORES.bauhof)),
-      krauta: Boolean(getConfiguredPartnerTag(AFFILIATE_STORES.krauta))
-    }
+    partnerTagsConfigured: getPartnerTagsConfigured()
   });
+
+  const getMetricsAsync = async (): Promise<AffiliateMetricsSnapshot> => {
+    if (!durableStore) {
+      return getMetrics();
+    }
+    const aggregated = await durableStore.getAggregatedMetrics(startedAt);
+    return {
+      ...aggregated,
+      partnerTagsConfigured: getPartnerTagsConfigured()
+    };
+  };
 
   return {
     resolveRedirectUrl,
-    getMetrics
+    getMetrics,
+    getMetricsAsync
   };
 }
 

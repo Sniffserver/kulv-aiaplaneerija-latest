@@ -29,6 +29,7 @@ import {
 } from '../services/cloudEntitlementService';
 import {
   clearStoredVerifiedPlan,
+  fetchServerSubscription,
   loadStoredVerifiedPlan,
   saveStoredVerifiedPlan,
   syncSubscriptionWithServer,
@@ -289,7 +290,11 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
       const currentMonthKey = getCurrentUtcMonthKey();
-      const [cloudSub, cloudUsage] = await Promise.all([
+      const [serverSub, firestoreSub, cloudUsage] = await Promise.all([
+        fetchServerSubscription(controller.signal).catch((err) => {
+          console.warn('[KÜLV] Server subscription read failed:', err);
+          return null;
+        }),
         fetchCloudSubscription(user.uid).catch((err) => {
           console.warn('[KÜLV] Cloud subscription read failed:', err);
           return null;
@@ -299,6 +304,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           return null;
         })
       ]);
+      const cloudSub = serverSub ?? firestoreSub;
 
       if (cancelled) return;
 

@@ -1,10 +1,10 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import path from 'node:path';
 import type { Request } from 'express';
 import { cert, getApps, initializeApp, type App, type ServiceAccount } from 'firebase-admin/app';
 import { getAuth, type Auth } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
+import firebaseAppletConfig from '../../firebase-applet-config.json' with { type: 'json' };
 
 export interface VerifiedFirebaseUser {
   uid: string;
@@ -39,13 +39,7 @@ interface AppletConfigShape {
 }
 
 function readAppletConfig(): AppletConfigShape {
-  try {
-    const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-    if (!fs.existsSync(configPath)) return {};
-    return JSON.parse(fs.readFileSync(configPath, 'utf8')) as AppletConfigShape;
-  } catch {
-    return {};
-  }
+  return (firebaseAppletConfig ?? {}) as AppletConfigShape;
 }
 
 function tryParseServiceAccountObject(candidate: string): ServiceAccount | null {
