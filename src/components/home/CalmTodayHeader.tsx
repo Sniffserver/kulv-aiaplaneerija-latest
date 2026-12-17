@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calendar as CalendarIcon, Camera, Plus, Scale, CloudSun, CheckCircle2, Focus } from 'lucide-react';
 import { HerbariumPlateFrame } from '../common/HerbariumPlateFrame';
+import { BotanicalBloomBurst, BotanicalSprigAccent } from '../common/BotanicalOrnaments';
 
 export interface CalmTodayHeaderProps {
   formattedDate: string;
@@ -82,14 +83,15 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
   return (
     <header
       data-testid="home_calm_header"
-      className="p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3 sm:gap-4 kulv-organic-enter"
+      className="relative overflow-hidden p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3 sm:gap-4 kulv-organic-enter"
     >
+      <BotanicalSprigAccent variant="sage" position="top-right" />
       <div
-        className={
+        className={`relative z-10 ${
           renderHeroPlate
             ? 'grid grid-cols-1 lg:grid-cols-12 lg:items-center gap-3.5 sm:gap-5'
             : 'flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4'
-        }
+        }`}
       >
         <div
           className={`min-w-0 flex flex-col gap-2.5 sm:gap-3 ${
@@ -307,16 +309,19 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
       {/* Gentle Daily Progress Bar (ADHD-friendly momentum feedback) */}
       <div
         data-testid="home_daily_progress_section"
-        className="pt-3 sm:pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/65 flex flex-col gap-1.5 sm:gap-2"
+        className="relative z-10 pt-3 sm:pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/65 flex flex-col gap-1.5 sm:gap-2"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 text-[var(--kulv-text-muted,#5F675A)] font-medium">
             {allDone && (
-              <CheckCircle2
-                size={14}
-                className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0 kulv-check-bloom"
-                aria-hidden="true"
-              />
+              <span className="relative inline-flex items-center justify-center">
+                <CheckCircle2
+                  size={14}
+                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0 kulv-check-bloom"
+                  aria-hidden="true"
+                />
+                <BotanicalBloomBurst active={allDone} size="sm" />
+              </span>
             )}
             <span>{progressCopy}</span>
           </span>
@@ -340,9 +345,17 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
           className="w-full h-2 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
         >
           <div
-            className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-300 ease-out motion-reduce:transition-none"
+            className="relative h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-300 ease-out motion-reduce:transition-none overflow-hidden"
             style={{ width: `${totalTasks === 0 ? 0 : completionPct}%` }}
-          />
+          >
+            {completedTaskCount > 0 && (
+              <span
+                key={completedTaskCount}
+                aria-hidden="true"
+                className="kulv-progress-sheen pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"
+              />
+            )}
+          </div>
         </div>
       </div>
     </header>

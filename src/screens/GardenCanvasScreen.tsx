@@ -13,6 +13,7 @@ import { MultiYearRotationMatrixPanel } from '../components/garden/MultiYearRota
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { Map, Grid, ArrowLeft, Calendar, Printer, ClipboardList, Plus, CheckCircle2 } from 'lucide-react';
 import { formatEtCount } from '../i18n/estonianGrammar';
+import { BotanicalSprigAccent } from '../components/common/BotanicalOrnaments';
 
 const BedDetailDrawer = lazyWithRetry(() =>
   import('../components/garden/BedDetailDrawer').then((m) => ({ default: m.BedDetailDrawer }))
@@ -169,8 +170,9 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
   return (
     <div className="flex flex-col h-full p-3 sm:p-6 gap-3.5 sm:gap-5 max-w-7xl mx-auto w-full">
       {/* Calm Workspace Header & Planner Mode Switcher */}
-      <header className="p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-2.5 sm:gap-3.5 kulv-organic-enter">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2.5 sm:gap-3">
+      <header className="relative overflow-hidden p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-2.5 sm:gap-3.5 kulv-organic-enter">
+        <BotanicalSprigAccent variant="sprout" position="top-right" />
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2.5 sm:gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
               <h1

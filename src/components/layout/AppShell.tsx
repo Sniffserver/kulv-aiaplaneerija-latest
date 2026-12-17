@@ -18,6 +18,7 @@ import {
   restoreOnboardingChecklist
 } from '../../logic/onboardingPreferences';
 import { KulvBrandEmblem } from '../common/KulvBrandEmblem';
+import { OrganicPaperGrainOverlay } from '../common/BotanicalOrnaments';
 import {
   Home,
   Grid,
@@ -823,6 +824,9 @@ export const AppShell: React.FC = () => {
         color: 'var(--kulv-text, #2A2E24)'
       }}
     >
+      {/* Subtle Tactile Herbarium Paper Grain Atmosphere */}
+      <OrganicPaperGrainOverlay />
+
       {/* Keyboard Skip-to-Content Link */}
       <a href="#main-content" data-testid="skip_to_main_link" className="kulv-skip-link">
         {isEn ? 'Skip to main content' : 'Liigu põhisisu juurde'}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { BotanicalSprigAccent } from './BotanicalOrnaments';
 
 type EmptyStateProps = {
   illustration: ReactNode;
@@ -33,20 +34,20 @@ export function EmptyState({
       aria-labelledby={`${testId}-title`}
       aria-describedby={`${testId}-description`}
     >
-      <div className="kulv-empty-state__illustration" aria-hidden="true">
+      <div className="kulv-empty-state__illustration relative z-10 kulv-leaf-sway" aria-hidden="true">
         {illustration}
       </div>
 
-      <h2 id={`${testId}-title`} className="kulv-empty-state__title">
+      <h2 id={`${testId}-title`} className="kulv-empty-state__title relative z-10">
         {title}
       </h2>
 
-      <p id={`${testId}-description`} className="kulv-empty-state__description">
+      <p id={`${testId}-description`} className="kulv-empty-state__description relative z-10">
         {description}
       </p>
 
       {(hasPrimary || hasSecondary) && (
-        <div className="kulv-empty-state__actions">
+        <div className="kulv-empty-state__actions relative z-10">
           {hasPrimary && (
             <button
               type="button"
@@ -68,7 +69,9 @@ export function EmptyState({
         </div>
       )}
 
-      {hint && <p className="kulv-empty-state__hint">{hint}</p>}
+      {hint && <p className="kulv-empty-state__hint relative z-10">{hint}</p>}
+
+      <BotanicalSprigAccent variant="fern" position="top-right" className="opacity-[0.1]" />
     </section>
   );
 }

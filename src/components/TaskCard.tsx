@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Task } from '../types';
 import { Check, Trash2 } from 'lucide-react';
+import { BotanicalBloomBurst } from './common/BotanicalOrnaments';
 
 interface TaskCardProps {
   task: Task;
@@ -57,6 +58,19 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
     const meta = CATEGORY_META[task.category] || CATEGORY_META.general;
     const categoryLabel = isEn ? meta.en : meta.et;
     const isSelectableInBulk = isBulkMode && !task.completed;
+    const prevCompletedRef = useRef<boolean>(task.completed);
+    const [showBloom, setShowBloom] = useState(false);
+
+    useEffect(() => {
+      if (!prevCompletedRef.current && task.completed) {
+        setShowBloom(true);
+        const timer = window.setTimeout(() => setShowBloom(false), 700);
+        prevCompletedRef.current = task.completed;
+        return () => window.clearTimeout(timer);
+      }
+      prevCompletedRef.current = task.completed;
+      return undefined;
+    }, [task.completed]);
 
     return (
       <div
@@ -118,13 +132,14 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(
                   ? `Mark task complete: ${task.title}`
                   : `Märgi aiatöö tehtuks: ${task.title}`
             }
-            className={`kulv-spring-press min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+            className={`relative kulv-spring-press min-h-[44px] min-w-[44px] shrink-0 rounded-xl border flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
               task.completed
                 ? 'bg-[var(--kulv-primary,#4F6B45)] border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                 : 'bg-[var(--kulv-surface-muted,#EFE6D4)] border-[var(--kulv-border,#C9BFA9)] text-transparent hover:border-[var(--kulv-primary,#4F6B45)]'
             }`}
           >
             <Check className={`w-4 h-4 ${task.completed ? 'kulv-check-bloom' : ''}`} aria-hidden="true" />
+            <BotanicalBloomBurst active={showBloom} size="sm" />
           </button>
         )}
 

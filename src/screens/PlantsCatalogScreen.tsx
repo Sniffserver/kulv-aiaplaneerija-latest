@@ -5,6 +5,7 @@ import { Plant } from '../types';
 import { PlantCard } from '../components/PlantCard';
 import { EmptyState } from '../components/common/EmptyState';
 import { PlantsEmptyIllustration } from '../components/common/EmptyStateIllustrations';
+import { BotanicalSprigAccent } from '../components/common/BotanicalOrnaments';
 import {
   Search,
   Plus,
@@ -308,9 +309,10 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
   return (
     <div className="flex flex-col gap-3.5 sm:gap-5 p-3 sm:p-6 max-w-7xl mx-auto w-full">
       {/* Modern Botanical Herbarium Encyclopedia Masthead */}
-      <header className="p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3 sm:gap-4 kulv-organic-enter">
+      <header className="relative overflow-hidden p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3 sm:gap-4 kulv-organic-enter">
+        <BotanicalSprigAccent variant="fern" position="top-right" />
         <div
-          className={`grid grid-cols-1 gap-3.5 sm:gap-5 ${
+          className={`relative z-10 grid grid-cols-1 gap-3.5 sm:gap-5 ${
             comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
           }`}
         >

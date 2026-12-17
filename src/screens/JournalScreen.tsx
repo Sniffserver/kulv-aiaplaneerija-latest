@@ -27,6 +27,7 @@ import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { JournalEmptyIllustration } from '../components/common/EmptyStateIllustrations';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
 import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
+import { BotanicalSprigAccent } from '../components/common/BotanicalOrnaments';
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
 
 const JournalTimelineChart = lazyWithRetry(() =>
@@ -238,9 +239,10 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
   return (
     <div className="flex flex-col gap-3.5 sm:gap-5 p-3 sm:p-6 max-w-7xl mx-auto w-full">
       {/* Modern Botanical Herbarium Fieldbook Masthead */}
-      <header className="p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3 sm:gap-4 kulv-organic-enter">
+      <header className="relative overflow-hidden p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3 sm:gap-4 kulv-organic-enter">
+        <BotanicalSprigAccent variant="sage" position="top-right" />
         <div
-          className={`grid grid-cols-1 gap-3.5 sm:gap-5 ${
+          className={`relative z-10 grid grid-cols-1 gap-3.5 sm:gap-5 ${
             comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
           }`}
         >

@@ -11,9 +11,13 @@ import {
 } from '../components/home/HomeDeepDiveWorkbench';
 import { QuickTaskCaptureBar } from '../components/home/QuickTaskCaptureBar';
 import { HomeOnboardingChecklist } from '../components/onboarding/HomeOnboardingChecklist';
-import { BotanicalImage } from '../components/common/BotanicalImage';
 import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
-import { KULV_ILLUSTRATIONS } from '../data/kulvIllustrations';
+import {
+  BotanicalBloomBurst,
+  BotanicalDivider,
+  BotanicalSprigAccent,
+  BotanicalVignetteImage
+} from '../components/common/BotanicalOrnaments';
 import { ESTONIAN_REGIONS } from '../logic/estonianFrostEngine';
 import {
   resolveEstonianCountyProfile,
@@ -1418,24 +1422,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         )}
 
         {tasks.length === 0 ? (
-          <div className="p-5 sm:p-6 rounded-2xl bg-[var(--kulv-surface-muted,#EFE6D4)]/50 text-center text-sm text-[var(--kulv-text-muted,#5F675A)] flex flex-col items-center justify-center gap-3">
-            <div className="w-32 sm:w-40 aspect-[4/3] flex items-center justify-center">
-              <BotanicalImage
-                src={KULV_ILLUSTRATIONS.homeAllDone.src}
-                alt=""
-                aspectRatio="4/3"
-                width={640}
-                height={480}
-                objectFit="contain"
-                loading="lazy"
-                decoding="async"
+          <div className="relative overflow-hidden p-5 sm:p-6 rounded-2xl border border-[var(--kulv-border,#C9BFA9)]/70 bg-[var(--kulv-surface-muted,#EFE6D4)]/45 text-center text-sm text-[var(--kulv-text-muted,#5F675A)] flex flex-col items-center justify-center gap-3 kulv-organic-enter">
+            <BotanicalSprigAccent variant="sprout" position="top-right" className="opacity-[0.1]" />
+            <div className="relative w-40 sm:w-48 aspect-[4/3] flex items-center justify-center">
+              <BotanicalVignetteImage
+                artKey="dailyWreath"
+                language={langCode}
+                sway={true}
                 testId="home_all_done_artwork"
-                illustrationKey="homeAllDone"
-                className="w-full h-full aspect-[4/3]"
-                imageClassName="object-contain aspect-[4/3]"
+                className="w-full h-full aspect-[4/3] shadow-xs"
+                imageClassName="object-contain p-1"
               />
             </div>
-            <p className="font-medium text-sm text-[var(--kulv-text,#2A2E24)] m-0 font-serif">
+            <p className="font-medium text-sm text-[var(--kulv-text,#2A2E24)] m-0 font-serif-display">
               {isEn
                 ? 'All tasks complete. Enjoy the calm of the garden.'
                 : 'Kõik tööd on tehtud. Naudi aiarahu.'}
@@ -1443,7 +1442,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <button
               type="button"
               onClick={onOpenAddTask}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold flex items-center gap-1.5 hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors cursor-pointer border-0"
+              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold flex items-center gap-1.5 hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors cursor-pointer border-0"
             >
               <Plus size={14} aria-hidden="true" />
               <span>{isEn ? 'Plan next garden task' : 'Lisa järgmine aiatöö'}</span>
@@ -1621,6 +1620,34 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             )}
 
+            {/* Calm Daily Completion Celebration Vignette (when every active task is finished) */}
+            {activeTasks.length === 0 && completedTasks.length > 0 && (
+              <div
+                data-testid="home_daily_celebration_card"
+                className="relative overflow-hidden p-4 sm:p-5 rounded-2xl border border-[var(--kulv-primary,#4F6B45)]/35 bg-[var(--kulv-primary-soft,#E2ECE3)]/35 dark:bg-[var(--kulv-primary-soft,#1E3024)]/45 text-center flex flex-col items-center justify-center gap-2.5 kulv-organic-enter"
+              >
+                <div className="relative w-36 sm:w-44 aspect-[4/3] flex items-center justify-center">
+                  <BotanicalVignetteImage
+                    artKey="dailyWreath"
+                    language={langCode}
+                    sway={true}
+                    testId="home_daily_celebration_wreath"
+                    className="w-full h-full aspect-[4/3] shadow-xs"
+                    imageClassName="object-contain p-1"
+                  />
+                  <BotanicalBloomBurst active={true} size="md" />
+                </div>
+                <p className="font-serif-display font-bold text-base text-[var(--kulv-text,#2A2E24)] m-0">
+                  {isEn ? 'Today’s garden care is complete' : 'Tänased aiatööd on kõik tehtud'}
+                </p>
+                <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 max-w-md leading-relaxed">
+                  {isEn
+                    ? 'Take a quiet breath and enjoy what is growing. Your completed steps are safely tucked below.'
+                    : 'Hinga rahulikult ja naudi aia kasvamist. Tehtud sammud on vaikselt allpool tallel.'}
+                </p>
+              </div>
+            )}
+
             {/* Completed Tasks (collapsed quietly by default so finished wins never add clutter) */}
             {completedTasks.length > 0 && (
               <div className="pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/60 flex flex-col gap-2">
@@ -1701,8 +1728,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           aria-labelledby="home-more-drawer-heading"
           className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
         >
-          <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 bg-[var(--kulv-surface-muted,#EFE6D4)]/35">
-            <div className="min-w-0">
+          <div className="relative overflow-hidden px-3.5 sm:px-5 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 bg-[var(--kulv-surface-muted,#EFE6D4)]/35">
+            <BotanicalSprigAccent variant="oat" position="bottom-right" className="opacity-[0.1]" />
+            <div className="relative z-10 min-w-0">
               <h2
                 id="home-more-drawer-heading"
                 className="font-serif-display text-sm sm:text-base font-bold text-[var(--kulv-text,#2A2E24)] m-0"
@@ -1811,7 +1839,50 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
               {/* TAB 1: Garden at a Glance + Quick Field Care */}
               {activeMoreTab === 'overview' && (
-                <div role="tabpanel" className="kulv-organic-enter">
+                <div role="tabpanel" className="flex flex-col gap-3 kulv-organic-enter">
+                  <BotanicalDivider
+                    label={isEn ? 'Garden notebook overview' : 'Aiamärkmiku ülevaade'}
+                  />
+                  <div className="kulv-botanical-ornament grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/65 bg-[var(--kulv-surface-muted,#EFE6D4)]/35 p-2 flex items-center gap-3">
+                      <BotanicalVignetteImage
+                        artKey="gardenSprouts"
+                        language={langCode}
+                        testId="home_more_garden_sprouts_vignette"
+                        className="w-20 h-16 shrink-0"
+                        imageClassName="object-cover"
+                      />
+                      <div className="min-w-0">
+                        <p className="m-0 font-serif-display text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                          {isEn ? 'Raised beds & sprouts' : 'Peenrad ja võrsed'}
+                        </p>
+                        <p className="m-0 mt-0.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-snug">
+                          {isEn
+                            ? 'Inspect layout, spacing, and seasonal bed health.'
+                            : 'Vaata aiaplaani, istutusi ja peenarde tervist.'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/65 bg-[var(--kulv-surface-muted,#EFE6D4)]/35 p-2 flex items-center gap-3">
+                      <BotanicalVignetteImage
+                        artKey="fieldNotebook"
+                        language={langCode}
+                        testId="home_more_field_notebook_vignette"
+                        className="w-20 h-16 shrink-0"
+                        imageClassName="object-cover"
+                      />
+                      <div className="min-w-0">
+                        <p className="m-0 font-serif-display text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                          {isEn ? 'Field notebook & harvest' : 'Aiapäevik ja saak'}
+                        </p>
+                        <p className="m-0 mt-0.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-snug">
+                          {isEn
+                            ? 'Capture harvest weights, herbs, and quiet notes.'
+                            : 'Pane kirja saak, ürdid ja hooaja tähelepanekud.'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                   <GardenGlanceRail
                     beds={beds}
                     plantCount={totalPlantings}
@@ -1836,6 +1907,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               {/* TAB 2: Upcoming Sowing Windows + Estonian Sowing Digest + Season Overview */}
               {activeMoreTab === 'season' && (
                 <div role="tabpanel" className="flex flex-col gap-4 kulv-organic-enter">
+                  <BotanicalDivider
+                    label={isEn ? 'Estonian growing season' : 'Eesti kasvuperiood'}
+                  />
                   {/* Upcoming Sowing Windows */}
                   <div className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3.5 sm:p-4">
                     <div className="flex items-center justify-between gap-2 mb-2.5">

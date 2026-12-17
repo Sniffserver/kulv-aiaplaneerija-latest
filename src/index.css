@@ -939,6 +939,8 @@
 
 /* Empty States */
 .kulv-empty-state {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -948,6 +950,7 @@
   background: var(--kulv-surface);
   border: 1px solid var(--kulv-border);
   text-align: center;
+  animation: kulv-organic-unfurl var(--kulv-duration-reveal) var(--kulv-ease-organic-reveal) both;
 }
 
 .kulv-empty-state__illustration {
@@ -1611,6 +1614,179 @@
   animation: kulv-check-bloom 240ms var(--kulv-ease-spring-gentle) 1;
 }
 
+/* ============================================================================
+   Organic Herbarium Paper Grain, Pressed-Leaf Sway & Calm Botanical Blooms
+   Strictly compositor-only (transform + opacity) — zero layout thrash
+   ============================================================================ */
+
+/* Whisper-quiet tactile watercolor/archival paper grain across canvas */
+.kulv-paper-grain {
+  opacity: 0.036;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='0.9'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+}
+
+.dark .kulv-paper-grain {
+  opacity: 0.032;
+  mix-blend-mode: soft-light;
+}
+
+/* Warm optical harmony for cream-ground watercolor plates in dark mode */
+.kulv-botanical-vignette__img {
+  transition: transform 320ms var(--kulv-ease-spring-gentle), opacity 240ms var(--kulv-ease-organic-reveal);
+}
+
+.dark .kulv-botanical-vignette__img {
+  filter: brightness(0.84) contrast(1.06) saturate(0.94);
+}
+
+/* Gentle meditative botanical breeze sway */
+@keyframes kulv-leaf-sway {
+  0%,
+  100% {
+    transform: rotate(-1.5deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(1.5deg) translateY(-1.5px);
+  }
+}
+
+.kulv-leaf-sway {
+  transform-origin: bottom center;
+  animation: kulv-leaf-sway 6.8s ease-in-out infinite;
+}
+
+.kulv-leaf-sway--slow {
+  transform-origin: bottom right;
+  animation: kulv-leaf-sway 9.5s ease-in-out infinite;
+}
+
+/* Calm single-shot pressed-petal bloom burst on task / day completion */
+@keyframes kulv-bloom-ring-expand {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.62);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.72);
+  }
+}
+
+.kulv-bloom-ring {
+  animation: kulv-bloom-ring-expand 580ms var(--kulv-ease-organic-reveal) forwards;
+}
+
+@keyframes kulv-bloom-petal-drift {
+  0% {
+    opacity: 0;
+    transform: translate(0px, 0px) scale(0.35) rotate(0deg);
+  }
+  25% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--petal-x, 14px), var(--petal-y, -14px)) scale(0.95) rotate(var(--petal-rot, 28deg));
+  }
+}
+
+.kulv-bloom-petal {
+  animation: kulv-bloom-petal-drift 640ms var(--kulv-ease-organic-reveal) forwards;
+}
+
+/* Soft sunlit progress sheen on daily completion bar */
+@keyframes kulv-progress-sheen {
+  0% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateX(220%);
+    opacity: 0;
+  }
+}
+
+.kulv-progress-sheen {
+  animation: kulv-progress-sheen 950ms ease-out 1;
+}
+
+/* Subtle seasonal weather icon micro-motion */
+@keyframes kulv-weather-sun-breathe {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.06) rotate(7deg);
+  }
+}
+
+@keyframes kulv-weather-rain-drift {
+  0%,
+  100% {
+    transform: translateY(-1px);
+  }
+  50% {
+    transform: translateY(1.5px);
+  }
+}
+
+@keyframes kulv-weather-frost-shimmer {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.88;
+  }
+  50% {
+    transform: scale(1.05) rotate(6deg);
+    opacity: 1;
+  }
+}
+
+@keyframes kulv-weather-cloud-drift {
+  0%,
+  100% {
+    transform: translateX(-1.5px);
+  }
+  50% {
+    transform: translateX(1.5px);
+  }
+}
+
+.kulv-weather-sun {
+  animation: kulv-weather-sun-breathe 6.5s ease-in-out infinite;
+}
+
+.kulv-weather-rain {
+  animation: kulv-weather-rain-drift 4.2s ease-in-out infinite;
+}
+
+.kulv-weather-frost {
+  animation: kulv-weather-frost-shimmer 5.2s ease-in-out infinite;
+}
+
+.kulv-weather-cloud {
+  animation: kulv-weather-cloud-drift 7.5s ease-in-out infinite;
+}
+
+/* Staggered organic reveal for 7-day forecast cards & expandable grids */
+.kulv-stagger-item {
+  animation: kulv-organic-unfurl var(--kulv-duration-reveal) var(--kulv-ease-organic-reveal) both;
+  animation-delay: calc(var(--kulv-stagger-index, 0) * 32ms);
+}
+
+/* Calm Focus Mode quietly tucks ornamental botanical sprigs & dividers */
+html[data-calm-focus='true'] .kulv-botanical-ornament {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* Subtle archival backdrop fade-in for contextual drawers */
 @keyframes kulv-backdrop-fade {
   from {
@@ -1801,7 +1977,18 @@
   .kulv-modal-enter,
   .kulv-sheet-enter,
   .kulv-organic-enter,
-  .kulv-backdrop-enter {
+  .kulv-backdrop-enter,
+  .kulv-leaf-sway,
+  .kulv-leaf-sway--slow,
+  .kulv-bloom-ring,
+  .kulv-bloom-petal,
+  .kulv-progress-sheen,
+  .kulv-weather-sun,
+  .kulv-weather-rain,
+  .kulv-weather-frost,
+  .kulv-weather-cloud,
+  .kulv-stagger-item,
+  .kulv-empty-state {
     animation: none !important;
     transform: none !important;
   }
@@ -1826,7 +2013,18 @@ html[data-reduced-motion='true'] .kulv-drawer-enter,
 html[data-reduced-motion='true'] .kulv-modal-enter,
 html[data-reduced-motion='true'] .kulv-sheet-enter,
 html[data-reduced-motion='true'] .kulv-organic-enter,
-html[data-reduced-motion='true'] .kulv-backdrop-enter {
+html[data-reduced-motion='true'] .kulv-backdrop-enter,
+html[data-reduced-motion='true'] .kulv-leaf-sway,
+html[data-reduced-motion='true'] .kulv-leaf-sway--slow,
+html[data-reduced-motion='true'] .kulv-bloom-ring,
+html[data-reduced-motion='true'] .kulv-bloom-petal,
+html[data-reduced-motion='true'] .kulv-progress-sheen,
+html[data-reduced-motion='true'] .kulv-weather-sun,
+html[data-reduced-motion='true'] .kulv-weather-rain,
+html[data-reduced-motion='true'] .kulv-weather-frost,
+html[data-reduced-motion='true'] .kulv-weather-cloud,
+html[data-reduced-motion='true'] .kulv-stagger-item,
+html[data-reduced-motion='true'] .kulv-empty-state {
   animation: none !important;
   transform: none !important;
 }

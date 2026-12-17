@@ -30,15 +30,16 @@ import {
 } from '../../logic/estonianRegions';
 import { ESTONIAN_REGIONS } from '../../logic/estonianFrostEngine';
 import { UpcomingFrostAlert } from '../../services/reminderService';
+import { BotanicalVignetteImage } from '../common/BotanicalOrnaments';
 
-function renderForecastIcon(iconStr: string | undefined, size: number) {
+function renderForecastIcon(iconStr: string | undefined, size: number, animated = false) {
   const token = (iconStr || '').trim();
   if (token.includes('⛈') || token.includes('🌩')) {
     return (
       <CloudLightning
         size={size}
         aria-hidden="true"
-        className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#FBBF24] shrink-0"
+        className={`text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#FBBF24] shrink-0 ${animated ? 'kulv-weather-rain' : ''}`}
       />
     );
   }
@@ -47,7 +48,7 @@ function renderForecastIcon(iconStr: string | undefined, size: number) {
       <Snowflake
         size={size}
         aria-hidden="true"
-        className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0"
+        className={`text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0 ${animated ? 'kulv-weather-frost' : ''}`}
       />
     );
   }
@@ -56,7 +57,7 @@ function renderForecastIcon(iconStr: string | undefined, size: number) {
       <CloudRain
         size={size}
         aria-hidden="true"
-        className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0"
+        className={`text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0 ${animated ? 'kulv-weather-rain' : ''}`}
       />
     );
   }
@@ -65,7 +66,7 @@ function renderForecastIcon(iconStr: string | undefined, size: number) {
       <CloudFog
         size={size}
         aria-hidden="true"
-        className="text-[var(--kulv-text-muted,#5F675A)] shrink-0"
+        className={`text-[var(--kulv-text-muted,#5F675A)] shrink-0 ${animated ? 'kulv-weather-cloud' : ''}`}
       />
     );
   }
@@ -74,7 +75,7 @@ function renderForecastIcon(iconStr: string | undefined, size: number) {
       <CloudSun
         size={size}
         aria-hidden="true"
-        className="text-[var(--kulv-accent,#D97A3D)] shrink-0"
+        className={`text-[var(--kulv-accent,#D97A3D)] shrink-0 ${animated ? 'kulv-weather-sun' : ''}`}
       />
     );
   }
@@ -83,7 +84,7 @@ function renderForecastIcon(iconStr: string | undefined, size: number) {
       <Sun
         size={size}
         aria-hidden="true"
-        className="text-[var(--kulv-accent,#D97A3D)] shrink-0"
+        className={`text-[var(--kulv-accent,#D97A3D)] shrink-0 ${animated ? 'kulv-weather-sun' : ''}`}
       />
     );
   }
@@ -92,7 +93,7 @@ function renderForecastIcon(iconStr: string | undefined, size: number) {
       <Cloud
         size={size}
         aria-hidden="true"
-        className="text-[var(--kulv-text-muted,#5F675A)] shrink-0"
+        className={`text-[var(--kulv-text-muted,#5F675A)] shrink-0 ${animated ? 'kulv-weather-cloud' : ''}`}
       />
     );
   }
@@ -100,7 +101,7 @@ function renderForecastIcon(iconStr: string | undefined, size: number) {
     <CloudSun
       size={size}
       aria-hidden="true"
-      className="text-[var(--kulv-accent,#D97A3D)] shrink-0"
+      className={`text-[var(--kulv-accent,#D97A3D)] shrink-0 ${animated ? 'kulv-weather-sun' : ''}`}
     />
   );
 }
@@ -266,7 +267,7 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
             aria-hidden="true"
             className="w-10 h-10 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/50 inline-flex items-center justify-center shrink-0"
           >
-            {renderForecastIcon(weather.icon, 22)}
+            {renderForecastIcon(weather.icon, 22, true)}
           </div>
 
           <div className="min-w-0 flex flex-col">
@@ -400,13 +401,13 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
                 <Snowflake
                   size={16}
                   aria-hidden="true"
-                  className="text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] shrink-0 mt-0.5"
+                  className="kulv-weather-frost text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] shrink-0 mt-0.5"
                 />
               ) : (
                 <AlertTriangle
                   size={16}
                   aria-hidden="true"
-                  className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0 mt-0.5"
+                  className="kulv-weather-frost text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0 mt-0.5"
                 />
               )}
               <div className="min-w-0">
@@ -488,6 +489,29 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
           data-testid="home_weather_expanded_panel"
           className="p-3.5 sm:p-4 flex flex-col gap-2.5 sm:gap-3 kulv-organic-enter"
         >
+          {/* Serene Estonian Seasonal Botanical Panorama Vignette */}
+          <div className="kulv-botanical-ornament relative rounded-xl overflow-hidden border border-[var(--kulv-border,#C9BFA9)]/65">
+            <BotanicalVignetteImage
+              artKey="estonianWeather"
+              language={language}
+              testId="home_weather_seasonal_vignette"
+              className="w-full h-24 sm:h-28 border-0 rounded-none"
+              imageClassName="object-cover object-center"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-9 bg-gradient-to-t from-[var(--kulv-surface,#FFFDF8)]/90 via-[var(--kulv-surface,#FFFDF8)]/40 to-transparent"
+            />
+            <div className="absolute inset-x-3 bottom-1.5 flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-serif-display italic font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? `${countyProfile.county} seasonal outlook` : `${countyProfile.county} hooajavaade`}
+              </span>
+              <span className="font-mono tabular-nums text-[10.5px] text-[var(--kulv-text-muted,#5F675A)]">
+                {regionalNorm.avgLastSpringFrost} – {regionalNorm.avgFirstAutumnFrost}
+              </span>
+            </div>
+          </div>
+
           {/* Real-Time Telemetry Line (High/Low, Wind, Rain, Humidity) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 font-mono tabular-nums text-xs">
             <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/45 px-2.5 py-2 flex items-center justify-between gap-1.5">
@@ -627,7 +651,8 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
                       aria-label={spokenLabel}
                       onClick={() => setSelectedDayIndex(idx)}
                       onKeyDown={(e) => handleForecastKeyDown(e, idx)}
-                      className={`kulv-spring-press snap-start min-w-[78px] lg:min-w-0 min-h-[84px] px-2 py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                      style={{ '--kulv-stagger-index': idx } as React.CSSProperties}
+                      className={`kulv-stagger-item kulv-spring-press snap-start min-w-[78px] lg:min-w-0 min-h-[84px] px-2 py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                         isSelected
                           ? 'border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 dark:bg-[var(--kulv-primary-soft,#24382A)] shadow-xs'
                           : freezing
