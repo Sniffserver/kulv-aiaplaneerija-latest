@@ -522,7 +522,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
             {advisory.microclimate.offsetC >= 0 ? '+' : ''}
             {advisory.microclimate.offsetC.toFixed(1)}°C
           </div>
-          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] break-words">
             {isEn ? advisory.microclimate.labelEn : advisory.microclimate.labelEt}
           </div>
         </div>
@@ -541,7 +541,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
           >
             {advisory.atRiskBeds.length}/{advisory.totalPlantedBeds}
           </div>
-          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] break-words">
             {advisory.atRiskBeds.length > 0
               ? isEn
                 ? 'Cover tender crops'

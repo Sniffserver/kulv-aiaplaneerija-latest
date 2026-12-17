@@ -1477,7 +1477,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToCalendar}
-                className="min-h-[44px] px-2 text-xs text-[var(--kulv-primary,#4F6B45)] font-semibold hover:underline inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-2 text-xs text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-semibold hover:underline inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer whitespace-nowrap"
               >
                 <span>{isEn ? 'Full Calendar' : 'Kogu kalender'}</span>
                 <ArrowRight size={12} aria-hidden="true" />

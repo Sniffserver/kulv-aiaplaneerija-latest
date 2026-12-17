@@ -143,10 +143,10 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <h2 className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+            <h2 className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)] break-words">
               {isEn ? '5-Day Temperature Forecast' : '5 päeva temperatuurikõver'}
             </h2>
-            <div className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+            <div className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)] break-words">
               {isEn ? 'Location' : 'Asukoht'}: {weather.locationName} (
               {(typeof weather.lat === 'number' ? weather.lat : 59.44).toFixed(2)}°N,{' '}
               {(typeof weather.lng === 'number' ? weather.lng : 24.75).toFixed(2)}°E)
