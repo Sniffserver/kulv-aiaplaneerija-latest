@@ -1,3 +1,19 @@
+# GUI Git clients may not inherit the Node.js PATH from the user's shell.
+if ! command -v npm >/dev/null 2>&1; then
+  nvm_node_bin=
+  for nvm_dir in "${NVM_DIR:-$HOME/.nvm}" "$HOME/.nvm"; do
+    for node_bin in "$nvm_dir"/versions/node/*/bin; do
+      if [ -x "$node_bin/node" ] && [ -x "$node_bin/npm" ]; then
+        nvm_node_bin=$node_bin
+      fi
+    done
+  done
+  if [ -n "$nvm_node_bin" ]; then
+    PATH="$nvm_node_bin:$PATH"
+    export PATH
+  fi
+fi
+
 npm test
 npm run test:coverage
 npm run audit:ci
