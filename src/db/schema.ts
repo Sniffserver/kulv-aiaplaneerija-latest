@@ -5,6 +5,7 @@ export const users = pgTable('users', {
   id: serial('id').primaryKey(),
   uid: text('uid').notNull().unique(),
   email: text('email').notNull().default(''),
+  region: text('region'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
 });
@@ -24,6 +25,7 @@ export const billingOrders = pgTable('billing_orders', {
   provider: text('provider').notNull(),
   status: text('status').notNull(),
   referralCode: text('referral_code'),
+  region: text('region'),
   expiresAt: text('expires_at'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull()
@@ -49,6 +51,7 @@ export const userSubscriptions = pgTable('user_subscriptions', {
   vatRatePercent: integer('vat_rate_percent').notNull(),
   paymentMethod: text('payment_method'),
   referralCode: text('referral_code'),
+  region: text('region'),
   issuedAt: text('issued_at').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()

@@ -73,6 +73,7 @@ export interface CheckoutInitRequest {
   paymentMethod: EstonianPaymentMethodId;
   customerEmail: string;
   referralCode?: string;
+  region?: string;
   acceptedTerms: boolean;
   acceptedWithdrawalWaiver: boolean;
   language: 'et' | 'en';

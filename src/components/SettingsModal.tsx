@@ -17,14 +17,18 @@ import {
   MapPin,
   Bell,
   Calendar,
-  Share2
+  Share2,
+  Shield
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useGarden } from '../context/GardenContext';
 import { NORDIC_REGIONAL_FROST_DATA } from '../logic/plantingCalendar';
 import { applyPaletteToDOM } from '../lib/theme';
 import { formatCount } from '../logic/pluralize';
 import { PwaInstallButton } from './pwa/PwaInstallButton';
 import { CloudSyncPanel } from './account/CloudSyncPanel';
+import { AdminMetricsWidget } from './admin/AdminMetricsWidget';
+import { checkIsClientAdmin, isClientAdminOwner } from '../services/adminMetricsClient';
 import {
   buildFrostRemindersIcs,
   downloadIcsFile,
@@ -52,7 +56,7 @@ export { applyPaletteToDOM };
 
 export type ColorPalette = 'meadow' | 'kulv' | 'gruvbox' | 'catppuccin';
 
-export type SettingsTabId = 'general' | 'garden' | 'data';
+export type SettingsTabId = 'general' | 'garden' | 'data' | 'admin';
 
 export interface SettingsModalProps {
   isOpen: boolean;
@@ -174,8 +178,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     (entry) => typeof entry?.photoUrl === 'string' && entry.photoUrl.trim().length > 0
   ).length;
 
+  const { user } = useAuth();
+  const [isAdmin, setIsAdmin] = useState<boolean>(() => isClientAdminOwner(user));
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!user) {
+      setIsAdmin(false);
+      return;
+    }
+    if (isClientAdminOwner(user)) {
+      setIsAdmin(true);
+      return;
+    }
+    void checkIsClientAdmin(user).then((allowed) => {
+      if (!cancelled) setIsAdmin(allowed);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (!isAdmin && activeTab === 'admin') {
+      setActiveTab('general');
+    }
+  }, [isAdmin, activeTab]);
 
   const [selectedPalette, setSelectedPalette] = useState<ColorPalette>(() => {
     if (typeof document !== 'undefined' && document.documentElement.dataset.palette) {
@@ -518,7 +548,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       id: 'data',
       label: isEn ? 'Data & Backup' : 'Andmed',
       icon: <Database size={15} aria-hidden="true" />
-    }
+    },
+    ...(isAdmin
+      ? [
+          {
+            id: 'admin' as const,
+            label: isEn ? 'Admin' : 'Haldus',
+            icon: <Shield size={15} aria-hidden="true" />
+          }
+        ]
+      : [])
   ];
 
   const storageStatusText =
@@ -550,7 +589,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       <div
         data-testid="settings_modal_panel"
         onClick={(e) => e.stopPropagation()}
-        className="kulv-modal-enter w-full sm:max-w-[540px] max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl flex flex-col overflow-hidden"
+        className={`kulv-modal-enter w-full ${
+          activeTab === 'admin' ? 'sm:max-w-[760px]' : 'sm:max-w-[540px]'
+        } max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xl flex flex-col overflow-hidden transition-[max-width] duration-200`}
       >
         {/* Archival Vellum Modal Header + Mobile Grab Handle */}
         <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] shrink-0">
@@ -590,7 +631,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div
             role="tablist"
             aria-label={isEn ? 'Settings sections' : 'Seadete jaotised'}
-            className="grid grid-cols-3 gap-1 p-1 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]"
+            className={`grid ${
+              tabs.length === 4 ? 'grid-cols-4' : 'grid-cols-3'
+            } gap-1 p-1 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]`}
           >
             {tabs.map((tab, idx) => {
               const active = activeTab === tab.id;
@@ -641,9 +684,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ? isEn
                   ? 'Set your location and frost window so sowing dates match your garden.'
                   : 'Määra oma asukoht ja öökülmaajad, et külvikalender sobiks täpselt sinu aiaga.'
-                : isEn
-                  ? 'Keep your garden backed up locally, or connect Google Cloud Sync across devices.'
-                  : 'Hoia oma aed turvaliselt varundatuna või sünkrooni see Google kontoga seadmete vahel.'}
+                : activeTab === 'admin'
+                  ? isEn
+                    ? 'Owner-only billing analytics, Estonian county subscribers, Cloud SQL pool health, and Firestore sync.'
+                    : 'Ainult omanikule nähtav arveldusanalüütika, maakondlikud tellijad, Cloud SQL ja Firestore olek.'
+                  : isEn
+                    ? 'Keep your garden backed up locally, or connect Google Cloud Sync across devices.'
+                    : 'Hoia oma aed turvaliselt varundatuna või sünkrooni see Google kontoga seadmete vahel.'}
           </p>
         </div>
 
@@ -1530,6 +1577,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 )}
               </section>
             </>
+          )}
+
+          {/* TAB 4: Admin Metrics (Owner / Firebase Admin only) */}
+          {activeTab === 'admin' && isAdmin && (
+            <AdminMetricsWidget language={isEn ? 'en' : 'et'} />
           )}
         </div>
 

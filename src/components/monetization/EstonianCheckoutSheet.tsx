@@ -25,12 +25,14 @@ import type {
   ReferralQuoteResponse
 } from '../../types/billing';
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
+import { ESTONIAN_COUNTIES, normalizeEstonianCounty } from '../../logic/estonianRegions';
 
 export interface EstonianCheckoutSheetProps {
   isOpen: boolean;
   initialPlanId: PaidBillingPlanId;
   initialEmail?: string;
   initialReferralCode?: string;
+  initialLocationName?: string;
   language: 'et' | 'en';
   catalog: BillingCatalogResponse;
   seller?: BillingSellerProfile | null;
@@ -46,6 +48,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
   initialPlanId,
   initialEmail = '',
   initialReferralCode = '',
+  initialLocationName = '',
   language,
   catalog,
   seller = null,
@@ -56,6 +59,9 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
   const [planId, setPlanId] = useState<PaidBillingPlanId>(initialPlanId);
   const [paymentMethod, setPaymentMethod] = useState<EstonianPaymentMethodId>('swedbank');
   const [customerEmail, setCustomerEmail] = useState<string>(initialEmail);
+  const [selectedRegion, setSelectedRegion] = useState<string>(
+    () => normalizeEstonianCounty(initialLocationName) ?? ''
+  );
   const [referralInput, setReferralInput] = useState<string>(initialReferralCode.trim().toUpperCase());
   const [appliedQuote, setAppliedQuote] = useState<ReferralQuoteResponse | null>(null);
   const [referralError, setReferralError] = useState<string | null>(null);
@@ -85,6 +91,10 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
       if (initialEmail && !customerEmail) {
         setCustomerEmail(initialEmail);
       }
+      const detectedCounty = normalizeEstonianCounty(initialLocationName);
+      if (detectedCounty && !selectedRegion) {
+        setSelectedRegion(detectedCounty);
+      }
       const normalizedCode = initialReferralCode.trim().toUpperCase();
       if (normalizedCode) {
         setReferralInput(normalizedCode);
@@ -92,7 +102,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
         setReferralError(null);
       }
     }
-  }, [isOpen, initialPlanId, initialEmail, initialReferralCode]);
+  }, [isOpen, initialPlanId, initialEmail, initialReferralCode, initialLocationName]);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocusTrap({
@@ -240,6 +250,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
         paymentMethod,
         customerEmail: cleanEmail,
         referralCode: appliedQuote?.valid ? appliedQuote.code : undefined,
+        region: selectedRegion || undefined,
         acceptedTerms: true,
         acceptedWithdrawalWaiver: true,
         language
@@ -544,6 +555,32 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   <span>{emailError}</span>
                 </p>
               )}
+            </div>
+
+            {/* Optional Estonian County */}
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="checkout-region-select"
+                className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]"
+              >
+                {isEn ? 'Estonian county (optional)' : 'Maakond (valikuline)'}
+              </label>
+              <select
+                id="checkout-region-select"
+                data-testid="checkout_region_select"
+                value={selectedRegion}
+                onChange={(e) => setSelectedRegion(e.target.value)}
+                className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] cursor-pointer ${FOCUS_RING_CLASS}`}
+              >
+                <option value="">
+                  {isEn ? 'Select county (optional)' : 'Vali maakond (valikuline)'}
+                </option>
+                {ESTONIAN_COUNTIES.map((county) => (
+                  <option key={county} value={county}>
+                    {county}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {/* Estonian Bank Link & Card Picker */}

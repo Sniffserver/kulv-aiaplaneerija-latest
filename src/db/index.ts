@@ -20,6 +20,17 @@ export function isCloudSqlConfigured(env: NodeJS.ProcessEnv = process.env): bool
   );
 }
 
+export const SQL_POOL_MAX_CONNECTIONS = 10;
+
+export interface SqlPoolStats {
+  initialized: boolean;
+  totalCount: number;
+  idleCount: number;
+  waitingCount: number;
+  activeCount: number;
+  maxConnections: number;
+}
+
 export const createPool = (): Pool => {
   if (!globalThis._postgresPool) {
     globalThis._postgresPool = new Pool({
@@ -27,7 +38,7 @@ export const createPool = (): Pool => {
       user: process.env['SQL_USER'],
       password: process.env['SQL_PASSWORD'],
       database: process.env['SQL_DB_NAME'],
-      max: 10,
+      max: SQL_POOL_MAX_CONNECTIONS,
       connectionTimeoutMillis: 15000
     });
 
@@ -37,6 +48,31 @@ export const createPool = (): Pool => {
   }
   return globalThis._postgresPool;
 };
+
+export function getSqlPoolStats(): SqlPoolStats {
+  const pool = globalThis._postgresPool;
+  if (!pool) {
+    return {
+      initialized: false,
+      totalCount: 0,
+      idleCount: 0,
+      waitingCount: 0,
+      activeCount: 0,
+      maxConnections: SQL_POOL_MAX_CONNECTIONS
+    };
+  }
+  const totalCount = pool.totalCount;
+  const idleCount = pool.idleCount;
+  const waitingCount = pool.waitingCount;
+  return {
+    initialized: true,
+    totalCount,
+    idleCount,
+    waitingCount,
+    activeCount: Math.max(0, totalCount - idleCount),
+    maxConnections: SQL_POOL_MAX_CONNECTIONS
+  };
+}
 
 let cachedDb: SqlDatabase | null = null;
 

@@ -28,6 +28,7 @@ import {
   type BillingOrderStore,
   type StoredOrderRecord
 } from './orderStore.ts';
+import { normalizeEstonianCounty } from '../logic/estonianRegions.ts';
 
 export const ESTONIAN_VAT_RATE_PERCENT = 24;
 const MAX_STORED_ORDERS = 2_000;
@@ -188,6 +189,12 @@ export const checkoutInitSchema = z.object({
     .max(32)
     .optional()
     .transform((v) => (v && v.length > 0 ? v : undefined)),
+  region: z
+    .string()
+    .trim()
+    .max(64)
+    .optional()
+    .transform((v) => normalizeEstonianCounty(v) ?? undefined),
   acceptedTerms: z.literal(true),
   acceptedWithdrawalWaiver: z.literal(true),
   language: z.enum(['et', 'en']).default('et')
@@ -796,6 +803,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
             status: 'pending',
             ownerUid: options?.ownerUid,
             referralCode: quote.code || undefined,
+            region: normalizeEstonianCounty(input.region) ?? undefined,
             createdAt: isoNow,
             updatedAt: isoNow
           });
@@ -900,6 +908,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
           status: 'pending',
           ownerUid: options?.ownerUid,
           referralCode: quote.code || undefined,
+          region: normalizeEstonianCounty(input.region) ?? undefined,
           createdAt: isoNow,
           updatedAt: isoNow
         });
@@ -1204,6 +1213,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       status: mappedStatus,
       ownerUid: existing?.ownerUid,
       referralCode: existing?.referralCode,
+      region: existing?.region,
       createdAt: existing?.createdAt ?? isoNow,
       updatedAt: isoNow,
       expiresAt
@@ -1343,6 +1353,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       status: mappedStatus,
       ownerUid: existing?.ownerUid,
       referralCode: existing?.referralCode,
+      region: existing?.region,
       createdAt: existing?.createdAt ?? isoNow,
       updatedAt: isoNow,
       expiresAt
@@ -1431,18 +1442,21 @@ export function createBillingService(config: BillingServiceConfig = {}) {
 
   const syncSubscriptionForUser = async (
     uid: string,
-    rawEntitlementToken: string
+    rawEntitlementToken: string,
+    options?: { region?: string }
   ): Promise<EntitlementVerificationResponse> => {
     const verified = await verifyEntitlementTokenAsync(rawEntitlementToken, { expectedUid: uid });
     if (!verified.valid || !verified.planId || !verified.merchantReference || !verified.expiresAt) {
       return verified;
     }
     const existingOrder = await orderStore.get(verified.merchantReference);
+    const normalizedRegion = normalizeEstonianCounty(options?.region) ?? existingOrder?.region;
     const nowIso = new Date(getNow()).toISOString();
     const record: StoredOrderRecord = existingOrder
       ? {
           ...existingOrder,
           ownerUid: existingOrder.ownerUid ?? uid,
+          ...(normalizedRegion ? { region: normalizedRegion } : {}),
           updatedAt: nowIso
         }
       : {
@@ -1458,11 +1472,12 @@ export function createBillingService(config: BillingServiceConfig = {}) {
           provider: 'montonio',
           status: 'paid',
           ownerUid: uid,
+          ...(normalizedRegion ? { region: normalizedRegion } : {}),
           createdAt: nowIso,
           updatedAt: nowIso,
           expiresAt: verified.expiresAt
         };
-    if (!existingOrder || !existingOrder.ownerUid) {
+    if (!existingOrder || !existingOrder.ownerUid || (normalizedRegion && normalizedRegion !== existingOrder.region)) {
       await orderStore.set(record);
     }
     if (orderStore.syncUserSubscription) {

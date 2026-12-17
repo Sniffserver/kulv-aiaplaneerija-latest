@@ -6,8 +6,15 @@ import type {
   AffiliateMedium,
   AffiliateStoreId
 } from '../server/affiliateService.ts';
+import { normalizeEstonianCounty, UNSPECIFIED_REGION } from '../logic/estonianRegions.ts';
+import type {
+  BillingAnalyticsSummary,
+  CloudSqlHealthTelemetry,
+  PaymentMethodMixMetric,
+  RegionalSubscriberMetric
+} from '../types/adminMetrics.ts';
 import type { EstonianPaymentMethodId, PaidBillingPlanId, VerifiedOrderStatus } from '../types/billing.ts';
-import { getSqlDb, type SqlDatabase } from './index.ts';
+import { getSqlDb, getSqlPoolStats, isCloudSqlConfigured, type SqlDatabase } from './index.ts';
 import { affiliateMetrics, aiQuotas, billingOrders, users, userSubscriptions } from './schema.ts';
 
 export interface ActiveSqlSubscription {
@@ -17,6 +24,7 @@ export interface ActiveSqlSubscription {
   entitlementToken: string;
   provider: 'montonio' | 'makecommerce';
   expiresAt: string;
+  region?: string;
   receipt?: {
     amountCents: number;
     originalCents?: number;
@@ -69,10 +77,12 @@ function sanitizeDbError(context: string, error: unknown): Error {
 export async function upsertSqlUser(
   uid: string,
   email: string = '',
-  sqlDb: SqlDatabase = getSqlDb()
+  sqlDb: SqlDatabase = getSqlDb(),
+  region?: string
 ) {
   const cleanUid = uid.trim();
   const cleanEmail = email.trim().slice(0, 254);
+  const normalizedRegion = normalizeEstonianCounty(region);
   if (!cleanUid) {
     throw new Error('User identifier is required.');
   }
@@ -83,12 +93,14 @@ export async function upsertSqlUser(
       .values({
         uid: cleanUid,
         email: cleanEmail,
+        region: normalizedRegion ?? null,
         updatedAt: now
       })
       .onConflictDoUpdate({
         target: users.uid,
         set: {
           ...(cleanEmail ? { email: cleanEmail } : {}),
+          ...(normalizedRegion ? { region: normalizedRegion } : {}),
           updatedAt: now
         }
       })
@@ -101,16 +113,38 @@ export async function upsertSqlUser(
 
 async function ensureSqlUserExists(
   uid: string,
-  sqlDb: Pick<SqlDatabase, 'insert'>
+  sqlDb: Pick<SqlDatabase, 'insert'>,
+  region?: string
 ): Promise<void> {
   const cleanUid = uid.trim();
   if (!cleanUid) return;
+  const normalizedRegion = normalizeEstonianCounty(region);
+  const now = new Date();
+  if (normalizedRegion) {
+    await sqlDb
+      .insert(users)
+      .values({
+        uid: cleanUid,
+        email: '',
+        region: normalizedRegion,
+        updatedAt: now
+      })
+      .onConflictDoUpdate({
+        target: users.uid,
+        set: {
+          region: normalizedRegion,
+          updatedAt: now
+        }
+      });
+    return;
+  }
   await sqlDb
     .insert(users)
     .values({
       uid: cleanUid,
       email: '',
-      updatedAt: new Date()
+      region: null,
+      updatedAt: now
     })
     .onConflictDoNothing({ target: users.uid });
 }
@@ -131,6 +165,7 @@ function mapOrderRowToRecord(row: typeof billingOrders.$inferSelect): StoredOrde
     status: row.status as VerifiedOrderStatus,
     ...(row.ownerUid ? { ownerUid: row.ownerUid } : {}),
     ...(row.referralCode ? { referralCode: row.referralCode } : {}),
+    ...(row.region ? { region: row.region } : {}),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     ...(row.expiresAt ? { expiresAt: row.expiresAt } : {})
@@ -159,9 +194,10 @@ export function createSqlOrderStore(
     },
     set: async (record) => {
       try {
+        const normalizedRegion = normalizeEstonianCounty(record.region);
         await sqlDb.transaction(async (tx) => {
           if (record.ownerUid) {
-            await ensureSqlUserExists(record.ownerUid, tx);
+            await ensureSqlUserExists(record.ownerUid, tx, normalizedRegion ?? undefined);
           }
           await tx
             .insert(billingOrders)
@@ -180,6 +216,7 @@ export function createSqlOrderStore(
               provider: record.provider,
               status: record.status,
               referralCode: record.referralCode ?? null,
+              region: normalizedRegion ?? null,
               expiresAt: record.expiresAt ?? null,
               createdAt: record.createdAt,
               updatedAt: record.updatedAt
@@ -199,6 +236,7 @@ export function createSqlOrderStore(
                 provider: record.provider,
                 status: record.status,
                 referralCode: record.referralCode ?? null,
+                ...(normalizedRegion ? { region: normalizedRegion } : {}),
                 expiresAt: record.expiresAt ?? null,
                 updatedAt: record.updatedAt
               }
@@ -212,6 +250,7 @@ export function createSqlOrderStore(
       const cleanUid = uid.trim();
       if (!cleanUid) return;
       try {
+        const normalizedRegion = normalizeEstonianCounty(record.region);
         await sqlDb.transaction(async (tx) => {
           if (record.status === 'voided') {
             await tx
@@ -229,7 +268,7 @@ export function createSqlOrderStore(
             return;
           }
 
-          await ensureSqlUserExists(cleanUid, tx);
+          await ensureSqlUserExists(cleanUid, tx, normalizedRegion ?? undefined);
 
           const now = new Date();
           await tx
@@ -250,6 +289,7 @@ export function createSqlOrderStore(
               vatRatePercent: record.vatRatePercent,
               paymentMethod: record.paymentMethod,
               referralCode: record.referralCode ?? null,
+              region: normalizedRegion ?? null,
               issuedAt: record.updatedAt,
               updatedAt: now
             })
@@ -270,6 +310,7 @@ export function createSqlOrderStore(
                 vatRatePercent: record.vatRatePercent,
                 paymentMethod: record.paymentMethod,
                 referralCode: record.referralCode ?? null,
+                ...(normalizedRegion ? { region: normalizedRegion } : {}),
                 issuedAt: record.updatedAt,
                 updatedAt: now
               }
@@ -297,6 +338,7 @@ export function createSqlOrderStore(
           entitlementToken: row.entitlementToken,
           provider: row.provider as 'montonio' | 'makecommerce',
           expiresAt: row.expiresAt,
+          ...(row.region ? { region: row.region } : {}),
           receipt: {
             amountCents: row.amountCents,
             ...(row.originalCents !== null ? { originalCents: row.originalCents } : {}),
@@ -493,3 +535,305 @@ export function createSqlAffiliateMetricsStore(
     }
   };
 }
+
+export interface BillingAnalyticsInputSubscription {
+  planId: string;
+  status: string;
+  expiresAt: string;
+  amountCents: number;
+  netCents: number;
+  paymentMethod?: string | null;
+  region?: string | null;
+  orderRegion?: string | null;
+  userRegion?: string | null;
+}
+
+export interface BillingAnalyticsInputOrder {
+  status: string;
+  amountCents: number;
+}
+
+function toSafeInt(value: unknown): number {
+  const num = Number(value ?? 0);
+  return Number.isFinite(num) && num > 0 ? Math.round(num) : 0;
+}
+
+function normalizeMrrCents(planId: string, amountCents: number): number {
+  const safeAmount = Math.max(0, Math.round(amountCents));
+  return planId === 'pro_annual' ? Math.round(safeAmount / 12) : safeAmount;
+}
+
+function normalizeArrCents(planId: string, amountCents: number): number {
+  const safeAmount = Math.max(0, Math.round(amountCents));
+  return planId === 'pro_annual' ? safeAmount : safeAmount * 12;
+}
+
+export function computeBillingAnalyticsFromRecords(input: {
+  subscriptions: ReadonlyArray<BillingAnalyticsInputSubscription>;
+  orders: ReadonlyArray<BillingAnalyticsInputOrder>;
+  totalRegisteredUsers: number;
+  nowMs?: number;
+  dataSource?: 'cloud_sql' | 'memory_fallback';
+}): BillingAnalyticsSummary {
+  const nowIso = new Date(input.nowMs ?? Date.now()).toISOString();
+  let activeSeasonPasses = 0;
+  let activeMonthlyPasses = 0;
+  let mrrCents = 0;
+  let netMrrCents = 0;
+  let arrCents = 0;
+
+  const regionMap = new Map<string, RegionalSubscriberMetric>();
+  const paymentMap = new Map<string, PaymentMethodMixMetric>();
+
+  for (const sub of input.subscriptions) {
+    if (sub.status !== 'active' || sub.expiresAt <= nowIso) {
+      continue;
+    }
+
+    const isAnnual = sub.planId === 'pro_annual';
+    if (isAnnual) {
+      activeSeasonPasses += 1;
+    } else {
+      activeMonthlyPasses += 1;
+    }
+
+    const subMrr = normalizeMrrCents(sub.planId, sub.amountCents);
+    const subNetMrr = normalizeMrrCents(sub.planId, sub.netCents);
+    const subArr = normalizeArrCents(sub.planId, sub.amountCents);
+    mrrCents += subMrr;
+    netMrrCents += subNetMrr;
+    arrCents += subArr;
+
+    const resolvedRegion =
+      normalizeEstonianCounty(sub.region) ??
+      normalizeEstonianCounty(sub.orderRegion) ??
+      normalizeEstonianCounty(sub.userRegion) ??
+      UNSPECIFIED_REGION;
+
+    const currentRegion = regionMap.get(resolvedRegion) ?? {
+      region: resolvedRegion,
+      activeSubscribers: 0,
+      seasonPasses: 0,
+      monthlyPasses: 0,
+      mrrCents: 0
+    };
+    currentRegion.activeSubscribers += 1;
+    if (isAnnual) {
+      currentRegion.seasonPasses += 1;
+    } else {
+      currentRegion.monthlyPasses += 1;
+    }
+    currentRegion.mrrCents += subMrr;
+    regionMap.set(resolvedRegion, currentRegion);
+
+    const paymentKey = (sub.paymentMethod ?? '').trim() || 'unknown';
+    const currentPayment = paymentMap.get(paymentKey) ?? {
+      paymentMethod: paymentKey,
+      subscribers: 0,
+      mrrCents: 0
+    };
+    currentPayment.subscribers += 1;
+    currentPayment.mrrCents += subMrr;
+    paymentMap.set(paymentKey, currentPayment);
+  }
+
+  let paidOrdersCount = 0;
+  let totalRevenueCents = 0;
+  for (const order of input.orders) {
+    if (order.status === 'paid') {
+      paidOrdersCount += 1;
+      totalRevenueCents += Math.max(0, Math.round(order.amountCents));
+    }
+  }
+
+  const byRegion = [...regionMap.values()].sort(
+    (a, b) =>
+      b.activeSubscribers - a.activeSubscribers ||
+      b.mrrCents - a.mrrCents ||
+      a.region.localeCompare(b.region)
+  );
+
+  const byPaymentMethod = [...paymentMap.values()].sort(
+    (a, b) =>
+      b.subscribers - a.subscribers ||
+      b.mrrCents - a.mrrCents ||
+      a.paymentMethod.localeCompare(b.paymentMethod)
+  );
+
+  return {
+    currency: 'EUR',
+    vatRatePercent: 24,
+    activeSeasonPasses,
+    activeMonthlyPasses,
+    totalActiveSubscribers: activeSeasonPasses + activeMonthlyPasses,
+    mrrCents,
+    netMrrCents,
+    arrCents,
+    paidOrdersCount,
+    totalRevenueCents,
+    totalRegisteredUsers: Math.max(0, Math.floor(input.totalRegisteredUsers)),
+    byRegion,
+    byPaymentMethod,
+    dataSource: input.dataSource ?? 'cloud_sql'
+  };
+}
+
+export async function queryBillingAnalytics(
+  sqlDb: SqlDatabase = getSqlDb(),
+  nowMs: number = Date.now()
+): Promise<BillingAnalyticsSummary> {
+  const nowIso = new Date(nowMs).toISOString();
+  const activeFilter = and(
+    eq(userSubscriptions.status, 'active'),
+    gt(userSubscriptions.expiresAt, nowIso)
+  );
+
+  const resolvedRegionExpr = sql<string>`COALESCE(${userSubscriptions.region}, ${billingOrders.region}, ${users.region}, ${UNSPECIFIED_REGION})`;
+  const paymentMethodExpr = sql<string>`COALESCE(NULLIF(${userSubscriptions.paymentMethod}, ''), 'unknown')`;
+
+  try {
+    const [totalsRows, regionalRows, paymentRows, ordersRows, usersRows] = await Promise.all([
+      sqlDb
+        .select({
+          activeSeasonPasses: sql<number>`COALESCE(SUM(CASE WHEN ${userSubscriptions.planId} = 'pro_annual' THEN 1 ELSE 0 END), 0)`,
+          activeMonthlyPasses: sql<number>`COALESCE(SUM(CASE WHEN ${userSubscriptions.planId} = 'pro_monthly' THEN 1 ELSE 0 END), 0)`,
+          totalActiveSubscribers: sql<number>`COUNT(*)`,
+          mrrCents: sql<number>`COALESCE(SUM(CASE WHEN ${userSubscriptions.planId} = 'pro_annual' THEN ROUND(${userSubscriptions.amountCents} / 12.0) ELSE ${userSubscriptions.amountCents} END), 0)`,
+          netMrrCents: sql<number>`COALESCE(SUM(CASE WHEN ${userSubscriptions.planId} = 'pro_annual' THEN ROUND(${userSubscriptions.netCents} / 12.0) ELSE ${userSubscriptions.netCents} END), 0)`,
+          arrCents: sql<number>`COALESCE(SUM(CASE WHEN ${userSubscriptions.planId} = 'pro_annual' THEN ${userSubscriptions.amountCents} ELSE ${userSubscriptions.amountCents} * 12 END), 0)`
+        })
+        .from(userSubscriptions)
+        .where(activeFilter),
+
+      sqlDb
+        .select({
+          region: resolvedRegionExpr,
+          activeSubscribers: sql<number>`COUNT(*)`,
+          seasonPasses: sql<number>`COALESCE(SUM(CASE WHEN ${userSubscriptions.planId} = 'pro_annual' THEN 1 ELSE 0 END), 0)`,
+          monthlyPasses: sql<number>`COALESCE(SUM(CASE WHEN ${userSubscriptions.planId} = 'pro_monthly' THEN 1 ELSE 0 END), 0)`,
+          mrrCents: sql<number>`COALESCE(SUM(CASE WHEN ${userSubscriptions.planId} = 'pro_annual' THEN ROUND(${userSubscriptions.amountCents} / 12.0) ELSE ${userSubscriptions.amountCents} END), 0)`
+        })
+        .from(userSubscriptions)
+        .leftJoin(
+          billingOrders,
+          eq(userSubscriptions.merchantReference, billingOrders.merchantReference)
+        )
+        .leftJoin(users, eq(userSubscriptions.uid, users.uid))
+        .where(activeFilter)
+        .groupBy(resolvedRegionExpr),
+
+      sqlDb
+        .select({
+          paymentMethod: paymentMethodExpr,
+          subscribers: sql<number>`COUNT(*)`,
+          mrrCents: sql<number>`COALESCE(SUM(CASE WHEN ${userSubscriptions.planId} = 'pro_annual' THEN ROUND(${userSubscriptions.amountCents} / 12.0) ELSE ${userSubscriptions.amountCents} END), 0)`
+        })
+        .from(userSubscriptions)
+        .where(activeFilter)
+        .groupBy(paymentMethodExpr),
+
+      sqlDb
+        .select({
+          paidOrdersCount: sql<number>`COUNT(*)`,
+          totalRevenueCents: sql<number>`COALESCE(SUM(${billingOrders.amountCents}), 0)`
+        })
+        .from(billingOrders)
+        .where(eq(billingOrders.status, 'paid')),
+
+      sqlDb
+        .select({
+          totalRegisteredUsers: sql<number>`COUNT(*)`
+        })
+        .from(users)
+    ]);
+
+    const totals = totalsRows[0];
+    const orders = ordersRows[0];
+    const userCount = usersRows[0];
+
+    const byRegion: RegionalSubscriberMetric[] = regionalRows
+      .map((row) => ({
+        region: row.region || UNSPECIFIED_REGION,
+        activeSubscribers: toSafeInt(row.activeSubscribers),
+        seasonPasses: toSafeInt(row.seasonPasses),
+        monthlyPasses: toSafeInt(row.monthlyPasses),
+        mrrCents: toSafeInt(row.mrrCents)
+      }))
+      .sort(
+        (a, b) =>
+          b.activeSubscribers - a.activeSubscribers ||
+          b.mrrCents - a.mrrCents ||
+          a.region.localeCompare(b.region)
+      );
+
+    const byPaymentMethod: PaymentMethodMixMetric[] = paymentRows
+      .map((row) => ({
+        paymentMethod: row.paymentMethod || 'unknown',
+        subscribers: toSafeInt(row.subscribers),
+        mrrCents: toSafeInt(row.mrrCents)
+      }))
+      .sort(
+        (a, b) =>
+          b.subscribers - a.subscribers ||
+          b.mrrCents - a.mrrCents ||
+          a.paymentMethod.localeCompare(b.paymentMethod)
+      );
+
+    return {
+      currency: 'EUR',
+      vatRatePercent: 24,
+      activeSeasonPasses: toSafeInt(totals?.activeSeasonPasses),
+      activeMonthlyPasses: toSafeInt(totals?.activeMonthlyPasses),
+      totalActiveSubscribers: toSafeInt(totals?.totalActiveSubscribers),
+      mrrCents: toSafeInt(totals?.mrrCents),
+      netMrrCents: toSafeInt(totals?.netMrrCents),
+      arrCents: toSafeInt(totals?.arrCents),
+      paidOrdersCount: toSafeInt(orders?.paidOrdersCount),
+      totalRevenueCents: toSafeInt(orders?.totalRevenueCents),
+      totalRegisteredUsers: toSafeInt(userCount?.totalRegisteredUsers),
+      byRegion,
+      byPaymentMethod,
+      dataSource: 'cloud_sql'
+    };
+  } catch (error) {
+    throw sanitizeDbError('Billing analytics query failed', error);
+  }
+}
+
+export async function probeCloudSqlHealth(
+  sqlDb: SqlDatabase = getSqlDb()
+): Promise<CloudSqlHealthTelemetry> {
+  const checkedAt = new Date().toISOString();
+  if (!isCloudSqlConfigured()) {
+    return {
+      configured: false,
+      status: 'unconfigured',
+      latencyMs: null,
+      checkedAt,
+      pool: getSqlPoolStats()
+    };
+  }
+
+  const startedAt = performance.now();
+  try {
+    await sqlDb.execute(sql`SELECT 1 AS ok`);
+    const latencyMs = Number((performance.now() - startedAt).toFixed(1));
+    return {
+      configured: true,
+      status: 'healthy',
+      latencyMs,
+      checkedAt,
+      pool: getSqlPoolStats()
+    };
+  } catch (error) {
+    console.warn('[KÜLV SQL] On-demand health check failed:', error instanceof Error ? error.message : 'unknown');
+    return {
+      configured: true,
+      status: 'degraded',
+      latencyMs: null,
+      checkedAt,
+      pool: getSqlPoolStats()
+    };
+  }
+}
+

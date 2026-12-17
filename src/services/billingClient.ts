@@ -367,13 +367,18 @@ export interface ServerSubscriptionPayload {
 }
 
 export async function fetchServerSubscription(
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  region?: string | null
 ): Promise<ServerSubscriptionPayload | null> {
   const authHeaders = await getAuthHeaders();
   if (!authHeaders.Authorization) {
     return null;
   }
-  const response = await fetch('/api/billing/subscription', {
+  const cleanRegion = region?.trim();
+  const url = cleanRegion
+    ? `/api/billing/subscription?region=${encodeURIComponent(cleanRegion)}`
+    : '/api/billing/subscription';
+  const response = await fetch(url, {
     method: 'GET',
     headers: {
       Accept: 'application/json',
@@ -392,12 +397,14 @@ export async function fetchServerSubscription(
 
 export async function syncSubscriptionWithServer(
   entitlementToken: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  region?: string | null
 ): Promise<boolean> {
   const authHeaders = await getAuthHeaders();
   if (!authHeaders.Authorization) {
     return false;
   }
+  const cleanRegion = region?.trim();
   const response = await fetch('/api/billing/sync-subscription', {
     method: 'POST',
     headers: {
@@ -405,7 +412,10 @@ export async function syncSubscriptionWithServer(
       Accept: 'application/json',
       ...authHeaders
     },
-    body: JSON.stringify({ entitlementToken }),
+    body: JSON.stringify({
+      entitlementToken,
+      ...(cleanRegion ? { region: cleanRegion } : {})
+    }),
     signal
   });
   if (!response.ok) {

@@ -38,6 +38,7 @@ export interface PublicLandingPricingScreenProps {
   language: 'et' | 'en';
   isDarkMode: boolean;
   userEmail?: string | null;
+  locationName?: string | null;
   initialSection?: 'top' | 'pricing';
   onEnterApp: () => void;
   onOpenLegal: (tab: 'privacy' | 'terms' | 'cookies' | 'contact') => void;
@@ -83,6 +84,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
   language,
   isDarkMode,
   userEmail,
+  locationName,
   initialSection = 'top',
   onEnterApp,
   onOpenLegal,
@@ -1134,6 +1136,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
         initialPlanId={checkoutSelection?.planId ?? 'pro_annual'}
         initialEmail={userEmail ?? ''}
         initialReferralCode={checkoutSelection?.referralCode ?? ''}
+        initialLocationName={locationName ?? ''}
         language={language}
         catalog={catalog}
         seller={seller}

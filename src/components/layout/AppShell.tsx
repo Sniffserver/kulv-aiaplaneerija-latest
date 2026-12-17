@@ -788,6 +788,7 @@ export const AppShell: React.FC = () => {
             language={isEn ? 'en' : 'et'}
             isDarkMode={isDarkMode}
             userEmail={user?.email ?? null}
+            locationName={settings.locationName ?? null}
             initialSection={publicView === 'pricing' ? 'pricing' : 'top'}
             onEnterApp={() => navigateTo('home')}
             onOpenLegal={(tab) => setLegalModalTab(tab)}

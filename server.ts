@@ -43,6 +43,7 @@ import {
 import {
   createFirebaseAuthVerifier,
   getFirebaseAdminServices,
+  getFirestoreConfigSummary,
   verifyAdminRequest,
   verifyRequestAuth,
   type ServerAuthVerifier,
@@ -50,13 +51,18 @@ import {
 } from './src/server/firebaseAdmin.ts';
 import { createFirestoreOrderStore, type BillingOrderStore } from './src/server/orderStore.ts';
 import { createFirestoreQuotaBackend } from './src/server/firestoreQuotaBackend.ts';
-import { getSqlDb, isCloudSqlConfigured } from './src/db/index.ts';
+import { getSqlDb, getSqlPoolStats, isCloudSqlConfigured } from './src/db/index.ts';
 import {
+  computeBillingAnalyticsFromRecords,
   createSqlAffiliateMetricsStore,
   createSqlOrderStore,
   createSqlQuotaBackend,
+  probeCloudSqlHealth,
+  queryBillingAnalytics,
   upsertSqlUser
 } from './src/db/repositories.ts';
+import { normalizeEstonianCounty } from './src/logic/estonianRegions.ts';
+import type { AdminMetricsResponse } from './src/types/adminMetrics.ts';
 import type {
   PlantClinicQuotaSnapshot,
   PlantDiagnosisRequest,
@@ -529,6 +535,7 @@ export interface AppDependencies {
   affiliateService?: AffiliateService;
   authVerifier?: ServerAuthVerifier;
   orderStore?: BillingOrderStore;
+  getAdminMetrics?: () => Promise<AdminMetricsResponse>;
   now?: () => number;
 }
 
@@ -1391,9 +1398,17 @@ export function createApp(deps: AppDependencies = {}): Express {
     const auth = await resolveRequestUser(req, res, { required: true });
     if (!auth.ok || !auth.user) return;
 
+    const normalizedRegion =
+      typeof req.query.region === 'string' ? normalizeEstonianCounty(req.query.region) : null;
+
     try {
       if (sqlDb) {
-        await upsertSqlUser(auth.user.uid, auth.user.email ?? '', sqlDb);
+        await upsertSqlUser(
+          auth.user.uid,
+          auth.user.email ?? '',
+          sqlDb,
+          normalizedRegion ?? undefined
+        );
       }
       if (!orderStore?.getUserSubscription) {
         return res.status(200).json({ subscription: null });
@@ -1437,13 +1452,22 @@ export function createApp(deps: AppDependencies = {}): Express {
       });
     }
 
+    const normalizedRegion =
+      typeof req.body?.region === 'string' ? normalizeEstonianCounty(req.body.region) : null;
+
     try {
       if (sqlDb) {
-        await upsertSqlUser(auth.user.uid, auth.user.email ?? '', sqlDb);
+        await upsertSqlUser(
+          auth.user.uid,
+          auth.user.email ?? '',
+          sqlDb,
+          normalizedRegion ?? undefined
+        );
       }
       const result = await billingService.syncSubscriptionForUser(
         auth.user.uid,
-        parsed.data.entitlementToken
+        parsed.data.entitlementToken,
+        { region: normalizedRegion ?? undefined }
       );
       return res.status(result.valid ? 200 : 403).json(result);
     } catch (error: unknown) {
@@ -1451,6 +1475,107 @@ export function createApp(deps: AppDependencies = {}): Express {
       return res.status(500).json({
         valid: false,
         reason: 'SUBSCRIPTION_SYNC_ERROR'
+      });
+    }
+  });
+
+  app.get('/api/admin/metrics', billingLimiter, async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
+    if (!isAdmin) {
+      return res.status(403).json({
+        error: 'Admin privileges required.',
+        code: 'ADMIN_REQUIRED'
+      });
+    }
+
+    try {
+      if (deps.getAdminMetrics) {
+        const customPayload = await deps.getAdminMetrics();
+        return res.status(200).json(customPayload);
+      }
+
+      const nowMs = getNow();
+      const generatedAt = new Date(nowMs).toISOString();
+      const firestoreSummary = getFirestoreConfigSummary();
+      const firestore = {
+        configured: firestoreSummary.configured,
+        syncArchitecture:
+          sqlDb && firestoreSummary.configured
+            ? ('hybrid_firestore_garden_sql_billing' as const)
+            : firestoreSummary.configured
+              ? ('firestore_only' as const)
+              : ('local_only' as const),
+        authVerifierReady: authVerifier.isConfigured(),
+        clientGardenSyncEnabled: firestoreSummary.configured,
+        databaseMode: firestoreSummary.databaseMode
+      };
+
+      if (!sqlDb) {
+        const payload: AdminMetricsResponse = {
+          generatedAt,
+          billing: computeBillingAnalyticsFromRecords({
+            subscriptions: [],
+            orders: [],
+            totalRegisteredUsers: 0,
+            nowMs,
+            dataSource: 'memory_fallback'
+          }),
+          cloudSql: {
+            configured: false,
+            status: 'unconfigured',
+            latencyMs: null,
+            checkedAt: generatedAt,
+            pool: getSqlPoolStats()
+          },
+          firestore
+        };
+        return res.status(200).json(payload);
+      }
+
+      const [billingResult, cloudSql] = await Promise.all([
+        queryBillingAnalytics(sqlDb, nowMs).then(
+          (value) => ({ ok: true as const, value }),
+          (error: unknown) => ({ ok: false as const, error })
+        ),
+        probeCloudSqlHealth(sqlDb)
+      ]);
+
+      if (!billingResult.ok) {
+        console.error('[KÜLV Admin] Billing analytics aggregation failed:', billingResult.error);
+        if (cloudSql.status === 'degraded') {
+          const degradedPayload: AdminMetricsResponse = {
+            generatedAt,
+            billing: computeBillingAnalyticsFromRecords({
+              subscriptions: [],
+              orders: [],
+              totalRegisteredUsers: 0,
+              nowMs,
+              dataSource: 'memory_fallback'
+            }),
+            cloudSql,
+            firestore
+          };
+          return res.status(200).json(degradedPayload);
+        }
+        return res.status(503).json({
+          error: 'Failed to load admin billing metrics.',
+          code: 'ADMIN_METRICS_ERROR'
+        });
+      }
+
+      const payload: AdminMetricsResponse = {
+        generatedAt,
+        billing: billingResult.value,
+        cloudSql,
+        firestore
+      };
+      return res.status(200).json(payload);
+    } catch (error: unknown) {
+      console.error('[KÜLV Admin] Unexpected admin metrics error:', error);
+      return res.status(500).json({
+        error: 'Failed to load admin metrics.',
+        code: 'ADMIN_METRICS_ERROR'
       });
     }
   });

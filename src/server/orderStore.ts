@@ -16,6 +16,7 @@ export interface StoredOrderRecord {
   status: VerifiedOrderStatus;
   ownerUid?: string;
   referralCode?: string;
+  region?: string;
   createdAt: string;
   updatedAt: string;
   expiresAt?: string;
@@ -28,6 +29,7 @@ export interface StoredSubscriptionRecord {
   entitlementToken: string;
   provider: 'montonio' | 'makecommerce';
   expiresAt: string;
+  region?: string;
   receipt?: {
     amountCents: number;
     originalCents?: number;

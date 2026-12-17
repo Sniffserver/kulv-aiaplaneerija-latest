@@ -40,6 +40,7 @@ import {
 import type { GardenBackup } from '../types';
 import type { EntitlementVerificationResponse, PaidBillingPlanId } from '../types/billing';
 import type { PlantClinicQuotaSnapshot } from '../types/plantDiagnosis';
+import { normalizeEstonianCounty } from '../logic/estonianRegions';
 
 export type CloudSyncStatus =
   | 'guest'
@@ -148,6 +149,13 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const pendingResyncAfterPushRef = useRef(false);
   const statusRef = useRef<CloudSyncStatus>(status);
   statusRef.current = status;
+  const normalizedWeatherRegion = useMemo(
+    () => normalizeEstonianCounty(settings.locationName),
+    [settings.locationName]
+  );
+  const weatherRegionRef = useRef<string | null>(normalizedWeatherRegion);
+  weatherRegionRef.current = normalizedWeatherRegion;
+  const lastSyncedRegionRef = useRef<string | null>(null);
 
   const buildCurrentBackup = useCallback((): GardenBackup => {
     const currentYardPlan = useYardStore.getState().plan;
@@ -290,8 +298,12 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
       const currentMonthKey = getCurrentUtcMonthKey();
+      const currentRegion = weatherRegionRef.current;
+      if (currentRegion) {
+        lastSyncedRegionRef.current = `${user.uid}:${currentRegion}`;
+      }
       const [serverSub, firestoreSub, cloudUsage] = await Promise.all([
-        fetchServerSubscription(controller.signal).catch((err) => {
+        fetchServerSubscription(controller.signal, currentRegion).catch((err) => {
           console.warn('[KÜLV] Server subscription read failed:', err);
           return null;
         }),
@@ -353,7 +365,8 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (verifiedLocal.valid) {
           const uploaded = await syncSubscriptionWithServer(
             localPlan.entitlementToken,
-            controller.signal
+            controller.signal,
+            weatherRegionRef.current
           ).catch((err) => {
             console.warn('[KÜLV] Cloud subscription upload failed:', err);
             return false;
@@ -441,6 +454,21 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       controller.abort();
     };
   }, [authReady, isHydrated, user, isAvailable, buildCurrentBackup, executePush, language]);
+
+  // Keep user's Estonian county synced in Cloud SQL when weather location changes while signed in
+  useEffect(() => {
+    if (!authReady || !isHydrated || !user || !isAvailable || !normalizedWeatherRegion) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const regionKey = `${user.uid}:${normalizedWeatherRegion}`;
+    if (lastSyncedRegionRef.current === regionKey) return;
+    lastSyncedRegionRef.current = regionKey;
+
+    const controller = new AbortController();
+    void fetchServerSubscription(controller.signal, normalizedWeatherRegion).catch(() => {
+      // Non-blocking regional attribution sync
+    });
+    return () => controller.abort();
+  }, [authReady, isHydrated, user, isAvailable, normalizedWeatherRegion]);
 
   // Debounced automatic push when ANY garden store changes (only once synced/active)
   useEffect(() => {
@@ -642,7 +670,11 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       try {
-        const saved = await syncSubscriptionWithServer(plan.entitlementToken);
+        const saved = await syncSubscriptionWithServer(
+          plan.entitlementToken,
+          undefined,
+          weatherRegionRef.current
+        );
         if (saved) {
           setCloudPlanSynced(true);
         }
