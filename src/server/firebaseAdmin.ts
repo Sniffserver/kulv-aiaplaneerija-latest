@@ -27,7 +27,8 @@ export interface RequestAuthResult {
 export interface FirebaseAdminServices {
   app: App;
   auth: Auth;
-  db: Firestore;
+  db: Firestore | null;
+  hasIamCredentials: boolean;
 }
 
 let cachedServices: FirebaseAdminServices | null | undefined;
@@ -47,63 +48,166 @@ function readAppletConfig(): AppletConfigShape {
   }
 }
 
-function hasAdminCredentialsConfigured(env: NodeJS.ProcessEnv): boolean {
-  return Boolean(
-    env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim() ||
-      env.GOOGLE_APPLICATION_CREDENTIALS?.trim() ||
-      env.FIRESTORE_EMULATOR_HOST?.trim() ||
-      env.FIREBASE_AUTH_EMULATOR_HOST?.trim() ||
-      env.K_SERVICE?.trim()
-  );
+function tryParseServiceAccountObject(candidate: string): ServiceAccount | null {
+  const trimmed = candidate.trim();
+  if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return null;
+    }
+    const rawEmail = parsed.client_email ?? parsed.clientEmail;
+    const rawKey = parsed.private_key ?? parsed.privateKey;
+    const rawProjectId = parsed.project_id ?? parsed.projectId;
+    if (typeof rawEmail !== 'string' || !rawEmail.includes('@')) {
+      return null;
+    }
+    if (typeof rawKey !== 'string' || !rawKey.includes('PRIVATE KEY')) {
+      return null;
+    }
+    const normalizedKey = rawKey.includes('\\n') ? rawKey.replace(/\\n/g, '\n') : rawKey;
+    return {
+      ...parsed,
+      ...(typeof rawProjectId === 'string' && rawProjectId.trim() ? { projectId: rawProjectId.trim() } : {}),
+      clientEmail: rawEmail.trim(),
+      privateKey: normalizedKey
+    } as ServiceAccount;
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Lazily initializes Firebase Admin SDK when credentials or Cloud Run/Emulator
- * environment variables are present. Returns null cleanly in unconfigured local dev/tests.
+ * Parses FIREBASE_SERVICE_ACCOUNT_JSON from either raw JSON or base64-encoded JSON.
+ * Returns null cleanly for empty, placeholder, or non-JSON values (e.g. "S") without throwing.
+ */
+export function parseServiceAccountJson(raw: string | undefined): ServiceAccount | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  const direct = tryParseServiceAccountObject(trimmed);
+  if (direct) return direct;
+
+  if (trimmed.length >= 40 && /^[A-Za-z0-9+/=\r\n]+$/.test(trimmed)) {
+    try {
+      const decoded = Buffer.from(trimmed, 'base64').toString('utf8');
+      return tryParseServiceAccountObject(decoded);
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}
+
+function isAiStudioPreviewRuntime(env: NodeJS.ProcessEnv): boolean {
+  const kService = env.K_SERVICE?.trim() ?? '';
+  return /^ais-(dev|pre)-/i.test(kService);
+}
+
+function isTestRunner(env: NodeJS.ProcessEnv): boolean {
+  return Boolean(env.VITEST || env.JEST_WORKER_ID);
+}
+
+function hasValidGoogleApplicationCredentials(env: NodeJS.ProcessEnv): boolean {
+  const gacPath = env.GOOGLE_APPLICATION_CREDENTIALS?.trim();
+  if (!gacPath) return false;
+  try {
+    return fs.existsSync(gacPath);
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeConfigId(value: string | undefined, placeholder: string): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed || trimmed === placeholder) return undefined;
+  return trimmed;
+}
+
+/**
+ * Lazily initializes Firebase Admin SDK.
+ * - ID token verification (without revocation lookup) only requires a valid projectId and needs no IAM.
+ * - Server-side Firestore access requires explicit valid credentials, an emulator, or non-preview Cloud Run ADC.
+ * - Invalid/placeholder FIREBASE_SERVICE_ACCOUNT_JSON values are ignored cleanly without throwing SyntaxError.
  */
 export function getFirebaseAdminServices(
   env: NodeJS.ProcessEnv = process.env
 ): FirebaseAdminServices | null {
-  if (cachedServices !== undefined) {
+  const useDefaultCache = env === process.env;
+  if (useDefaultCache && cachedServices !== undefined) {
     return cachedServices;
   }
-  if (!hasAdminCredentialsConfigured(env)) {
-    cachedServices = null;
+
+  const appletConfig = readAppletConfig();
+  const parsedServiceAccount = parseServiceAccountJson(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const projectId =
+    sanitizeConfigId(env.FIREBASE_PROJECT_ID, 'remixed-project-id') ||
+    sanitizeConfigId(env.GOOGLE_CLOUD_PROJECT, 'remixed-project-id') ||
+    sanitizeConfigId(parsedServiceAccount?.projectId, 'remixed-project-id') ||
+    sanitizeConfigId(appletConfig.projectId, 'remixed-project-id');
+  const databaseId =
+    sanitizeConfigId(env.FIREBASE_DATABASE_ID, 'remixed-firestore-database-id') ||
+    sanitizeConfigId(appletConfig.firestoreDatabaseId, 'remixed-firestore-database-id');
+
+  const hasIamFirestoreAccess = Boolean(
+    parsedServiceAccount ||
+      hasValidGoogleApplicationCredentials(env) ||
+      env.FIRESTORE_EMULATOR_HOST?.trim() ||
+      (env.K_SERVICE?.trim() && !isAiStudioPreviewRuntime(env) && !isTestRunner(env))
+  );
+
+  const hasAuthAccess = Boolean(
+    hasIamFirestoreAccess ||
+      env.FIREBASE_AUTH_EMULATOR_HOST?.trim() ||
+      (Boolean(projectId) && !isTestRunner(env))
+  );
+
+  if (!hasAuthAccess) {
+    if (useDefaultCache) {
+      cachedServices = null;
+    }
     return null;
   }
 
   try {
-    const appletConfig = readAppletConfig();
-    const projectId =
-      env.FIREBASE_PROJECT_ID?.trim() ||
-      env.GOOGLE_CLOUD_PROJECT?.trim() ||
-      appletConfig.projectId?.trim();
-    const databaseId =
-      env.FIREBASE_DATABASE_ID?.trim() || appletConfig.firestoreDatabaseId?.trim();
-
     let app: App;
     if (getApps().length > 0) {
       app = getApps()[0]!;
+    } else if (parsedServiceAccount) {
+      app = initializeApp({
+        credential: cert(parsedServiceAccount),
+        ...(projectId ? { projectId } : {})
+      });
     } else {
-      const rawJson = env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
-      if (rawJson) {
-        const parsed = JSON.parse(rawJson) as ServiceAccount;
-        app = initializeApp({
-          credential: cert(parsed),
-          ...(projectId ? { projectId } : {})
-        });
-      } else {
-        app = initializeApp(projectId ? { projectId } : undefined);
-      }
+      app = initializeApp(projectId ? { projectId } : undefined);
     }
 
     const auth = getAuth(app);
-    const db = databaseId && databaseId !== '(default)' ? getFirestore(app, databaseId) : getFirestore(app);
-    cachedServices = { app, auth, db };
-    return cachedServices;
+    const db = hasIamFirestoreAccess
+      ? databaseId && databaseId !== '(default)'
+        ? getFirestore(app, databaseId)
+        : getFirestore(app)
+      : null;
+
+    const services: FirebaseAdminServices = {
+      app,
+      auth,
+      db,
+      hasIamCredentials: hasIamFirestoreAccess
+    };
+    if (useDefaultCache) {
+      cachedServices = services;
+    }
+    return services;
   } catch (error) {
     console.warn('[KÜLV] Firebase Admin initialization skipped:', error);
-    cachedServices = null;
+    if (useDefaultCache) {
+      cachedServices = null;
+    }
     return null;
   }
 }
@@ -139,7 +243,7 @@ export function createFirebaseAuthVerifier(
       const services = getServices();
       if (!services) return null;
       try {
-        const decoded = await services.auth.verifyIdToken(token, true);
+        const decoded = await services.auth.verifyIdToken(token, services.hasIamCredentials);
         if (!decoded?.uid) return null;
         return {
           uid: decoded.uid,
@@ -147,7 +251,25 @@ export function createFirebaseAuthVerifier(
           emailVerified: Boolean(decoded.email_verified),
           isAdmin: Boolean(decoded.admin === true || decoded.role === 'admin')
         };
-      } catch {
+      } catch (err: unknown) {
+        const code = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code?: unknown }).code) : '';
+        if (
+          services.hasIamCredentials &&
+          (code === 'auth/insufficient-permission' || code === 'app/invalid-credential')
+        ) {
+          try {
+            const decoded = await services.auth.verifyIdToken(token, false);
+            if (!decoded?.uid) return null;
+            return {
+              uid: decoded.uid,
+              email: typeof decoded.email === 'string' ? decoded.email : undefined,
+              emailVerified: Boolean(decoded.email_verified),
+              isAdmin: Boolean(decoded.admin === true || decoded.role === 'admin')
+            };
+          } catch {
+            return null;
+          }
+        }
         return null;
       }
     }

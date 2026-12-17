@@ -535,7 +535,7 @@ export function createApp(deps: AppDependencies = {}): Express {
       : getFirebaseAdminServices();
   const authVerifier = deps.authVerifier ?? createFirebaseAuthVerifier();
   const orderStore =
-    deps.orderStore ?? (adminServices ? createFirestoreOrderStore(adminServices.db) : undefined);
+    deps.orderStore ?? (adminServices?.db ? createFirestoreOrderStore(adminServices.db) : undefined);
   const weatherCache = deps.weatherCache ?? new Map<string, CacheEntry>();
   const weatherLimiter = deps.weatherLimiter ?? createWeatherLimiter(trustProxyHops);
   const diagnosisLimiter = deps.diagnosisLimiter ?? createDiagnosisLimiter(trustProxyHops);
@@ -550,13 +550,13 @@ export function createApp(deps: AppDependencies = {}): Express {
     deps.plantClinicQuota ??
     createPlantClinicQuotaStore({
       now: getNow,
-      durableBackend: adminServices ? createFirestoreQuotaBackend(adminServices.db, 'clinic') : undefined
+      durableBackend: adminServices?.db ? createFirestoreQuotaBackend(adminServices.db, 'clinic') : undefined
     });
   const gardenAdvisorQuota =
     deps.gardenAdvisorQuota ??
     createGardenAdvisorQuotaStore({
       now: getNow,
-      durableBackend: adminServices ? createFirestoreQuotaBackend(adminServices.db, 'advisor') : undefined
+      durableBackend: adminServices?.db ? createFirestoreQuotaBackend(adminServices.db, 'advisor') : undefined
     });
   const affiliateService = deps.affiliateService ?? createAffiliateService({ now: getNow });
 

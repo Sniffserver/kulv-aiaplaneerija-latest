@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../../server.ts';
 import { computeMakeCommerceMac, createBillingService, signHs256Jwt } from '../billingService.ts';
-import type { ServerAuthVerifier, VerifiedFirebaseUser } from '../firebaseAdmin.ts';
+import {
+  getFirebaseAdminServices,
+  parseServiceAccountJson,
+  type ServerAuthVerifier,
+  type VerifiedFirebaseUser
+} from '../firebaseAdmin.ts';
 import type { BillingOrderStore, StoredOrderRecord } from '../orderStore.ts';
 import type { DurableQuotaBackend } from '../firestoreQuotaBackend.ts';
 import { createPlantClinicQuotaStore } from '../plantClinicQuota.ts';
@@ -405,5 +410,40 @@ describe('Phase 5: Server-Side Firebase Auth, UID-Bound Entitlements & Durable P
     const errRes = await request(failingApp).post('/api/webhooks/montonio').send({ orderToken: jwt });
     expect(errRes.status).toBe(503);
     expect(errRes.body.code).toBe('WEBHOOK_STORAGE_ERROR');
+  });
+
+  it('safely ignores non-JSON FIREBASE_SERVICE_ACCOUNT_JSON values like "S" and avoids IAM Firestore calls in AI Studio preview', () => {
+    expect(parseServiceAccountJson(undefined)).toBeNull();
+    expect(parseServiceAccountJson('')).toBeNull();
+    expect(parseServiceAccountJson('S')).toBeNull();
+    expect(parseServiceAccountJson('{not-valid-json')).toBeNull();
+
+    const validJson = JSON.stringify({
+      project_id: 'demo-proj',
+      client_email: 'svc@demo-proj.iam.gserviceaccount.com',
+      private_key: '-----BEGIN PRIVATE KEY-----\\nABC\\n-----END PRIVATE KEY-----\\n'
+    });
+    const parsedDirect = parseServiceAccountJson(validJson);
+    expect(parsedDirect?.clientEmail).toBe('svc@demo-proj.iam.gserviceaccount.com');
+    expect(parsedDirect?.privateKey).toContain('\nABC\n');
+
+    const encoded = Buffer.from(validJson, 'utf8').toString('base64');
+    const parsedB64 = parseServiceAccountJson(encoded);
+    expect(parsedB64?.clientEmail).toBe('svc@demo-proj.iam.gserviceaccount.com');
+
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const previewServices = getFirebaseAdminServices({
+        FIREBASE_SERVICE_ACCOUNT_JSON: 'S',
+        K_SERVICE: 'ais-dev-preview-123'
+      });
+      expect(warnSpy).not.toHaveBeenCalled();
+      expect(previewServices).not.toBeNull();
+      expect(previewServices?.auth).toBeDefined();
+      expect(previewServices?.db).toBeNull();
+      expect(previewServices?.hasIamCredentials).toBe(false);
+    } finally {
+      warnSpy.mockRestore();
+    }
   });
 });
