@@ -242,6 +242,53 @@
       },
       "required": ["ownerId", "plantId", "name", "payload", "createdAt", "updatedAt"]
     },
+    "GrowingCycleDoc": {
+      "title": "GrowingCycleDoc",
+      "description": "An individual crop sowing or planting lifecycle record with planned vs actual dates and outcome.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cycleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plantName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "seasonYear": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 2100
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["planned", "sown", "germinated", "transplanted", "harvesting", "completed"]
+        },
+        "method": {
+          "type": "string",
+          "enum": ["indoor_start", "direct_sow", "purchased_seedling"]
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured GrowingCycle object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "cycleId", "plantName", "seasonYear", "stage", "method", "payload", "createdAt", "updatedAt"]
+    },
     "JournalPhotoDoc": {
       "title": "JournalPhotoDoc",
       "description": "Compressed owner-isolated thumbnail photo (<= 180 KB) for a journal entry.",
@@ -556,6 +603,10 @@
     "/users/{userId}/customPlants/{plantId}": {
       "schema": { "$ref": "#/entities/CustomPlantDoc" },
       "description": "User's custom plant varieties."
+    },
+    "/users/{userId}/growingCycles/{cycleId}": {
+      "schema": { "$ref": "#/entities/GrowingCycleDoc" },
+      "description": "User's synced crop growing lifecycle records (sowings, stages, and outcomes)."
     },
     "/users/{userId}/journalPhotos/{entryId}": {
       "schema": { "$ref": "#/entities/JournalPhotoDoc" },

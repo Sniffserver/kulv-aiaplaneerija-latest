@@ -22,6 +22,7 @@ describe('Firestore Security Rules & Blueprint Invariants', () => {
     expect(rules).toContain('match /tasks/{taskId}');
     expect(rules).toContain('match /journal/{entryId}');
     expect(rules).toContain('match /customPlants/{plantId}');
+    expect(rules).toContain('match /growingCycles/{cycleId}');
     expect(rules).toContain('match /journalPhotos/{entryId}');
     expect(rules).toContain('match /subscription/{docId}');
     expect(rules).toContain('match /clinicUsage/{monthKey}');
@@ -78,5 +79,8 @@ describe('Firestore Security Rules & Blueprint Invariants', () => {
     expect(blueprint.firestore['/aiQuotas/{quotaId}']).toBeDefined();
     expect(blueprint.entities.CloudClinicUsageDoc.properties.usedCount.maximum).toBe(30);
     expect(rules).toContain('data.usedCount <= 30');
+    expect(blueprint.entities.GrowingCycleDoc.properties.plantName.maxLength).toBe(120);
+    expect(rules).toContain('isValidGrowingCycleDoc(incoming(), userId, cycleId)');
+    expect(rules).toContain('data.plantName.size() <= 120');
   });
 });

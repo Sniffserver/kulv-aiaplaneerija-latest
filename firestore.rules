@@ -195,6 +195,51 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidGrowingCycleDoc(data, userId, cycleId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'cycleId',
+          'plantName',
+          'seasonYear',
+          'stage',
+          'method',
+          'payload',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'cycleId',
+          'plantName',
+          'seasonYear',
+          'stage',
+          'method',
+          'payload',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.cycleId is string
+        && isValidId(data.cycleId)
+        && data.cycleId == cycleId
+        && data.plantName is string
+        && data.plantName.size() >= 1
+        && data.plantName.size() <= 120
+        && data.seasonYear is int
+        && data.seasonYear >= 2000
+        && data.seasonYear <= 2100
+        && data.stage is string
+        && data.stage in ['planned', 'sown', 'germinated', 'transplanted', 'harvesting', 'completed']
+        && data.method is string
+        && data.method in ['indoor_start', 'direct_sow', 'purchased_seedling']
+        && data.payload is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidJournalPhotoDoc(data, userId, entryId) {
       return data.keys().hasAll(['ownerId', 'entryId', 'photoData', 'mimeType', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
@@ -487,6 +532,40 @@ service cloud.firestore {
           && hasOwnerParent(userId);
 
         allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(plantId);
+      }
+
+      // --- Collection 6b: Crop Growing Cycles ---
+      match /growingCycles/{cycleId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(cycleId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(cycleId)
+          && isValidGrowingCycleDoc(incoming(), userId, cycleId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasOwnerParentAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(cycleId)
+          && isValidGrowingCycleDoc(incoming(), userId, cycleId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().cycleId == existing().cycleId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'plantName',
+            'seasonYear',
+            'stage',
+            'method',
+            'payload',
+            'updatedAt'
+          ])
+          && hasOwnerParent(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(cycleId);
       }
 
       // --- Collection 7: Owner-Isolated Compressed Journal Photos ---

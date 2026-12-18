@@ -18,8 +18,22 @@ import {
   HarvestQuality,
   SeasonWave,
   SeedInventorySnapshot,
-  SoilCareSnapshot
+  SoilCareSnapshot,
+  GrowingCycle,
+  GrowingCycleMethod,
+  GrowingCycleOutcome,
+  GrowingCycleStage
 } from '../types';
+import {
+  applyCycleTaskSync,
+  buildNextStageTaskDraft,
+  buildResowCycle,
+  closeGrowingCycle as closeGrowingCycleRecord,
+  copySeasonPlanToNextYear,
+  createGrowingCycle,
+  isCycleStageTask,
+  transitionGrowingCycleStage
+} from '../logic/growingCycleEngine';
 import { DEFAULT_PLANTS } from '../data/defaultPlants';
 import {
   INITIAL_BEDS,
@@ -76,6 +90,7 @@ interface GardenContextType {
   beds: GardenBed[];
   tasks: Task[];
   journal: JournalEntry[];
+  growingCycles: GrowingCycle[];
   settings: AppSettings;
   yardPlan: YardPlan;
   weather: WeatherInfo;
@@ -155,6 +170,59 @@ interface GardenContextType {
   restoreTasksSnapshot: (snapshots: TaskBatchSnapshot[]) => void;
   toggleTask: (taskId: string) => void;
   deleteTask: (taskId: string) => void;
+  addGrowingCycle: (input: {
+    plantId?: string | null;
+    plantName: string;
+    plantIcon?: string;
+    variety?: string;
+    seasonYear?: number;
+    method: GrowingCycleMethod;
+    initialStage?: Exclude<GrowingCycleStage, 'completed'>;
+    bedId?: string | null;
+    bedName?: string | null;
+    locationNote?: string;
+    plannedDate: string;
+    actualStageDate?: string;
+    notes?: string;
+  }) => GrowingCycle;
+  advanceGrowingCycleStage: (
+    cycleId: string,
+    targetStage: Exclude<GrowingCycleStage, 'completed'>,
+    actualDate: string
+  ) => void;
+  updateGrowingCycle: (
+    cycleId: string,
+    patch: Partial<
+      Pick<
+        GrowingCycle,
+        'variety' | 'method' | 'bedId' | 'bedName' | 'locationNote' | 'plannedDate' | 'notes' | 'seasonYear'
+      >
+    >
+  ) => void;
+  resowGrowingCycle: (
+    cycleId: string,
+    options?: {
+      plannedDate?: string;
+      initialStage?: Exclude<GrowingCycleStage, 'completed'>;
+      actualStageDate?: string;
+      bedId?: string | null;
+      bedName?: string | null;
+      notes?: string;
+    }
+  ) => GrowingCycle | null;
+  closeGrowingCycle: (
+    cycleId: string,
+    input: {
+      outcome: GrowingCycleOutcome;
+      closedDate: string;
+      outcomeNote?: string;
+    }
+  ) => void;
+  deleteGrowingCycle: (cycleId: string) => void;
+  copyGrowingCyclesToNextYear: (
+    sourceYear: number,
+    targetYear?: number
+  ) => { createdCount: number; skippedCount: number; targetYear: number };
   addJournalEntry: (
     title: string,
     content: string,
@@ -358,6 +426,9 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [beds, setBeds] = useState<GardenBed[]>(() => loadFromStorage('beds', INITIAL_BEDS));
   const [tasks, setTasks] = useState<Task[]>(() => loadFromStorage('tasks', INITIAL_TASKS));
   const [journal, setJournal] = useState<JournalEntry[]>(() => loadFromStorage('journal', INITIAL_JOURNAL));
+  const [growingCycles, setGrowingCycles] = useState<GrowingCycle[]>(() =>
+    loadFromStorage<GrowingCycle[]>('growing_cycles', [])
+  );
   const [settings, setSettings] = useState<AppSettings>(() => loadFromStorage('settings', INITIAL_SETTINGS));
   const [yardPlan, setYardPlan] = useState<YardPlan>(() => loadFromStorage('yard_plan', INITIAL_YARD_PLAN));
   const [weather, setWeather] = useState<WeatherInfo>(() =>
@@ -439,7 +510,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       cropRotationEntry,
       microclimateEntry,
       seedInventoryEntry,
-      soilCareEntry
+      soilCareEntry,
+      growingCyclesEntry
     ] = await Promise.all([
       readIfNeeded<Plant[]>('plants'),
       readIfNeeded<GardenBed[]>('beds'),
@@ -450,7 +522,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       readIfNeeded<CropRotationSnapshot>('crop_rotation'),
       readIfNeeded<MicroclimateProfile>('microclimate_profile'),
       readIfNeeded<SeedInventorySnapshot>('seed_inventory'),
-      readIfNeeded<SoilCareSnapshot>('soil_care')
+      readIfNeeded<SoilCareSnapshot>('soil_care'),
+      readIfNeeded<GrowingCycle[]>('growing_cycles')
     ]);
 
     const markCommitted = (key: string, val: unknown) => {
@@ -566,6 +639,15 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         markCommitted('soil_care', useSoilCareStore.getState().getSoilCareSnapshot());
       }
     }
+
+    if (shouldRead('growing_cycles')) {
+      if (growingCyclesEntry.found && Array.isArray(growingCyclesEntry.value)) {
+        markCommitted('growing_cycles', growingCyclesEntry.value);
+        setGrowingCycles(growingCyclesEntry.value);
+      } else if (isInitialBoot) {
+        markCommitted('growing_cycles', growingCycles);
+      }
+    }
   }, []);
 
   // Initial asynchronous hydration from IndexedDB
@@ -626,6 +708,10 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     persistIfChanged('journal', journal);
   }, [journal, persistIfChanged]);
+
+  useEffect(() => {
+    persistIfChanged('growing_cycles', growingCycles);
+  }, [growingCycles, persistIfChanged]);
 
   useEffect(() => {
     persistIfChanged('settings', settings);
@@ -874,7 +960,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       cropRotation,
       microclimateProfile,
       seedInventory,
-      soilCare
+      soilCare,
+      growingCycles
     };
 
     const jsonString = JSON.stringify(backupData, null, 2);
@@ -888,7 +975,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-  }, [settings, beds, journal, tasks, plants, microclimateProfile, weather.timezone]);
+  }, [settings, beds, journal, tasks, plants, microclimateProfile, growingCycles, weather.timezone]);
 
   // Subscribe to atomic garden replacements (from import, sync-pull, or restore)
   useEffect(() => {
@@ -953,6 +1040,14 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const defaultSoilCare = createInitialSoilCareSnapshot();
         lastCommittedFingerprintRef.current.soil_care = fingerprintState(defaultSoilCare);
         useSoilCareStore.getState().resetSoilCareState();
+      }
+
+      if (Array.isArray(snapshot.growingCycles)) {
+        lastCommittedFingerprintRef.current.growing_cycles = fingerprintState(snapshot.growingCycles);
+        setGrowingCycles(snapshot.growingCycles);
+      } else if (source === 'restore') {
+        lastCommittedFingerprintRef.current.growing_cycles = fingerprintState([]);
+        setGrowingCycles([]);
       }
     });
   }, []);
@@ -1656,6 +1751,183 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
   }, []);
 
+  const growingCyclesRef = useRef(growingCycles);
+  growingCyclesRef.current = growingCycles;
+
+  const syncNextStageTaskForCycle = useCallback(
+    (cycle: GrowingCycle) => {
+      const todayIso = getTodayInTimeZone(weather.timezone);
+      const matchedPlant = cycle.plantId ? plants.find((p) => p.id === cycle.plantId) ?? null : null;
+      const draft = buildNextStageTaskDraft(cycle, {
+        language,
+        plant: matchedPlant
+      });
+      setTasks((prev) =>
+        applyCycleTaskSync(prev, cycle, draft, () => generateSafeId('task'), todayIso)
+      );
+    },
+    [language, plants, weather.timezone]
+  );
+
+  const addGrowingCycle = useCallback(
+    (input: {
+      plantId?: string | null;
+      plantName: string;
+      plantIcon?: string;
+      variety?: string;
+      seasonYear?: number;
+      method: GrowingCycleMethod;
+      initialStage?: Exclude<GrowingCycleStage, 'completed'>;
+      bedId?: string | null;
+      bedName?: string | null;
+      locationNote?: string;
+      plannedDate: string;
+      actualStageDate?: string;
+      notes?: string;
+    }): GrowingCycle => {
+      const created = createGrowingCycle(growingCyclesRef.current, {
+        ...input,
+        id: generateSafeId('cycle')
+      });
+      setGrowingCycles((prev) => [created, ...prev]);
+      syncNextStageTaskForCycle(created);
+      return created;
+    },
+    [syncNextStageTaskForCycle]
+  );
+
+  const advanceGrowingCycleStage = useCallback(
+    (
+      cycleId: string,
+      targetStage: Exclude<GrowingCycleStage, 'completed'>,
+      actualDate: string
+    ) => {
+      const current = growingCyclesRef.current.find((c) => c.id === cycleId);
+      if (!current) return;
+      const updated = transitionGrowingCycleStage(current, targetStage, actualDate);
+      setGrowingCycles((prev) => prev.map((c) => (c.id === cycleId ? updated : c)));
+      syncNextStageTaskForCycle(updated);
+    },
+    [syncNextStageTaskForCycle]
+  );
+
+  const updateGrowingCycle = useCallback(
+    (
+      cycleId: string,
+      patch: Partial<
+        Pick<
+          GrowingCycle,
+          'variety' | 'method' | 'bedId' | 'bedName' | 'locationNote' | 'plannedDate' | 'notes' | 'seasonYear'
+        >
+      >
+    ) => {
+      const nowIso = new Date().toISOString();
+      setGrowingCycles((prev) =>
+        prev.map((c) =>
+          c.id === cycleId
+            ? {
+                ...c,
+                ...patch,
+                updatedAt: nowIso
+              }
+            : c
+        )
+      );
+    },
+    []
+  );
+
+  const resowGrowingCycle = useCallback(
+    (
+      cycleId: string,
+      options?: {
+        plannedDate?: string;
+        initialStage?: Exclude<GrowingCycleStage, 'completed'>;
+        actualStageDate?: string;
+        bedId?: string | null;
+        bedName?: string | null;
+        notes?: string;
+      }
+    ): GrowingCycle | null => {
+      const source = growingCyclesRef.current.find((c) => c.id === cycleId);
+      if (!source) return null;
+      const todayIso = getTodayInTimeZone(weather.timezone);
+      const created = buildResowCycle(growingCyclesRef.current, source, {
+        id: generateSafeId('cycle'),
+        plannedDate: options?.plannedDate || todayIso,
+        initialStage: options?.initialStage ?? 'planned',
+        actualStageDate: options?.actualStageDate,
+        bedId: options?.bedId,
+        bedName: options?.bedName,
+        notes: options?.notes
+      });
+      setGrowingCycles((prev) => [created, ...prev]);
+      syncNextStageTaskForCycle(created);
+      return created;
+    },
+    [syncNextStageTaskForCycle, weather.timezone]
+  );
+
+  const closeGrowingCycle = useCallback(
+    (
+      cycleId: string,
+      input: {
+        outcome: GrowingCycleOutcome;
+        closedDate: string;
+        outcomeNote?: string;
+      }
+    ) => {
+      const current = growingCyclesRef.current.find((c) => c.id === cycleId);
+      if (!current) return;
+      const closed = closeGrowingCycleRecord(current, input);
+      setGrowingCycles((prev) => prev.map((c) => (c.id === cycleId ? closed : c)));
+      syncNextStageTaskForCycle(closed);
+    },
+    [syncNextStageTaskForCycle]
+  );
+
+  const deleteGrowingCycle = useCallback((cycleId: string) => {
+    setGrowingCycles((prev) => prev.filter((c) => c.id !== cycleId));
+    setTasks((prev) => prev.filter((t) => !(isCycleStageTask(t, cycleId) && !t.completed)));
+  }, []);
+
+  const copyGrowingCyclesToNextYear = useCallback(
+    (sourceYear: number, targetYear?: number) => {
+      const resolvedTargetYear = targetYear ?? sourceYear + 1;
+      const { created, skippedCount } = copySeasonPlanToNextYear(
+        growingCyclesRef.current,
+        sourceYear,
+        resolvedTargetYear,
+        () => generateSafeId('cycle')
+      );
+      if (created.length > 0) {
+        setGrowingCycles((prev) => [...created, ...prev]);
+        const todayIso = getTodayInTimeZone(weather.timezone);
+        setTasks((prevTasks) => {
+          let nextTasks = prevTasks;
+          for (const cycle of created) {
+            const matchedPlant = cycle.plantId ? plants.find((p) => p.id === cycle.plantId) ?? null : null;
+            const draft = buildNextStageTaskDraft(cycle, { language, plant: matchedPlant });
+            nextTasks = applyCycleTaskSync(
+              nextTasks,
+              cycle,
+              draft,
+              () => generateSafeId('task'),
+              todayIso
+            );
+          }
+          return nextTasks;
+        });
+      }
+      return {
+        createdCount: created.length,
+        skippedCount,
+        targetYear: resolvedTargetYear
+      };
+    },
+    [language, plants, weather.timezone]
+  );
+
   // Synchronize <html lang> with live user language preference
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -1799,7 +2071,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       cropRotation: createInitialCropRotationSnapshot(),
       microclimateProfile: MicroclimateEngine.calculateProfile([]),
       seedInventory: createInitialSeedInventorySnapshot(),
-      soilCare: createInitialSoilCareSnapshot()
+      soilCare: createInitialSoilCareSnapshot(),
+      growingCycles: []
     };
     replaceGardenState(defaultBackup, { source: 'restore' }).catch((err) => {
       console.error('[KÜLV] Reset to defaults persistence failed:', err);
@@ -1817,6 +2090,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       beds,
       tasks,
       journal,
+      growingCycles,
       settings,
       yardPlan,
       weather: localizedWeather,
@@ -1864,6 +2138,13 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       restoreTasksSnapshot,
       toggleTask,
       deleteTask,
+      addGrowingCycle,
+      advanceGrowingCycleStage,
+      updateGrowingCycle,
+      resowGrowingCycle,
+      closeGrowingCycle,
+      deleteGrowingCycle,
+      copyGrowingCyclesToNextYear,
       addJournalEntry,
       deleteJournalEntry,
       updateSettings,
@@ -1882,6 +2163,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       beds,
       tasks,
       journal,
+      growingCycles,
       settings,
       yardPlan,
       localizedWeather,
@@ -1929,6 +2211,13 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       restoreTasksSnapshot,
       toggleTask,
       deleteTask,
+      addGrowingCycle,
+      advanceGrowingCycleStage,
+      updateGrowingCycle,
+      resowGrowingCycle,
+      closeGrowingCycle,
+      deleteGrowingCycle,
+      copyGrowingCyclesToNextYear,
       addJournalEntry,
       deleteJournalEntry,
       updateSettings,

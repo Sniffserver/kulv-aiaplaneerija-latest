@@ -8,7 +8,8 @@ import {
   CropRotationSnapshot,
   MicroclimateProfileSnapshot,
   SeedInventorySnapshot,
-  SoilCareSnapshot
+  SoilCareSnapshot,
+  GrowingCycle
 } from '../types';
 import { DEFAULT_PLANTS } from '../data/defaultPlants';
 import { validateGardenBackup, validateGardenBackupObject } from '../lib/validation/backupSchema';
@@ -32,6 +33,7 @@ export interface GardenStateSnapshot {
   microclimateProfile?: MicroclimateProfileSnapshot;
   seedInventory?: SeedInventorySnapshot;
   soilCare?: SoilCareSnapshot;
+  growingCycles?: GrowingCycle[];
   schemaVersion: number;
 }
 
@@ -53,7 +55,8 @@ const MANAGED_STORE_KEYS = [
   'crop_rotation',
   'microclimate_profile',
   'seed_inventory',
-  'soil_care'
+  'soil_care',
+  'growing_cycles'
 ] as const;
 
 // In-memory mutex to prevent concurrent replacement race conditions
@@ -186,6 +189,7 @@ export async function replaceGardenState(
       microclimateProfile: data.microclimateProfile,
       seedInventory: data.seedInventory,
       soilCare: data.soilCare,
+      growingCycles: Array.isArray(data.growingCycles) ? data.growingCycles : [],
       schemaVersion: CURRENT_SCHEMA_VERSION
     };
 
@@ -243,6 +247,12 @@ export async function replaceGardenState(
       entriesToPersist.soil_care = snapshot.soilCare;
     } else if (options.source === 'restore') {
       keysToDelete.push('soil_care');
+    }
+
+    if (Array.isArray(snapshot.growingCycles)) {
+      entriesToPersist.growing_cycles = snapshot.growingCycles;
+    } else if (options.source === 'restore') {
+      keysToDelete.push('growing_cycles');
     }
 
     let commitResult;

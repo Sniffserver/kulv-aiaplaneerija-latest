@@ -17,6 +17,7 @@ import type {
   CropRotationSnapshot,
   GardenBackup,
   GardenBed,
+  GrowingCycle,
   JournalEntry,
   MicroclimateProfileSnapshot,
   Plant,
@@ -48,6 +49,7 @@ export interface CloudDocHashes {
   tasks: Record<string, string>;
   journal: Record<string, string>;
   customPlants: Record<string, string>;
+  growingCycles?: Record<string, string>;
   journalPhotos: Record<string, string>;
 }
 
@@ -59,6 +61,7 @@ export interface CloudExistingIndex {
   taskIds: Set<string>;
   journalIds: Set<string>;
   customPlantIds: Set<string>;
+  growingCycleIds?: Set<string>;
   journalPhotoIds?: Set<string>;
   docHashes?: CloudDocHashes;
 }
@@ -79,6 +82,7 @@ export interface GardenDomainCounts {
   shoppingItems: number;
   rotationRecords: number;
   soilRecords: number;
+  growingCycles: number;
 }
 
 export interface CloudGardenFetchResult {
@@ -96,6 +100,7 @@ export interface CloudGardenFetchResult {
     shoppingItems?: number;
     rotationRecords?: number;
     soilRecords?: number;
+    growingCycles?: number;
   };
 }
 
@@ -155,6 +160,19 @@ export interface CloudCustomPlantPayload {
   };
 }
 
+export interface CloudGrowingCyclePayload {
+  docId: string;
+  data: {
+    ownerId: string;
+    cycleId: string;
+    plantName: string;
+    seasonYear: number;
+    stage: GrowingCycle['stage'];
+    method: GrowingCycle['method'];
+    payload: Record<string, unknown>;
+  };
+}
+
 export interface CloudJournalPhotoPayload {
   docId: string;
   data: {
@@ -171,6 +189,7 @@ export interface CloudPayloadBundle {
   tasks: CloudTaskPayload[];
   journal: CloudJournalPayload[];
   customPlants: CloudCustomPlantPayload[];
+  growingCycles: CloudGrowingCyclePayload[];
   journalPhotos: CloudJournalPhotoPayload[];
 }
 
@@ -348,7 +367,8 @@ export function computeGardenDomainCounts(
       seedPackets: 0,
       shoppingItems: 0,
       rotationRecords: 0,
-      soilRecords: 0
+      soilRecords: 0,
+      growingCycles: 0
     };
   }
 
@@ -385,6 +405,10 @@ export function computeGardenDomainCounts(
     ? backup.soilCare.feedLogs.length
     : 0;
 
+  const growingCyclesCount = Array.isArray(backup.growingCycles)
+    ? backup.growingCycles.length
+    : 0;
+
   return {
     beds,
     tasks,
@@ -394,7 +418,8 @@ export function computeGardenDomainCounts(
     seedPackets,
     shoppingItems,
     rotationRecords: successionCount + historyCount,
-    soilRecords: soilChecksCount + compostCount + feedLogsCount
+    soilRecords: soilChecksCount + compostCount + feedLogsCount,
+    growingCycles: growingCyclesCount
   };
 }
 
@@ -542,7 +567,63 @@ export function buildCloudPayloadBundle(
       };
     });
 
-  return { core, beds, tasks, journal, customPlants, journalPhotos };
+  const VALID_CYCLE_STAGES = new Set<GrowingCycle['stage']>([
+    'planned',
+    'sown',
+    'germinated',
+    'transplanted',
+    'harvesting',
+    'completed'
+  ]);
+  const VALID_CYCLE_METHODS = new Set<GrowingCycle['method']>([
+    'indoor_start',
+    'direct_sow',
+    'purchased_seedling'
+  ]);
+  const seenCycleIds = new Set<string>();
+  const growingCycles: CloudGrowingCyclePayload[] = (backup.growingCycles || [])
+    .slice(0, CLOUD_QUERY_LIMIT)
+    .map((cycle, idx) => {
+      let docId = sanitizeFirestoreId(cycle.id, `cycle_${idx}`);
+      while (seenCycleIds.has(docId)) {
+        docId = sanitizeFirestoreId(`${docId}_${idx}`, 'cycle');
+      }
+      seenCycleIds.add(docId);
+      const safeStage: GrowingCycle['stage'] = VALID_CYCLE_STAGES.has(cycle.stage)
+        ? cycle.stage
+        : 'planned';
+      const safeMethod: GrowingCycle['method'] = VALID_CYCLE_METHODS.has(cycle.method)
+        ? cycle.method
+        : 'indoor_start';
+      const rawYear = Math.trunc(Number(cycle.seasonYear));
+      const safeYear =
+        Number.isFinite(rawYear) && rawYear >= 2000 && rawYear <= 2100
+          ? rawYear
+          : new Date().getFullYear();
+      const safePlantName = truncateCloudString(cycle.plantName, 120, 'Kultuur');
+      const normalizedCycle = stripUndefinedDeep({
+        ...cycle,
+        id: docId,
+        plantName: safePlantName,
+        seasonYear: safeYear,
+        stage: safeStage,
+        method: safeMethod
+      });
+      return {
+        docId,
+        data: {
+          ownerId,
+          cycleId: docId,
+          plantName: safePlantName,
+          seasonYear: safeYear,
+          stage: safeStage,
+          method: safeMethod,
+          payload: normalizedCycle as unknown as Record<string, unknown>
+        }
+      };
+    });
+
+  return { core, beds, tasks, journal, customPlants, growingCycles, journalPhotos };
 }
 
 function canonicalSerialize(value: unknown): string {
@@ -593,6 +674,10 @@ export function computeBundleDocHashes(bundle: CloudPayloadBundle): CloudDocHash
   for (const item of bundle.customPlants) {
     customPlants[item.docId] = computeStableDocHash(item.data);
   }
+  const growingCycles: Record<string, string> = {};
+  for (const item of bundle.growingCycles) {
+    growingCycles[item.docId] = computeStableDocHash(item.data);
+  }
   const journalPhotos: Record<string, string> = {};
   for (const item of bundle.journalPhotos) {
     journalPhotos[item.docId] = computeStableDocHash({
@@ -608,6 +693,7 @@ export function computeBundleDocHashes(bundle: CloudPayloadBundle): CloudDocHash
     tasks,
     journal,
     customPlants,
+    growingCycles,
     journalPhotos
   };
 }
@@ -627,6 +713,9 @@ export interface CloudSyncDiffPlan {
   customPlantsToSet: CloudCustomPlantPayload[];
   customPlantsToUpdate: CloudCustomPlantPayload[];
   customPlantsToDelete: string[];
+  growingCyclesToSet: CloudGrowingCyclePayload[];
+  growingCyclesToUpdate: CloudGrowingCyclePayload[];
+  growingCyclesToDelete: string[];
   photosToSet: CloudJournalPhotoPayload[];
   photosToUpdate: CloudJournalPhotoPayload[];
   photosToDelete: string[];
@@ -698,6 +787,12 @@ export function planCloudSyncDiff(
     prevHashes?.customPlants,
     nextHashes.customPlants
   );
+  const cyclesDiff = diffCollection(
+    bundle.growingCycles,
+    existing.growingCycleIds ?? new Set<string>(),
+    prevHashes?.growingCycles,
+    nextHashes.growingCycles ?? {}
+  );
   const photosDiff = diffCollection(
     bundle.journalPhotos,
     existing.journalPhotoIds ?? new Set<string>(),
@@ -719,6 +814,9 @@ export function planCloudSyncDiff(
     plantsDiff.toSet.length +
     plantsDiff.toUpdate.length +
     plantsDiff.toDelete.length +
+    cyclesDiff.toSet.length +
+    cyclesDiff.toUpdate.length +
+    cyclesDiff.toDelete.length +
     photosDiff.toSet.length +
     photosDiff.toUpdate.length +
     photosDiff.toDelete.length;
@@ -738,6 +836,9 @@ export function planCloudSyncDiff(
     customPlantsToSet: plantsDiff.toSet,
     customPlantsToUpdate: plantsDiff.toUpdate,
     customPlantsToDelete: plantsDiff.toDelete,
+    growingCyclesToSet: cyclesDiff.toSet,
+    growingCyclesToUpdate: cyclesDiff.toUpdate,
+    growingCyclesToDelete: cyclesDiff.toDelete,
     photosToSet: photosDiff.toSet,
     photosToUpdate: photosDiff.toUpdate,
     photosToDelete: photosDiff.toDelete,
@@ -767,6 +868,7 @@ export function computeGardenSyncFingerprint(backup: GardenBackup): string {
     tasks: sortById(normalized.tasks),
     journal: sortById(normalized.journal),
     customPlants: sortById(normalized.customPlants),
+    growingCycles: sortById(normalized.growingCycles),
     journalPhotos: photoSignatures
   });
 }
@@ -792,7 +894,8 @@ export function reconstructBackupFromCloudDocs(
   journalDocs: DocumentData[],
   customPlantDocs: DocumentData[],
   localJournal: JournalEntry[] = [],
-  journalPhotoDocs: DocumentData[] = []
+  journalPhotoDocs: DocumentData[] = [],
+  growingCycleDocs: DocumentData[] = []
 ): GardenBackup {
   const beds = bedDocs
     .map((d) => d.payload as GardenBed | undefined)
@@ -834,6 +937,10 @@ export function reconstructBackupFromCloudDocs(
     .filter((item): item is Plant => Boolean(item && typeof item === 'object'))
     .map((p) => ({ ...p, isCustom: true }));
 
+  const growingCycles = growingCycleDocs
+    .map((d) => d.payload as GrowingCycle | undefined)
+    .filter((item): item is GrowingCycle => Boolean(item && typeof item === 'object'));
+
   return {
     version: '2.0.0',
     exportedAt: timestampToIso(coreDoc.updatedAt) || new Date().toISOString(),
@@ -843,6 +950,7 @@ export function reconstructBackupFromCloudDocs(
     tasks,
     journal,
     customPlants,
+    growingCycles,
     ...(coreDoc.yardPlan ? { yardPlan: coreDoc.yardPlan as YardPlan } : {}),
     ...(coreDoc.cropRotation ? { cropRotation: coreDoc.cropRotation as CropRotationSnapshot } : {}),
     ...(coreDoc.microclimateProfile
@@ -874,6 +982,7 @@ export async function fetchCloudGarden(
   const tasksPath = `users/${uid}/tasks`;
   const journalPath = `users/${uid}/journal`;
   const plantsPath = `users/${uid}/customPlants`;
+  const cyclesPath = `users/${uid}/growingCycles`;
   const photosPath = `users/${uid}/journalPhotos`;
 
   const fetchCollection = async (
@@ -894,18 +1003,27 @@ export async function fetchCloudGarden(
     }
   };
 
-  const [profileSnapResult, coreSnapResult, bedRows, taskRows, journalRows, plantRows, photoRows] =
-    await Promise.all([
-      getDoc(doc(db, 'users', uid)).catch((err) => handleFirestoreError(err, OperationType.GET, profilePath)),
-      getDoc(doc(db, 'users', uid, 'gardenState', 'core')).catch((err) =>
-        handleFirestoreError(err, OperationType.GET, corePath)
-      ),
-      fetchCollection('beds', bedsPath),
-      fetchCollection('tasks', tasksPath),
-      fetchCollection('journal', journalPath),
-      fetchCollection('customPlants', plantsPath),
-      fetchCollection('journalPhotos', photosPath, CLOUD_PHOTO_QUERY_LIMIT)
-    ]);
+  const [
+    profileSnapResult,
+    coreSnapResult,
+    bedRows,
+    taskRows,
+    journalRows,
+    plantRows,
+    cycleRows,
+    photoRows
+  ] = await Promise.all([
+    getDoc(doc(db, 'users', uid)).catch((err) => handleFirestoreError(err, OperationType.GET, profilePath)),
+    getDoc(doc(db, 'users', uid, 'gardenState', 'core')).catch((err) =>
+      handleFirestoreError(err, OperationType.GET, corePath)
+    ),
+    fetchCollection('beds', bedsPath),
+    fetchCollection('tasks', tasksPath),
+    fetchCollection('journal', journalPath),
+    fetchCollection('customPlants', plantsPath),
+    fetchCollection('growingCycles', cyclesPath),
+    fetchCollection('journalPhotos', photosPath, CLOUD_PHOTO_QUERY_LIMIT)
+  ]);
 
   const profileExists = profileSnapResult.exists();
   let profileHash: string | undefined;
@@ -928,7 +1046,8 @@ export async function fetchCloudGarden(
         journalRows.map((r) => r.data),
         plantRows.map((r) => r.data),
         localJournal,
-        photoRows.map((r) => r.data)
+        photoRows.map((r) => r.data),
+        cycleRows.map((r) => r.data)
       )
     : null;
 
@@ -942,6 +1061,7 @@ export async function fetchCloudGarden(
     taskIds: new Set(taskRows.map((r) => r.id)),
     journalIds: new Set(journalRows.map((r) => r.id)),
     customPlantIds: new Set(plantRows.map((r) => r.id)),
+    growingCycleIds: new Set(cycleRows.map((r) => r.id)),
     journalPhotoIds: new Set(photoRows.map((r) => r.id)),
     ...(docHashes ? { docHashes } : {})
   };
@@ -958,6 +1078,7 @@ export async function fetchCloudGarden(
       tasks: taskRows.length,
       journal: journalRows.length,
       customPlants: plantRows.length,
+      growingCycles: cycleRows.length,
       photos: photoRows.length,
       seedPackets: domainCounts.seedPackets,
       shoppingItems: domainCounts.shoppingItems,
@@ -997,6 +1118,7 @@ export async function pushGardenToCloud(
   const nextTaskIds = new Set(bundle.tasks.map((item) => item.docId));
   const nextJournalIds = new Set(bundle.journal.map((item) => item.docId));
   const nextPlantIds = new Set(bundle.customPlants.map((item) => item.docId));
+  const nextCycleIds = new Set(bundle.growingCycles.map((item) => item.docId));
   const nextPhotoIds = new Set(bundle.journalPhotos.map((item) => item.docId));
 
   const displayName = userProfile.displayName?.trim().slice(0, 120);
@@ -1014,6 +1136,7 @@ export async function pushGardenToCloud(
       taskIds: nextTaskIds,
       journalIds: nextJournalIds,
       customPlantIds: nextPlantIds,
+      growingCycleIds: nextCycleIds,
       journalPhotoIds: nextPhotoIds,
       docHashes: diff.nextHashes
     };
@@ -1223,6 +1346,42 @@ export async function pushGardenToCloud(
     });
   }
 
+  // 6b. Crop Growing Cycles (`users/{uid}/growingCycles/{cycleId}`, diff-aware)
+  for (const item of diff.growingCyclesToUpdate) {
+    ops.push({
+      kind: 'update',
+      path: `users/${uid}/growingCycles/${item.docId}`,
+      ref: doc(db, 'users', uid, 'growingCycles', item.docId),
+      data: {
+        plantName: item.data.plantName,
+        seasonYear: item.data.seasonYear,
+        stage: item.data.stage,
+        method: item.data.method,
+        payload: item.data.payload,
+        updatedAt: serverTimestamp()
+      }
+    });
+  }
+  for (const item of diff.growingCyclesToSet) {
+    ops.push({
+      kind: 'set',
+      path: `users/${uid}/growingCycles/${item.docId}`,
+      ref: doc(db, 'users', uid, 'growingCycles', item.docId),
+      data: {
+        ...item.data,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }
+    });
+  }
+  for (const oldId of diff.growingCyclesToDelete) {
+    ops.push({
+      kind: 'delete',
+      path: `users/${uid}/growingCycles/${oldId}`,
+      ref: doc(db, 'users', uid, 'growingCycles', oldId)
+    });
+  }
+
   // 7. Compressed Journal Photos (`users/{uid}/journalPhotos/{entryId}`, diff-aware)
   for (const item of diff.photosToUpdate) {
     ops.push({
@@ -1284,6 +1443,7 @@ export async function pushGardenToCloud(
     taskIds: nextTaskIds,
     journalIds: nextJournalIds,
     customPlantIds: nextPlantIds,
+    growingCycleIds: nextCycleIds,
     journalPhotoIds: nextPhotoIds,
     docHashes: diff.nextHashes
   };

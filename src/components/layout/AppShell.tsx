@@ -1470,6 +1470,7 @@ export const AppShell: React.FC = () => {
                   seedFocusRequest={calendarSeedFocusRequest}
                   weeklyFocusRequest={calendarWeeklyFocusRequest}
                   careFocusRequest={calendarCareFocusRequest}
+                  sampleGardenMode={sampleGardenMode}
                 />
               )}
 

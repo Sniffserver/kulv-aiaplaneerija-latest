@@ -116,7 +116,8 @@ const AUTO_SYNC_DEBOUNCE_MS = 2200;
 
 export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, authReady, isAvailable } = useAuth();
-  const { settings, beds, journal, tasks, plants, microclimateProfile, language, isHydrated } = useGarden();
+  const { settings, beds, journal, tasks, growingCycles, plants, microclimateProfile, language, isHydrated } =
+    useGarden();
   const yardPlan = useYardStore((state) => state.plan);
   const soilCareUpdatedAt = useSoilCareStore((state) => state.updatedAt);
   const seedPackets = useSeedInventoryStore((state) => state.packets);
@@ -175,9 +176,10 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       cropRotation,
       microclimateProfile,
       seedInventory,
-      soilCare
+      soilCare,
+      growingCycles
     };
-  }, [settings, beds, journal, tasks, plants, microclimateProfile]);
+  }, [settings, beds, journal, tasks, growingCycles, plants, microclimateProfile]);
 
   const executePush = useCallback(
     async (force = false) => {
@@ -521,6 +523,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     beds,
     journal,
     tasks,
+    growingCycles,
     plants,
     microclimateProfile,
     yardPlan,

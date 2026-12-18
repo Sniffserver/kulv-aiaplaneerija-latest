@@ -7,6 +7,7 @@ import { SoilType } from '../logic/irrigationAdvisor';
 import { GardenBed, Plant } from '../types';
 import { formatEtDecimal } from '../i18n/estonianGrammar';
 import { CalendarUpcomingTasksPanel } from '../components/calendar/CalendarUpcomingTasksPanel';
+import { GrowingCyclesPanel } from '../components/calendar/GrowingCyclesPanel';
 
 const PlantDetailDialog = lazyWithRetry(() =>
   import('../components/dialogs/PlantDetailDialog').then((m) => ({ default: m.PlantDetailDialog }))
@@ -79,6 +80,7 @@ import {
   ChevronUp,
   Sparkles,
   Printer,
+  Repeat,
   X
 } from 'lucide-react';
 import { GddEngine } from '../logic/gddEngine';
@@ -191,6 +193,7 @@ interface CalendarScreenProps {
   seedFocusRequest?: CalendarSeedFocusRequest | null;
   weeklyFocusRequest?: CalendarWeeklyFocusRequest | null;
   careFocusRequest?: CalendarCareFocusRequest | null;
+  sampleGardenMode?: boolean;
 }
 
 interface TimelineRowEntry {
@@ -204,12 +207,14 @@ interface TimelineRowEntry {
 export const CalendarScreen: React.FC<CalendarScreenProps> = ({
   seedFocusRequest,
   weeklyFocusRequest,
-  careFocusRequest
+  careFocusRequest,
+  sampleGardenMode = false
 }) => {
   const {
     plants = [],
     beds = [],
     tasks = [],
+    growingCycles = [],
     yardPlan,
     settings,
     updateSettings,
@@ -227,14 +232,20 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
     removeTasksByIds,
     completeTasksBatch,
     deferTasksBatch,
-    restoreTasksSnapshot
+    restoreTasksSnapshot,
+    addGrowingCycle,
+    advanceGrowingCycleStage,
+    resowGrowingCycle,
+    closeGrowingCycle,
+    deleteGrowingCycle,
+    copyGrowingCyclesToNextYear
   } = useGarden();
 
   const isEn = language === 'en';
   const monthNames = isEn ? MONTH_NAMES_EN : MONTH_NAMES_ET;
   const comfortPrefs = useComfortPreferences();
 
-  const [viewMode, setViewMode] = useState<'gantt' | 'weekly' | 'care' | 'cards' | 'seeds'>(() =>
+  const [viewMode, setViewMode] = useState<'gantt' | 'cycles' | 'weekly' | 'care' | 'cards' | 'seeds'>(() =>
     careFocusRequest ? 'care' : weeklyFocusRequest ? 'weekly' : seedFocusRequest ? 'seeds' : 'gantt'
   );
   const [careSubMode, setCareSubMode] = useState<CareWorkspaceSubTab>(
@@ -563,6 +574,19 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               <button
                 type="button"
                 role="tab"
+                data-testid="calendar_tab_cycles"
+                aria-selected={viewMode === 'cycles'}
+                onClick={() => setViewMode('cycles')}
+                className={`kulv-segmented-control__item whitespace-nowrap ${
+                  viewMode === 'cycles' ? 'kulv-segmented-control__item--active' : ''
+                }`}
+              >
+                <Repeat size={15} aria-hidden="true" />
+                <span>{language === 'en' ? 'Growing Cycles' : 'Kasvatustsüklid'}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
                 data-testid="calendar_tab_weekly"
                 aria-selected={viewMode === 'weekly'}
                 onClick={() => setViewMode('weekly')}
@@ -622,21 +646,25 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 ? isEn
                   ? 'See every crop’s indoor start, outdoor sowing, and harvest windows across the whole year.'
                   : 'Näed ühe pilguga kogu aasta ettekülvi-, istutus- ja saagiaegu.'
-                : viewMode === 'weekly'
+                : viewMode === 'cycles'
                   ? isEn
-                    ? 'Focus on one week at a time and turn sowing steps into doable tasks.'
-                    : 'Keskendu ühele nädalale korraga ja lisa külvisammud oma tööde hulka.'
-                  : viewMode === 'care'
+                    ? 'Track each individual sowing or planting from planned date to outcome, re-sow separately, and copy plans into next year.'
+                    : 'Jälgi iga konkreetset külvi või istutust plaanist tulemuseni, tee korduskülve eraldi kirjetena ja kopeeri plaan järgmisse aastasse.'
+                  : viewMode === 'weekly'
                     ? isEn
-                      ? 'Manage rain-aware bed watering, four-season Estonian orchard & berry care, and soil pH, compost batches, and organic fertilizers.'
-                      : 'Halda vihmapõhist peenarde kastmist, Eesti viljapuude ja marjapõõsaste aastaringset hooldust ning mulla pH-d, komposti ja maheväetisi.'
-                    : viewMode === 'cards'
+                      ? 'Focus on one week at a time and turn sowing steps into doable tasks.'
+                      : 'Keskendu ühele nädalale korraga ja lisa külvisammud oma tööde hulka.'
+                    : viewMode === 'care'
                       ? isEn
-                        ? 'Browse calm crop cards with exact sowing and transplant dates.'
-                        : 'Sirvi taimekaarte koos täpsete külvi- ja istutuskuupäevadega.'
-                      : isEn
-                        ? 'Check your seed packets and build a simple shopping list for missing varieties.'
-                        : 'Kontrolli oma seemnevaru ja kogu puuduvad sordid ostunimekirja.'}
+                        ? 'Manage rain-aware bed watering, four-season Estonian orchard & berry care, and soil pH, compost batches, and organic fertilizers.'
+                        : 'Halda vihmapõhist peenarde kastmist, Eesti viljapuude ja marjapõõsaste aastaringset hooldust ning mulla pH-d, komposti ja maheväetisi.'
+                      : viewMode === 'cards'
+                        ? isEn
+                          ? 'Browse calm crop cards with exact sowing and transplant dates.'
+                          : 'Sirvi taimekaarte koos täpsete külvi- ja istutuskuupäevadega.'
+                        : isEn
+                          ? 'Check your seed packets and build a simple shopping list for missing varieties.'
+                          : 'Kontrolli oma seemnevaru ja kogu puuduvad sordid ostunimekirja.'}
             </p>
           </div>
 
@@ -1335,8 +1363,25 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
         </>
       )}
 
-      {/* VIEW 0: WEEKLY TASK SCHEDULER */}
-      {viewMode === 'weekly' ? (
+      {/* VIEW 0: GROWING CYCLES & WEEKLY TASK SCHEDULER */}
+      {viewMode === 'cycles' ? (
+        <GrowingCyclesPanel
+          cycles={growingCycles}
+          plants={plants}
+          beds={beds}
+          tasks={tasks}
+          todayIso={tallinnToday.isoDate}
+          currentYear={tallinnToday.year}
+          language={isEn ? 'en' : 'et'}
+          sampleGardenMode={sampleGardenMode}
+          onAddCycle={addGrowingCycle}
+          onAdvanceStage={advanceGrowingCycleStage}
+          onResowCycle={resowGrowingCycle}
+          onCloseCycle={closeGrowingCycle}
+          onDeleteCycle={deleteGrowingCycle}
+          onCopyPlanToNextYear={copyGrowingCyclesToNextYear}
+        />
+      ) : viewMode === 'weekly' ? (
         <Suspense fallback={<CalendarPanelFallback />}>
           <WeeklyTaskScheduler
             beds={beds}

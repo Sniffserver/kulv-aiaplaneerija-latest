@@ -214,6 +214,12 @@ export const taskSchema = z.object({
   dueDate: z.string(),
   category: z.enum(['sow', 'water', 'plant', 'feed', 'harvest', 'general']),
   plantId: z.string().nullable().optional(),
+  bedId: z.string().nullable().optional(),
+  bedName: z.string().nullable().optional(),
+  milestoneKey: z.string().nullable().optional(),
+  source: z.enum(['manual', 'milestone']).optional(),
+  reminderEnabled: z.boolean().optional(),
+  reminderTime: z.string().nullable().optional(),
   createdAt: z.string()
 });
 
@@ -453,6 +459,38 @@ export const soilCareBackupSchema = z.object({
   updatedAt: z.string().optional()
 });
 
+export const growingCycleStageDatesSchema = z.object({
+  sown: z.string().optional(),
+  germinated: z.string().optional(),
+  transplanted: z.string().optional(),
+  harvesting: z.string().optional(),
+  completed: z.string().optional()
+});
+
+export const growingCycleSchema = z.object({
+  id: z.string().min(1),
+  plantId: z.string().nullable().optional().default(null),
+  plantName: z.string().min(1),
+  plantIcon: z.string().default('🌱'),
+  variety: z.string().default(''),
+  sowingNumber: z.number().int().min(1).max(999),
+  seasonYear: z.number().int().min(2000).max(2100),
+  method: z.enum(['indoor_start', 'direct_sow', 'purchased_seedling']),
+  stage: z.enum(['planned', 'sown', 'germinated', 'transplanted', 'harvesting', 'completed']),
+  bedId: z.string().nullable().optional().default(null),
+  bedName: z.string().nullable().optional().default(null),
+  locationNote: z.string().optional(),
+  plannedDate: z.string().min(1),
+  actualDates: growingCycleStageDatesSchema.default({}),
+  outcome: z.enum(['harvested', 'did_not_germinate', 'weather', 'pests', 'other']).nullable().optional(),
+  outcomeNote: z.string().optional(),
+  notes: z.string().optional(),
+  copiedFromCycleId: z.string().nullable().optional(),
+  resownFromCycleId: z.string().nullable().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string()
+});
+
 export const gardenBackupSchema = z.object({
   version: z.string(),
   exportedAt: z.string(),
@@ -466,7 +504,8 @@ export const gardenBackupSchema = z.object({
   cropRotation: cropRotationBackupSchema.optional(),
   microclimateProfile: microclimateBackupSchema.optional(),
   seedInventory: seedInventoryBackupSchema.optional(),
-  soilCare: soilCareBackupSchema.optional()
+  soilCare: soilCareBackupSchema.optional(),
+  growingCycles: z.array(growingCycleSchema).max(500).optional()
 });
 
 export function validateGardenBackupObject(parsed: unknown): {
