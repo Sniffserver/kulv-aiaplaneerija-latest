@@ -192,7 +192,7 @@ export function buildIsolatedSampleGarden(language: 'et' | 'en', todayIso: strin
         ? 'Sample greenhouse bed with tomatoes and basil.'
         : 'Näidiskasvuhoone tomatite ja basiilikuga.',
       calculatedSunHours: 9,
-      structure: 'greenhouse',
+      structure: 'raised',
       plantings: [
         {
           id: 'sample_cell_4',

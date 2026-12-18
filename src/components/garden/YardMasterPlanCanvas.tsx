@@ -816,7 +816,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                       setDraggingVertexIdx(null);
                       setDrawError(null);
                     } else {
-                      selection.selectEntity(selection.selectedEntity!.id);
+                      selection.setSelectedEntityId(selection.selectedEntity!.id);
                     }
                   }}
                   className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"

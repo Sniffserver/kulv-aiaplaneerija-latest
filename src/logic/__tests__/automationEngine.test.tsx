@@ -26,10 +26,12 @@ function makeCycle(overrides: Partial<GrowingCycle> = {}): GrowingCycle {
     id: 'cycle_1',
     plantId: 'tomato',
     plantName: 'Tomat',
-    varietyName: 'Malle',
+    plantIcon: '🍅',
+    variety: 'Malle',
+    sowingNumber: 1,
     bedId: 'bed_1',
     bedName: 'Kasvuhoone',
-    method: 'indoor_sow',
+    method: 'indoor_start',
     stage: 'sown',
     plannedDate: '2026-03-10',
     actualDates: {
@@ -47,31 +49,41 @@ function makeBed(overrides: Partial<GardenBed> = {}): GardenBed {
     id: 'bed_1',
     name: 'Kõrgpeenar 1',
     type: 'raisedBed',
+    x: 1,
+    y: 1,
     width: 1.5,
     length: 4.0,
+    height: 0.4,
+    rotation: 0,
     coverType: 'none',
-    soilHeightM: 0.4,
+    notes: '',
+    calculatedSunHours: 8,
     plantings: [
       {
         id: 'p_inside',
+        bedId: 'bed_1',
         plantId: 'carrot',
         plantName: 'Porgand',
         plantIcon: '🥕',
         gridX: 1,
         gridY: 0,
-        plantedDate: '2026-05-01'
+        year: 2026,
+        dateAdded: '2026-05-01'
       },
       {
         id: 'p_outside_grid',
+        bedId: 'bed_1',
         plantId: 'tomato',
         plantName: 'Tomat',
         plantIcon: '🍅',
         gridX: 7,
         gridY: 2,
-        plantedDate: '2026-05-01'
+        year: 2026,
+        dateAdded: '2026-05-01'
       },
       {
         id: 'p_outside_free',
+        bedId: 'bed_1',
         plantId: 'basil',
         plantName: 'Basiilik',
         plantIcon: '🌿',
@@ -80,7 +92,8 @@ function makeBed(overrides: Partial<GardenBed> = {}): GardenBed {
         placementMode: 'free',
         xCm: 360,
         yCm: 110,
-        plantedDate: '2026-05-01'
+        year: 2026,
+        dateAdded: '2026-05-01'
       }
     ],
     ...overrides
@@ -89,16 +102,20 @@ function makeBed(overrides: Partial<GardenBed> = {}): GardenBed {
 
 function makeWeather(overrides: Partial<WeatherInfo> = {}): WeatherInfo {
   return {
+    locationName: 'Tartu',
+    lat: 58.378,
+    lng: 26.729,
     temperature: 9,
     tempMin: -1,
     tempMax: 12,
-    humidity: 72,
+    relativeHumidity: 72,
     windSpeed: 3,
     precipitation: 0,
     weatherCode: 1,
     weatherDescription: 'Selge',
-    locationName: 'Tartu',
-    isNight: false,
+    icon: '☀️',
+    alerts: [],
+    tips: [],
     source: 'live',
     fetchedAtIso: new Date().toISOString(),
     dailyForecast: [
@@ -109,6 +126,8 @@ function makeWeather(overrides: Partial<WeatherInfo> = {}): WeatherInfo {
         tempMax: 12,
         precipitationSum: 0,
         weatherCode: 1,
+        weatherDescription: 'Selge',
+        icon: '❄️',
         frostRisk: 'moderate'
       }
     ],
@@ -140,7 +159,8 @@ describe('automationEngine — domain event idempotency & safety boundaries', ()
       category: 'plant',
       scheduleSource: 'user_fixed',
       linkedCycleId: 'cycle_1',
-      milestoneKey: 'cycle:cycle_1:stage:germinated'
+      milestoneKey: 'cycle:cycle_1:stage:germinated',
+      createdAt: '2026-03-10'
     };
 
     // 1. Initial sowing.recorded
@@ -242,7 +262,8 @@ describe('automationEngine — domain event idempotency & safety boundaries', ()
       title: 'Korrasta kompostikast',
       completed: false,
       dueDate: '2026-05-01',
-      category: 'general'
+      category: 'general',
+      createdAt: '2026-04-20'
     };
     const transplantTask: Task = {
       id: 't_transplant',
@@ -252,7 +273,8 @@ describe('automationEngine — domain event idempotency & safety boundaries', ()
       category: 'plant',
       milestoneKey: 'cycle:cycle_1:stage:transplanted',
       linkedCycleId: 'cycle_1',
-      scheduleSource: 'relative_to_event'
+      scheduleSource: 'relative_to_event',
+      createdAt: '2026-04-10'
     };
 
     // Transplant updates bed & completes ONLY linked transplant task
@@ -327,7 +349,8 @@ describe('automationEngine — domain event idempotency & safety boundaries', ()
             category: 'harvest',
             linkedCycleId: 'cycle_1',
             milestoneKey: 'cycle:cycle_1:stage:harvesting',
-            scheduleSource: 'relative_to_event'
+            scheduleSource: 'relative_to_event',
+            createdAt: '2026-07-15'
           }
         ],
         journal: harvested.journal,
@@ -348,7 +371,7 @@ describe('automationEngine — domain event idempotency & safety boundaries', ()
     expect(closed.journal.some((j) => j.sourceEventKey === 'cycle:cycle_1:completed')).toBe(true);
   });
 
-  it('accurately recalculates net area and soil volume on bed resize and detects out-of-bounds plantings without silently moving or deleting them', () => {
+  it('accurately recalculates net area and soil volume on bed resize and detects out-of-bounds grid, free, and circular plantings without moving or deleting them', () => {
     const prevBed = makeBed({ width: 1.5, length: 4.0 }); // 6.0 m²
     const nextBed = makeBed({ width: 1.0, length: 2.0 }); // 2.0 m²
 
@@ -364,6 +387,47 @@ describe('automationEngine — domain event idempotency & safety boundaries', ()
     expect(impact.summaryEt).toContain('Vaata paigutust');
     // Non-destructive guarantee: plantings remain intact on nextBed
     expect(nextBed.plantings).toHaveLength(3);
+
+    // Circular bed: free-placed plant at corner (10cm, 10cm) is inside bounding box but outside circle
+    const circleBed = makeBed({
+      width: 2.0,
+      length: 2.0,
+      geometry: { type: 'circle', radius: 1.0 },
+      plantings: [
+        {
+          id: 'p_center',
+          bedId: 'bed_1',
+          plantId: 'carrot',
+          plantName: 'Porgand',
+          plantIcon: '🥕',
+          gridX: 0,
+          gridY: 0,
+          placementMode: 'free',
+          xCm: 100,
+          yCm: 100,
+          year: 2026,
+          dateAdded: '2026-05-01'
+        },
+        {
+          id: 'p_corner_outside_circle',
+          bedId: 'bed_1',
+          plantId: 'basil',
+          plantName: 'Basiilik',
+          plantIcon: '🌿',
+          gridX: 0,
+          gridY: 0,
+          placementMode: 'free',
+          xCm: 10,
+          yCm: 10,
+          year: 2026,
+          dateAdded: '2026-05-01'
+        }
+      ]
+    });
+    const circleImpact = evaluateBedResizeImpact(prevBed, circleBed, '2026-05-02T12:30:00.000Z');
+    expect(circleImpact.outOfBoundsPlantings.map((p) => p.plantingId)).toEqual([
+      'p_corner_outside_circle'
+    ]);
 
     // Expanding bed from 3 m to 4 m reports all plantings fit with updated metrics
     const expanded = dispatchGardenEvent(makeBaseState(), {
@@ -388,7 +452,8 @@ describe('automationEngine — domain event idempotency & safety boundaries', ()
         dueDate: '2026-05-01',
         category: 'general',
         milestoneKey: 'weather:frost:2026-05-01',
-        scheduleSource: 'weather_based'
+        scheduleSource: 'weather_based',
+        createdAt: '2026-04-30'
       },
       {
         id: 't_dup_1',
@@ -397,7 +462,8 @@ describe('automationEngine — domain event idempotency & safety boundaries', ()
         dueDate: '2026-05-15',
         category: 'general',
         milestoneKey: 'cycle:c_open:stage:germinated',
-        scheduleSource: 'relative_to_event'
+        scheduleSource: 'relative_to_event',
+        createdAt: '2026-05-05'
       },
       {
         id: 't_dup_2',
@@ -406,7 +472,8 @@ describe('automationEngine — domain event idempotency & safety boundaries', ()
         dueDate: '2026-05-15',
         category: 'general',
         milestoneKey: 'cycle:c_open:stage:germinated',
-        scheduleSource: 'relative_to_event'
+        scheduleSource: 'relative_to_event',
+        createdAt: '2026-05-05'
       },
       {
         id: 't_closed_cycle',
@@ -415,7 +482,8 @@ describe('automationEngine — domain event idempotency & safety boundaries', ()
         dueDate: '2026-05-20',
         category: 'plant',
         linkedCycleId: 'c_closed',
-        scheduleSource: 'relative_to_event'
+        scheduleSource: 'relative_to_event',
+        createdAt: '2026-05-01'
       },
       {
         id: 't_manual_overdue',
@@ -423,7 +491,8 @@ describe('automationEngine — domain event idempotency & safety boundaries', ()
         completed: false,
         dueDate: '2026-05-05',
         category: 'general',
-        scheduleSource: 'user_fixed'
+        scheduleSource: 'user_fixed',
+        createdAt: '2026-05-01'
       }
     ];
 
@@ -467,6 +536,8 @@ describe('automationEngine — domain event idempotency & safety boundaries', ()
             tempMax: 11,
             precipitationSum: 0,
             weatherCode: 1,
+            weatherDescription: 'Külm selge öö',
+            icon: '❄️',
             frostRisk: 'severe'
           }
         ]
@@ -608,18 +679,15 @@ describe('AutomationActivityLogPanel — chronological list, clarity & accessibi
       '2 aegunud või korduvat'
     );
 
-    // Verify chronological descending order (newest first)
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(2);
     expect(items[0].textContent).toContain('Materjalide hinnang uuendatud');
     expect(items[1].textContent).toContain('Märgiti külv');
 
-    // Verify no technical clutter (no rule IDs, no version strings, no filter controls)
     expect(container.textContent).not.toContain('cycle_sowing_sync');
     expect(container.textContent).not.toContain(`v${AUTOMATION_RULE_VERSION}`);
     expect(screen.queryByTestId('automation_log_filter_all')).toBeNull();
 
-    // Clear button works
     fireEvent.click(screen.getByTestId('automation_log_clear_btn'));
     expect(onClear).toHaveBeenCalledTimes(1);
 

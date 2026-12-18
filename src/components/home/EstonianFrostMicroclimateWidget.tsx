@@ -149,7 +149,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
   );
 
   const severityMeta = (level: FrostSeverityLevel): { label: string; textClass: string; icon: React.ReactNode } => {
-    if (!provenance.isDataReliable && level === 'low') {
+    if (!provenance.isDataReliable && level === 'none') {
       return {
         label: isEn ? provenance.noAlertLabelEn : provenance.noAlertLabelEt,
         textClass: 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]',

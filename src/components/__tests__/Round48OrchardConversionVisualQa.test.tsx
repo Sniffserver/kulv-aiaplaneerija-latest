@@ -256,7 +256,9 @@ describe('Round 48: Estonian Orchard Planner, Conversion Polish & Visual QA', ()
       });
 
       fireEvent.click(screen.getByTestId('care_subtab_watering'));
-      expect(screen.queryByTestId('orchard_perennial_care_panel')).toBeNull();
+      await waitFor(() => {
+        expect(screen.queryByTestId('orchard_perennial_care_panel')).toBeNull();
+      });
     });
   });
 

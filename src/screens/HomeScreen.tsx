@@ -1413,7 +1413,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* Isolated Sample Garden Preview (Read-Only, Strictly Separate From Real Garden) */}
       {isSampleActive && (() => {
-        const sample = buildIsolatedSampleGarden(langCode, todayStr);
+        const sample = buildIsolatedSampleGarden(langCode, todayDateIso);
         return (
           <section
             data-testid="home_sample_garden_preview"

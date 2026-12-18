@@ -953,7 +953,8 @@ export const GrowingCyclesPanel: React.FC<GrowingCyclesPanelProps> = ({
                     >
                       <BotanicalPlantIcon
                         plantId={cycle.plantId || cycle.plantName}
-                        fallbackEmoji={cycle.plantIcon}
+                        plantName={cycle.plantName}
+                        plantIcon={cycle.plantIcon}
                         size={22}
                       />
                     </div>

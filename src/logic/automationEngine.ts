@@ -199,7 +199,7 @@ export function evaluateBedResizeImpact(
 
       const placementCheck = outsideRect
         ? { inside: false, reason: 'outside' as const }
-        : evaluateBedCmPlacement(planting.xCm, planting.yCm, nextBed);
+        : evaluateBedCmPlacement(nextBed, planting.xCm, planting.yCm);
 
       if (!placementCheck.inside) {
         outOfBoundsPlantings.push({

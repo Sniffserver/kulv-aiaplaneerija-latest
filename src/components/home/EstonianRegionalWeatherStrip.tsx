@@ -29,7 +29,7 @@ import {
   getEstonianCountyProfile
 } from '../../logic/estonianRegions';
 import { ESTONIAN_REGIONS } from '../../logic/estonianFrostEngine';
-import { UpcomingFrostAlert } from '../../services/reminderService';
+import { UpcomingFrostSummary } from '../../services/reminderService';
 import { BotanicalVignetteImage } from '../common/BotanicalOrnaments';
 import type { MicroclimateProfile } from '../../logic/microclimateEngine';
 import { resolveWeatherProvenance } from '../../logic/weatherProvenance';
@@ -127,7 +127,7 @@ export interface EstonianRegionalWeatherStripProps {
   onSelectCounty: (profile: EstonianCountyProfile) => void;
   isWeatherLoading?: boolean;
   onRefreshWeather?: () => void;
-  upcomingFrostAlert?: UpcomingFrostAlert | null;
+  upcomingFrostAlert?: UpcomingFrostSummary | null;
   onAddFrostProtectionTask?: (targetDay: DailyForecastItem) => void;
   onExportFrostIcs?: () => void;
   onSnoozeFrostToday?: () => void;

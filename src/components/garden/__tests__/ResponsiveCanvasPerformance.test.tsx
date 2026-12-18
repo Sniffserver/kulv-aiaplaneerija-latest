@@ -289,6 +289,9 @@ describe('Responsive UX and Performance (Canvas, Companion Overlays & Inspector)
     const plan: YardPlan = {
       id: 'plan_1',
       name: 'Aed',
+      schemaVersion: 2,
+      units: 'metric',
+      northAngleDeg: 0,
       widthM: 20,
       lengthM: 25,
       entities: [],
@@ -332,11 +335,15 @@ describe('Responsive UX and Performance (Canvas, Companion Overlays & Inspector)
     // 1. Free-placement incremental single-node drag
     const spacingNodes: SpacingNode[] = SAMPLE_PLANTINGS.map((planting) => ({
       planting,
+      plant: DEFAULT_PLANTS.find((p) => p.id === planting.plantId) ?? null,
       xCm: planting.xCm ?? 40,
       yCm: planting.yCm ?? 30,
       spacingCm: 30,
+      rowSpacingCm: 30,
       radiusCm: 15,
+      canopyTier: 'medium' as const,
       isCrowded: false,
+      crowdCount: 0,
       overlapsWith: []
     }));
 

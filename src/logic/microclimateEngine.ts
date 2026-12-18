@@ -20,6 +20,7 @@ export interface MicroclimateProfile {
   lastCalibratedDate?: string;
   samples?: MicroclimateSample[];
   dataProvenance?: 'uncalibrated_default' | 'user_measured';
+  openBedSamplesCount?: number;
   greenhouseSamplesCount?: number;
   greenhouseAverageNightOffset?: number | null;
   coldFrameSamplesCount?: number;

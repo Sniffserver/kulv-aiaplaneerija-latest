@@ -35,40 +35,52 @@ const SAMPLE_PLANTS: Plant[] = [
     name: 'Porgand',
     nameEn: 'Carrot',
     scientificName: 'Daucus carota',
-    category: 'Juurviljad',
+    family: 'Juurviljad',
     icon: '🥕',
+    varieties: ['Nantes 2'],
+    optimalSowDateStart: '04-20',
+    optimalPlantOutDate: '04-20',
+    optimalHarvestDate: '08-15',
     spacingCm: 5,
-    sowIndoorStart: 0,
-    sowIndoorEnd: 0,
-    sowOutdoorStart: 4,
-    sowOutdoorEnd: 6,
-    harvestStart: 7,
-    harvestEnd: 10,
-    sunRequirement: 'full',
-    waterRequirement: 'medium',
+    rowSpacingCm: 25,
+    depthCm: 1.5,
+    daysToMaturity: 90,
+    sunNeed: 'full',
+    sunHoursMin: 6,
+    waterNeed: 'medium',
+    weeksBeforeFrostSowIndoors: null,
+    weeksAfterFrostPlantOut: -2,
+    greenhouseShiftWeeks: null,
+    companionsGood: ['sibul'],
+    companionsBad: ['till'],
     description: 'Juurvili',
-    companions: ['sibul'],
-    antagonists: ['till']
+    isNordicSuitable: true
   },
   {
     id: 'tomat',
     name: 'Tomat',
     nameEn: 'Tomato',
     scientificName: 'Solanum lycopersicum',
-    category: 'Köögiviljad',
+    family: 'Maavitsalised',
     icon: '🍅',
+    varieties: ['Malle F1'],
+    optimalSowDateStart: '03-15',
+    optimalPlantOutDate: '05-20',
+    optimalHarvestDate: '08-01',
     spacingCm: 45,
-    sowIndoorStart: 3,
-    sowIndoorEnd: 4,
-    sowOutdoorStart: 5,
-    sowOutdoorEnd: 6,
-    harvestStart: 7,
-    harvestEnd: 9,
-    sunRequirement: 'full',
-    waterRequirement: 'high',
+    rowSpacingCm: 60,
+    depthCm: 1,
+    daysToMaturity: 110,
+    sunNeed: 'full',
+    sunHoursMin: 7,
+    waterNeed: 'high',
+    weeksBeforeFrostSowIndoors: 8,
+    weeksAfterFrostPlantOut: 1,
+    greenhouseShiftWeeks: 3,
+    companionsGood: ['basiilik'],
+    companionsBad: [],
     description: 'Soojalembene',
-    companions: ['basiilik'],
-    antagonists: []
+    isNordicSuitable: true
   }
 ];
 
@@ -207,7 +219,7 @@ describe('KÜLV UX, Usability, Accessibility & Honesty Verification', () => {
         saveStatus: 'saved',
         isSignedIn: false,
         isCloudAvailable: true,
-        cloudStatus: 'idle'
+        cloudStatus: 'guest'
       });
       expect(localOnly.labelEt).toBe('Salvestatud seadmesse');
 
@@ -233,7 +245,7 @@ describe('KÜLV UX, Usability, Accessibility & Honesty Verification', () => {
         saveStatus: 'error',
         isSignedIn: false,
         isCloudAvailable: false,
-        cloudStatus: 'idle'
+        cloudStatus: 'guest'
       });
       expect(localFailed.labelEt).toBe('Salvestamine ebaõnnestus');
       expect(localFailed.canRetry).toBe(true);
@@ -299,27 +311,51 @@ describe('KÜLV UX, Usability, Accessibility & Honesty Verification', () => {
 
   describe('4. Weather & frost provenance honesty', () => {
     const freshSafeWeather: WeatherInfo = {
+      locationName: 'Tartu',
+      lat: 58.378,
+      lng: 26.729,
       temperature: 16,
-      condition: 'Selge',
-      humidity: 55,
+      tempMax: 18,
+      tempMin: 7,
+      precipitation: 0,
+      weatherDescription: 'Selge',
+      relativeHumidity: 55,
       windSpeed: 3.2,
-      isFrostWarning: false,
       icon: '☀️',
+      alerts: [],
+      tips: [],
       lastUpdated: '18.05 08:00',
       fetchedAtIso: new Date().toISOString(),
-      source: 'open-meteo',
+      source: 'live',
       dailyForecast: [
-        { date: '2026-05-18', tempMax: 18, tempMin: 7, precipitationMm: 0, icon: '☀️', frostRisk: 'none' }
+        {
+          date: '2026-05-18',
+          dayName: 'Esmaspäev',
+          tempMax: 18,
+          tempMin: 7,
+          weatherCode: 0,
+          weatherDescription: 'Selge',
+          precipitationSum: 0,
+          icon: '☀️',
+          frostRisk: 'none'
+        }
       ]
     };
 
     const missingWeather: WeatherInfo = {
+      locationName: 'Tartu',
+      lat: 58.378,
+      lng: 26.729,
       temperature: 12,
-      condition: 'Puudub',
-      humidity: 60,
+      tempMax: 14,
+      tempMin: 4,
+      precipitation: 0,
+      weatherDescription: 'Puudub',
+      relativeHumidity: 60,
       windSpeed: 2.0,
-      isFrostWarning: false,
       icon: '☁️',
+      alerts: [],
+      tips: [],
       lastUpdated: '',
       source: 'fallback',
       dailyForecast: []
@@ -366,16 +402,17 @@ describe('KÜLV UX, Usability, Accessibility & Honesty Verification', () => {
           plants={SAMPLE_PLANTS}
           tasks={[]}
           microclimateProfile={{
+            name: 'Kodu',
+            averageNightOffset: 0,
+            terrainClassification: 'standard',
+            description: '',
             samplesCount: 0,
             openBedSamplesCount: 0,
-            averageNightOffsetC: 0,
             greenhouseSamplesCount: 0,
-            greenhouseAverageNightOffsetC: 0,
+            greenhouseAverageNightOffset: 0,
             coldFrameSamplesCount: 0,
-            coldFrameAverageNightOffsetC: 0,
-            dataProvenance: 'estonian_baseline',
-            confidence: 'low',
-            lastUpdated: null
+            coldFrameAverageNightOffset: 0,
+            dataProvenance: 'uncalibrated_default'
           }}
           onAddMicroclimateSample={vi.fn()}
           onRemoveMicroclimateSample={vi.fn()}
@@ -396,16 +433,18 @@ describe('KÜLV UX, Usability, Accessibility & Honesty Verification', () => {
           plants={SAMPLE_PLANTS}
           tasks={[]}
           microclimateProfile={{
+            name: 'Kodu',
+            averageNightOffset: -0.5,
+            terrainClassification: 'standard',
+            description: '',
             samplesCount: 3,
             openBedSamplesCount: 3,
-            averageNightOffsetC: -0.5,
             greenhouseSamplesCount: 0,
-            greenhouseAverageNightOffsetC: 0,
+            greenhouseAverageNightOffset: 0,
             coldFrameSamplesCount: 0,
-            coldFrameAverageNightOffsetC: 0,
+            coldFrameAverageNightOffset: 0,
             dataProvenance: 'user_measured',
-            confidence: 'medium',
-            lastUpdated: '2026-05-18'
+            lastCalibratedDate: '2026-05-18'
           }}
           onAddMicroclimateSample={vi.fn()}
           onRemoveMicroclimateSample={vi.fn()}

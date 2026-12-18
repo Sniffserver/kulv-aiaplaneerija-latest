@@ -408,21 +408,21 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
           data-testid="bed_resize_impact_banner"
           className={`kulv-organic-enter rounded-2xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
             lastBedResizeImpact.outOfBoundsPlantings.length > 0
-              ? 'border-[#C98A3C]/65 bg-[#FDF5E8] dark:bg-[#2F2517] text-[var(--kulv-text,#2A2E24)]'
-              : 'border-[var(--kulv-primary,#4F6B45)]/45 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 dark:bg-[#223026] text-[var(--kulv-text,#2A2E24)]'
+              ? 'border-[var(--kulv-warning,#B8761B)]/60 bg-[var(--kulv-warning-bg,#FEF3C7)]/75 text-[var(--kulv-text,#2A2E24)]'
+              : 'border-[var(--kulv-primary,#4F6B45)]/45 bg-[var(--kulv-primary-soft,#E2ECE3)]/75 text-[var(--kulv-text,#2A2E24)]'
           }`}
         >
           <div className="flex items-start gap-2.5 min-w-0">
             {lastBedResizeImpact.outOfBoundsPlantings.length > 0 ? (
               <AlertTriangle
                 size={18}
-                className="shrink-0 mt-0.5 text-[#8F5210] dark:text-[#E5B06B]"
+                className="shrink-0 mt-0.5 text-[var(--kulv-warning-text,#7A4B00)]"
                 aria-hidden="true"
               />
             ) : (
               <Ruler
                 size={18}
-                className="shrink-0 mt-0.5 text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080]"
+                className="shrink-0 mt-0.5 text-[var(--kulv-primary,#4F6B45)]"
                 aria-hidden="true"
               />
             )}
@@ -457,7 +457,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                 type="button"
                 data-testid="bed_resize_view_layout_btn"
                 onClick={() => handleOpenBedDetail(lastBedResizeImpact.bedId)}
-                className="min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold cursor-pointer whitespace-nowrap transition-colors kulv-spring-press"
+                className="min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold cursor-pointer whitespace-nowrap transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kulv-surface,#FFFDF8)]"
               >
                 {isEn ? 'Inspect layout' : 'Vaata paigutust'}
               </button>
@@ -467,7 +467,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               data-testid="bed_resize_dismiss_btn"
               onClick={dismissBedResizeImpact}
               aria-label={isEn ? 'Dismiss resize notice' : 'Sulge mõõtude muutmise teade'}
-              className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <X size={16} aria-hidden="true" />
             </button>

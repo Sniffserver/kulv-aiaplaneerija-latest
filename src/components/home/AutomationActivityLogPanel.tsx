@@ -62,7 +62,7 @@ export const AutomationActivityLogPanel: React.FC<AutomationActivityLogPanelProp
           <div className="flex items-center gap-2">
             <History
               size={17}
-              className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0"
+              className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
               aria-hidden="true"
             />
             <h3

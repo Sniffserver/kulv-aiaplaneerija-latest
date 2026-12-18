@@ -1521,7 +1521,9 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               growingMethod: preset.bedData?.growingMethod,
               dimensions: preset.bedData?.dimensions ? { ...preset.bedData.dimensions } : undefined,
               soilLayers: preset.bedData?.soilLayers
-                ? preset.bedData.soilLayers.map((layer) => ({ ...layer }))
+                ? preset.bedData.soilLayers.map(
+                    (layer: NonNullable<GardenBed['soilLayers']>[number]) => ({ ...layer })
+                  )
                 : undefined,
               features: preset.bedData?.features
                 ? {
