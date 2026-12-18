@@ -5,6 +5,13 @@ import { useGarden } from '../../context/GardenContext';
 import { BED_QUICK_PRESETS, getDefaultSoilLayers } from '../../logic/bedConstructionEngine';
 import { BedShapePresetId, createPresetBedGeometry } from '../../logic/bedGeometryEngine';
 import { canAddAnotherBed, getClientEntitlements } from '../../lib/entitlements';
+import {
+  clearBedDraft,
+  formatEstonianDecimal,
+  loadBedDraft,
+  parseEstonianDecimal,
+  saveBedDraft
+} from '../../logic/firstRunAndDrafts';
 
 interface AddBedDialogProps {
   isOpen: boolean;
@@ -20,6 +27,7 @@ interface AddBedDialogProps {
   ) => void;
   currentBedCount?: number;
   onOpenPricing?: () => void;
+  onDraftChange?: () => void;
 }
 
 const SHAPE_OPTIONS: Array<{ id: BedShapePresetId; labelEt: string; labelEn: string }> = [
@@ -39,7 +47,8 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
   onDismiss,
   onConfirm,
   currentBedCount,
-  onOpenPricing
+  onOpenPricing,
+  onDraftChange
 }) => {
   const { language, beds } = useGarden();
   const isEn = language === 'en';
@@ -53,10 +62,12 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
   const [selectedPresetId, setSelectedPresetId] = useState<string>('raised');
   const [shapePreset, setShapePreset] = useState<BedShapePresetId>('rectangle');
   const [type, setType] = useState<'raisedBed' | 'inGroundBed' | 'greenhouse' | 'pot'>('raisedBed');
-  const [widthStr, setWidthStr] = useState('1.2');
-  const [lengthStr, setLengthStr] = useState('2.4');
+  const [widthStr, setWidthStr] = useState(isEn ? '1.2' : '1,2');
+  const [lengthStr, setLengthStr] = useState(isEn ? '2.4' : '2,4');
   const [coverType, setCoverType] = useState<'none' | 'greenhouse' | 'fleece' | 'coldFrame'>('none');
   const [notes, setNotes] = useState('');
+  const [dimensionError, setDimensionError] = useState<string | null>(null);
+  const hasUserEditedRef = useRef(false);
 
   const previousActiveRef = useRef<HTMLElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -65,12 +76,31 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     previousActiveRef.current = document.activeElement as HTMLElement | null;
-    setName((prev) => {
-      if (!prev.trim() || /^(Bed|Peenar)\s+\d+$/i.test(prev.trim())) {
-        return isEn ? `Bed ${effectiveBedCount + 1}` : `Peenar ${effectiveBedCount + 1}`;
-      }
-      return prev;
-    });
+    setDimensionError(null);
+    const existingDraft = loadBedDraft();
+    if (existingDraft) {
+      hasUserEditedRef.current = true;
+      setName(
+        existingDraft.name.trim()
+          ? existingDraft.name
+          : isEn
+            ? `Bed ${effectiveBedCount + 1}`
+            : `Peenar ${effectiveBedCount + 1}`
+      );
+      setType(existingDraft.type);
+      setCoverType(existingDraft.coverType);
+      setWidthStr(existingDraft.widthStr);
+      setLengthStr(existingDraft.lengthStr);
+      setNotes(existingDraft.notes);
+    } else {
+      hasUserEditedRef.current = false;
+      setName((prev) => {
+        if (!prev.trim() || /^(Bed|Peenar)\s+\d+$/i.test(prev.trim())) {
+          return isEn ? `Bed ${effectiveBedCount + 1}` : `Peenar ${effectiveBedCount + 1}`;
+        }
+        return prev;
+      });
+    }
 
     const rafId = window.requestAnimationFrame(() => {
       if (bedAllowance.allowed && nameInputRef.current) {
@@ -93,13 +123,29 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
     };
   }, [isOpen, onDismiss, isEn, effectiveBedCount, bedAllowance.allowed]);
 
+  // Persist in-progress bed draft when edited so Home can offer "Jätka peenra loomist"
+  useEffect(() => {
+    if (!isOpen || !bedAllowance.allowed || !hasUserEditedRef.current) return;
+    saveBedDraft({
+      name,
+      type,
+      coverType,
+      widthStr,
+      lengthStr,
+      notes
+    });
+    onDraftChange?.();
+  }, [isOpen, bedAllowance.allowed, name, type, coverType, widthStr, lengthStr, notes, onDraftChange]);
+
   if (!isOpen) return null;
 
   const activePreset =
     BED_QUICK_PRESETS.find((p) => p.id === selectedPresetId) || BED_QUICK_PRESETS[0];
 
-  const parsedWidth = Math.max(0.3, parseFloat(widthStr) || 1.2);
-  const parsedLength = Math.max(0.3, parseFloat(lengthStr) || 2.4);
+  const rawWidth = parseEstonianDecimal(widthStr);
+  const rawLength = parseEstonianDecimal(lengthStr);
+  const parsedWidth = Math.max(0.3, Math.min(20, rawWidth ?? 1.2));
+  const parsedLength = Math.max(0.3, Math.min(30, rawLength ?? 2.4));
   const approxArea =
     shapePreset === 'circle'
       ? Math.PI * Math.pow(Math.min(parsedWidth, parsedLength) / 2, 2)
@@ -116,24 +162,40 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
   const handleSelectPreset = (presetId: string) => {
     const preset = BED_QUICK_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
+    hasUserEditedRef.current = true;
     setSelectedPresetId(presetId);
     setType(preset.legacyType);
     setCoverType(preset.coverType);
-    setWidthStr(String(preset.defaultWidth));
-    setLengthStr(String(preset.defaultLength));
+    setWidthStr(formatEstonianDecimal(preset.defaultWidth, isEn ? 'en' : 'et'));
+    setLengthStr(formatEstonianDecimal(preset.defaultLength, isEn ? 'en' : 'et'));
+    setDimensionError(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!bedAllowance.allowed) return;
-    const w = Math.max(0.3, parseFloat(widthStr) || 1.2);
-    const l = Math.max(0.3, parseFloat(lengthStr) || 2.4);
+    const wParsed = parseEstonianDecimal(widthStr);
+    const lParsed = parseEstonianDecimal(lengthStr);
+    if (wParsed === null || wParsed < 0.3 || wParsed > 20 || lParsed === null || lParsed < 0.3 || lParsed > 30) {
+      setDimensionError(
+        isEn
+          ? 'Enter width and length in metres (e.g. 1.2 and 2.4).'
+          : 'Sisesta laius ja pikkus meetrites (nt 1,2 ja 2,4).'
+      );
+      return;
+    }
+    setDimensionError(null);
+    const w = Math.max(0.3, wParsed);
+    const l = Math.max(0.3, lParsed);
     const builtShape = createPresetBedGeometry(shapePreset, w, l);
     const soilLayers = getDefaultSoilLayers(
       activePreset.structure,
       activePreset.growingMethod,
       activePreset.dimensions.soilDepthCm
     );
+    hasUserEditedRef.current = false;
+    clearBedDraft();
+    onDraftChange?.();
     onConfirm(name, type, builtShape.width, builtShape.length, coverType, notes, {
       geometry: builtShape.geometry,
       structure: activePreset.structure,
@@ -315,17 +377,20 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   ref={nameInputRef}
                   type="text"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    hasUserEditedRef.current = true;
+                    setName(e.target.value);
+                  }}
                   data-testid="add_bed_name_input"
                   required
-                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
                 />
               </label>
 
-              {/* Composable Bed Type Presets */}
+              {/* Composable Ready-Made Bed Types */}
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-                  {isEn ? 'Bed type & construction' : 'Peenra tüüp ja konstruktsioon'}
+                  {isEn ? 'Ready-made bed type' : 'Valmis peenratüüp'}
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {BED_QUICK_PRESETS.map((preset) => {
@@ -359,7 +424,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                 </div>
               </div>
 
-              {/* Shape Preset Selector */}
+              {/* Shape Selector */}
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
                   {isEn
@@ -375,7 +440,10 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                         type="button"
                         aria-pressed={active}
                         data-testid={`add_bed_shape_${opt.id}`}
-                        onClick={() => setShapePreset(opt.id)}
+                        onClick={() => {
+                          hasUserEditedRef.current = true;
+                          setShapePreset(opt.id);
+                        }}
                         className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border text-xs cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS} ${
                           active
                             ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
@@ -396,14 +464,18 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                       {isEn ? 'Width (m)' : 'Laius (m)'}
                     </span>
                     <input
-                      type="number"
-                      step="0.1"
-                      min="0.3"
-                      max="10"
+                      type="text"
+                      inputMode="decimal"
+                      data-testid="add_bed_width_input"
                       value={widthStr}
-                      onChange={(e) => setWidthStr(e.target.value)}
+                      onChange={(e) => {
+                        hasUserEditedRef.current = true;
+                        setWidthStr(e.target.value);
+                        if (dimensionError) setDimensionError(null);
+                      }}
+                      placeholder={isEn ? 'e.g. 1.2' : 'nt 1,2'}
                       required
-                      className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                      className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
                     />
                   </label>
                   <label className="flex flex-col gap-1.5">
@@ -411,24 +483,37 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                       {isEn ? 'Length (m)' : 'Pikkus (m)'}
                     </span>
                     <input
-                      type="number"
-                      step="0.1"
-                      min="0.5"
-                      max="20"
+                      type="text"
+                      inputMode="decimal"
+                      data-testid="add_bed_length_input"
                       value={lengthStr}
-                      onChange={(e) => setLengthStr(e.target.value)}
+                      onChange={(e) => {
+                        hasUserEditedRef.current = true;
+                        setLengthStr(e.target.value);
+                        if (dimensionError) setDimensionError(null);
+                      }}
+                      placeholder={isEn ? 'e.g. 2.4' : 'nt 2,4'}
                       required
-                      className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                      className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
                     />
                   </label>
                 </div>
+                {dimensionError && (
+                  <p
+                    role="alert"
+                    data-testid="add_bed_dimension_error"
+                    className="m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
+                  >
+                    {dimensionError}
+                  </p>
+                )}
                 <div
                   data-testid="add_bed_area_preview"
                   className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-[var(--kulv-border,#C9BFA9)]/70 text-xs text-[var(--kulv-text-muted,#5F675A)]"
                 >
                   <span>{isEn ? 'Estimated planting area' : 'Hinnanguline kasvupind'}</span>
                   <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080]">
-                    ~{approxArea.toFixed(1)} m²
+                    ~{formatEstonianDecimal(Number(approxArea.toFixed(1)), isEn ? 'en' : 'et')} m²
                   </span>
                 </div>
               </div>
@@ -443,8 +528,11 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   placeholder={
                     isEn ? 'e.g. Compost blend, organic fertilizer' : 'nt. Kompostimuld, orgaaniline väetis'
                   }
-                  onChange={(e) => setNotes(e.target.value)}
-                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                  onChange={(e) => {
+                    hasUserEditedRef.current = true;
+                    setNotes(e.target.value);
+                  }}
+                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
                 />
               </label>
             </form>
@@ -463,7 +551,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                 data-testid="confirm_add_bed_btn"
                 className={`kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap ${FOCUS_RING_CLASS}`}
               >
-                {isEn ? 'Add bed' : 'Lisa peenar'}
+                {isEn ? 'Save bed' : 'Salvesta peenar'}
               </button>
             </div>
           </>

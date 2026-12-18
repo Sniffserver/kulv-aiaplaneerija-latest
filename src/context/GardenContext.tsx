@@ -148,6 +148,7 @@ interface GardenContextType {
     }>
   ) => string[];
   rescheduleTask: (taskId: string, newDueDate: string) => void;
+  updateTaskReminder: (taskId: string, enabled: boolean, time: string | null) => void;
   removeTasksByIds: (taskIds: string[]) => void;
   completeTasksBatch: (taskIds: string[]) => TaskBatchSnapshot[];
   deferTasksBatch: (taskIds: string[], days: number) => TaskBatchSnapshot[];
@@ -1596,6 +1597,23 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, dueDate: newDueDate } : t)));
   };
 
+  const updateTaskReminder = useCallback(
+    (taskId: string, enabled: boolean, time: string | null) => {
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === taskId
+            ? {
+                ...t,
+                reminderEnabled: enabled,
+                reminderTime: enabled ? time : null
+              }
+            : t
+        )
+      );
+    },
+    []
+  );
+
   const removeTasksByIds = useCallback((taskIds: string[]) => {
     if (taskIds.length === 0) return;
     const idSet = new Set(taskIds);
@@ -1839,6 +1857,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       addTask,
       addTasksBatch,
       rescheduleTask,
+      updateTaskReminder,
       removeTasksByIds,
       completeTasksBatch,
       deferTasksBatch,
@@ -1903,6 +1922,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       addTask,
       addTasksBatch,
       rescheduleTask,
+      updateTaskReminder,
       removeTasksByIds,
       completeTasksBatch,
       deferTasksBatch,

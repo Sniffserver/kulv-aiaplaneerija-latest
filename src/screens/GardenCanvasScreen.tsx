@@ -4,8 +4,9 @@ import { useTablistNavigation } from '../hooks/useTablistNavigation';
 import { useYardStore } from '../stores/yardStore';
 import { YardObjectDock } from '../components/garden/YardObjectDock';
 import { YardMasterPlanCanvas } from '../components/garden/YardMasterPlanCanvas';
+import { YardBedsListPanel } from '../components/garden/YardBedsListPanel';
 import { ConfirmDeleteDialog } from '../components/dialogs/ConfirmDeleteDialog';
-import { GardenBed } from '../types';
+import { GardenBed, Plant } from '../types';
 import { EntityPreset } from '../data/gardenEntityPresets';
 import { PrintableGardenReport } from '../components/garden/PrintableGardenReport';
 import { GardenBedTrackerPanel } from '../components/garden/GardenBedTrackerPanel';
@@ -14,6 +15,7 @@ import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { Map, Grid, ArrowLeft, Calendar, Printer, ClipboardList, Plus, CheckCircle2 } from 'lucide-react';
 import { formatEtCount } from '../i18n/estonianGrammar';
 import { BotanicalSprigAccent } from '../components/common/BotanicalOrnaments';
+import { buildIsolatedSampleGarden } from '../logic/firstRunAndDrafts';
 
 const BedDetailDrawer = lazyWithRetry(() =>
   import('../components/garden/BedDetailDrawer').then((m) => ({ default: m.BedDetailDrawer }))
@@ -28,6 +30,8 @@ interface GardenCanvasScreenProps {
   rotationFocusRequest?: { bedId?: string; nonce: number } | null;
   bedPlantFocusRequest?: { bedId?: string; plantId: string; nonce: number } | null;
   onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
+  sampleGardenMode?: boolean;
+  onExitSampleGarden?: () => void;
 }
 
 export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
@@ -35,7 +39,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
   onOpenQuickHarvest,
   rotationFocusRequest,
   bedPlantFocusRequest,
-  onAskAdvisor
+  onAskAdvisor,
+  sampleGardenMode = false
 }) => {
   const {
     beds,
@@ -43,6 +48,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     journal,
     deleteBed,
     duplicateBed,
+    updateBedConfig,
     plantInBed,
     removePlantFromBed,
     addYardEntity,
@@ -95,12 +101,60 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     setIsBedDrawerOpen(true);
   }, [bedPlantFocusRequest]);
 
+  const displayedBeds = useMemo(() => {
+    if (!sampleGardenMode) return beds;
+    const todayIso = new Date().toISOString().slice(0, 10);
+    return buildIsolatedSampleGarden(language === 'en' ? 'en' : 'et', todayIso).beds;
+  }, [sampleGardenMode, beds, language]);
+
   // Keep selected bed valid
-  const currentBed = beds.find((b) => b.id === selectedBedId) || beds[0] || null;
+  const currentBed = displayedBeds.find((b) => b.id === selectedBedId) || displayedBeds[0] || null;
   const activeCanvasBed = useMemo(
-    () => beds.find((b) => b.id === canvasSelectedEntityId) || null,
-    [beds, canvasSelectedEntityId]
+    () => displayedBeds.find((b) => b.id === canvasSelectedEntityId) || null,
+    [displayedBeds, canvasSelectedEntityId]
   );
+
+  const handleUpdateBedDimensionsFromList = (
+    bedId: string,
+    width: number,
+    length: number,
+    name?: string
+  ) => {
+    if (sampleGardenMode) return;
+    updateBedConfig(bedId, {
+      width,
+      length,
+      ...(name ? { name } : {})
+    });
+  };
+
+  const handleAddPlantFromList = (bedId: string, plant: Plant) => {
+    if (sampleGardenMode) return;
+    const targetBed = beds.find((b) => b.id === bedId);
+    if (!targetBed) return;
+    const cols = Math.max(1, Math.round(targetBed.width / 0.3));
+    const occupied = new Set(targetBed.plantings.map((c) => `${c.gridX},${c.gridY}`));
+    let gx = 0;
+    let gy = 0;
+    for (let idx = 0; idx < 200; idx += 1) {
+      const cx = idx % cols;
+      const cy = Math.floor(idx / cols);
+      if (!occupied.has(`${cx},${cy}`)) {
+        gx = cx;
+        gy = cy;
+        break;
+      }
+    }
+    plantInBed(bedId, plant, gx, gy);
+  };
+
+  const handleRemovePlantFromList = (bedId: string, cellId: string) => {
+    if (sampleGardenMode) return;
+    const targetBed = beds.find((b) => b.id === bedId);
+    const cell = targetBed?.plantings.find((c) => c.id === cellId);
+    if (!cell) return;
+    removePlantFromBed(bedId, cell.gridX, cell.gridY, cell.seasonWave);
+  };
 
   const announcePresetAdded = (preset: EntityPreset) => {
     const title = language === 'en' && preset.nameEn ? preset.nameEn : preset.name;
@@ -359,12 +413,34 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             language={language}
           />
 
-          <YardMasterPlanCanvas
-            onSelectBedDetail={handleOpenBedDetail}
-            onOptimizeBedDetail={handleOptimizeBedDetail}
-            onDropPreset={handleDropPreset}
-            onAskAdvisor={onAskAdvisor}
-          />
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,330px)_minmax(0,1fr)] gap-3.5 items-start min-w-0">
+            <YardBedsListPanel
+              beds={displayedBeds}
+              plants={plants}
+              selectedBedId={canvasSelectedEntityId || selectedBedId || null}
+              language={language}
+              isSampleMode={sampleGardenMode}
+              onSelectBed={(bedId) => {
+                setSelectedBedId(bedId);
+                setStoreSelectedEntityId(bedId);
+              }}
+              onOpenBedDetail={handleOpenBedDetail}
+              onOpenAddBed={onOpenAddBed}
+              onUpdateBedDimensions={handleUpdateBedDimensionsFromList}
+              onAddPlantToBed={handleAddPlantFromList}
+              onRemovePlantFromBed={handleRemovePlantFromList}
+              onRequestDeleteBed={(bed) => setBedToDelete(bed)}
+            />
+
+            <div className="min-w-0">
+              <YardMasterPlanCanvas
+                onSelectBedDetail={handleOpenBedDetail}
+                onOptimizeBedDetail={handleOptimizeBedDetail}
+                onDropPreset={handleDropPreset}
+                onAskAdvisor={onAskAdvisor}
+              />
+            </div>
+          </div>
         </div>
       )}
 

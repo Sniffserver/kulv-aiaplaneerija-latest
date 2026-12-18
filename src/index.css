@@ -507,9 +507,20 @@
   }
 
   html {
-    scroll-padding-block-start: 4.5rem;
+    scroll-padding-block-start: 4.75rem;
+    scroll-padding-block-end: calc(5.5rem + env(safe-area-inset-bottom, 0px));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [tabindex]:not([tabindex="-1"]) {
+    scroll-margin-block-start: 5rem;
+    scroll-margin-block-end: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   html,
@@ -896,9 +907,12 @@
 /* Main scrollable view area with responsive bottom clearance & zero horizontal bounce */
 .app-main-content {
   flex: 1;
+  min-width: 0;
   max-width: 100%;
   overflow-x: clip;
   overflow-y: auto;
+  scroll-padding-block-start: 4.75rem;
+  scroll-padding-block-end: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   background-color: var(--kulv-bg, #faf6ed);
   padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 }
@@ -1621,7 +1635,7 @@
 
 /* Whisper-quiet tactile watercolor/archival paper grain across canvas */
 .kulv-paper-grain {
-  opacity: 0.036;
+  opacity: 0.022;
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='0.9'/%3E%3C/svg%3E");
   background-repeat: repeat;
@@ -1629,7 +1643,7 @@
 }
 
 .dark .kulv-paper-grain {
-  opacity: 0.032;
+  opacity: 0.02;
   mix-blend-mode: soft-light;
 }
 
@@ -1982,6 +1996,7 @@ html[data-calm-focus='true'] .kulv-botanical-ornament {
   .kulv-leaf-sway--slow,
   .kulv-bloom-ring,
   .kulv-bloom-petal,
+  .kulv-check-bloom,
   .kulv-progress-sheen,
   .kulv-weather-sun,
   .kulv-weather-rain,
@@ -2018,6 +2033,7 @@ html[data-reduced-motion='true'] .kulv-leaf-sway,
 html[data-reduced-motion='true'] .kulv-leaf-sway--slow,
 html[data-reduced-motion='true'] .kulv-bloom-ring,
 html[data-reduced-motion='true'] .kulv-bloom-petal,
+html[data-reduced-motion='true'] .kulv-check-bloom,
 html[data-reduced-motion='true'] .kulv-progress-sheen,
 html[data-reduced-motion='true'] .kulv-weather-sun,
 html[data-reduced-motion='true'] .kulv-weather-rain,

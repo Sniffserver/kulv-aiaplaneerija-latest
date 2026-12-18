@@ -357,6 +357,8 @@ export interface Task {
   bedName?: string | null;
   milestoneKey?: string | null;
   source?: 'manual' | 'milestone';
+  reminderEnabled?: boolean;
+  reminderTime?: string | null; // HH:MM (e.g. '08:00', '19:00', or custom)
   createdAt: string;
 }
 

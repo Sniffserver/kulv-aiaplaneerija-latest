@@ -38,8 +38,13 @@ import {
   ShieldCheck,
   Sparkles,
   Tag,
-  Search
+  Search,
+  LifeBuoy,
+  Eye,
+  AlertTriangle
 } from 'lucide-react';
+import { HelpFeedbackModal, KULV_APP_VERSION } from '../dialogs/HelpFeedbackModal';
+import { resolveHonestSaveStatus } from '../../logic/saveStatusDisplay';
 import { ComfortQuickPopover } from './ComfortQuickPopover';
 import {
   applyComfortPreferencesToDOM,
@@ -229,9 +234,65 @@ export const AppShell: React.FC = () => {
     t
   } = useGarden();
   const { user, isAvailable: isCloudAvailable } = useAuth();
-  const { status: cloudStatus, entitlementsRevision } = useCloudSync();
+  const {
+    status: cloudStatus,
+    entitlementsRevision,
+    hasPendingLocalChanges,
+    syncError,
+    syncNow
+  } = useCloudSync();
 
   const isEn = language === 'en';
+  const [showHelpFeedback, setShowHelpFeedback] = useState(false);
+  const [sampleGardenMode, setSampleGardenMode] = useState(false);
+  const [bedDraftRevision, setBedDraftRevision] = useState(0);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine !== false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  const honestSave = useMemo(
+    () =>
+      resolveHonestSaveStatus({
+        saveStatus,
+        saveState,
+        isSignedIn: Boolean(user),
+        isCloudAvailable,
+        cloudStatus,
+        hasPendingCloudChanges: hasPendingLocalChanges,
+        cloudError: syncError,
+        isOnline
+      }),
+    [
+      saveStatus,
+      saveState,
+      user,
+      isCloudAvailable,
+      cloudStatus,
+      hasPendingLocalChanges,
+      syncError,
+      isOnline
+    ]
+  );
+
+  const handleRetrySaveOrSync = useCallback(() => {
+    if (saveStatus === 'error' || saveStatus === 'degraded') {
+      void retrySave();
+    } else if (user && isCloudAvailable) {
+      void syncNow();
+    }
+  }, [saveStatus, retrySave, user, isCloudAvailable, syncNow]);
 
   const [activeShareId, setActiveShareId] = useState<string | null>(() =>
     typeof window !== 'undefined' ? parseShareIdFromHash(window.location.hash) : null
@@ -999,42 +1060,29 @@ export const AppShell: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
               <span
                 data-testid="sidebar_save_status"
-                title={saveState.lastError || undefined}
+                data-save-state={honestSave.key}
+                title={isEn ? honestSave.detailEn : honestSave.detailEt}
                 style={{
                   fontSize: '11px',
-                  fontWeight: saveStatus === 'error' || saveStatus === 'degraded' ? 600 : 400,
+                  fontWeight: honestSave.tone === 'danger' || honestSave.tone === 'warning' ? 600 : 500,
                   color:
-                    saveStatus === 'error'
-                      ? 'var(--kulv-danger, #B4233A)'
-                      : saveStatus === 'degraded'
-                        ? 'var(--kulv-accent, #D97A3D)'
+                    honestSave.tone === 'danger'
+                      ? 'var(--kulv-danger-text, #8C1D18)'
+                      : honestSave.tone === 'warning'
+                        ? 'var(--kulv-warning-text, #7A4B00)'
                         : 'var(--kulv-text-muted, #5F675A)'
                 }}
               >
-                {saveStatus === 'saved' && (isEn ? 'Saved offline' : 'Salvestatud')}
-                {saveStatus === 'saving' && (isEn ? 'Saving...' : 'Salvestan...')}
-                {saveStatus === 'degraded' && (isEn ? 'Fallback storage' : 'Varumälu aktiivne')}
-                {saveStatus === 'error' && (isEn ? 'Save failed' : 'Salvestusviga')}
+                {isEn ? honestSave.labelEn : honestSave.labelEt}
               </span>
-              {(saveStatus === 'error' || saveStatus === 'degraded') && (
+              {honestSave.canRetry && (
                 <button
                   type="button"
-                  onClick={() => {
-                    void retrySave();
-                  }}
+                  onClick={handleRetrySaveOrSync}
                   data-testid="sidebar_retry_save_btn"
-                  style={{
-                    background: 'none',
-                    border: '1px solid var(--kulv-border, #C9BFA9)',
-                    borderRadius: '4px',
-                    padding: '1px 5px',
-                    fontSize: '10px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    color: 'var(--kulv-text, #2A2E24)'
-                  }}
+                  className="min-h-[32px] px-2 rounded-md border border-[var(--kulv-border-control,#8C826E)] bg-transparent text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
-                  {isEn ? 'Retry' : 'Proovi'}
+                  {isEn ? 'Retry' : 'Proovi uuesti'}
                 </button>
               )}
             </div>
@@ -1227,6 +1275,19 @@ export const AppShell: React.FC = () => {
               <FlaskConical size={18} aria-hidden="true" />
             </button>
 
+            {/* Persistent Help & Feedback button in the same spot on every screen (mobile & desktop) */}
+            <button
+              type="button"
+              onClick={() => setShowHelpFeedback(true)}
+              data-testid="action_help_feedback"
+              title={isEn ? 'Help & Feedback' : 'Abi ja tagasiside'}
+              aria-label={isEn ? 'Help & Feedback' : 'Abi ja tagasiside'}
+              className="kulv-spring-press min-h-[44px] min-w-[44px] px-2.5 sm:px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            >
+              <LifeBuoy size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              <span className="hidden md:inline">{isEn ? 'Help & Feedback' : 'Abi ja tagasiside'}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => openSettingsTab('general')}
@@ -1240,6 +1301,79 @@ export const AppShell: React.FC = () => {
             </button>
           </div>
         </header>
+
+        {/* Sample Garden Mode Banner (strictly isolated from user's real garden) */}
+        {sampleGardenMode && (
+          <div
+            role="status"
+            data-testid="sample_garden_banner"
+            className="px-3 sm:px-4 py-2.5 border-b border-[var(--kulv-primary,#4F6B45)]/40 bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-text,#2A2E24)] flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Eye size={16} className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0" aria-hidden="true" />
+              <span className="font-semibold">
+                {isEn
+                  ? 'Sample garden · Preview only — your real garden is untouched.'
+                  : 'Näidisaed · Vaaterežiim — muudatusi ei salvestata sinu päris aeda.'}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-testid="sample_banner_create_first_bed_btn"
+                onClick={() => {
+                  setSampleGardenMode(false);
+                  setShowAddBed(true);
+                }}
+                className="min-h-[44px] px-3.5 rounded-xl bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold border-none cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              >
+                {isEn ? 'Create your first bed' : 'Loo esimene peenar'}
+              </button>
+              <button
+                type="button"
+                data-testid="sample_banner_exit_btn"
+                onClick={() => setSampleGardenMode(false)}
+                className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              >
+                {isEn ? 'Exit sample garden' : 'Välju näidisaiast'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Critical Save Error or Pending Sync Banner (never hidden inside closed drawer/sidebar) */}
+        {(honestSave.key === 'failed' || honestSave.key === 'pending_sync') && (
+          <div
+            role={honestSave.key === 'failed' ? 'alert' : 'status'}
+            data-testid="global_save_status_banner"
+            data-save-state={honestSave.key}
+            className={`px-3 sm:px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs ${
+              honestSave.key === 'failed'
+                ? 'border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-danger-text,#8C1D18)] dark:bg-[#3A221B] dark:text-[#FCA5A5]'
+                : 'border-[var(--kulv-warning,#B8761B)]/40 bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />
+              <span className="font-semibold">
+                {isEn ? honestSave.labelEn : honestSave.labelEt}:{' '}
+                <span className="font-normal text-[var(--kulv-text,#2A2E24)]">
+                  {isEn ? honestSave.detailEn : honestSave.detailEt}
+                </span>
+              </span>
+            </div>
+            {honestSave.canRetry && (
+              <button
+                type="button"
+                data-testid="global_retry_save_btn"
+                onClick={handleRetrySaveOrSync}
+                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              >
+                {isEn ? 'Retry now' : 'Proovi uuesti'}
+              </button>
+            )}
+          </div>
+        )}
 
         <PwaLifecycleBanner language={language} />
 
@@ -1278,6 +1412,10 @@ export const AppShell: React.FC = () => {
                   onNavigateToPlants={() => navigateTo('plants')}
                   onNavigateToJournal={() => navigateTo('journal')}
                   onNavigateToCalendar={() => navigateTo('calendar')}
+                  onOpenAddBed={() => {
+                    setSampleGardenMode(false);
+                    setShowAddBed(true);
+                  }}
                   onOpenAddTask={() => setShowAddTask(true)}
                   onOpenAddJournal={() => setShowAddJournal(true)}
                   onOpenQuickHarvest={openQuickHarvest}
@@ -1297,16 +1435,26 @@ export const AppShell: React.FC = () => {
                   onDismissOnboarding={() => {
                     setOnboardingPrefs((prev) => dismissOnboardingChecklist(prev));
                   }}
+                  sampleGardenMode={sampleGardenMode}
+                  onEnterSampleGarden={() => setSampleGardenMode(true)}
+                  onExitSampleGarden={() => setSampleGardenMode(false)}
+                  bedDraftRevision={bedDraftRevision}
+                  onBedDraftChanged={() => setBedDraftRevision((n) => n + 1)}
                 />
               )}
 
               {currentScreen === 'garden' && (
                 <GardenCanvasScreen
-                  onOpenAddBed={() => setShowAddBed(true)}
+                  onOpenAddBed={() => {
+                    setSampleGardenMode(false);
+                    setShowAddBed(true);
+                  }}
                   onOpenQuickHarvest={openQuickHarvest}
                   rotationFocusRequest={rotationFocusRequest}
                   bedPlantFocusRequest={bedPlantFocusRequest}
                   onAskAdvisor={openGardenAdvisor}
+                  sampleGardenMode={sampleGardenMode}
+                  onExitSampleGarden={() => setSampleGardenMode(false)}
                 />
               )}
 
@@ -1521,13 +1669,24 @@ export const AppShell: React.FC = () => {
             isOpen={showAddBed}
             currentBedCount={beds.length}
             onOpenPricing={() => openPublicView('pricing')}
+            onDraftChange={() => setBedDraftRevision((n) => n + 1)}
             onDismiss={() => setShowAddBed(false)}
             onConfirm={(name, type, w, l, cover, notes, config) => {
+              setSampleGardenMode(false);
               addBed(name, type, w, l, cover, notes, config);
               setShowAddBed(false);
+              setBedDraftRevision((n) => n + 1);
             }}
           />
         )}
+
+        <HelpFeedbackModal
+          isOpen={showHelpFeedback}
+          onClose={() => setShowHelpFeedback(false)}
+          screenName={currentNavItem.label}
+          appVersion={KULV_APP_VERSION}
+          language={isEn ? 'en' : 'et'}
+        />
 
         {showAddTask && (
           <AddTaskDialog

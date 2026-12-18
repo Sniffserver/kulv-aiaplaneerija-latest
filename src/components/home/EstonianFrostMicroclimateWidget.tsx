@@ -27,6 +27,7 @@ import {
   FrostSeverityLevel
 } from '../../logic/homeFrostMicroclimateEngine';
 import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../../logic/dateTime';
+import { resolveWeatherProvenance } from '../../logic/weatherProvenance';
 
 export interface EstonianFrostMicroclimateWidgetProps {
   regionId: EstonianRegionId;
@@ -142,7 +143,19 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
     return `${val > 0 ? '+' : ''}${val.toFixed(1)}°C`;
   };
 
+  const provenance = useMemo(
+    () => resolveWeatherProvenance({ weather, microclimateProfile, now }),
+    [weather, microclimateProfile, now]
+  );
+
   const severityMeta = (level: FrostSeverityLevel): { label: string; textClass: string; icon: React.ReactNode } => {
+    if (!provenance.isDataReliable && level === 'low') {
+      return {
+        label: isEn ? provenance.noAlertLabelEn : provenance.noAlertLabelEt,
+        textClass: 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]',
+        icon: <ShieldAlert size={15} className="shrink-0" aria-hidden="true" />
+      };
+    }
     switch (level) {
       case 'severe':
         return {
@@ -170,7 +183,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
         };
       default:
         return {
-          label: isEn ? 'Low Frost Risk' : 'Öökülmaoht madal',
+          label: isEn ? provenance.noAlertLabelEn : provenance.noAlertLabelEt,
           textClass: 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]',
           icon: <ShieldCheck size={15} className="shrink-0" aria-hidden="true" />
         };
@@ -389,6 +402,26 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
           >
             {isEn ? 'Estonian Frost Alerts & Microclimate' : 'Eesti öökülma valve ja mikrokliima'}
           </h2>
+
+          <div
+            data-testid="frost_provenance_strip"
+            className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
+          >
+            <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {isEn ? provenance.provenanceLabelEn : provenance.provenanceLabelEt}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span
+              data-testid="frost_forecast_timestamp"
+              className={`font-mono tabular-nums ${
+                !provenance.isDataReliable
+                  ? 'font-semibold text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+                  : ''
+              }`}
+            >
+              {isEn ? provenance.timestampLabelEn : provenance.timestampLabelEt}
+            </span>
+          </div>
         </div>
 
         {/* Region Selector & Forecast Refresh */}
@@ -542,13 +575,17 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
             {advisory.atRiskBeds.length}/{advisory.totalPlantedBeds}
           </div>
           <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] break-words">
-            {advisory.atRiskBeds.length > 0
+            {!provenance.isDataReliable
               ? isEn
-                ? 'Cover tender crops'
-                : 'Kata õrnad taimed'
-              : isEn
-                ? 'Planted beds protected'
-                : 'Peenrad on kaitstud'}
+                ? 'Data unavailable'
+                : 'Andmed puuduvad'
+              : advisory.atRiskBeds.length > 0
+                ? isEn
+                  ? 'Cover tender crops'
+                  : 'Kata õrnad taimed'
+                : isEn
+                  ? 'No alert threshold exceeded'
+                  : 'Hoiatusläve ei ületatud'}
           </div>
         </div>
       </div>

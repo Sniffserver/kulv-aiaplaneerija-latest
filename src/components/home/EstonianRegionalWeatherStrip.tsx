@@ -31,6 +31,8 @@ import {
 import { ESTONIAN_REGIONS } from '../../logic/estonianFrostEngine';
 import { UpcomingFrostAlert } from '../../services/reminderService';
 import { BotanicalVignetteImage } from '../common/BotanicalOrnaments';
+import type { MicroclimateProfile } from '../../logic/microclimateEngine';
+import { resolveWeatherProvenance } from '../../logic/weatherProvenance';
 
 function renderForecastIcon(iconStr: string | undefined, size: number, animated = false) {
   const token = (iconStr || '').trim();
@@ -120,6 +122,7 @@ function hasDayFrostWatch(day: DailyForecastItem): boolean {
 
 export interface EstonianRegionalWeatherStripProps {
   weather: WeatherInfo;
+  microclimateProfile?: MicroclimateProfile;
   activeCounty: EstonianCounty;
   onSelectCounty: (profile: EstonianCountyProfile) => void;
   isWeatherLoading?: boolean;
@@ -131,10 +134,12 @@ export interface EstonianRegionalWeatherStripProps {
   onOpenClimateDetails?: () => void;
   defaultExpanded?: boolean;
   language: 'et' | 'en';
+  now?: Date;
 }
 
 export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStripProps> = ({
   weather,
+  microclimateProfile,
   activeCounty,
   onSelectCounty,
   isWeatherLoading = false,
@@ -145,7 +150,8 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
   onSnoozeFrostToday,
   onOpenClimateDetails,
   defaultExpanded = false,
-  language
+  language,
+  now
 }) => {
   const isEn = language === 'en';
   const [isExpanded, setIsExpanded] = useState<boolean>(defaultExpanded);
@@ -156,6 +162,10 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
   const forecast = useMemo(() => (weather.dailyForecast || []).slice(0, 7), [weather.dailyForecast]);
   const countyProfile = useMemo(() => getEstonianCountyProfile(activeCounty), [activeCounty]);
   const regionalNorm = ESTONIAN_REGIONS[countyProfile.regionId];
+  const provenance = useMemo(
+    () => resolveWeatherProvenance({ weather, microclimateProfile, now }),
+    [weather, microclimateProfile, now]
+  );
 
   useEffect(() => {
     if (selectedDayIndex >= forecast.length && forecast.length > 0) {
@@ -300,14 +310,35 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
               {!activeFrostDay && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span
-                    data-testid="home_weather_compact_frost_safe"
-                    className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-medium"
-                  >
-                    {isEn ? 'Frost-free (7d)' : 'Öökülmata (7p)'}
-                  </span>
+                  {provenance.isDataReliable ? (
+                    <span
+                      data-testid="home_weather_compact_frost_safe"
+                      className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-medium"
+                    >
+                      {isEn ? provenance.noAlertLabelEn : provenance.noAlertLabelEt}
+                    </span>
+                  ) : (
+                    <span
+                      data-testid="home_weather_data_unavailable"
+                      className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24] font-semibold"
+                    >
+                      {isEn ? provenance.noAlertLabelEn : provenance.noAlertLabelEt}
+                    </span>
+                  )}
                 </>
               )}
+            </div>
+            <div
+              data-testid="weather_provenance_strip"
+              className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5"
+            >
+              <span className="font-medium text-[var(--kulv-text,#2A2E24)]">
+                {isEn ? provenance.provenanceLabelEn : provenance.provenanceLabelEt}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">
+                {isEn ? provenance.timestampLabelEn : provenance.timestampLabelEt}
+              </span>
             </div>
           </div>
         </div>
@@ -559,16 +590,34 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
           {!activeFrostDay && (
             <div
               data-testid="home_weather_frost_safe_bar"
-              className="rounded-xl border border-[var(--kulv-border,#C9BFA9)]/75 bg-[var(--kulv-primary-soft,#E2ECE3)]/45 dark:bg-[var(--kulv-primary-soft,#1E3024)]/60 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+              className={`rounded-xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs ${
+                provenance.isDataReliable
+                  ? 'border-[var(--kulv-border,#C9BFA9)]/75 bg-[var(--kulv-primary-soft,#E2ECE3)]/45 dark:bg-[var(--kulv-primary-soft,#1E3024)]/60'
+                  : 'border-[var(--kulv-warning,#B8761B)]/50 bg-[var(--kulv-surface-muted,#EFE6D4)]/70'
+              }`}
             >
               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
-                <ShieldCheck
-                  size={15}
-                  aria-hidden="true"
-                  className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
-                />
-                <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
-                  {isEn ? 'No frost expected in next 7 days' : 'Järgmise 7 päeva jooksul öökülmaohtu pole'}
+                {provenance.isDataReliable ? (
+                  <ShieldCheck
+                    size={15}
+                    aria-hidden="true"
+                    className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+                  />
+                ) : (
+                  <AlertTriangle
+                    size={15}
+                    aria-hidden="true"
+                    className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24] shrink-0"
+                  />
+                )}
+                <span
+                  className={`font-semibold ${
+                    provenance.isDataReliable
+                      ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                      : 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+                  }`}
+                >
+                  {isEn ? provenance.noAlertLabelEn : provenance.noAlertLabelEt}
                 </span>
                 <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">
                   ·

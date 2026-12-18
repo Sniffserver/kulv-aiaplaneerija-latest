@@ -97,7 +97,7 @@ export const YardMaterialsBomPanel: React.FC<YardMaterialsBomPanelProps> = ({
       <div className="px-3.5 py-3 border-b border-[var(--kulv-border,#C9BFA9)]/80 flex items-center justify-between gap-2.5 flex-wrap">
         <div className="flex flex-col gap-0.5 min-w-0">
           <h4 className="m-0 text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
-            {isEn ? 'Materials & Soil Shopping List (BOM)' : 'Materjalide ja mulla ostunimekiri (BOM)'}
+            {isEn ? 'Materials & Soil List' : 'Materjalide nimekiri'}
           </h4>
           <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
             {report.bedCount} {isEn ? (report.bedCount === 1 ? 'bed' : 'beds') : report.bedCount === 1 ? 'peenar' : 'peenart'}
@@ -114,7 +114,7 @@ export const YardMaterialsBomPanel: React.FC<YardMaterialsBomPanelProps> = ({
           {/* Scope Segmented Switch */}
           <div
             role="group"
-            aria-label={isEn ? 'BOM scope' : 'Ostunimekirja ulatus'}
+            aria-label={isEn ? 'Materials list scope' : 'Materjalide nimekirja ulatus'}
             className="inline-flex items-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 p-0.5"
           >
             <button

@@ -12,7 +12,7 @@ export const OrganicPaperGrainOverlay: React.FC = () => (
   <div
     aria-hidden="true"
     data-testid="organic_paper_grain"
-    className="kulv-paper-grain pointer-events-none fixed inset-0 z-10 print:hidden"
+    className="kulv-paper-grain pointer-events-none fixed inset-0 z-0 print:hidden"
   />
 );
 

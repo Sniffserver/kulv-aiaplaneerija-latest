@@ -1,0 +1,418 @@
+import React, { useState } from 'react';
+import { GardenBed, Plant } from '../../types';
+import {
+  formatEstonianDecimal,
+  parseEstonianDecimal
+} from '../../logic/firstRunAndDrafts';
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Plus,
+  Ruler,
+  Sprout,
+  Trash2,
+  X
+} from 'lucide-react';
+
+export interface YardBedsListPanelProps {
+  beds: GardenBed[];
+  plants: Plant[];
+  selectedBedId: string | null;
+  language: 'et' | 'en';
+  isSampleMode?: boolean;
+  onSelectBed: (bedId: string) => void;
+  onOpenBedDetail: (bedId: string) => void;
+  onOpenAddBed: () => void;
+  onUpdateBedDimensions: (bedId: string, width: number, length: number, name?: string) => void;
+  onAddPlantToBed: (bedId: string, plant: Plant) => void;
+  onRemovePlantFromBed: (bedId: string, cellId: string) => void;
+  onRequestDeleteBed: (bed: GardenBed) => void;
+}
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1';
+
+export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
+  beds,
+  plants,
+  selectedBedId,
+  language,
+  isSampleMode = false,
+  onSelectBed,
+  onOpenBedDetail,
+  onOpenAddBed,
+  onUpdateBedDimensions,
+  onAddPlantToBed,
+  onRemovePlantFromBed,
+  onRequestDeleteBed
+}) => {
+  const isEn = language === 'en';
+  const [editingBedId, setEditingBedId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editWidthStr, setEditWidthStr] = useState('');
+  const [editLengthStr, setEditLengthStr] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
+
+  const [plantingBedId, setPlantingBedId] = useState<string | null>(null);
+  const [selectedPlantId, setSelectedPlantId] = useState<string>(plants[0]?.id ?? '');
+  const [isCollapsedMobile, setIsCollapsedMobile] = useState(false);
+
+  const startEditing = (bed: GardenBed) => {
+    setPlantingBedId(null);
+    setEditingBedId(bed.id);
+    setEditName(bed.name);
+    setEditWidthStr(formatEstonianDecimal(bed.width, isEn ? 'en' : 'et'));
+    setEditLengthStr(formatEstonianDecimal(bed.length, isEn ? 'en' : 'et'));
+    setEditError(null);
+  };
+
+  const handleSaveEdit = (bedId: string) => {
+    const parsedW = parseEstonianDecimal(editWidthStr);
+    const parsedL = parseEstonianDecimal(editLengthStr);
+    if (
+      parsedW === null ||
+      parsedW < 0.3 ||
+      parsedW > 20 ||
+      parsedL === null ||
+      parsedL < 0.3 ||
+      parsedL > 30
+    ) {
+      setEditError(
+        isEn
+          ? 'Enter width and length in metres (e.g. 1.2 and 2.4).'
+          : 'Sisesta laius ja pikkus meetrites (nt 1,2 ja 2,4).'
+      );
+      return;
+    }
+    setEditError(null);
+    onUpdateBedDimensions(bedId, parsedW, parsedL, editName.trim() || undefined);
+    setEditingBedId(null);
+  };
+
+  const handleConfirmQuickAddPlant = (bedId: string) => {
+    const plant = plants.find((p) => p.id === selectedPlantId) || plants[0];
+    if (!plant) return;
+    onAddPlantToBed(bedId, plant);
+  };
+
+  return (
+    <section
+      data-testid="yard_beds_list_panel"
+      aria-labelledby="yard-beds-list-heading"
+      className="min-w-0 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col overflow-hidden"
+    >
+      {/* Header */}
+      <div className="px-3.5 py-3 border-b border-[var(--kulv-border,#C9BFA9)]/80 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2
+            id="yard-beds-list-heading"
+            className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)]"
+          >
+            {isEn ? `Beds list (${beds.length})` : `Peenarde loend (${beds.length})`}
+          </h2>
+          <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+            {isEn
+              ? 'Open, resize, and manage plants without dragging on the map.'
+              : 'Ava peenar, muuda mõõte ja halda taimi ilma lohistamata.'}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {!isSampleMode && (
+            <button
+              type="button"
+              data-testid="yard_list_add_bed_btn"
+              onClick={onOpenAddBed}
+              className={`min-h-[44px] px-3.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+            >
+              <Plus size={15} aria-hidden="true" />
+              <span>
+                {beds.length === 0
+                  ? isEn
+                    ? 'Create first bed'
+                    : 'Loo esimene peenar'
+                  : isEn
+                    ? 'Add bed'
+                    : 'Lisa peenar'}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            aria-expanded={!isCollapsedMobile}
+            aria-controls="yard-beds-list-body"
+            onClick={() => setIsCollapsedMobile((prev) => !prev)}
+            className={`lg:hidden min-h-[44px] min-w-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer ${FOCUS_RING}`}
+            aria-label={
+              isCollapsedMobile
+                ? isEn
+                  ? 'Show beds list'
+                  : 'Näita peenarde loendit'
+                : isEn
+                  ? 'Collapse beds list'
+                  : 'Peida peenarde loend'
+            }
+          >
+            {isCollapsedMobile ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronUp size={16} aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div
+        id="yard-beds-list-body"
+        className={`${isCollapsedMobile ? 'hidden lg:flex' : 'flex'} flex-col divide-y divide-[var(--kulv-border,#C9BFA9)]/65`}
+      >
+        {beds.length === 0 ? (
+          <div className="p-4 text-sm text-[var(--kulv-text-muted,#5F675A)] flex flex-col gap-2">
+            <p className="m-0">
+              {isEn
+                ? 'No beds yet. Create your first bed to start planning crops.'
+                : 'Peenraid veel pole. Loo oma esimene peenar, et taimi planeerida.'}
+            </p>
+          </div>
+        ) : (
+          beds.map((bed) => {
+            const isSelected = selectedBedId === bed.id;
+            const isEditing = editingBedId === bed.id;
+            const isPlanting = plantingBedId === bed.id;
+
+            return (
+              <article
+                key={bed.id}
+                data-testid={`yard_bed_list_item_${bed.id}`}
+                className={`p-3.5 flex flex-col gap-2.5 transition-colors ${
+                  isSelected
+                    ? 'bg-[var(--kulv-primary-soft,#E2ECE3)]/45'
+                    : 'bg-[var(--kulv-surface,#FFFDF8)]'
+                }`}
+              >
+                {/* Row Summary */}
+                <div className="flex items-start justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectBed(bed.id)}
+                    className={`min-h-[44px] text-left bg-transparent border-none p-0 cursor-pointer min-w-0 flex-1 ${FOCUS_RING} rounded-lg`}
+                  >
+                    <div className="font-bold text-sm text-[var(--kulv-text,#2A2E24)] break-words">
+                      {bed.name}
+                    </div>
+                    <div className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
+                      {formatEstonianDecimal(bed.width, isEn ? 'en' : 'et')} m ×{' '}
+                      {formatEstonianDecimal(bed.length, isEn ? 'en' : 'et')} m ·{' '}
+                      {isEn
+                        ? `${bed.plantings.length} plants`
+                        : `${bed.plantings.length} taime`}
+                    </div>
+                  </button>
+                </div>
+
+                {/* Accessible Action Buttons (>= 44x44 px, keyboard & touch friendly) */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-testid={`yard_list_open_bed_${bed.id}`}
+                    onClick={() => onOpenBedDetail(bed.id)}
+                    className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                  >
+                    <ExternalLink size={14} aria-hidden="true" />
+                    <span>{isEn ? 'Open' : 'Ava'}</span>
+                  </button>
+
+                  {!isSampleMode && (
+                    <>
+                      <button
+                        type="button"
+                        data-testid={`yard_list_edit_bed_${bed.id}`}
+                        aria-expanded={isEditing}
+                        onClick={() =>
+                          isEditing ? setEditingBedId(null) : startEditing(bed)
+                        }
+                        className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                      >
+                        <Ruler size={14} aria-hidden="true" />
+                        <span>{isEn ? 'Resize' : 'Muuda mõõte'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid={`yard_list_manage_plants_${bed.id}`}
+                        aria-expanded={isPlanting}
+                        onClick={() => {
+                          setEditingBedId(null);
+                          setPlantingBedId((prev) => (prev === bed.id ? null : bed.id));
+                          if (!selectedPlantId && plants[0]) {
+                            setSelectedPlantId(plants[0].id);
+                          }
+                        }}
+                        className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                      >
+                        <Sprout size={14} aria-hidden="true" />
+                        <span>{isEn ? 'Add plant' : 'Lisa taim'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid={`yard_list_delete_bed_${bed.id}`}
+                        onClick={() => onRequestDeleteBed(bed)}
+                        aria-label={isEn ? `Delete ${bed.name}` : `Kustuta ${bed.name}`}
+                        className={`min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] hover:border-[var(--kulv-danger,#B85C33)] text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                        <span className="sr-only sm:not-sr-only">
+                          {isEn ? 'Delete' : 'Kustuta'}
+                        </span>
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {/* Inline Dimension & Name Editor */}
+                {isEditing && !isSampleMode && (
+                  <div
+                    data-testid={`yard_list_edit_form_${bed.id}`}
+                    className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-3 flex flex-col gap-2.5"
+                  >
+                    <label className="flex flex-col gap-1">
+                      <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                        {isEn ? 'Bed name' : 'Peenra nimi'}
+                      </span>
+                      <input
+                        type="text"
+                        data-testid={`yard_list_name_input_${bed.id}`}
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        className={`w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING}`}
+                      />
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="flex flex-col gap-1">
+                        <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                          {isEn ? 'Width (m)' : 'Laius (m)'}
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          data-testid={`yard_list_width_input_${bed.id}`}
+                          value={editWidthStr}
+                          onChange={(e) => setEditWidthStr(e.target.value)}
+                          placeholder={isEn ? 'e.g. 1.2' : 'nt 1,2'}
+                          className={`w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm font-mono text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING}`}
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                          {isEn ? 'Length (m)' : 'Pikkus (m)'}
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          data-testid={`yard_list_length_input_${bed.id}`}
+                          value={editLengthStr}
+                          onChange={(e) => setEditLengthStr(e.target.value)}
+                          placeholder={isEn ? 'e.g. 2.4' : 'nt 2,4'}
+                          className={`w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm font-mono text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING}`}
+                        />
+                      </label>
+                    </div>
+                    {editError && (
+                      <p
+                        role="alert"
+                        className="m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
+                      >
+                        {editError}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingBedId(null)}
+                        className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-transparent text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer ${FOCUS_RING}`}
+                      >
+                        {isEn ? 'Cancel' : 'Loobu'}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={`yard_list_save_bed_${bed.id}`}
+                        onClick={() => handleSaveEdit(bed.id)}
+                        className={`min-h-[44px] px-3.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${FOCUS_RING}`}
+                      >
+                        <Check size={14} aria-hidden="true" />
+                        <span>{isEn ? 'Save bed' : 'Salvesta peenar'}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Inline Plant Manager (Add / Remove Plants by Touch or Keyboard) */}
+                {isPlanting && !isSampleMode && (
+                  <div
+                    data-testid={`yard_list_plants_panel_${bed.id}`}
+                    className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-3 flex flex-col gap-2.5"
+                  >
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <label className="flex-1 min-w-0 flex flex-col gap-1">
+                        <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                          {isEn ? 'Choose plant' : 'Vali taim'}
+                        </span>
+                        <select
+                          data-testid={`yard_list_plant_select_${bed.id}`}
+                          value={selectedPlantId}
+                          onChange={(e) => setSelectedPlantId(e.target.value)}
+                          className={`w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING}`}
+                        >
+                          {plants.map((plant) => (
+                            <option key={plant.id} value={plant.id}>
+                              {isEn ? plant.nameEn || plant.name : plant.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        data-testid={`yard_list_confirm_add_plant_${bed.id}`}
+                        onClick={() => handleConfirmQuickAddPlant(bed.id)}
+                        className={`self-end min-h-[44px] px-3.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                      >
+                        <Plus size={14} aria-hidden="true" />
+                        <span>{isEn ? 'Add plant' : 'Lisa taim'}</span>
+                      </button>
+                    </div>
+
+                    {bed.plantings.length > 0 && (
+                      <ul className="m-0 p-0 list-none flex flex-col gap-1.5">
+                        {bed.plantings.map((cell) => (
+                          <li
+                            key={cell.id}
+                            className="flex items-center justify-between gap-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface,#FFFDF8)] px-2.5 py-1.5 text-xs"
+                          >
+                            <span className="font-medium text-[var(--kulv-text,#2A2E24)] truncate">
+                              {cell.plantName}
+                            </span>
+                            <button
+                              type="button"
+                              data-testid={`yard_list_remove_plant_${cell.id}`}
+                              onClick={() => onRemovePlantFromBed(bed.id, cell.id)}
+                              aria-label={
+                                isEn ? `Remove ${cell.plantName}` : `Eemalda ${cell.plantName}`
+                              }
+                              className={`min-h-[44px] min-w-[44px] -my-1.5 -mr-1.5 rounded-lg bg-transparent border-none text-[var(--kulv-danger-text,#8C1D18)] inline-flex items-center justify-center cursor-pointer ${FOCUS_RING}`}
+                            >
+                              <X size={15} aria-hidden="true" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+};

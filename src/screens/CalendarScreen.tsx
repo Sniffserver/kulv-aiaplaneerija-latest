@@ -6,6 +6,7 @@ import type { SeedPlannerTab } from '../components/garden/bed-designer/SeedTrans
 import { SoilType } from '../logic/irrigationAdvisor';
 import { GardenBed, Plant } from '../types';
 import { formatEtDecimal } from '../i18n/estonianGrammar';
+import { CalendarUpcomingTasksPanel } from '../components/calendar/CalendarUpcomingTasksPanel';
 
 const PlantDetailDialog = lazyWithRetry(() =>
   import('../components/dialogs/PlantDetailDialog').then((m) => ({ default: m.PlantDetailDialog }))
@@ -222,6 +223,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
     toggleTask,
     deleteTask,
     rescheduleTask,
+    updateTaskReminder,
     removeTasksByIds,
     completeTasksBatch,
     deferTasksBatch,
@@ -1060,6 +1062,17 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
           </div>
         )}
       </section>
+
+      {/* Upcoming Tasks List ("Järgmised tööd") alongside the calendar grid/timeline */}
+      {(viewMode === 'gantt' || viewMode === 'weekly') && (
+        <CalendarUpcomingTasksPanel
+          tasks={tasks}
+          beds={beds}
+          language={isEn ? 'en' : 'et'}
+          onToggleTask={toggleTask}
+          onUpdateTaskReminder={updateTaskReminder}
+        />
+      )}
 
       {/* Active This Month Focus Strip & Calm Filter Bar (Gantt & Cards views) */}
       {(viewMode === 'gantt' || viewMode === 'cards') && (
