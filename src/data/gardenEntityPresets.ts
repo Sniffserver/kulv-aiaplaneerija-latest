@@ -1,4 +1,12 @@
-import { GardenEntity, EntityCategory } from '../types';
+import {
+  GardenEntity,
+  EntityCategory,
+  BedStructure,
+  GrowingMethod,
+  BedDimensions,
+  BedFeatures,
+  SoilLayerSpec
+} from '../types';
 
 export interface EntityPreset {
   id: string;
@@ -32,6 +40,11 @@ export interface EntityPreset {
     type: 'raisedBed' | 'inGroundBed' | 'greenhouse' | 'pot';
     coverType: 'none' | 'greenhouse' | 'fleece' | 'coldFrame';
     calculatedSunHours: number;
+    structure?: BedStructure;
+    growingMethod?: GrowingMethod;
+    dimensions?: BedDimensions;
+    soilLayers?: SoilLayerSpec[];
+    features?: BedFeatures;
   };
 }
 
@@ -51,26 +64,6 @@ export const GARDEN_ENTITY_PRESETS: Record<string, EntityPreset[]> = {
       shadowCasting: true,
       materialType: 'brick',
       color: '#8A5A44'
-    },
-    {
-      id: 'preset_greenhouse',
-      name: 'Kasvuhoone',
-      category: 'bed',
-      subType: 'greenhouse',
-      icon: '🏡',
-      description: 'Valgusküllane polükarbonaat kasvuhoone soojanõudlikele kultuuridele',
-      defaultWidth: 2.5,
-      defaultLength: 4.5,
-      defaultHeight: 2.4,
-      shapeType: 'rectangle',
-      shadowCasting: true,
-      materialType: 'glass',
-      color: '#6B9080',
-      bedData: {
-        type: 'greenhouse',
-        coverType: 'greenhouse',
-        calculatedSunHours: 8.5
-      }
     },
     {
       id: 'preset_shed',
@@ -567,11 +560,11 @@ export const GARDEN_ENTITY_PRESETS: Record<string, EntityPreset[]> = {
       name: 'Soojapeenar / Hügelkultur',
       nameEn: 'Hugelkultur Mound Bed',
       category: 'bed',
-      subType: 'raisedBed',
+      subType: 'mound',
       subGroup: 'beds',
       icon: '🌾',
-      description: 'Sügav kihistatud peenar okste ja kompostiga niiskuse ning soojuse hoidmiseks',
-      descriptionEn: 'Deep layered wood-and-compost bed retaining moisture and gentle root heat',
+      description: 'Sügav kihistatud kühmpeenar puidupalkide, okste ja kompostiga niiskuse ning soojuse hoidmiseks',
+      descriptionEn: 'Deep layered hugelkultur mound with hardwood logs, branches, and compost for moisture and gentle root heat',
       sunNeed: 'full',
       companionPlantIds: ['suvikorvits', 'kurk', 'till'],
       companionSummaryEt: 'Sobib toitaineterikkaks kasvulavaks suvikõrvitsale, kõrvitsale ja tillile.',
@@ -581,12 +574,66 @@ export const GARDEN_ENTITY_PRESETS: Record<string, EntityPreset[]> = {
       defaultHeight: 0.65,
       shapeType: 'rectangle',
       shadowCasting: false,
-      materialType: 'wood',
+      materialType: 'soil',
       color: '#6C584C',
       bedData: {
-        type: 'raisedBed',
+        type: 'inGroundBed',
         coverType: 'none',
-        calculatedSunHours: 8.0
+        calculatedSunHours: 8.0,
+        structure: 'mound',
+        growingMethod: 'hugelkultur',
+        dimensions: {
+          wallHeightCm: 65,
+          soilDepthCm: 65,
+          moundSlopeDeg: 40,
+          moundProfile: 'dome'
+        },
+        features: {
+          material: 'soil',
+          accessSides: ['north', 'east', 'south', 'west']
+        },
+        soilLayers: [
+          {
+            id: 'layer_topsoil',
+            type: 'topsoil',
+            labelEt: 'Kasvumuld (pealmine)',
+            labelEn: 'Topsoil (planting layer)',
+            thicknessCm: 10,
+            color: '#5A4232'
+          },
+          {
+            id: 'layer_compost',
+            type: 'compost',
+            labelEt: 'Küps kompost',
+            labelEn: 'Mature compost',
+            thicknessCm: 10,
+            color: '#3E2D20'
+          },
+          {
+            id: 'layer_organic',
+            type: 'organic',
+            labelEt: 'Lehed / rohi / mätas',
+            labelEn: 'Leaves, turf & greens',
+            thicknessCm: 9,
+            color: '#6F7D43'
+          },
+          {
+            id: 'layer_branches',
+            type: 'branches',
+            labelEt: 'Oksad ja hagu',
+            labelEn: 'Branches & twigs',
+            thicknessCm: 14,
+            color: '#8A6744'
+          },
+          {
+            id: 'layer_logs',
+            type: 'logs',
+            labelEt: 'Jämedad puidupalgid (lehtpuu)',
+            labelEn: 'Hardwood logs base',
+            thicknessCm: 22,
+            color: '#6B492C'
+          }
+        ]
       }
     },
     {
@@ -641,6 +688,125 @@ export const GARDEN_ENTITY_PRESETS: Record<string, EntityPreset[]> = {
         type: 'pot',
         coverType: 'none',
         calculatedSunHours: 6.5
+      }
+    },
+    {
+      id: 'preset_tall_raised_bed',
+      name: 'Jalgadel kõrgpeenar',
+      nameEn: 'Elevated Tall Raised Bed',
+      category: 'bed',
+      subType: 'tall',
+      subGroup: 'beds',
+      icon: '🪵',
+      description: 'Ergonoomiline seljasõbralik jalgadel peenar rõdule või terrassile (0,6×1,2 m, 25 cm mullakiht)',
+      descriptionEn: 'Ergonomic elevated planter on legs for balconies and patios (0.6×1.2 m, 25 cm soil depth)',
+      sunNeed: 'full',
+      companionPlantIds: ['salat', 'basiilik', 'redis'],
+      companionSummaryEt: 'Mugav kõrgus salati, redise, spinati ja maitsetaimede igapäevaseks korjeks.',
+      companionSummaryEn: 'Comfortable working height for daily harvesting of lettuce, radishes, and herbs.',
+      defaultWidth: 0.6,
+      defaultLength: 1.2,
+      defaultHeight: 0.85,
+      shapeType: 'rectangle',
+      shadowCasting: false,
+      materialType: 'wood',
+      color: '#7C5D41',
+      bedData: {
+        type: 'raisedBed',
+        coverType: 'none',
+        calculatedSunHours: 7.5,
+        structure: 'tall',
+        growingMethod: 'standard',
+        dimensions: {
+          wallHeightCm: 25,
+          soilDepthCm: 25,
+          legHeightCm: 60
+        },
+        features: {
+          material: 'larch',
+          accessSides: ['north', 'east', 'south', 'west']
+        }
+      }
+    },
+    {
+      id: 'preset_vertical_bed',
+      name: 'Vertikaalpeenar / Maasikatorn',
+      nameEn: 'Vertical Bed / Strawberry Tower',
+      category: 'bed',
+      subType: 'vertical',
+      subGroup: 'beds',
+      icon: '🍓',
+      description: 'Ruumisäästlik vertikaalne kasvutorn väikeaeda maasikatele ja maitsetaimedele',
+      descriptionEn: 'Space-saving vertical planting tower for strawberries and culinary herbs',
+      sunNeed: 'full',
+      companionPlantIds: ['maasikas', 'basiilik', 'murulauk'],
+      companionSummaryEt: 'Maasikad koos murulaugu ja basiilikuga kasutavad kõrguse täielikult ära.',
+      companionSummaryEn: 'Strawberries paired with chives and basil maximize vertical space.',
+      defaultWidth: 0.6,
+      defaultLength: 0.6,
+      defaultHeight: 1.2,
+      shapeType: 'circle',
+      shadowCasting: true,
+      materialType: 'wood',
+      color: '#8E4A49',
+      bedData: {
+        type: 'pot',
+        coverType: 'none',
+        calculatedSunHours: 7.5,
+        structure: 'vertical',
+        growingMethod: 'standard',
+        dimensions: {
+          wallHeightCm: 120,
+          soilDepthCm: 90
+        },
+        features: {
+          material: 'wood',
+          accessSides: ['north', 'east', 'south', 'west']
+        }
+      }
+    },
+    {
+      id: 'preset_polytunnel',
+      name: 'Kiletunnel / Kaarkasvuhoone',
+      nameEn: 'Polytunnel / Hoop House',
+      category: 'bed',
+      subType: 'polytunnel',
+      subGroup: 'beds',
+      icon: '⛺',
+      description: 'Kergem ja soodsam kiletunnel raamita mullal tomatitele, kurkidele ja paprikale',
+      descriptionEn: 'Lightweight unframed-soil polytunnel alternative to polycarbonate greenhouses',
+      sunNeed: 'full',
+      companionPlantIds: ['tomat', 'kurk', 'paprika', 'basiilik'],
+      companionSummaryEt: 'Soodne kiletunnel annab tomatile, kurgile ja basiilikule varasema stardi.',
+      companionSummaryEn: 'Affordable polytunnel gives tomatoes, cucumbers, and basil an earlier start.',
+      defaultWidth: 2.5,
+      defaultLength: 4.0,
+      defaultHeight: 2.1,
+      shapeType: 'rectangle',
+      shadowCasting: true,
+      materialType: 'plastic',
+      color: '#7EA8BE',
+      bedData: {
+        type: 'inGroundBed',
+        coverType: 'greenhouse',
+        calculatedSunHours: 8.5,
+        structure: 'ground',
+        growingMethod: 'standard',
+        dimensions: {
+          wallHeightCm: 0,
+          soilDepthCm: 30
+        },
+        features: {
+          material: 'soil',
+          coverEnabled: true,
+          accessSides: ['south'],
+          greenhouseTunnel: {
+            enclosureType: 'polytunnel',
+            roofVentilation: true,
+            interiorPathCm: 60,
+            lightTransmissionPct: 82
+          }
+        }
       }
     }
   ]

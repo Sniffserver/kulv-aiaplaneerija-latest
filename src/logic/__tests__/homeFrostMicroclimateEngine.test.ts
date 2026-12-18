@@ -322,4 +322,82 @@ describe('homeFrostMicroclimateEngine', () => {
     expect(empty.simulatedColdestMinC).toBeNull();
     expect(empty.taskDraft.dueDate).toBe('2026-05-12');
   });
+
+  it('evaluates cold-frame frost warnings only for coverType === coldFrame beds and marks covered-only profiles as uncalibrated open ground', () => {
+    const coldFrameBed: GardenBed = {
+      id: 'bed-cold-frame',
+      name: 'Kevadlava',
+      type: 'raisedBed',
+      x: 5,
+      y: 2,
+      width: 1.2,
+      length: 2.0,
+      height: 0.5,
+      rotation: 0,
+      coverType: 'coldFrame',
+      notes: '',
+      calculatedSunHours: 7.5,
+      plantings: []
+    };
+
+    // Uncalibrated cold frame on -1.0°C forecast night -> frost_danger with outdoor fallback
+    const uncalibratedAdvisory = buildHomeFrostMicroclimateAdvisory({
+      regionId: 'central',
+      dailyForecast: makeForecast([-1.0, 2.0, 4.0]),
+      beds: [...sampleBeds, coldFrameBed],
+      allPlants: samplePlants,
+      todayIso: '2026-05-12',
+      language: 'et'
+    });
+
+    expect(uncalibratedAdvisory.coldFrameAlerts).toHaveLength(1);
+    expect(uncalibratedAdvisory.coldFrameAlerts[0].bedId).toBe('bed-cold-frame');
+    expect(uncalibratedAdvisory.coldFrameAlerts[0].evaluation.status).toBe('frost_danger');
+    expect(uncalibratedAdvisory.coldFrameAlerts[0].evaluation.basis).toBe('outdoor_forecast_fallback');
+    expect(uncalibratedAdvisory.coldFrameAlerts[0].headlineEt).toBe('Külmlavas on öökülmaoht');
+    expect(uncalibratedAdvisory.coldFrameAlerts[0].basisNoteEt).toBe('Hinnang põhineb välisprognoosil');
+
+    // Calibrated cold frame (+1.5°C) with -1.0°C forecast -> +0.5°C still frost_danger, open ground remains uncalibrated
+    const cfOnlyProfile = MicroclimateEngine.calculateProfile([
+      {
+        id: 'cf-1',
+        date: '2026-05-11',
+        forecastMin: 0,
+        measuredMin: 1.5,
+        offset: 1.5,
+        environment: 'cold_frame'
+      }
+    ]);
+
+    const calibratedAdvisory = buildHomeFrostMicroclimateAdvisory({
+      regionId: 'central',
+      dailyForecast: makeForecast([-1.0, 2.0, 4.0]),
+      microclimateProfile: cfOnlyProfile,
+      beds: [...sampleBeds, coldFrameBed],
+      allPlants: samplePlants,
+      todayIso: '2026-05-12',
+      language: 'et'
+    });
+
+    expect(calibratedAdvisory.microclimate.isCalibrated).toBe(false);
+    expect(calibratedAdvisory.microclimate.offsetC).toBe(0);
+    expect(calibratedAdvisory.microclimate.labelEt).toBe('Avamaa kalibreerimata');
+    expect(calibratedAdvisory.coldFrameAlerts[0].evaluation.estimatedMinC).toBe(0.5);
+    expect(calibratedAdvisory.coldFrameAlerts[0].evaluation.status).toBe('frost_danger');
+    expect(calibratedAdvisory.coldFrameAlerts[0].evaluation.basis).toBe('calibrated_cold_frame');
+    expect(calibratedAdvisory.coldFrameAlerts[0].headlineEt).toBe('Külmlavas on öökülmaoht');
+
+    // Missing forecast returns no_forecast rather than safe
+    const noForecastAdvisory = buildHomeFrostMicroclimateAdvisory({
+      regionId: 'central',
+      dailyForecast: [],
+      microclimateProfile: cfOnlyProfile,
+      beds: [coldFrameBed],
+      allPlants: samplePlants,
+      todayIso: '2026-05-12',
+      language: 'et'
+    });
+    expect(noForecastAdvisory.coldFrameAlerts[0].evaluation.status).toBe('no_forecast');
+    expect(noForecastAdvisory.coldFrameAlerts[0].evaluation.estimatedMinC).toBeNull();
+  });
 });

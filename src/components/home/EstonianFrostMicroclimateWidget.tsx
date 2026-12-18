@@ -790,6 +790,47 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
         </p>
       )}
 
+      {/* Cold-Frame Specific Frost Warnings & Calibration Status (coverType === 'coldFrame' beds only) */}
+      {advisory.coldFrameAlerts.length > 0 && (
+        <div
+          data-testid="frost_cold_frame_alerts"
+          className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/40 divide-y divide-[var(--kulv-border,#C9BFA9)]/60 overflow-hidden"
+        >
+          {advisory.coldFrameAlerts.map((item) => {
+            const isDanger = item.evaluation.status === 'frost_danger';
+            const isChilly = item.evaluation.status === 'chilly_tender';
+            const statusClass = isDanger
+              ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+              : isChilly
+                ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+                : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]';
+            return (
+              <div
+                key={item.bedId}
+                data-testid={`frost_cold_frame_alert_${item.bedId}`}
+                className="px-3.5 py-2.5 flex flex-col gap-0.5 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap min-w-0">
+                    <span className="font-bold text-[var(--kulv-text,#2A2E24)]">{item.bedName}</span>
+                    <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">·</span>
+                    <span className={`font-semibold ${statusClass}`}>
+                      {isEn ? item.headlineEn : item.headlineEt}
+                    </span>
+                  </div>
+                  <span className={`font-mono tabular-nums font-bold ${statusClass}`}>
+                    {formatTemp(item.evaluation.estimatedMinC)}
+                  </span>
+                </div>
+                <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn ? item.basisNoteEn : item.basisNoteEt}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {/* Regional Frost Season Baseline Strip */}
       <div
         data-testid="frost_regional_baseline"
@@ -947,7 +988,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
               >
                 <option value="open_bed">{isEn ? 'Open yard / Bed' : 'Avamaa peenar'}</option>
                 <option value="greenhouse">{isEn ? 'Greenhouse' : 'Kasvuhoone'}</option>
-                <option value="cold_frame">{isEn ? 'Cold frame' : 'Kiletunnel'}</option>
+                <option value="cold_frame">{isEn ? 'Cold frame' : 'Külmlava / lava-peenar'}</option>
               </select>
             </label>
 
@@ -998,25 +1039,39 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
                   : `Viimased termomeetri lugemid (${samples.length})`}
               </div>
               <div className="flex flex-col gap-1">
-                {samples.slice(-3).reverse().map((s) => (
-                  <div
-                    key={s.id}
-                    className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]"
-                  >
-                    <span className="font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] truncate">
-                      {s.date} · {formatTemp(s.forecastMin)} → {formatTemp(s.measuredMin)} ({s.offset >= 0 ? '+' : ''}
-                      {s.offset.toFixed(1)}°C)
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onRemoveMicroclimateSample(s.id)}
-                      aria-label={isEn ? 'Remove thermometer log' : 'Eemalda termomeetri lugem'}
-                      className="kulv-spring-press min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] dark:hover:text-[#F87171] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
+                {samples.slice(-3).reverse().map((s) => {
+                  const envLabel =
+                    s.environment === 'greenhouse'
+                      ? isEn
+                        ? 'Greenhouse'
+                        : 'Kasvuhoone'
+                      : s.environment === 'cold_frame'
+                        ? isEn
+                          ? 'Cold frame'
+                          : 'Külmlava'
+                        : isEn
+                          ? 'Open'
+                          : 'Avamaa';
+                  return (
+                    <div
+                      key={s.id}
+                      className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]"
                     >
-                      <Trash2 size={13} aria-hidden="true" />
-                    </button>
-                  </div>
-                ))}
+                      <span className="font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] truncate">
+                        {s.date} · {envLabel} · {formatTemp(s.forecastMin)} → {formatTemp(s.measuredMin)} ({s.offset >= 0 ? '+' : ''}
+                        {s.offset.toFixed(1)}°C)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onRemoveMicroclimateSample(s.id)}
+                        aria-label={isEn ? 'Remove thermometer log' : 'Eemalda termomeetri lugem'}
+                        className="kulv-spring-press min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] dark:hover:text-[#F87171] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
+                      >
+                        <Trash2 size={13} aria-hidden="true" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

@@ -1216,16 +1216,48 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 preset.bedData?.type ||
                 (preset.subType === 'greenhouse'
                   ? 'greenhouse'
-                  : preset.subType === 'pot'
+                  : preset.subType === 'pot' || preset.subType === 'vertical'
                     ? 'pot'
-                    : preset.subType === 'inGroundBed'
+                    : preset.subType === 'inGroundBed' || preset.subType === 'polytunnel'
                       ? 'inGroundBed'
                       : 'raisedBed'),
               coverType:
                 preset.bedData?.coverType || (preset.subType === 'greenhouse' ? 'greenhouse' : 'none'),
               plantings: [],
               calculatedSunHours: preset.bedData?.calculatedSunHours ?? 8.0,
-              notes: preset.description
+              notes: preset.description,
+              structure: preset.bedData?.structure,
+              growingMethod: preset.bedData?.growingMethod,
+              dimensions: preset.bedData?.dimensions ? { ...preset.bedData.dimensions } : undefined,
+              soilLayers: preset.bedData?.soilLayers
+                ? preset.bedData.soilLayers.map((layer) => ({ ...layer }))
+                : undefined,
+              features: preset.bedData?.features
+                ? {
+                    ...preset.bedData.features,
+                    accessSides: preset.bedData.features.accessSides
+                      ? [...preset.bedData.features.accessSides]
+                      : undefined,
+                    coldFrame: preset.bedData.features.coldFrame
+                      ? { ...preset.bedData.features.coldFrame }
+                      : undefined,
+                    greenhouseTunnel: preset.bedData.features.greenhouseTunnel
+                      ? { ...preset.bedData.features.greenhouseTunnel }
+                      : undefined,
+                    terraced: preset.bedData.features.terraced
+                      ? { ...preset.bedData.features.terraced }
+                      : undefined,
+                    perennial: preset.bedData.features.perennial
+                      ? {
+                          ...preset.bedData.features.perennial,
+                          primaryCrops: [...preset.bedData.features.perennial.primaryCrops]
+                        }
+                      : undefined,
+                    ground: preset.bedData.features.ground
+                      ? { ...preset.bedData.features.ground }
+                      : undefined
+                  }
+                : undefined
             }
           : undefined,
       botanicalData: preset.botanicalData

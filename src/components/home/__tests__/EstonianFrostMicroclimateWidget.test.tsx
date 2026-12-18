@@ -253,4 +253,46 @@ describe('EstonianFrostMicroclimateWidget', () => {
     expect(screen.getByTestId('frost_inline_calibrator')).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it('displays cold-frame frost danger and outdoor-forecast fallback notice for coldFrame beds', async () => {
+    const { axe } = await import('vitest-axe');
+    const coldFrameBed: GardenBed = {
+      id: 'bed-lava-1',
+      name: 'Kevadlava',
+      type: 'raisedBed',
+      x: 2,
+      y: 2,
+      width: 1.2,
+      length: 2.0,
+      height: 0.55,
+      rotation: 0,
+      coverType: 'coldFrame',
+      notes: '',
+      calculatedSunHours: 7.5,
+      plantings: []
+    };
+
+    const { container } = render(
+      <EstonianFrostMicroclimateWidget
+        regionId="central"
+        onChangeRegion={vi.fn()}
+        weather={frostyWeather}
+        beds={[...mockBeds, coldFrameBed]}
+        plants={mockPlants}
+        tasks={[]}
+        microclimateProfile={MicroclimateEngine.calculateProfile([])}
+        onAddMicroclimateSample={vi.fn()}
+        onRemoveMicroclimateSample={vi.fn()}
+        onCreateFrostTask={vi.fn(() => 'task-cf')}
+        onUndoFrostTask={vi.fn()}
+        language="et"
+      />
+    );
+
+    const alertRow = screen.getByTestId('frost_cold_frame_alert_bed-lava-1');
+    expect(alertRow).toHaveTextContent('Kevadlava');
+    expect(alertRow).toHaveTextContent('Külmlavas on öökülmaoht');
+    expect(alertRow).toHaveTextContent('Hinnang põhineb välisprognoosil');
+    expect(await axe(container)).toHaveNoViolations();
+  });
 });

@@ -15,7 +15,8 @@ import {
   formatYardBomShoppingList,
   generateYardBomCSV
 } from '../yardMaterialsBomEngine';
-import { GardenBed } from '../../types';
+import { GardenBed, convertEntityToBed, GardenEntity } from '../../types';
+import { EntityPreset, GARDEN_ENTITY_PRESETS } from '../../data/gardenEntityPresets';
 
 const makeBed = (overrides: Partial<GardenBed>): GardenBed => ({
   id: 'bed-1',
@@ -195,5 +196,148 @@ describe('Yard-Wide Materials & Soil BOM Engine', () => {
     expect(listEn).toContain('[ ]');
     expect(listEt).toContain('MULD JA TÄITEKIHID');
     expect(listEt).toContain('JAOTUS PEENARDE KAUPA');
+  });
+});
+
+describe('Bed Presets Audit & BOM Regressions', () => {
+  const presetToBed = (preset: EntityPreset): GardenBed => {
+    const entity: GardenEntity = {
+      id: `ent_${preset.id}`,
+      name: preset.name,
+      category: preset.category,
+      subType: preset.subType,
+      icon: preset.icon,
+      x: 1,
+      y: 1,
+      elevationM: 0,
+      rotation: 0,
+      shapeType: preset.shapeType,
+      width: preset.defaultWidth,
+      length: preset.defaultLength,
+      heightM: preset.defaultHeight,
+      shadowCasting: preset.shadowCasting,
+      materialType: preset.materialType,
+      color: preset.color,
+      zIndex: 10,
+      layerId: 'beds',
+      locked: false,
+      visible: true,
+      tags: [preset.category, preset.subType],
+      createdAt: '2026-05-01T00:00:00Z',
+      updatedAt: '2026-05-01T00:00:00Z',
+      bedData: preset.bedData
+        ? {
+            ...preset.bedData,
+            plantings: []
+          }
+        : undefined
+    };
+    const bed = convertEntityToBed(entity);
+    if (!bed) throw new Error(`Preset ${preset.id} did not convert to GardenBed`);
+    return bed;
+  };
+
+  it('has unique preset IDs across all groups and keeps preset_greenhouse only in beds', () => {
+    const allPresets = Object.values(GARDEN_ENTITY_PRESETS).flat();
+    const ids = allPresets.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    const structuresGh = (GARDEN_ENTITY_PRESETS.structures || []).filter(
+      (p) => p.id === 'preset_greenhouse'
+    );
+    const bedsGh = (GARDEN_ENTITY_PRESETS.beds || []).filter(
+      (p) => p.id === 'preset_greenhouse'
+    );
+    expect(structuresGh).toHaveLength(0);
+    expect(bedsGh).toHaveLength(1);
+    expect(bedsGh[0].nameEn).toBeTruthy();
+    expect(bedsGh[0].subGroup).toBe('beds');
+  });
+
+  it('calculates 180 L (4 x 50 L bags) for 0.6 x 1.2 m tall raised bed with 25 cm soil and keeps soil volume invariant to leg height', () => {
+    const tallPreset = (GARDEN_ENTITY_PRESETS.beds || []).find(
+      (p) => p.id === 'preset_tall_raised_bed'
+    );
+    expect(tallPreset).toBeDefined();
+    expect(tallPreset!.bedData?.structure).toBe('tall');
+    expect(tallPreset!.defaultWidth).toBe(0.6);
+    expect(tallPreset!.defaultLength).toBe(1.2);
+    expect(tallPreset!.defaultHeight).toBe(0.85);
+
+    const baseBed = presetToBed(tallPreset!);
+    const baseReport = buildYardMaterialsBom([baseBed], 'bed');
+    expect(baseReport.totalSoilLiters).toBe(180);
+    expect(baseReport.totalBags50L).toBe(4);
+    expect(baseReport.perBed[0].structure).toBe('tall');
+    expect(baseReport.totalWallSurfaceM2).toBeGreaterThan(0);
+
+    // Regression: changing only legHeightCm (and total height) must NOT alter soil volume
+    const tallerLegsBed: GardenBed = {
+      ...baseBed,
+      height: 1.0,
+      dimensions: {
+        ...baseBed.dimensions!,
+        legHeightCm: 75
+      }
+    };
+    const shorterLegsBed: GardenBed = {
+      ...baseBed,
+      height: 0.65,
+      dimensions: {
+        ...baseBed.dimensions!,
+        legHeightCm: 40
+      }
+    };
+
+    const tallerReport = buildYardMaterialsBom([tallerLegsBed], 'bed');
+    const shorterReport = buildYardMaterialsBom([shorterLegsBed], 'bed');
+    expect(tallerReport.totalSoilLiters).toBe(180);
+    expect(tallerReport.totalBags50L).toBe(4);
+    expect(shorterReport.totalSoilLiters).toBe(180);
+    expect(shorterReport.totalBags50L).toBe(4);
+  });
+
+  it('wires preset_hugelkultur_bed to mound structure with logs, branches, and organic fill layers in BOM', () => {
+    const hugelPreset = (GARDEN_ENTITY_PRESETS.beds || []).find(
+      (p) => p.id === 'preset_hugelkultur_bed'
+    );
+    expect(hugelPreset).toBeDefined();
+    expect(hugelPreset!.bedData?.structure).toBe('mound');
+    expect(hugelPreset!.bedData?.growingMethod).toBe('hugelkultur');
+
+    const hugelBed = presetToBed(hugelPreset!);
+    const report = buildYardMaterialsBom([hugelBed], 'bed');
+    const layerTypes = new Set(report.soilLayers.map((s) => s.type));
+
+    expect(report.perBed[0].structure).toBe('mound');
+    expect(layerTypes.has('logs')).toBe(true);
+    expect(layerTypes.has('branches')).toBe(true);
+    expect(layerTypes.has('organic')).toBe(true);
+    expect(report.soilLayers.find((s) => s.type === 'logs')!.volumeLiters).toBeGreaterThan(0);
+    expect(report.soilLayers.find((s) => s.type === 'branches')!.volumeLiters).toBeGreaterThan(0);
+    expect(report.totalWallSurfaceM2).toBe(0);
+  });
+
+  it('includes vertical bed and unframed-soil plastic polytunnel presets with accurate BOM tallies', () => {
+    const verticalPreset = (GARDEN_ENTITY_PRESETS.beds || []).find(
+      (p) => p.id === 'preset_vertical_bed'
+    );
+    const tunnelPreset = (GARDEN_ENTITY_PRESETS.beds || []).find(
+      (p) => p.id === 'preset_polytunnel'
+    );
+
+    expect(verticalPreset).toBeDefined();
+    expect(verticalPreset!.bedData?.structure).toBe('vertical');
+    const verticalReport = buildYardMaterialsBom([presetToBed(verticalPreset!)], 'bed');
+    expect(verticalReport.perBed[0].structure).toBe('vertical');
+    expect(verticalReport.totalSoilLiters).toBeGreaterThan(0);
+
+    expect(tunnelPreset).toBeDefined();
+    expect(tunnelPreset!.materialType).toBe('plastic');
+    expect(tunnelPreset!.bedData?.coverType).toBe('greenhouse');
+    const tunnelReport = buildYardMaterialsBom([presetToBed(tunnelPreset!)], 'bed');
+    expect(tunnelReport.covers.greenhouses).toBe(1);
+    expect(tunnelReport.totalWallSurfaceM2).toBe(0);
+    expect(tunnelReport.wallMaterials).toHaveLength(0);
   });
 });

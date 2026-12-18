@@ -13,7 +13,7 @@ export interface MicroclimateSample {
 
 export interface MicroclimateProfile {
   name: string;
-  averageNightOffset: number; // e.g., -2.3°C for a frost pocket, +1.5°C for warm south slope
+  averageNightOffset: number; // e.g., -2.3°C for a frost pocket, +1.5°C for warm south slope (open_bed only)
   terrainClassification: 'frost_pocket' | 'standard' | 'sheltered' | 'greenhouse';
   description: string;
   samplesCount: number;
@@ -22,6 +22,15 @@ export interface MicroclimateProfile {
   dataProvenance?: 'uncalibrated_default' | 'user_measured';
   greenhouseSamplesCount?: number;
   greenhouseAverageNightOffset?: number | null;
+  coldFrameSamplesCount?: number;
+  coldFrameAverageNightOffset?: number | null;
+}
+
+export interface ColdFrameFrostEvaluation {
+  status: 'no_forecast' | 'frost_danger' | 'chilly_tender' | 'no_alert';
+  estimatedMinC: number | null;
+  calibrationCount: number;
+  basis: 'unavailable' | 'calibrated_cold_frame' | 'outdoor_forecast_fallback';
 }
 
 export interface GreenhouseThermalAnalytics {
@@ -47,10 +56,28 @@ export interface GreenhouseThermalAnalytics {
 
 const STORAGE_KEY = 'kulv_microclimate_profile';
 
+function summarizeEnvironment(
+  samples: readonly MicroclimateSample[],
+  environment: MicroclimateSample['environment']
+): { count: number; average: number | null } {
+  const matching = samples.filter((sample) => sample.environment === environment);
+
+  if (matching.length === 0) {
+    return { count: 0, average: null };
+  }
+
+  const total = matching.reduce((sum, sample) => sum + sample.offset, 0);
+  return {
+    count: matching.length,
+    average: Number((total / matching.length).toFixed(1))
+  };
+}
+
 export class MicroclimateEngine {
   /**
    * Computes a garden microclimate profile from user thermometer calibration samples.
-   * Explicitly tags whether the profile is uncalibrated default (0.0°C) or derived from user measurements.
+   * Keeps open-bed, greenhouse, and cold-frame night offsets strictly isolated so covered
+   * measurements never inflate outdoor frost forecasts.
    */
   static calculateProfile(samples: MicroclimateSample[]): MicroclimateProfile {
     if (!samples || samples.length === 0) {
@@ -64,7 +91,9 @@ export class MicroclimateEngine {
         samples: [],
         dataProvenance: 'uncalibrated_default',
         greenhouseSamplesCount: 0,
-        greenhouseAverageNightOffset: null
+        greenhouseAverageNightOffset: null,
+        coldFrameSamplesCount: 0,
+        coldFrameAverageNightOffset: null
       };
     }
 
@@ -73,22 +102,22 @@ export class MicroclimateEngine {
       offset: Number((s.measuredMin - s.forecastMin).toFixed(1))
     }));
 
-    const totalOffset = normalizedSamples.reduce((sum, s) => sum + s.offset, 0);
-    const avgOffset = Number((totalOffset / normalizedSamples.length).toFixed(1));
+    const open = summarizeEnvironment(normalizedSamples, 'open_bed');
+    const greenhouse = summarizeEnvironment(normalizedSamples, 'greenhouse');
+    const coldFrame = summarizeEnvironment(normalizedSamples, 'cold_frame');
 
-    const greenhouseSamples = normalizedSamples.filter((s) => s.environment === 'greenhouse');
-    const greenhouseAverageNightOffset =
-      greenhouseSamples.length > 0
-        ? Number(
-            (greenhouseSamples.reduce((sum, s) => sum + s.offset, 0) / greenhouseSamples.length).toFixed(1)
-          )
-        : null;
+    const avgOffset = open.average ?? 0;
 
     let terrainClassification: MicroclimateProfile['terrainClassification'] = 'standard';
     let name = 'Tavapärane avamaa';
     let description = 'Sinu aia öised mõõdetud temperatuurid vastavad lähedaselt ilmaprognoosile.';
 
-    if (avgOffset <= -1.8) {
+    if (open.count === 0) {
+      terrainClassification = 'standard';
+      name = 'Avamaa kalibreerimata';
+      description =
+        'Avamaa kalibreerimata: salvestatud on ainult kattealused mõõtmised, mistõttu avamaa prognoos kasutab 0.0°C nihet.';
+    } else if (avgOffset <= -1.8) {
       terrainClassification = 'frost_pocket';
       name = 'Külmalohk (Kõrgendatud öökülmarisk)';
       description = `Mõõdetud ööd on keskmiselt ${Math.abs(avgOffset)}°C külmemad kui piirkonna prognoos. Külmalohus koguneb jahe õhk maapinnale.`;
@@ -110,9 +139,11 @@ export class MicroclimateEngine {
       samplesCount: normalizedSamples.length,
       lastCalibratedDate: normalizedSamples[normalizedSamples.length - 1]?.date,
       samples: normalizedSamples,
-      dataProvenance: 'user_measured',
-      greenhouseSamplesCount: greenhouseSamples.length,
-      greenhouseAverageNightOffset
+      dataProvenance: open.count > 0 ? 'user_measured' : 'uncalibrated_default',
+      greenhouseSamplesCount: greenhouse.count,
+      greenhouseAverageNightOffset: greenhouse.average,
+      coldFrameSamplesCount: coldFrame.count,
+      coldFrameAverageNightOffset: coldFrame.average
     };
   }
 
@@ -212,18 +243,14 @@ export class MicroclimateEngine {
     const estimatedPeakDayC = Number((outdoorTempMaxC + estimatedSolarGainC).toFixed(1));
 
     // Overnight thermal buffer: prefer user-measured greenhouse calibration samples if available
-    const greenhouseSamples = (microclimateProfile?.samples || []).filter((s) => s.environment === 'greenhouse');
+    const greenhouseSummary = summarizeEnvironment(microclimateProfile?.samples ?? [], 'greenhouse');
     const greenhouseSamplesCount =
-      microclimateProfile?.greenhouseSamplesCount ?? greenhouseSamples.length;
+      microclimateProfile?.greenhouseSamplesCount ?? greenhouseSummary.count;
     const calibratedGhOffset =
       microclimateProfile?.greenhouseAverageNightOffset !== undefined &&
       microclimateProfile?.greenhouseAverageNightOffset !== null
         ? microclimateProfile.greenhouseAverageNightOffset
-        : greenhouseSamples.length > 0
-          ? Number(
-              (greenhouseSamples.reduce((acc, s) => acc + s.offset, 0) / greenhouseSamples.length).toFixed(1)
-            )
-          : null;
+        : greenhouseSummary.average;
 
     const isNightCalibrated = calibratedGhOffset !== null && greenhouseSamplesCount > 0;
     const defaultRetentionC = glazingType === 'polycarbonate' ? 2.5 : 2.0;
@@ -301,13 +328,20 @@ export class MicroclimateEngine {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as MicroclimateProfile;
+        if (parsed && Array.isArray(parsed.samples) && parsed.samples.length > 0) {
+          return this.calculateProfile(parsed.samples);
+        }
         if (parsed && typeof parsed.averageNightOffset === 'number') {
           return {
             ...parsed,
-            samples: Array.isArray(parsed.samples) ? parsed.samples : [],
+            samples: [],
             dataProvenance:
               parsed.dataProvenance ??
-              (parsed.samplesCount > 0 ? 'user_measured' : 'uncalibrated_default')
+              (parsed.samplesCount > 0 ? 'user_measured' : 'uncalibrated_default'),
+            greenhouseSamplesCount: parsed.greenhouseSamplesCount ?? 0,
+            greenhouseAverageNightOffset: parsed.greenhouseAverageNightOffset ?? null,
+            coldFrameSamplesCount: parsed.coldFrameSamplesCount ?? 0,
+            coldFrameAverageNightOffset: parsed.coldFrameAverageNightOffset ?? null
           };
         }
       }
@@ -316,4 +350,46 @@ export class MicroclimateEngine {
     }
     return this.calculateProfile([]);
   }
+}
+
+export function evaluateColdFrameFrost(
+  forecastMinC: number | null | undefined,
+  profile?: MicroclimateProfile
+): ColdFrameFrostEvaluation {
+  const samples = summarizeEnvironment(profile?.samples ?? [], 'cold_frame');
+  const count = profile?.coldFrameSamplesCount ?? samples.count;
+  const offset = profile?.coldFrameAverageNightOffset ?? samples.average;
+  const calibrated =
+    count > 0 && typeof offset === 'number' && Number.isFinite(offset);
+
+  if (typeof forecastMinC !== 'number' || !Number.isFinite(forecastMinC)) {
+    return {
+      status: 'no_forecast' as const,
+      estimatedMinC: null,
+      calibrationCount: count,
+      basis: 'unavailable' as const
+    };
+  }
+
+  // Mõõtmisteta ei eelda külmlavale kindlat soojavõitu.
+  const estimatedMinC = MicroclimateEngine.adjustNightTemperature(
+    forecastMinC,
+    calibrated ? offset : 0
+  );
+
+  const status =
+    estimatedMinC <= 0.5
+      ? ('frost_danger' as const)
+      : estimatedMinC <= 4
+        ? ('chilly_tender' as const)
+        : ('no_alert' as const);
+
+  return {
+    status,
+    estimatedMinC,
+    calibrationCount: count,
+    basis: calibrated
+      ? ('calibrated_cold_frame' as const)
+      : ('outdoor_forecast_fallback' as const)
+  };
 }

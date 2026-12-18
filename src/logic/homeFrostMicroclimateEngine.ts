@@ -8,7 +8,12 @@ import {
   ProtectionFrostOffset,
   RegionalFrostProfile
 } from './estonianFrostEngine';
-import { MicroclimateEngine, MicroclimateProfile } from './microclimateEngine';
+import {
+  ColdFrameFrostEvaluation,
+  evaluateColdFrameFrost,
+  MicroclimateEngine,
+  MicroclimateProfile
+} from './microclimateEngine';
 import { DEFAULT_GARDEN_TIMEZONE } from './dateTime';
 
 export type FrostSeverityLevel = 'none' | 'watch' | 'light' | 'moderate' | 'severe';
@@ -50,6 +55,16 @@ export interface FrostCoverTaskDraft {
   alreadyScheduled: boolean;
 }
 
+export interface ColdFrameBedFrostAlert {
+  bedId: string;
+  bedName: string;
+  evaluation: ColdFrameFrostEvaluation;
+  headlineEt: string;
+  headlineEn: string;
+  basisNoteEt: string;
+  basisNoteEn: string;
+}
+
 export interface HomeFrostMicroclimateAdvisory {
   region: RegionalFrostProfile;
   climatology: CombinedFrostRiskAssessment['climatology'];
@@ -62,11 +77,15 @@ export interface HomeFrostMicroclimateAdvisory {
   coldestNight: CalibratedNightEntry | null;
   bedExposures: BedFrostExposure[];
   atRiskBeds: BedFrostExposure[];
+  coldFrameAlerts: ColdFrameBedFrostAlert[];
   totalPlantedBeds: number;
   microclimate: {
     offsetC: number;
     isCalibrated: boolean;
     samplesCount: number;
+    openSamplesCount: number;
+    coldFrameSamplesCount: number;
+    coldFrameOffsetC: number | null;
     terrainClass: MicroclimateProfile['terrainClassification'];
     labelEt: string;
     labelEn: string;
@@ -149,8 +168,21 @@ export function mapBedCoverToProtection(bed: Pick<GardenBed, 'type' | 'coverType
   return 'none';
 }
 
-function formatMicroclimateLabel(profile: MicroclimateProfile): { labelEt: string; labelEn: string } {
-  if (!profile.samplesCount) {
+function formatMicroclimateLabel(
+  profile: MicroclimateProfile,
+  openSamplesCount: number
+): { labelEt: string; labelEn: string } {
+  const isOpenCalibrated =
+    profile.dataProvenance === 'user_measured' ||
+    (profile.dataProvenance === undefined && openSamplesCount > 0);
+
+  if (!isOpenCalibrated) {
+    if (profile.samplesCount > 0) {
+      return {
+        labelEt: 'Avamaa kalibreerimata',
+        labelEn: 'Open ground uncalibrated'
+      };
+    }
     return {
       labelEt: 'Kalibreerimata (piirkonna norm)',
       labelEn: 'Uncalibrated (regional baseline)'
@@ -210,6 +242,12 @@ export function buildHomeFrostMicroclimateAdvisory(params: {
   } = params;
 
   const safeProfile = microclimateProfile ?? MicroclimateEngine.calculateProfile([]);
+  const openSamplesCount = (safeProfile.samples || []).filter(
+    (s) => s.environment === 'open_bed'
+  ).length;
+  const isOpenCalibrated =
+    safeProfile.dataProvenance === 'user_measured' ||
+    (safeProfile.dataProvenance === undefined && openSamplesCount > 0);
   const localOffsetC = safeProfile.averageNightOffset ?? 0;
   const protection = PROTECTION_OFFSETS[simulatedProtection] || PROTECTION_OFFSETS.none;
 
@@ -217,7 +255,7 @@ export function buildHomeFrostMicroclimateAdvisory(params: {
     regionId,
     dailyForecast,
     localNightOffsetC: localOffsetC,
-    microclimateSamplesCount: safeProfile.samplesCount,
+    microclimateSamplesCount: openSamplesCount,
     protectionType: simulatedProtection,
     weatherSource,
     year,
@@ -258,14 +296,73 @@ export function buildHomeFrostMicroclimateAdvisory(params: {
     plantLookup.set(plant.id.toLowerCase(), plant);
   }
 
+  const coldFrameBeds = beds.filter((bed) => bed.coverType === 'coldFrame');
+  const coldFrameEvaluation =
+    coldFrameBeds.length > 0
+      ? evaluateColdFrameFrost(coldestNight?.rawMinC, safeProfile)
+      : null;
+
+  const coldFrameAlerts: ColdFrameBedFrostAlert[] =
+    coldFrameEvaluation !== null
+      ? coldFrameBeds.map((bed) => {
+          const calibratedOffset = safeProfile.coldFrameAverageNightOffset ?? 0;
+          const headlineEt =
+            coldFrameEvaluation.status === 'frost_danger'
+              ? 'Külmlavas on öökülmaoht'
+              : coldFrameEvaluation.status === 'chilly_tender'
+                ? 'Külmlavas on õrnadele taimedele jahe'
+                : coldFrameEvaluation.status === 'no_forecast'
+                  ? 'Külmlava hinnang ootab öist prognoosi'
+                  : 'Külmlava hoiatusläved ei rakendunud';
+          const headlineEn =
+            coldFrameEvaluation.status === 'frost_danger'
+              ? 'Frost danger in cold frame'
+              : coldFrameEvaluation.status === 'chilly_tender'
+                ? 'Chilly for tender crops in cold frame'
+                : coldFrameEvaluation.status === 'no_forecast'
+                  ? 'Cold-frame assessment awaiting forecast'
+                  : 'Cold-frame alert thresholds not triggered';
+          const basisNoteEt =
+            coldFrameEvaluation.basis === 'outdoor_forecast_fallback'
+              ? 'Hinnang põhineb välisprognoosil'
+              : coldFrameEvaluation.basis === 'calibrated_cold_frame'
+                ? `Kalibreeritud külmlava nihe (${calibratedOffset >= 0 ? '+' : ''}${calibratedOffset.toFixed(1)}°C, ${coldFrameEvaluation.calibrationCount} mõõtmist)`
+                : 'Välisprognoos puudub';
+          const basisNoteEn =
+            coldFrameEvaluation.basis === 'outdoor_forecast_fallback'
+              ? 'Estimate based on outdoor forecast'
+              : coldFrameEvaluation.basis === 'calibrated_cold_frame'
+                ? `Calibrated cold-frame offset (${calibratedOffset >= 0 ? '+' : ''}${calibratedOffset.toFixed(1)}°C, ${coldFrameEvaluation.calibrationCount} readings)`
+                : 'Outdoor forecast unavailable';
+          return {
+            bedId: bed.id,
+            bedName: bed.name,
+            evaluation: coldFrameEvaluation,
+            headlineEt,
+            headlineEn,
+            basisNoteEt,
+            basisNoteEn
+          };
+        })
+      : [];
+
   const bedExposures: BedFrostExposure[] = [];
   for (const bed of beds) {
     if (!Array.isArray(bed.plantings) || bed.plantings.length === 0) continue;
 
     const bedCover = mapBedCoverToProtection(bed);
-    const bedBufferC = PROTECTION_OFFSETS[bedCover].estimatedNightBufferC;
-    const projectedMinC =
+    let bedBufferC = PROTECTION_OFFSETS[bedCover].estimatedNightBufferC;
+    let projectedMinC =
       coldestNight !== null ? Number((coldestNight.calibratedMinC + bedBufferC).toFixed(1)) : null;
+
+    if (bed.coverType === 'coldFrame') {
+      const cfEval = evaluateColdFrameFrost(coldestNight?.rawMinC, safeProfile);
+      bedBufferC =
+        cfEval.basis === 'calibrated_cold_frame'
+          ? safeProfile.coldFrameAverageNightOffset ?? 0
+          : 0;
+      projectedMinC = cfEval.estimatedMinC;
+    }
 
     const tenderSet = new Set<string>();
     const halfHardySet = new Set<string>();
@@ -364,7 +461,7 @@ export function buildHomeFrostMicroclimateAdvisory(params: {
     (t) => !t.completed && (t.milestoneKey === milestoneKey || t.title === titleEt || t.title === titleEn)
   );
 
-  const mcLabels = formatMicroclimateLabel(safeProfile);
+  const mcLabels = formatMicroclimateLabel(safeProfile, openSamplesCount);
 
   return {
     region: combined.region,
@@ -378,11 +475,15 @@ export function buildHomeFrostMicroclimateAdvisory(params: {
     coldestNight,
     bedExposures,
     atRiskBeds,
+    coldFrameAlerts,
     totalPlantedBeds: bedExposures.length,
     microclimate: {
       offsetC: localOffsetC,
-      isCalibrated: safeProfile.samplesCount > 0,
+      isCalibrated: isOpenCalibrated,
       samplesCount: safeProfile.samplesCount,
+      openSamplesCount,
+      coldFrameSamplesCount: safeProfile.coldFrameSamplesCount ?? 0,
+      coldFrameOffsetC: safeProfile.coldFrameAverageNightOffset ?? null,
       terrainClass: safeProfile.terrainClassification,
       labelEt: mcLabels.labelEt,
       labelEn: mcLabels.labelEn
