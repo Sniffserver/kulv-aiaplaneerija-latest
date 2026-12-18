@@ -10,6 +10,7 @@ import {
   HomeDeepDiveWorkbench
 } from '../components/home/HomeDeepDiveWorkbench';
 import { QuickTaskCaptureBar } from '../components/home/QuickTaskCaptureBar';
+import { AutomationActivityLogPanel } from '../components/home/AutomationActivityLogPanel';
 import { HomeOnboardingChecklist } from '../components/onboarding/HomeOnboardingChecklist';
 import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
 import {
@@ -90,7 +91,6 @@ import {
   formatEtBedsNeedWater,
   formatEtCount,
   formatEtDecimal,
-  formatEtEarlierWaiting,
   formatEtMovedEarlier
 } from '../i18n/estonianGrammar';
 import {
@@ -102,6 +102,7 @@ import {
   ClipboardCheck,
   Droplets,
   Focus,
+  History,
   Snowflake,
   CheckSquare,
   ChevronDown,
@@ -220,7 +221,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     restoreTasksSnapshot,
     isWeatherLoading,
     refreshWeather,
-    quickWaterAllPlants
+    quickWaterAllPlants,
+    automationLog,
+    clearAutomationLog,
+    startupReconciliation
   } = useGarden();
 
   const [feedbackToast, setFeedbackToast] = useState<{ title: string; subtitle: string } | null>(
@@ -279,7 +283,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   // Quiet bottom "More" drawer consolidating secondary panels (collapsed by default for ADHD calm)
   const [isMoreDrawerOpen, setIsMoreDrawerOpen] = useState<boolean>(false);
-  const [activeMoreTab, setActiveMoreTab] = useState<'overview' | 'season' | 'tools'>('overview');
+  const [activeMoreTab, setActiveMoreTab] = useState<'overview' | 'season' | 'tools' | 'automation'>('overview');
 
   // Deep-Dive Workbench state (auto-opened inside the Tools tab)
   const [isDeepDiveExpanded, setIsDeepDiveExpanded] = useState<boolean>(true);
@@ -1582,32 +1586,63 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             data-testid="home_overdue_fresh_start_bar"
             className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
           >
-            <span className="text-[var(--kulv-text,#2A2E24)]">
-              <span className="font-semibold">
-                {isEn ? 'Ready when you are' : 'Omas tempos'}
-              </span>
-              <span className="text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
-                {' · '}
+            <div className="min-w-0 flex flex-col gap-0.5">
+              <span className="text-[var(--kulv-text,#2A2E24)] font-semibold">
                 {isEn
-                  ? formatCount(
+                  ? `${formatCount(
                       earlierOpenTasks.length,
                       {
-                        one: '{count} earlier task waiting',
-                        other: '{count} earlier tasks waiting'
+                        one: 'You have {count} task left from earlier. Review it.',
+                        other: 'You have {count} tasks left from earlier. Review them.'
                       },
                       'en'
-                    )
-                  : formatEtEarlierWaiting(earlierOpenTasks.length)}
+                    )}`
+                  : `Sul on ${formatEtCount(
+                      earlierOpenTasks.length,
+                      'varasemast jäänud töö',
+                      'varasemast jäänud tööd'
+                    )}. Vaata üle.`}
               </span>
-            </span>
-            <button
-              type="button"
-              data-testid="home_move_earlier_today_btn"
-              onClick={handleMoveEarlierTasksToToday}
-              className="min-h-[44px] px-3.5 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
-            >
-              {isEn ? 'Move all to today' : 'Tõsta kõik tänaseks'}
-            </button>
+              {startupReconciliation &&
+                startupReconciliation.retiredExpiredWeatherCount +
+                  startupReconciliation.retiredClosedCycleCount +
+                  startupReconciliation.mergedDuplicatesCount >
+                  0 && (
+                  <span className="text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
+                    {isEn
+                      ? `${
+                          startupReconciliation.retiredExpiredWeatherCount +
+                          startupReconciliation.retiredClosedCycleCount +
+                          startupReconciliation.mergedDuplicatesCount
+                        } expired or duplicate auto alerts cleared`
+                      : `${
+                          startupReconciliation.retiredExpiredWeatherCount +
+                          startupReconciliation.retiredClosedCycleCount +
+                          startupReconciliation.mergedDuplicatesCount
+                        } aegunud või korduvat soovitust korrastatud`}
+                  </span>
+                )}
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+              {!showAllRemainingTasks && (
+                <button
+                  type="button"
+                  data-testid="home_review_earlier_tasks_btn"
+                  onClick={() => setShowAllRemainingTasks(true)}
+                  className="min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+                >
+                  {isEn ? 'Review' : 'Vaata üle'}
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="home_move_earlier_today_btn"
+                onClick={handleMoveEarlierTasksToToday}
+                className="min-h-[44px] px-3.5 py-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+              >
+                {isEn ? 'Move all to today' : 'Tõsta kõik tänaseks'}
+              </button>
+            </div>
           </div>
         )}
 
@@ -2038,6 +2073,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 >
                   <SlidersHorizontal size={14} aria-hidden="true" />
                   <span>{isEn ? 'Climate, Notes & Tools' : 'Kliima, märkmed ja tööriistad'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  data-testid="home_more_tab_automation"
+                  aria-selected={activeMoreTab === 'automation'}
+                  onClick={() => setActiveMoreTab('automation')}
+                  className={`kulv-spring-press min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                    activeMoreTab === 'automation'
+                      ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                  }`}
+                >
+                  <History size={14} aria-hidden="true" />
+                  <span>
+                    {isEn ? 'Automation Log' : 'Automaatika logi'}
+                    {Array.isArray(automationLog) && automationLog.length > 0 && (
+                      <span className="ml-1 font-mono tabular-nums opacity-85">
+                        ({automationLog.length})
+                      </span>
+                    )}
+                  </span>
                 </button>
               </div>
 
@@ -2532,6 +2590,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     onOpenSoilRecipes={onOpenSoilRecipes}
                     onNavigateToGarden={onNavigateToGarden}
                     onAskAdvisor={onAskAdvisor}
+                  />
+                </div>
+              )}
+
+              {/* TAB 4: Shared Automation Activity Log ("Miks see tekkis?") */}
+              {activeMoreTab === 'automation' && (
+                <div role="tabpanel" className="kulv-organic-enter">
+                  <AutomationActivityLogPanel
+                    entries={automationLog || []}
+                    language={langCode}
+                    startupReconciliation={startupReconciliation}
+                    onClearLog={clearAutomationLog}
                   />
                 </div>
               )}

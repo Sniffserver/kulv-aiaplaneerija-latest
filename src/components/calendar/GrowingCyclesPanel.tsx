@@ -46,6 +46,7 @@ interface GrowingCyclesPanelProps {
   currentYear: number;
   language: 'et' | 'en';
   sampleGardenMode?: boolean;
+  lastUsedBedId?: string | null;
   onAddCycle: (input: {
     plantId?: string | null;
     plantName: string;
@@ -64,7 +65,16 @@ interface GrowingCyclesPanelProps {
   onAdvanceStage: (
     cycleId: string,
     targetStage: Exclude<GrowingCycleStage, 'completed'>,
-    actualDate: string
+    actualDate: string,
+    options?: {
+      bedId?: string | null;
+      bedName?: string | null;
+    }
+  ) => void;
+  onCorrectStageDate?: (
+    cycleId: string,
+    stage: Exclude<GrowingCycleStage, 'planned' | 'completed'>,
+    newActualDate: string
   ) => void;
   onResowCycle: (
     cycleId: string,
@@ -96,8 +106,9 @@ type StatusFilter = 'all' | 'active' | 'planned' | 'completed';
 
 interface InlineActionState {
   cycleId: string;
-  mode: 'stage' | 'resow' | 'close' | 'delete';
+  mode: 'stage' | 'correct_date' | 'resow' | 'close' | 'delete';
   targetStage?: Exclude<GrowingCycleStage, 'completed'>;
+  stageBedId?: string;
   date: string;
   resowInitialStage?: Exclude<GrowingCycleStage, 'completed'>;
   resowBedId?: string;
@@ -114,8 +125,10 @@ export const GrowingCyclesPanel: React.FC<GrowingCyclesPanelProps> = ({
   currentYear,
   language,
   sampleGardenMode = false,
+  lastUsedBedId = null,
   onAddCycle,
   onAdvanceStage,
+  onCorrectStageDate,
   onResowCycle,
   onCloseCycle,
   onDeleteCycle,
@@ -152,7 +165,9 @@ export const GrowingCyclesPanel: React.FC<GrowingCyclesPanelProps> = ({
   const [customPlantName, setCustomPlantName] = useState('');
   const [variety, setVariety] = useState('');
   const [method, setMethod] = useState<GrowingCycleMethod>('indoor_start');
-  const [selectedBedId, setSelectedBedId] = useState<string>('');
+  const [selectedBedId, setSelectedBedId] = useState<string>(() =>
+    lastUsedBedId && beds.some((b) => b.id === lastUsedBedId) ? lastUsedBedId : ''
+  );
   const [locationNote, setLocationNote] = useState('');
   const [plannedDate, setPlannedDate] = useState<string>(todayIso);
   const [initialStage, setInitialStage] = useState<Exclude<GrowingCycleStage, 'completed'>>('planned');
@@ -314,11 +329,14 @@ export const GrowingCyclesPanel: React.FC<GrowingCyclesPanelProps> = ({
     cycle: GrowingCycle,
     targetStage: Exclude<GrowingCycleStage, 'completed'>
   ) => {
+    const existingDate = targetStage !== 'planned' ? cycle.actualDates[targetStage] : undefined;
+    const isCorrection = Boolean(existingDate && onCorrectStageDate && targetStage !== 'planned');
     setInlineAction({
       cycleId: cycle.id,
-      mode: 'stage',
+      mode: isCorrection ? 'correct_date' : 'stage',
       targetStage,
-      date: todayIso,
+      stageBedId: cycle.bedId || (lastUsedBedId && beds.some((b) => b.id === lastUsedBedId) ? lastUsedBedId : ''),
+      date: existingDate || todayIso,
       note: ''
     });
   };
@@ -354,8 +372,29 @@ export const GrowingCyclesPanel: React.FC<GrowingCyclesPanelProps> = ({
   const handleConfirmInlineAction = (cycle: GrowingCycle) => {
     if (!inlineAction || inlineAction.cycleId !== cycle.id || sampleGardenMode) return;
 
+    if (inlineAction.mode === 'correct_date' && inlineAction.targetStage && inlineAction.targetStage !== 'planned' && onCorrectStageDate) {
+      onCorrectStageDate(cycle.id, inlineAction.targetStage, inlineAction.date);
+      setFeedbackNotice({
+        message: isEn
+          ? `Corrected "${getStageLabel(inlineAction.targetStage, language)}" date to ${formatEstonianShortDate(inlineAction.date)} — linked journal event and relative tasks updated without moving user-fixed dates.`
+          : `Parandati etapi „${getStageLabel(inlineAction.targetStage, language)}“ kuupäev (${formatEstonianShortDate(inlineAction.date)}) — sama päevikusündmus ja suhtelised ülesanded uuendati.`
+      });
+      setInlineAction(null);
+      return;
+    }
+
     if (inlineAction.mode === 'stage' && inlineAction.targetStage) {
-      onAdvanceStage(cycle.id, inlineAction.targetStage, inlineAction.date);
+      const bedOptions =
+        inlineAction.targetStage === 'transplanted' && inlineAction.stageBedId !== undefined
+          ? (() => {
+              const matched = beds.find((b) => b.id === inlineAction.stageBedId) ?? null;
+              return {
+                bedId: matched?.id ?? null,
+                bedName: matched?.name ?? null
+              };
+            })()
+          : undefined;
+      onAdvanceStage(cycle.id, inlineAction.targetStage, inlineAction.date, bedOptions);
       setFeedbackNotice({
         message: isEn
           ? `Updated "${formatCycleDisplayTitle(cycle, language)}" to ${getStageLabel(inlineAction.targetStage, language)} (${formatEstonianShortDate(inlineAction.date)}).`
@@ -1037,8 +1076,16 @@ export const GrowingCyclesPanel: React.FC<GrowingCyclesPanelProps> = ({
                     const isCurrentStage = st === cycle.stage;
                     const actualDateForStage =
                       st === 'planned' ? undefined : cycle.actualDates[st];
+                    const canCorrectRecordedDate =
+                      !sampleGardenMode &&
+                      !isCompleted &&
+                      Boolean(onCorrectStageDate) &&
+                      st !== 'planned' &&
+                      st !== 'completed' &&
+                      Boolean(actualDateForStage);
                     const canClickDirectly =
-                      !sampleGardenMode && !isCompleted && st !== 'planned' && st !== 'completed' && !isCurrentStage;
+                      (!sampleGardenMode && !isCompleted && st !== 'planned' && st !== 'completed' && !isCurrentStage) ||
+                      canCorrectRecordedDate;
 
                     const stepContent = (
                       <div className="flex flex-col items-start gap-0.5 text-left min-w-0 w-full">
@@ -1070,8 +1117,14 @@ export const GrowingCyclesPanel: React.FC<GrowingCyclesPanelProps> = ({
                           <button
                             type="button"
                             data-testid={`cycle_step_${cycle.id}_${st}`}
-                            onClick={() => openStageAction(cycle, st)}
-                            title={getStageActionLabel(st, language)}
+                            onClick={() => openStageAction(cycle, st as Exclude<GrowingCycleStage, 'completed'>)}
+                            title={
+                              canCorrectRecordedDate
+                                ? isEn
+                                  ? `Edit recorded date (${getStageLabel(st, language)})`
+                                  : `Paranda kuupäeva (${getStageLabel(st, language)})`
+                                : getStageActionLabel(st, language)
+                            }
                             className={`${baseClass} cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]`}
                           >
                             {stepContent}
@@ -1153,10 +1206,26 @@ export const GrowingCyclesPanel: React.FC<GrowingCyclesPanelProps> = ({
                   </div>
                 </dl>
 
-                {/* Notes, Outcome Note & Auto-linked Next Task */}
-                {(cycle.notes || cycle.outcomeNote || linkedTask) && (
+                {/* Notes, Outcome Note, Linked Harvest Summary & Auto-linked Next Task */}
+                {(cycle.notes || cycle.outcomeNote || linkedTask || (cycle.harvestEntriesCount ?? 0) > 0) && (
                   <div className="flex flex-col gap-1.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
                     {cycle.notes && <p className="m-0 leading-relaxed">{cycle.notes}</p>}
+                    {(cycle.harvestEntriesCount ?? 0) > 0 && (
+                      <div
+                        data-testid={`cycle_harvest_summary_${cycle.id}`}
+                        className="font-mono tabular-nums text-[var(--kulv-accent-strong,#8F3E14)] dark:text-amber-300 font-semibold"
+                      >
+                        {isEn ? 'Logged harvest:' : 'Kogutud saak:'}{' '}
+                        {(cycle.harvestTotalKg ?? 0).toFixed(2)} kg · {cycle.harvestEntriesCount}{' '}
+                        {isEn
+                          ? cycle.harvestEntriesCount === 1
+                            ? 'entry'
+                            : 'entries'
+                          : cycle.harvestEntriesCount === 1
+                            ? 'kanne'
+                            : 'kannet'}
+                      </div>
+                    )}
                     {cycle.outcomeNote && (
                       <p className="m-0 leading-relaxed text-[var(--kulv-text,#2A2E24)]">
                         <strong>{isEn ? 'Outcome note:' : 'Lõpetamise märkus:'}</strong>{' '}
@@ -1177,65 +1246,120 @@ export const GrowingCyclesPanel: React.FC<GrowingCyclesPanelProps> = ({
                         <span className="font-mono tabular-nums">
                           {formatEstonianShortDate(linkedTask.dueDate)}
                         </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                          {linkedTask.scheduleSource === 'user_fixed'
+                            ? isEn
+                              ? 'User-fixed date'
+                              : 'Lukustatud kuupäev'
+                            : isEn
+                              ? 'Relative to stage'
+                              : 'Sõltub etapist'}
+                        </span>
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* Inline Action Drawer for Stage Update / Resow / Close / Delete */}
+                {/* Inline Action Drawer for Stage Update / Date Correction / Resow / Close / Delete */}
                 {isActionOpen && inlineAction && (
                   <div
                     data-testid={`cycle_inline_action_${cycle.id}`}
                     className="rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-3.5 flex flex-col gap-3"
                   >
-                    {inlineAction.mode === 'stage' && inlineAction.targetStage && (
-                      <>
-                        <div className="flex flex-wrap items-end gap-3">
-                          <div className="flex flex-col gap-1">
-                            <label
-                              htmlFor={`stage-date-${cycle.id}`}
-                              className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
-                            >
-                              {isEn
-                                ? `Actual date for "${getStageLabel(inlineAction.targetStage, language)}"`
-                                : `Tegelik kuupäev etapile „${getStageLabel(inlineAction.targetStage, language)}“`}
-                            </label>
-                            <input
-                              id={`stage-date-${cycle.id}`}
-                              data-testid={`cycle_stage_date_input_${cycle.id}`}
-                              type="date"
-                              value={inlineAction.date}
-                              onChange={(e) =>
-                                setInlineAction({ ...inlineAction, date: e.target.value })
-                              }
-                              className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-sm font-mono tabular-nums"
-                            />
+                    {(inlineAction.mode === 'stage' || inlineAction.mode === 'correct_date') &&
+                      inlineAction.targetStage && (
+                        <>
+                          <div className="flex flex-wrap items-end gap-3">
+                            <div className="flex flex-col gap-1">
+                              <label
+                                htmlFor={`stage-date-${cycle.id}`}
+                                className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+                              >
+                                {inlineAction.mode === 'correct_date'
+                                  ? isEn
+                                    ? `Correct actual date for "${getStageLabel(inlineAction.targetStage, language)}"`
+                                    : `Paranda etapi „${getStageLabel(inlineAction.targetStage, language)}“ tegelik kuupäev`
+                                  : isEn
+                                    ? `Actual date for "${getStageLabel(inlineAction.targetStage, language)}"`
+                                    : `Tegelik kuupäev etapile „${getStageLabel(inlineAction.targetStage, language)}“`}
+                              </label>
+                              <input
+                                id={`stage-date-${cycle.id}`}
+                                data-testid={`cycle_stage_date_input_${cycle.id}`}
+                                type="date"
+                                value={inlineAction.date}
+                                onChange={(e) =>
+                                  setInlineAction({ ...inlineAction, date: e.target.value })
+                                }
+                                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-sm font-mono tabular-nums"
+                              />
+                            </div>
+
+                            {inlineAction.mode === 'stage' && inlineAction.targetStage === 'transplanted' && (
+                              <div className="flex flex-col gap-1">
+                                <label
+                                  htmlFor={`stage-bed-${cycle.id}`}
+                                  className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+                                >
+                                  {isEn ? 'Target bed / location' : 'Uus kasvukoht (peenar)'}
+                                </label>
+                                <select
+                                  id={`stage-bed-${cycle.id}`}
+                                  data-testid={`cycle_stage_bed_select_${cycle.id}`}
+                                  value={inlineAction.stageBedId || ''}
+                                  onChange={(e) =>
+                                    setInlineAction({ ...inlineAction, stageBedId: e.target.value })
+                                  }
+                                  className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-sm"
+                                >
+                                  <option value="">
+                                    {isEn ? 'Keep unassigned' : 'Valimata'}
+                                  </option>
+                                  {beds.map((bed) => (
+                                    <option key={bed.id} value={bed.id}>
+                                      {bed.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
+
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                data-testid={`cycle_confirm_stage_btn_${cycle.id}`}
+                                onClick={() => handleConfirmInlineAction(cycle)}
+                                className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-white text-xs font-semibold cursor-pointer"
+                              >
+                                {inlineAction.mode === 'correct_date'
+                                  ? isEn
+                                    ? 'Update date'
+                                    : 'Uuenda kuupäev'
+                                  : isEn
+                                    ? 'Save stage'
+                                    : 'Salvesta etapp'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setInlineAction(null)}
+                                className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer"
+                              >
+                                {isEn ? 'Cancel' : 'Loobu'}
+                              </button>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              data-testid={`cycle_confirm_stage_btn_${cycle.id}`}
-                              onClick={() => handleConfirmInlineAction(cycle)}
-                              className="min-h-[44px] px-4 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-white text-xs font-semibold cursor-pointer"
-                            >
-                              {isEn ? 'Save stage' : 'Salvesta etapp'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setInlineAction(null)}
-                              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer"
-                            >
-                              {isEn ? 'Cancel' : 'Loobu'}
-                            </button>
-                          </div>
-                        </div>
-                        <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                          {isEn
-                            ? `Planned date (${formatEstonianShortDate(cycle.plannedDate)}) remains unchanged.`
-                            : `Plaanitud kuupäev (${formatEstonianShortDate(cycle.plannedDate)}) jääb muutmata.`}
-                        </p>
-                      </>
-                    )}
+                          <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                            {inlineAction.mode === 'correct_date'
+                              ? isEn
+                                ? `Updates the linked journal event in place and recalculates relative follow-up tasks. Planned date (${formatEstonianShortDate(cycle.plannedDate)}) and user-fixed tasks remain untouched.`
+                                : `Uuendab sama päevikusündmust kohapeal ja nihutab ainult suhtelisi järelülesandeid. Plaanitud kuupäev (${formatEstonianShortDate(cycle.plannedDate)}) ja lukustatud tööd jäävad puutumata.`
+                              : isEn
+                                ? `Planned date (${formatEstonianShortDate(cycle.plannedDate)}) remains unchanged.`
+                                : `Plaanitud kuupäev (${formatEstonianShortDate(cycle.plannedDate)}) jääb muutmata.`}
+                          </p>
+                        </>
+                      )}
 
                     {inlineAction.mode === 'resow' && (
                       <div className="flex flex-col gap-3">

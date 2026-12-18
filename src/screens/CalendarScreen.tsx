@@ -235,10 +235,12 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
     restoreTasksSnapshot,
     addGrowingCycle,
     advanceGrowingCycleStage,
+    correctGrowingCycleStageDate,
     resowGrowingCycle,
     closeGrowingCycle,
     deleteGrowingCycle,
-    copyGrowingCyclesToNextYear
+    copyGrowingCyclesToNextYear,
+    lastUsedBedId
   } = useGarden();
 
   const isEn = language === 'en';
@@ -1374,8 +1376,10 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
           currentYear={tallinnToday.year}
           language={isEn ? 'en' : 'et'}
           sampleGardenMode={sampleGardenMode}
+          lastUsedBedId={lastUsedBedId}
           onAddCycle={addGrowingCycle}
           onAdvanceStage={advanceGrowingCycleStage}
+          onCorrectStageDate={correctGrowingCycleStageDate}
           onResowCycle={resowGrowingCycle}
           onCloseCycle={closeGrowingCycle}
           onDeleteCycle={deleteGrowingCycle}

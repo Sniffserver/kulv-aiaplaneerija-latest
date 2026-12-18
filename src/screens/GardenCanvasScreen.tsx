@@ -12,7 +12,19 @@ import { PrintableGardenReport } from '../components/garden/PrintableGardenRepor
 import { GardenBedTrackerPanel } from '../components/garden/GardenBedTrackerPanel';
 import { MultiYearRotationMatrixPanel } from '../components/garden/MultiYearRotationMatrixPanel';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
-import { Map, Grid, ArrowLeft, Calendar, Printer, ClipboardList, Plus, CheckCircle2 } from 'lucide-react';
+import {
+  Map,
+  Grid,
+  ArrowLeft,
+  Calendar,
+  Printer,
+  ClipboardList,
+  Plus,
+  CheckCircle2,
+  AlertTriangle,
+  Ruler,
+  X
+} from 'lucide-react';
 import { formatEtCount } from '../i18n/estonianGrammar';
 import { BotanicalSprigAccent } from '../components/common/BotanicalOrnaments';
 import { buildIsolatedSampleGarden } from '../logic/firstRunAndDrafts';
@@ -54,7 +66,9 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     addYardEntity,
     yardPlan,
     language,
-    settings
+    settings,
+    lastBedResizeImpact,
+    dismissBedResizeImpact
   } = useGarden();
   const canvasSelectedEntityId = useYardStore((s) => s.selectedEntityId);
   const setStoreSelectedEntityId = useYardStore((s) => s.setSelectedEntityId);
@@ -385,6 +399,81 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
           </button>
         </div>
       </header>
+
+      {/* Bed Resize Impact Notice (recalculated BOM/volume + non-destructive out-of-bounds review) */}
+      {lastBedResizeImpact && (
+        <section
+          role={lastBedResizeImpact.outOfBoundsPlantings.length > 0 ? 'alert' : 'status'}
+          aria-live="polite"
+          data-testid="bed_resize_impact_banner"
+          className={`kulv-organic-enter rounded-2xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            lastBedResizeImpact.outOfBoundsPlantings.length > 0
+              ? 'border-[#C98A3C]/65 bg-[#FDF5E8] dark:bg-[#2F2517] text-[var(--kulv-text,#2A2E24)]'
+              : 'border-[var(--kulv-primary,#4F6B45)]/45 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 dark:bg-[#223026] text-[var(--kulv-text,#2A2E24)]'
+          }`}
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            {lastBedResizeImpact.outOfBoundsPlantings.length > 0 ? (
+              <AlertTriangle
+                size={18}
+                className="shrink-0 mt-0.5 text-[#8F5210] dark:text-[#E5B06B]"
+                aria-hidden="true"
+              />
+            ) : (
+              <Ruler
+                size={18}
+                className="shrink-0 mt-0.5 text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080]"
+                aria-hidden="true"
+              />
+            )}
+            <div className="min-w-0">
+              <p className="m-0 text-sm font-semibold text-[var(--kulv-text,#2A2E24)] leading-snug">
+                {isEn ? lastBedResizeImpact.summaryEn : lastBedResizeImpact.summaryEt}
+              </p>
+              <p className="m-0 mt-1 text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                {lastBedResizeImpact.bedName} · {lastBedResizeImpact.nextAreaM2.toFixed(1)} m² ·{' '}
+                {lastBedResizeImpact.nextSoilLiters} l{' '}
+                {isEn ? 'soil estimate' : 'mullahinnang'}
+                {lastBedResizeImpact.outOfBoundsPlantings.length > 0 && (
+                  <>
+                    {' · '}
+                    {isEn ? 'Outside bounds:' : 'Peenrast väljas:'}{' '}
+                    {lastBedResizeImpact.outOfBoundsPlantings
+                      .map((p) => p.plantName)
+                      .slice(0, 4)
+                      .join(', ')}
+                    {lastBedResizeImpact.outOfBoundsPlantings.length > 4
+                      ? ` +${lastBedResizeImpact.outOfBoundsPlantings.length - 4}`
+                      : ''}
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+            {lastBedResizeImpact.outOfBoundsPlantings.length > 0 && (
+              <button
+                type="button"
+                data-testid="bed_resize_view_layout_btn"
+                onClick={() => handleOpenBedDetail(lastBedResizeImpact.bedId)}
+                className="min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold cursor-pointer whitespace-nowrap transition-colors kulv-spring-press"
+              >
+                {isEn ? 'Inspect layout' : 'Vaata paigutust'}
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="bed_resize_dismiss_btn"
+              onClick={dismissBedResizeImpact}
+              aria-label={isEn ? 'Dismiss resize notice' : 'Sulge mõõtude muutmise teade'}
+              className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* MODE 1: YARD MASTER PLAN (Authoritative 2D Metric Canvas) */}
       {plannerMode === 'yard' && (

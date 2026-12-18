@@ -77,6 +77,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
     beds,
     plants,
     weather,
+    lastUsedBedId,
     addJournalEntry,
     addTask,
     deleteJournalEntry,
@@ -100,6 +101,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
   });
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [entryTypeFilter, setEntryTypeFilter] = useState<'all' | 'user_note' | 'activity_event'>('all');
   const [selectedPhotoModal, setSelectedPhotoModal] = useState<{ url: string; title: string } | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<JournalEntry | null>(null);
   const [showTimelineDrawer, setShowTimelineDrawer] = useState<boolean>(false);
@@ -209,10 +211,33 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
     return counts;
   }, [journal]);
 
+  const entryTypeCounts = useMemo(() => {
+    let userNotes = 0;
+    let activityEvents = 0;
+    for (const entry of journal) {
+      if (entry.entryType === 'activity_event') {
+        activityEvents += 1;
+      } else {
+        userNotes += 1;
+      }
+    }
+    return {
+      all: journal.length,
+      user_note: userNotes,
+      activity_event: activityEvents
+    };
+  }, [journal]);
+
   const filteredJournal = useMemo(() => {
     const q = normalizeEstonianSearch(searchQuery);
     return journal
       .filter((entry) => {
+        if (entryTypeFilter === 'activity_event' && entry.entryType !== 'activity_event') {
+          return false;
+        }
+        if (entryTypeFilter === 'user_note' && entry.entryType === 'activity_event') {
+          return false;
+        }
         if (selectedCategory !== 'all' && entry.category !== selectedCategory) {
           return false;
         }
@@ -226,7 +251,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
         return true;
       })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [journal, selectedCategory, searchQuery]);
+  }, [journal, entryTypeFilter, selectedCategory, searchQuery]);
 
   const categories: { id: string; label: string; count: number }[] = [
     { id: 'all', label: isEn ? 'All Entries' : 'Kõik sissekanded', count: categoryCounts.all },
@@ -572,6 +597,46 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             )}
           </section>
 
+      {/* Entry Source Filter: All vs User Notes vs Activity Events in Unified Timeline */}
+      <div
+        role="group"
+        aria-label={isEn ? 'Filter by entry origin' : 'Filtreeri kirje päritolu järgi'}
+        data-testid="journal_entry_type_filter_bar"
+        className="flex flex-wrap items-center gap-1.5"
+      >
+        {(
+          [
+            { id: 'all', et: 'Kõik ajajoones', en: 'All timeline', count: entryTypeCounts.all },
+            { id: 'user_note', et: 'Minu märkmed', en: 'My notes', count: entryTypeCounts.user_note },
+            {
+              id: 'activity_event',
+              et: 'Tegevuste sündmused',
+              en: 'Activity events',
+              count: entryTypeCounts.activity_event
+            }
+          ] as const
+        ).map((item) => {
+          const active = entryTypeFilter === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`journal_source_filter_${item.id}`}
+              aria-pressed={active}
+              onClick={() => setEntryTypeFilter(item.id)}
+              className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer transition-colors border inline-flex items-center gap-1.5 ${
+                active
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)] font-bold'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] font-medium hover:text-[var(--kulv-text,#2A2E24)]'
+              }`}
+            >
+              <span>{isEn ? item.en : item.et}</span>
+              <span className="font-mono text-[11px] tabular-nums">{item.count}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Search & Filter Bar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 mt-1">
         {/* Category Tabs */}
@@ -720,8 +785,25 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                       )}
                     </div>
 
-                    {/* Quiet Metadata Line */}
+                    {/* Quiet Metadata Line (unboxed, distinguishing User Note vs Activity Event) */}
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] mt-1">
+                      <span
+                        data-testid={`journal_entry_origin_${entry.id}`}
+                        className={
+                          entry.entryType === 'activity_event'
+                            ? 'font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                            : 'font-medium text-[var(--kulv-text-muted,#5F675A)]'
+                        }
+                      >
+                        {entry.entryType === 'activity_event'
+                          ? isEn
+                            ? 'Activity event'
+                            : 'Tegevusest loodud sündmus'
+                          : isEn
+                            ? 'User note'
+                            : 'Kasutaja märge'}
+                      </span>
+                      <span aria-hidden="true">·</span>
                       <span className={`font-semibold ${cat.className}`}>
                         {cat.label}
                       </span>
@@ -882,7 +964,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             onClose={() => setLocalHarvestSheet({ isOpen: false, bedId: null })}
             beds={beds}
             plants={plants}
-            initialBedId={localHarvestSheet.bedId}
+            initialBedId={localHarvestSheet.bedId || lastUsedBedId}
             timezone={weather?.timezone}
             language={language}
             onSaveHarvest={(entry) => {

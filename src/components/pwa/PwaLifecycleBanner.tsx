@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Download, RefreshCw, WifiOff, X } from 'lucide-react';
 import { pwaLifecycle, PwaLifecycleState } from '../../lib/pwa/registerSw';
+import { hasMeaningfulBedDraft, loadBedDraft } from '../../logic/firstRunAndDrafts';
 
 interface PwaLifecycleBannerProps {
   language: string;
@@ -38,9 +39,13 @@ export const PwaLifecycleBanner: React.FC<PwaLifecycleBannerProps> = ({ language
               ? isEn
                 ? 'Saving garden changes and updating KÜLV...'
                 : 'Salvestan muudatused ja uuendan KÜLVi...'
-              : isEn
-                ? 'A new version of KÜLV is ready.'
-                : 'KÜLV uus versioon on värskendamiseks valmis.'}
+              : hasMeaningfulBedDraft(loadBedDraft())
+                ? isEn
+                  ? 'A new version of KÜLV is ready — your in-progress draft stays safe until you update.'
+                  : 'KÜLVi uus versioon on valmis — pooleliolev mustand jääb alles, kuni uuendad.'
+                : isEn
+                  ? 'A new version of KÜLV is ready.'
+                  : 'KÜLV uus versioon on värskendamiseks valmis.'}
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">

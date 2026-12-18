@@ -50,7 +50,8 @@ const LEGACY_MIGRATION_KEYS = [
   'microclimate_profile',
   'seed_inventory',
   'soil_care',
-  'growing_cycles'
+  'growing_cycles',
+  'automation_log'
 ] as const;
 
 let dbPromise: Promise<IDBDatabase> | null = null;

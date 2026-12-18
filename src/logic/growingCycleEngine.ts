@@ -536,32 +536,65 @@ export function applyCycleTaskSync(
   cycle: GrowingCycle,
   nextTaskDraft: NextStageTaskDraft | null,
   createTaskId: () => string,
-  todayIso: string
+  todayIso: string,
+  options: {
+    ruleId?: string;
+    ruleVersion?: string;
+    reason?: string;
+  } = {}
 ): Task[] {
   const reachedIdx = ALL_GROWING_CYCLE_STAGES.indexOf(cycle.stage);
   const prefix = `cycle:${cycle.id}:stage:`;
 
+  let matchedNextDraft = false;
+
   const updated = prevTasks.map((task) => {
-    if (!task.milestoneKey || !task.milestoneKey.startsWith(prefix)) {
+    const isThisCycleTask =
+      task.linkedCycleId === cycle.id ||
+      Boolean(task.milestoneKey && task.milestoneKey.startsWith(prefix));
+    if (!isThisCycleTask) {
       return task;
     }
+
     if (cycle.stage === 'completed') {
+      // Never auto-complete user_fixed tasks unless they are specifically generated stage care recommendations
+      if (task.scheduleSource === 'user_fixed' && !task.milestoneKey?.startsWith(prefix)) {
+        return task;
+      }
       return task.completed ? task : { ...task, completed: true };
     }
-    const stagePart = task.milestoneKey.slice(prefix.length) as GrowingCycleStage;
-    const taskStageIdx = ALL_GROWING_CYCLE_STAGES.indexOf(stagePart);
-    if (taskStageIdx >= 0 && taskStageIdx <= reachedIdx && !task.completed) {
-      return { ...task, completed: true };
+
+    // If this task is the exact next-stage milestone task and still open, recalculate its date ONLY if not user_fixed
+    if (nextTaskDraft && task.milestoneKey === nextTaskDraft.milestoneKey) {
+      matchedNextDraft = true;
+      if (task.completed || task.scheduleSource === 'user_fixed') {
+        return task;
+      }
+      return {
+        ...task,
+        title: task.userEdited ? task.title : nextTaskDraft.title,
+        dueDate: nextTaskDraft.dueDate,
+        bedId: nextTaskDraft.bedId,
+        bedName: nextTaskDraft.bedName,
+        scheduleSource: task.scheduleSource ?? 'relative_to_event',
+        linkedCycleId: cycle.id,
+        automationRuleId: options.ruleId ?? task.automationRuleId ?? 'cycle_next_stage_task',
+        automationRuleVersion: options.ruleVersion ?? task.automationRuleVersion ?? '1.0.0',
+        automationReason: options.reason ?? task.automationReason ?? null
+      };
+    }
+
+    if (task.milestoneKey && task.milestoneKey.startsWith(prefix)) {
+      const stagePart = task.milestoneKey.slice(prefix.length) as GrowingCycleStage;
+      const taskStageIdx = ALL_GROWING_CYCLE_STAGES.indexOf(stagePart);
+      if (taskStageIdx >= 0 && taskStageIdx <= reachedIdx && !task.completed) {
+        return { ...task, completed: true };
+      }
     }
     return task;
   });
 
-  if (!nextTaskDraft) {
-    return updated;
-  }
-
-  const alreadyExists = updated.some((t) => t.milestoneKey === nextTaskDraft.milestoneKey);
-  if (alreadyExists) {
+  if (!nextTaskDraft || matchedNextDraft) {
     return updated;
   }
 
@@ -576,6 +609,11 @@ export function applyCycleTaskSync(
     bedName: nextTaskDraft.bedName,
     milestoneKey: nextTaskDraft.milestoneKey,
     source: nextTaskDraft.source,
+    scheduleSource: 'relative_to_event',
+    linkedCycleId: cycle.id,
+    automationRuleId: options.ruleId ?? 'cycle_next_stage_task',
+    automationRuleVersion: options.ruleVersion ?? '1.0.0',
+    automationReason: options.reason ?? null,
     createdAt: todayIso
   };
 

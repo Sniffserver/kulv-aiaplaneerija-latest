@@ -231,6 +231,7 @@ export const AppShell: React.FC = () => {
     setLanguage,
     isDarkMode,
     toggleDarkMode,
+    lastUsedBedId,
     t
   } = useGarden();
   const { user, isAvailable: isCloudAvailable } = useAuth();
@@ -1754,7 +1755,7 @@ export const AppShell: React.FC = () => {
             onClose={() => setQuickHarvestState({ isOpen: false, bedId: null })}
             beds={beds}
             plants={plants}
-            initialBedId={quickHarvestState.bedId}
+            initialBedId={quickHarvestState.bedId || lastUsedBedId}
             timezone={weather.timezone}
             language={language}
             onSaveHarvest={(entry) => {

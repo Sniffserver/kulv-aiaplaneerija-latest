@@ -218,6 +218,12 @@ export const taskSchema = z.object({
   bedName: z.string().nullable().optional(),
   milestoneKey: z.string().nullable().optional(),
   source: z.enum(['manual', 'milestone']).optional(),
+  scheduleSource: z.enum(['relative_to_event', 'weather_based', 'user_fixed']).optional(),
+  automationRuleId: z.string().nullable().optional(),
+  automationRuleVersion: z.string().nullable().optional(),
+  automationReason: z.string().nullable().optional(),
+  linkedCycleId: z.string().nullable().optional(),
+  userEdited: z.boolean().optional(),
   reminderEnabled: z.boolean().optional(),
   reminderTime: z.string().nullable().optional(),
   createdAt: z.string()
@@ -229,6 +235,11 @@ export const journalEntrySchema = z.object({
   content: z.string(),
   category: z.enum(['observation', 'harvest', 'problem', 'weather']),
   date: z.string(),
+  entryType: z.enum(['user_note', 'activity_event']).optional(),
+  sourceEventKey: z.string().nullable().optional(),
+  sourceActionType: z.string().nullable().optional(),
+  linkedCycleId: z.string().nullable().optional(),
+  userEdited: z.boolean().optional(),
   photoUrl: z
     .string()
     .refine(isSafeImageUrl, 'Pildi URL peab olema turvaline (https://, / või data:image/...)')
@@ -487,6 +498,9 @@ export const growingCycleSchema = z.object({
   notes: z.string().optional(),
   copiedFromCycleId: z.string().nullable().optional(),
   resownFromCycleId: z.string().nullable().optional(),
+  harvestTotalKg: z.number().finite().min(0).optional(),
+  harvestEntriesCount: z.number().int().min(0).optional(),
+  lastHarvestDate: z.string().nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string()
 });

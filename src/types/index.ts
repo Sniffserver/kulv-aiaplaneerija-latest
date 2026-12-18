@@ -12,6 +12,7 @@ export * from './bedArchitecture';
 export * from './seedInventory';
 export * from './soilCare';
 export * from './growingCycle';
+export * from './automation';
 
 export type ColorPalette = 'meadow' | 'kulv' | 'gruvbox' | 'catppuccin';
 
@@ -358,6 +359,12 @@ export interface Task {
   bedName?: string | null;
   milestoneKey?: string | null;
   source?: 'manual' | 'milestone';
+  scheduleSource?: import('./automation').ScheduleSource;
+  automationRuleId?: string | null;
+  automationRuleVersion?: string | null;
+  automationReason?: string | null;
+  linkedCycleId?: string | null;
+  userEdited?: boolean;
   reminderEnabled?: boolean;
   reminderTime?: string | null; // HH:MM (e.g. '08:00', '19:00', or custom)
   createdAt: string;
@@ -369,6 +376,11 @@ export interface JournalEntry {
   content: string;
   category: 'observation' | 'harvest' | 'problem' | 'weather';
   date: string;
+  entryType?: import('./automation').JournalEntryType;
+  sourceEventKey?: string | null;
+  sourceActionType?: string | null;
+  linkedCycleId?: string | null;
+  userEdited?: boolean;
   photoUrl?: string | null;
   plantId?: string | null;
   plantName?: string | null;

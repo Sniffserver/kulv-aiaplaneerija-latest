@@ -171,13 +171,35 @@ export class PwaLifecycleController {
   }
 
   /**
+   * Returns true if the user currently has an open modal form or active text input,
+   * so background service worker transitions never force-reload over unsaved edits.
+   */
+  public hasActiveFormSession(): boolean {
+    if (typeof document === 'undefined') return false;
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLInputElement ||
+      active instanceof HTMLTextAreaElement ||
+      active instanceof HTMLSelectElement
+    ) {
+      return true;
+    }
+    return Boolean(document.querySelector('[role="dialog"] form, [role="dialog"] input, [role="dialog"] textarea'));
+  }
+
+  /**
    * Handles service worker controller transitions.
    * Ignores initial first-visit claims (no prior controller) so new visitors are never
-   * interrupted by an unexpected page reload, while still reloading on real SW updates.
+   * interrupted by an unexpected page reload, and defers automatic reloads when a form
+   * is actively being edited.
    */
   public handleControllerChange(reloadFn: () => void = () => this.triggerSafeReload()): boolean {
     if (!this.hadController && !this.isUpdating) {
       this.hadController = true;
+      return false;
+    }
+    if (!this.isUpdating && this.hasActiveFormSession()) {
+      this.markUpdateReady();
       return false;
     }
     reloadFn();

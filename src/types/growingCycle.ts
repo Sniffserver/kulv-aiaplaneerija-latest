@@ -46,6 +46,9 @@ export interface GrowingCycle {
   notes?: string;
   copiedFromCycleId?: string | null;
   resownFromCycleId?: string | null;
+  harvestTotalKg?: number;
+  harvestEntriesCount?: number;
+  lastHarvestDate?: string | null;
   createdAt: string;
   updatedAt: string;
 }

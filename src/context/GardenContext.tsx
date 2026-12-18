@@ -22,7 +22,12 @@ import {
   GrowingCycle,
   GrowingCycleMethod,
   GrowingCycleOutcome,
-  GrowingCycleStage
+  GrowingCycleStage,
+  AutomationResult,
+  BedResizeImpactReport,
+  GardenEvent,
+  ScheduleSource,
+  TaskReconciliationSummary
 } from '../types';
 import {
   applyCycleTaskSync,
@@ -34,6 +39,10 @@ import {
   isCycleStageTask,
   transitionGrowingCycleStage
 } from '../logic/growingCycleEngine';
+import {
+  appendAutomationLog,
+  dispatchGardenEvent
+} from '../logic/automationEngine';
 import { DEFAULT_PLANTS } from '../data/defaultPlants';
 import {
   INITIAL_BEDS,
@@ -91,6 +100,13 @@ interface GardenContextType {
   tasks: Task[];
   journal: JournalEntry[];
   growingCycles: GrowingCycle[];
+  automationLog: AutomationResult[];
+  clearAutomationLog: () => void;
+  lastBedResizeImpact: BedResizeImpactReport | null;
+  dismissBedResizeImpact: () => void;
+  startupReconciliation: TaskReconciliationSummary | null;
+  lastUsedBedId: string | null;
+  recordLastUsedBed: (bedId: string | null) => void;
   settings: AppSettings;
   yardPlan: YardPlan;
   weather: WeatherInfo;
@@ -148,6 +164,7 @@ interface GardenContextType {
       bedName?: string | null;
       milestoneKey?: string | null;
       source?: 'manual' | 'milestone';
+      scheduleSource?: ScheduleSource;
     }
   ) => string;
   addTasksBatch: (
@@ -188,7 +205,16 @@ interface GardenContextType {
   advanceGrowingCycleStage: (
     cycleId: string,
     targetStage: Exclude<GrowingCycleStage, 'completed'>,
-    actualDate: string
+    actualDate: string,
+    options?: {
+      bedId?: string | null;
+      bedName?: string | null;
+    }
+  ) => void;
+  correctGrowingCycleStageDate: (
+    cycleId: string,
+    stage: Exclude<GrowingCycleStage, 'planned' | 'completed'>,
+    newActualDate: string
   ) => void;
   updateGrowingCycle: (
     cycleId: string,
@@ -240,6 +266,7 @@ interface GardenContextType {
       bedName?: string | null;
       harvestWeightKg?: number | null;
       harvestQuality?: HarvestQuality | null;
+      linkedCycleId?: string | null;
     } | null
   ) => void;
   deleteJournalEntry: (entryId: string) => void;
@@ -429,6 +456,21 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [growingCycles, setGrowingCycles] = useState<GrowingCycle[]>(() =>
     loadFromStorage<GrowingCycle[]>('growing_cycles', [])
   );
+  const [automationLog, setAutomationLog] = useState<AutomationResult[]>(() =>
+    loadFromStorage<AutomationResult[]>('automation_log', [])
+  );
+  const [lastBedResizeImpact, setLastBedResizeImpact] = useState<BedResizeImpactReport | null>(null);
+  const [startupReconciliation, setStartupReconciliation] = useState<TaskReconciliationSummary | null>(null);
+  const [lastUsedBedId, setLastUsedBedId] = useState<string | null>(() => {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        return localStorage.getItem('kulv_last_used_bed_id');
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  });
   const [settings, setSettings] = useState<AppSettings>(() => loadFromStorage('settings', INITIAL_SETTINGS));
   const [yardPlan, setYardPlan] = useState<YardPlan>(() => loadFromStorage('yard_plan', INITIAL_YARD_PLAN));
   const [weather, setWeather] = useState<WeatherInfo>(() =>
@@ -511,7 +553,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       microclimateEntry,
       seedInventoryEntry,
       soilCareEntry,
-      growingCyclesEntry
+      growingCyclesEntry,
+      automationLogEntry
     ] = await Promise.all([
       readIfNeeded<Plant[]>('plants'),
       readIfNeeded<GardenBed[]>('beds'),
@@ -523,7 +566,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       readIfNeeded<MicroclimateProfile>('microclimate_profile'),
       readIfNeeded<SeedInventorySnapshot>('seed_inventory'),
       readIfNeeded<SoilCareSnapshot>('soil_care'),
-      readIfNeeded<GrowingCycle[]>('growing_cycles')
+      readIfNeeded<GrowingCycle[]>('growing_cycles'),
+      readIfNeeded<AutomationResult[]>('automation_log')
     ]);
 
     const markCommitted = (key: string, val: unknown) => {
@@ -648,6 +692,15 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         markCommitted('growing_cycles', growingCycles);
       }
     }
+
+    if (shouldRead('automation_log')) {
+      if (automationLogEntry.found && Array.isArray(automationLogEntry.value)) {
+        markCommitted('automation_log', automationLogEntry.value);
+        setAutomationLog(automationLogEntry.value);
+      } else if (isInitialBoot) {
+        markCommitted('automation_log', automationLog);
+      }
+    }
   }, []);
 
   // Initial asynchronous hydration from IndexedDB
@@ -712,6 +765,10 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     persistIfChanged('growing_cycles', growingCycles);
   }, [growingCycles, persistIfChanged]);
+
+  useEffect(() => {
+    persistIfChanged('automation_log', automationLog);
+  }, [automationLog, persistIfChanged]);
 
   useEffect(() => {
     persistIfChanged('settings', settings);
@@ -882,48 +939,144 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   }, []);
 
-  // Automatic actionable frost protection task when night frost or <= 3°C is forecast
+  const tasksRef = useRef(tasks);
+  tasksRef.current = tasks;
+  const journalRef = useRef(journal);
+  journalRef.current = journal;
+  const bedsRef = useRef(beds);
+  bedsRef.current = beds;
+  const plantsRef = useRef(plants);
+  plantsRef.current = plants;
+  const growingCyclesRef = useRef(growingCycles);
+  growingCyclesRef.current = growingCycles;
+
+  const recordLastUsedBed = useCallback((bedId: string | null) => {
+    setLastUsedBedId(bedId);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        if (bedId) {
+          localStorage.setItem('kulv_last_used_bed_id', bedId);
+        } else {
+          localStorage.removeItem('kulv_last_used_bed_id');
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const dismissBedResizeImpact = useCallback(() => {
+    setLastBedResizeImpact(null);
+  }, []);
+
+  const clearAutomationLog = useCallback(() => {
+    setAutomationLog([]);
+  }, []);
+
+  const dispatchDomainEvent = useCallback(
+    (
+      event: GardenEvent,
+      overrides?: {
+        beds?: GardenBed[];
+        tasks?: Task[];
+        journal?: JournalEntry[];
+        growingCycles?: GrowingCycle[];
+      }
+    ) => {
+      const currentTasks = overrides?.tasks ?? tasksRef.current;
+      const currentJournal = overrides?.journal ?? journalRef.current;
+      const currentCycles = overrides?.growingCycles ?? growingCyclesRef.current;
+      const currentBeds = overrides?.beds ?? bedsRef.current;
+
+      const output = dispatchGardenEvent(
+        {
+          beds: currentBeds,
+          tasks: currentTasks,
+          journal: currentJournal,
+          growingCycles: currentCycles,
+          plants: plantsRef.current,
+          language,
+          createId: generateSafeId
+        },
+        event
+      );
+
+      if (output.tasks !== currentTasks || overrides?.tasks) {
+        tasksRef.current = output.tasks;
+        setTasks(output.tasks);
+      }
+      if (output.journal !== currentJournal || overrides?.journal) {
+        journalRef.current = output.journal;
+        setJournal(output.journal);
+      }
+      if (output.growingCycles !== currentCycles || overrides?.growingCycles) {
+        growingCyclesRef.current = output.growingCycles;
+        setGrowingCycles(output.growingCycles);
+      }
+      if (output.results.length > 0) {
+        setAutomationLog((prev) => appendAutomationLog(prev, output.results));
+      }
+      if (output.bedResizeImpact) {
+        setLastBedResizeImpact(output.bedResizeImpact);
+      }
+      if (output.reconciliation) {
+        setStartupReconciliation(output.reconciliation);
+      }
+      return output;
+    },
+    [language]
+  );
+
+  // Startup task reconciliation: runs ONCE after hydration to clean up expired weather alerts,
+  // merge duplicate recommendations, and retire closed-cycle reminders without touching user tasks.
+  const startupReconciledRef = useRef(false);
+  useEffect(() => {
+    if (!isHydrated || startupReconciledRef.current) return;
+    startupReconciledRef.current = true;
+    const todayIso = getTodayInTimeZone(weather.timezone);
+    dispatchDomainEvent({
+      id: generateSafeId('evt_open'),
+      type: 'app.opened',
+      occurredAt: new Date().toISOString(),
+      todayIso,
+      weather
+    });
+  }, [isHydrated, dispatchDomainEvent, weather]);
+
+  // Deduplicated frost risk evaluation per forecast update (updates existing night card instead of spamming)
+  const lastFrostWeatherSigRef = useRef<string>('');
   useEffect(() => {
     if (!isHydrated) return;
     if (!weather.dailyForecast || weather.dailyForecast.length === 0) return;
+    const todayIso = getTodayInTimeZone(weather.timezone);
+    const sig = `${todayIso}|${weather.source || 'live'}|${weather.fetchedAtIso || ''}|${weather.dailyForecast
+      .slice(0, 3)
+      .map((d) => `${d.date}:${d.tempMin}:${d.frostRisk || ''}`)
+      .join(',')}`;
+    if (lastFrostWeatherSigRef.current === sig) return;
+    lastFrostWeatherSigRef.current = sig;
 
-    const upcomingNights = weather.dailyForecast.slice(0, 3);
-    const coldNight = upcomingNights.find(
-      (d) => d.tempMin <= 3 || d.frostRisk === 'light' || d.frostRisk === 'moderate' || d.frostRisk === 'severe'
-    );
-
-    if (coldNight) {
-      const taskTitle = `Kata tundlikud taimed kattelooriga / Sule kasvuhoone! (${coldNight.dayName} öösel ${coldNight.tempMin > 0 ? '+' : ''}${coldNight.tempMin}°C)`;
-
-      setTasks((prevTasks) => {
-        const existing = prevTasks.find(
-          (t) =>
-            t.dueDate === coldNight.date && t.title.includes('Kata tundlikud taimed kattelooriga / Sule kasvuhoone')
-        );
-        if (existing) return prevTasks;
-
-        const newTask: Task = {
-          id: generateSafeId('task_frost'),
-          title: taskTitle,
-          completed: false,
-          dueDate: coldNight.date,
-          category: 'general',
-          createdAt: getTodayInTimeZone(weather.timezone)
-        };
-        return [newTask, ...prevTasks];
-      });
-    }
-  }, [weather, isHydrated]);
+    dispatchDomainEvent({
+      id: generateSafeId('evt_weather'),
+      type: 'weather.updated',
+      occurredAt: new Date().toISOString(),
+      weather,
+      todayIso
+    });
+  }, [weather, isHydrated, dispatchDomainEvent]);
 
   const scheduleFrostProtectionTask = useCallback(
     (dueDate?: string, tempMin?: number) => {
       const targetDate = dueDate || weather.dailyForecast?.[0]?.date || getTodayInTimeZone(weather.timezone);
+      const nightKey = `weather:frost:${targetDate}`;
       const tempStr = tempMin !== undefined ? `${tempMin > 0 ? '+' : ''}${tempMin}°C` : 'öökülm';
       const taskTitle = `Kata tundlikud taimed kattelooriga / Sule kasvuhoone! (${tempStr})`;
 
       setTasks((prev) => {
         const exists = prev.find(
-          (t) => t.dueDate === targetDate && t.title.includes('Kata tundlikud taimed kattelooriga / Sule kasvuhoone')
+          (t) =>
+            t.milestoneKey === nightKey ||
+            (t.dueDate === targetDate && t.title.includes('Kata tundlikud taimed kattelooriga / Sule kasvuhoone'))
         );
         if (exists) return prev;
 
@@ -933,6 +1086,12 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           completed: false,
           dueDate: targetDate,
           category: 'general',
+          milestoneKey: nightKey,
+          source: 'milestone',
+          scheduleSource: 'weather_based',
+          automationRuleId: 'weather_frost_risk_eval',
+          automationRuleVersion: '1.0.0',
+          automationReason: `Öökülma kaitsetöö kuupäevaks ${targetDate} (${tempStr}).`,
           createdAt: getTodayInTimeZone(weather.timezone)
         };
         return [newTask, ...prev];
@@ -1106,76 +1265,112 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return bedId;
   };
 
-  const updateBedConfig = useCallback((bedId: string, patch: Partial<GardenBed>) => {
-    const storeEnt = useYardStore.getState().plan.entities.find((e) => e.id === bedId);
-    if (storeEnt) {
-      const prevBedData = storeEnt.bedData || {
-        type: 'raisedBed' as const,
-        coverType: 'none' as const,
-        plantings: [],
-        calculatedSunHours: 7.5
-      };
+  const updateBedConfig = useCallback(
+    (bedId: string, patch: Partial<GardenBed>) => {
+      const prevBed = bedsRef.current.find((b) => b.id === bedId) || null;
+      const storeEnt = useYardStore.getState().plan.entities.find((e) => e.id === bedId);
 
-      const nextGeom = patch.geometry !== undefined ? patch.geometry : prevBedData.geometry;
-      let nextShapeType = storeEnt.shapeType;
-      let nextCustomPolygon = storeEnt.customPolygon;
+      if (storeEnt) {
+        const prevBedData = storeEnt.bedData || {
+          type: 'raisedBed' as const,
+          coverType: 'none' as const,
+          plantings: [],
+          calculatedSunHours: 7.5
+        };
 
-      if (patch.geometry !== undefined) {
-        if (patch.geometry.type === 'circle') {
-          nextShapeType = 'circle';
-          nextCustomPolygon = undefined;
-        } else if (patch.geometry.type === 'polygon' || patch.geometry.type === 'freeform') {
-          nextShapeType = 'polygon';
-          nextCustomPolygon = patch.geometry.points;
-        } else {
-          nextShapeType = 'rectangle';
-          nextCustomPolygon = undefined;
+        const nextGeom = patch.geometry !== undefined ? patch.geometry : prevBedData.geometry;
+        let nextShapeType = storeEnt.shapeType;
+        let nextCustomPolygon = storeEnt.customPolygon;
+
+        if (patch.geometry !== undefined) {
+          if (patch.geometry.type === 'circle') {
+            nextShapeType = 'circle';
+            nextCustomPolygon = undefined;
+          } else if (patch.geometry.type === 'polygon' || patch.geometry.type === 'freeform') {
+            nextShapeType = 'polygon';
+            nextCustomPolygon = patch.geometry.points;
+          } else {
+            nextShapeType = 'rectangle';
+            nextCustomPolygon = undefined;
+          }
         }
+
+        const nextDimensions = patch.dimensions !== undefined ? patch.dimensions : prevBedData.dimensions;
+        const nextHeightM =
+          patch.height !== undefined
+            ? patch.height
+            : nextDimensions
+              ? Math.max(0.05, (nextDimensions.wallHeightCm + (nextDimensions.legHeightCm || 0)) / 100)
+              : storeEnt.heightM;
+
+        const nextFeatures = patch.features !== undefined ? patch.features : prevBedData.features;
+        const nextStructure = patch.structure !== undefined ? patch.structure : prevBedData.structure;
+
+        useYardStore.getState().updateEntity(bedId, {
+          ...(patch.name !== undefined ? { name: patch.name } : {}),
+          ...(patch.x !== undefined ? { x: patch.x } : {}),
+          ...(patch.y !== undefined ? { y: patch.y } : {}),
+          ...(patch.width !== undefined ? { width: patch.width } : {}),
+          ...(patch.length !== undefined ? { length: patch.length } : {}),
+          ...(patch.rotation !== undefined ? { rotation: ((patch.rotation % 360) + 360) % 360 } : {}),
+          ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
+          ...(nextStructure ? { subType: nextStructure } : {}),
+          ...(nextFeatures?.material ? { materialType: nextFeatures.material } : {}),
+          shapeType: nextShapeType,
+          customPolygon: nextCustomPolygon,
+          heightM: nextHeightM,
+          bedData: {
+            ...prevBedData,
+            ...(patch.type !== undefined ? { type: patch.type } : {}),
+            ...(patch.coverType !== undefined ? { coverType: patch.coverType } : {}),
+            ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
+            ...(patch.plantings !== undefined ? { plantings: patch.plantings } : {}),
+            ...(patch.layoutMode !== undefined ? { layoutMode: patch.layoutMode } : {}),
+            ...(patch.geometry !== undefined ? { geometry: nextGeom } : {}),
+            ...(patch.structure !== undefined ? { structure: patch.structure } : {}),
+            ...(patch.growingMethod !== undefined ? { growingMethod: patch.growingMethod } : {}),
+            ...(patch.dimensions !== undefined ? { dimensions: patch.dimensions } : {}),
+            ...(patch.soilLayers !== undefined ? { soilLayers: patch.soilLayers } : {}),
+            ...(patch.features !== undefined ? { features: patch.features } : {})
+          }
+        });
+      } else {
+        setBeds((prev) => prev.map((b) => (b.id === bedId ? { ...b, ...patch } : b)));
       }
 
-      const nextDimensions = patch.dimensions !== undefined ? patch.dimensions : prevBedData.dimensions;
-      const nextHeightM =
-        patch.height !== undefined
-          ? patch.height
-          : nextDimensions
-            ? Math.max(0.05, (nextDimensions.wallHeightCm + (nextDimensions.legHeightCm || 0)) / 100)
-            : storeEnt.heightM;
+      // Trigger dimension/geometry impact automation without ever silently moving/deleting plantings
+      const dimensionChanged =
+        prevBed &&
+        ((patch.width !== undefined && patch.width !== prevBed.width) ||
+          (patch.length !== undefined && patch.length !== prevBed.length) ||
+          (patch.height !== undefined && patch.height !== prevBed.height) ||
+          patch.dimensions !== undefined ||
+          patch.geometry !== undefined);
 
-      const nextFeatures = patch.features !== undefined ? patch.features : prevBedData.features;
-      const nextStructure = patch.structure !== undefined ? patch.structure : prevBedData.structure;
-
-      useYardStore.getState().updateEntity(bedId, {
-        ...(patch.name !== undefined ? { name: patch.name } : {}),
-        ...(patch.x !== undefined ? { x: patch.x } : {}),
-        ...(patch.y !== undefined ? { y: patch.y } : {}),
-        ...(patch.width !== undefined ? { width: patch.width } : {}),
-        ...(patch.length !== undefined ? { length: patch.length } : {}),
-        ...(patch.rotation !== undefined ? { rotation: ((patch.rotation % 360) + 360) % 360 } : {}),
-        ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
-        ...(nextStructure ? { subType: nextStructure } : {}),
-        ...(nextFeatures?.material ? { materialType: nextFeatures.material } : {}),
-        shapeType: nextShapeType,
-        customPolygon: nextCustomPolygon,
-        heightM: nextHeightM,
-        bedData: {
-          ...prevBedData,
-          ...(patch.type !== undefined ? { type: patch.type } : {}),
-          ...(patch.coverType !== undefined ? { coverType: patch.coverType } : {}),
-          ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
-          ...(patch.plantings !== undefined ? { plantings: patch.plantings } : {}),
-          ...(patch.layoutMode !== undefined ? { layoutMode: patch.layoutMode } : {}),
-          ...(patch.geometry !== undefined ? { geometry: nextGeom } : {}),
-          ...(patch.structure !== undefined ? { structure: patch.structure } : {}),
-          ...(patch.growingMethod !== undefined ? { growingMethod: patch.growingMethod } : {}),
-          ...(patch.dimensions !== undefined ? { dimensions: patch.dimensions } : {}),
-          ...(patch.soilLayers !== undefined ? { soilLayers: patch.soilLayers } : {}),
-          ...(patch.features !== undefined ? { features: patch.features } : {})
-        }
-      });
-    } else {
-      setBeds((prev) => prev.map((b) => (b.id === bedId ? { ...b, ...patch } : b)));
-    }
-  }, []);
+      if (dimensionChanged && prevBed) {
+        const nextBed: GardenBed = {
+          ...prevBed,
+          ...patch,
+          width: patch.width ?? prevBed.width,
+          length: patch.length ?? prevBed.length,
+          height:
+            patch.height ??
+            (patch.dimensions
+              ? Math.max(0.05, (patch.dimensions.wallHeightCm + (patch.dimensions.legHeightCm || 0)) / 100)
+              : prevBed.height),
+          plantings: patch.plantings ?? prevBed.plantings
+        };
+        dispatchDomainEvent({
+          id: generateSafeId('evt_bed_resize'),
+          type: 'bed.dimensions.changed',
+          occurredAt: new Date().toISOString(),
+          prevBed,
+          nextBed
+        });
+      }
+    },
+    [dispatchDomainEvent]
+  );
 
   const duplicateBed = useCallback(
     (bedId: string): string | null => {
@@ -1443,6 +1638,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   const plantInBed = (bedId: string, plant: Plant, gridX: number, gridY: number, seasonWave?: SeasonWave) => {
+    recordLastUsedBed(bedId);
     const newCell: BedPlantingCell = {
       id: generateSafeId(`cell_${gridX}_${gridY}`),
       bedId,
@@ -1505,6 +1701,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const plantFreeInBed = useCallback(
     (bedId: string, plant: Plant, xCm: number, yCm: number, seasonWave?: SeasonWave) => {
+      recordLastUsedBed(bedId);
       commitBedDataUpdate(bedId, (existingPlantings, _existingMode, dims) => {
         const lengthCm = Math.max(50, Math.round(dims.length * 100));
         const widthCm = Math.max(50, Math.round(dims.width * 100));
@@ -1535,7 +1732,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         };
       });
     },
-    [commitBedDataUpdate]
+    [commitBedDataUpdate, recordLastUsedBed]
   );
 
   const movePlantInBed = useCallback(
@@ -1620,6 +1817,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       bedName?: string | null;
       milestoneKey?: string | null;
       source?: 'manual' | 'milestone';
+      scheduleSource?: ScheduleSource;
     }
   ): string => {
     const existingByKey = meta?.milestoneKey
@@ -1630,6 +1828,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     const id = generateSafeId('task');
+    const resolvedSource = meta?.source ?? 'manual';
     const newTask: Task = {
       id,
       title,
@@ -1640,7 +1839,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       bedId: meta?.bedId ?? null,
       bedName: meta?.bedName ?? null,
       milestoneKey: meta?.milestoneKey ?? null,
-      source: meta?.source ?? 'manual',
+      source: resolvedSource,
+      scheduleSource: meta?.scheduleSource ?? (resolvedSource === 'milestone' ? 'relative_to_event' : 'user_fixed'),
       createdAt: new Date().toISOString().split('T')[0]
     };
     setTasks((prev) => [newTask, ...prev]);
@@ -1667,6 +1867,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     for (const item of items) {
       if (item.milestoneKey && existingKeys.has(item.milestoneKey)) continue;
       if (item.milestoneKey) existingKeys.add(item.milestoneKey);
+      const resolvedSource = item.source ?? 'milestone';
       newTasks.push({
         id: generateSafeId('task'),
         title: item.title,
@@ -1677,7 +1878,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         bedId: item.bedId ?? null,
         bedName: item.bedName ?? null,
         milestoneKey: item.milestoneKey ?? null,
-        source: item.source ?? 'milestone',
+        source: resolvedSource,
+        scheduleSource: resolvedSource === 'milestone' ? 'relative_to_event' : 'user_fixed',
         createdAt
       });
     }
@@ -1689,7 +1891,12 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const rescheduleTask = (taskId: string, newDueDate: string) => {
-    setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, dueDate: newDueDate } : t)));
+    // User explicitly chose a date -> lock as user_fixed so automation never overrides it
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId ? { ...t, dueDate: newDueDate, scheduleSource: 'user_fixed', userEdited: true } : t
+      )
+    );
   };
 
   const updateTaskReminder = useCallback(
@@ -1751,9 +1958,6 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
   }, []);
 
-  const growingCyclesRef = useRef(growingCycles);
-  growingCyclesRef.current = growingCycles;
-
   const syncNextStageTaskForCycle = useCallback(
     (cycle: GrowingCycle) => {
       const todayIso = getTodayInTimeZone(weather.timezone);
@@ -1789,26 +1993,194 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ...input,
         id: generateSafeId('cycle')
       });
-      setGrowingCycles((prev) => [created, ...prev]);
-      syncNextStageTaskForCycle(created);
+      if (created.bedId) {
+        recordLastUsedBed(created.bedId);
+      }
+      const nextCycles = [created, ...growingCyclesRef.current];
+      growingCyclesRef.current = nextCycles;
+      setGrowingCycles(nextCycles);
+
+      const nowIso = new Date().toISOString();
+      if (created.stage === 'sown' && created.actualDates.sown) {
+        dispatchDomainEvent(
+          {
+            id: generateSafeId('evt_sow'),
+            type: 'sowing.recorded',
+            occurredAt: nowIso,
+            cycleId: created.id,
+            actualDate: created.actualDates.sown
+          },
+          { growingCycles: nextCycles }
+        );
+      } else if (created.stage === 'germinated' && created.actualDates.germinated) {
+        dispatchDomainEvent(
+          {
+            id: generateSafeId('evt_germ'),
+            type: 'germination.recorded',
+            occurredAt: nowIso,
+            cycleId: created.id,
+            actualDate: created.actualDates.germinated
+          },
+          { growingCycles: nextCycles }
+        );
+      } else if (created.stage === 'transplanted' && created.actualDates.transplanted) {
+        dispatchDomainEvent(
+          {
+            id: generateSafeId('evt_trans'),
+            type: 'transplant.recorded',
+            occurredAt: nowIso,
+            cycleId: created.id,
+            actualDate: created.actualDates.transplanted,
+            bedId: created.bedId,
+            bedName: created.bedName
+          },
+          { growingCycles: nextCycles }
+        );
+      } else {
+        syncNextStageTaskForCycle(created);
+      }
       return created;
     },
-    [syncNextStageTaskForCycle]
+    [dispatchDomainEvent, recordLastUsedBed, syncNextStageTaskForCycle]
   );
 
   const advanceGrowingCycleStage = useCallback(
     (
       cycleId: string,
       targetStage: Exclude<GrowingCycleStage, 'completed'>,
-      actualDate: string
+      actualDate: string,
+      options?: {
+        bedId?: string | null;
+        bedName?: string | null;
+      }
     ) => {
       const current = growingCyclesRef.current.find((c) => c.id === cycleId);
       if (!current) return;
-      const updated = transitionGrowingCycleStage(current, targetStage, actualDate);
-      setGrowingCycles((prev) => prev.map((c) => (c.id === cycleId ? updated : c)));
-      syncNextStageTaskForCycle(updated);
+      const wasDateAlreadyRecorded =
+        targetStage !== 'planned' && Boolean(current.actualDates[targetStage]);
+      const baseUpdated = transitionGrowingCycleStage(current, targetStage, actualDate);
+      const updated: GrowingCycle = {
+        ...baseUpdated,
+        ...(options?.bedId !== undefined ? { bedId: options.bedId } : {}),
+        ...(options?.bedName !== undefined ? { bedName: options.bedName } : {})
+      };
+      if (updated.bedId) {
+        recordLastUsedBed(updated.bedId);
+      }
+      const nextCycles = growingCyclesRef.current.map((c) => (c.id === cycleId ? updated : c));
+      growingCyclesRef.current = nextCycles;
+      setGrowingCycles(nextCycles);
+
+      const nowIso = new Date().toISOString();
+      if (targetStage === 'sown') {
+        dispatchDomainEvent(
+          {
+            id: generateSafeId('evt_sow'),
+            type: 'sowing.recorded',
+            occurredAt: nowIso,
+            cycleId,
+            actualDate: updated.actualDates.sown || actualDate,
+            isDateCorrection: wasDateAlreadyRecorded
+          },
+          { growingCycles: nextCycles }
+        );
+      } else if (targetStage === 'germinated') {
+        dispatchDomainEvent(
+          {
+            id: generateSafeId('evt_germ'),
+            type: 'germination.recorded',
+            occurredAt: nowIso,
+            cycleId,
+            actualDate: updated.actualDates.germinated || actualDate,
+            isDateCorrection: wasDateAlreadyRecorded
+          },
+          { growingCycles: nextCycles }
+        );
+      } else if (targetStage === 'transplanted') {
+        dispatchDomainEvent(
+          {
+            id: generateSafeId('evt_trans'),
+            type: 'transplant.recorded',
+            occurredAt: nowIso,
+            cycleId,
+            actualDate: updated.actualDates.transplanted || actualDate,
+            bedId: updated.bedId,
+            bedName: updated.bedName,
+            isDateCorrection: wasDateAlreadyRecorded
+          },
+          { growingCycles: nextCycles }
+        );
+      } else {
+        syncNextStageTaskForCycle(updated);
+      }
     },
-    [syncNextStageTaskForCycle]
+    [dispatchDomainEvent, recordLastUsedBed, syncNextStageTaskForCycle]
+  );
+
+  const correctGrowingCycleStageDate = useCallback(
+    (
+      cycleId: string,
+      stage: Exclude<GrowingCycleStage, 'planned' | 'completed'>,
+      newActualDate: string
+    ) => {
+      const current = growingCyclesRef.current.find((c) => c.id === cycleId);
+      if (!current) return;
+      const nowIso = new Date().toISOString();
+      const updated: GrowingCycle = {
+        ...current,
+        actualDates: {
+          ...current.actualDates,
+          [stage]: newActualDate
+        },
+        updatedAt: nowIso
+      };
+      const nextCycles = growingCyclesRef.current.map((c) => (c.id === cycleId ? updated : c));
+      growingCyclesRef.current = nextCycles;
+      setGrowingCycles(nextCycles);
+
+      if (stage === 'sown') {
+        dispatchDomainEvent(
+          {
+            id: generateSafeId('evt_sow_fix'),
+            type: 'sowing.recorded',
+            occurredAt: nowIso,
+            cycleId,
+            actualDate: newActualDate,
+            isDateCorrection: true
+          },
+          { growingCycles: nextCycles }
+        );
+      } else if (stage === 'germinated') {
+        dispatchDomainEvent(
+          {
+            id: generateSafeId('evt_germ_fix'),
+            type: 'germination.recorded',
+            occurredAt: nowIso,
+            cycleId,
+            actualDate: newActualDate,
+            isDateCorrection: true
+          },
+          { growingCycles: nextCycles }
+        );
+      } else if (stage === 'transplanted') {
+        dispatchDomainEvent(
+          {
+            id: generateSafeId('evt_trans_fix'),
+            type: 'transplant.recorded',
+            occurredAt: nowIso,
+            cycleId,
+            actualDate: newActualDate,
+            bedId: updated.bedId,
+            bedName: updated.bedName,
+            isDateCorrection: true
+          },
+          { growingCycles: nextCycles }
+        );
+      } else {
+        syncNextStageTaskForCycle(updated);
+      }
+    },
+    [dispatchDomainEvent, syncNextStageTaskForCycle]
   );
 
   const updateGrowingCycle = useCallback(
@@ -1822,6 +2194,9 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       >
     ) => {
       const nowIso = new Date().toISOString();
+      if (patch.bedId) {
+        recordLastUsedBed(patch.bedId);
+      }
       setGrowingCycles((prev) =>
         prev.map((c) =>
           c.id === cycleId
@@ -1834,7 +2209,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         )
       );
     },
-    []
+    [recordLastUsedBed]
   );
 
   const resowGrowingCycle = useCallback(
@@ -1861,11 +2236,27 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         bedName: options?.bedName,
         notes: options?.notes
       });
-      setGrowingCycles((prev) => [created, ...prev]);
-      syncNextStageTaskForCycle(created);
+      const nextCycles = [created, ...growingCyclesRef.current];
+      growingCyclesRef.current = nextCycles;
+      setGrowingCycles(nextCycles);
+
+      if (created.stage === 'sown' && created.actualDates.sown) {
+        dispatchDomainEvent(
+          {
+            id: generateSafeId('evt_resow'),
+            type: 'sowing.recorded',
+            occurredAt: new Date().toISOString(),
+            cycleId: created.id,
+            actualDate: created.actualDates.sown
+          },
+          { growingCycles: nextCycles }
+        );
+      } else {
+        syncNextStageTaskForCycle(created);
+      }
       return created;
     },
-    [syncNextStageTaskForCycle, weather.timezone]
+    [dispatchDomainEvent, syncNextStageTaskForCycle, weather.timezone]
   );
 
   const closeGrowingCycle = useCallback(
@@ -1880,10 +2271,24 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const current = growingCyclesRef.current.find((c) => c.id === cycleId);
       if (!current) return;
       const closed = closeGrowingCycleRecord(current, input);
-      setGrowingCycles((prev) => prev.map((c) => (c.id === cycleId ? closed : c)));
-      syncNextStageTaskForCycle(closed);
+      const nextCycles = growingCyclesRef.current.map((c) => (c.id === cycleId ? closed : c));
+      growingCyclesRef.current = nextCycles;
+      setGrowingCycles(nextCycles);
+
+      dispatchDomainEvent(
+        {
+          id: generateSafeId('evt_close'),
+          type: 'cycle.closed',
+          occurredAt: new Date().toISOString(),
+          cycleId,
+          outcome: input.outcome,
+          closedDate: closed.actualDates.completed || input.closedDate,
+          outcomeNote: input.outcomeNote
+        },
+        { growingCycles: nextCycles }
+      );
     },
-    [syncNextStageTaskForCycle]
+    [dispatchDomainEvent]
   );
 
   const deleteGrowingCycle = useCallback((cycleId: string) => {
@@ -1951,6 +2356,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       bedName?: string | null;
       harvestWeightKg?: number | null;
       harvestQuality?: HarvestQuality | null;
+      linkedCycleId?: string | null;
     } | null
   ) => {
     const newEntry: JournalEntry = {
@@ -1959,6 +2365,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       content,
       category,
       date,
+      entryType: 'user_note',
       photoUrl: photoUrl || null,
       plantId: plantId || null,
       plantName: plantName || null,
@@ -1969,34 +2376,71 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       ...(harvestMeta?.bedId !== undefined ? { bedId: harvestMeta.bedId } : {}),
       ...(harvestMeta?.bedName !== undefined ? { bedName: harvestMeta.bedName } : {}),
       ...(harvestMeta?.harvestWeightKg !== undefined ? { harvestWeightKg: harvestMeta.harvestWeightKg } : {}),
-      ...(harvestMeta?.harvestQuality !== undefined ? { harvestQuality: harvestMeta.harvestQuality } : {})
+      ...(harvestMeta?.harvestQuality !== undefined ? { harvestQuality: harvestMeta.harvestQuality } : {}),
+      ...(harvestMeta?.linkedCycleId !== undefined ? { linkedCycleId: harvestMeta.linkedCycleId } : {})
     };
-    setJournal((prev) => [newEntry, ...prev]);
+
+    if (harvestMeta?.bedId) {
+      recordLastUsedBed(harvestMeta.bedId);
+    }
+
+    const nextJournal = [newEntry, ...journalRef.current];
+    journalRef.current = nextJournal;
+    setJournal(nextJournal);
+
+    if (category === 'harvest') {
+      const computedWeightKg =
+        typeof harvestMeta?.harvestWeightKg === 'number' && Number.isFinite(harvestMeta.harvestWeightKg)
+          ? harvestMeta.harvestWeightKg
+          : typeof yieldAmount === 'number' && Number.isFinite(yieldAmount)
+            ? yieldUnit === 'g'
+              ? yieldAmount / 1000
+              : yieldUnit === 'kg'
+                ? yieldAmount
+                : 0
+            : 0;
+
+      dispatchDomainEvent(
+        {
+          id: generateSafeId('evt_harvest'),
+          type: 'harvest.recorded',
+          occurredAt: new Date().toISOString(),
+          entryId: newEntry.id,
+          date,
+          plantId: plantId || null,
+          plantName: plantName || null,
+          bedId: harvestMeta?.bedId ?? null,
+          bedName: harvestMeta?.bedName ?? null,
+          linkedCycleId: harvestMeta?.linkedCycleId ?? null,
+          weightKg: computedWeightKg
+        },
+        { journal: nextJournal }
+      );
+    }
   };
 
   const quickWaterAllPlants = useCallback(() => {
     const today = getTodayInTimeZone(weather.timezone);
     const timeNow = formatTimeInTimeZone(new Date(), weather.timezone);
-
-    setTasks((prev) => prev.map((t) => (t.category === 'water' && !t.completed ? { ...t, completed: true } : t)));
-
     const totalPlantings = beds.reduce((sum, b) => sum + b.plantings.length, 0);
 
-    const newEntry: JournalEntry = {
-      id: generateSafeId('journal'),
-      title: `Aia ja peenarde kastmine (${timeNow})`,
-      content: `Kastetud ${beds.length} peenart ja taimekasti (${totalPlantings} taime). Muld põhjalikult niisutatud.`,
-      category: 'observation',
+    dispatchDomainEvent({
+      id: generateSafeId('evt_water'),
+      type: 'watering.recorded',
+      occurredAt: new Date().toISOString(),
       date: today,
-      photoUrl: null
-    };
-    setJournal((prev) => [newEntry, ...prev]);
+      timeLabel: timeNow,
+      bedsCount: beds.length,
+      plantingsCount: totalPlantings,
+      soilType,
+      weather
+    });
 
     return {
       wateredCount: beds.length,
-      message: `Kastetud ${beds.length} peenart (${totalPlantings} taime)! Sissekanne lisatud aia-päevikusse.`
+      message: `Kastmine märgitud (${beds.length} peenart, ${totalPlantings} taime). Päevikusündmus ja järgmine kastmiskontroll uuendatud.`
     };
-  }, [beds, weather.timezone]);
+  }, [beds, dispatchDomainEvent, soilType, weather]);
 
   const updateSettings = (
     locationName: string,
@@ -2091,6 +2535,13 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       tasks,
       journal,
       growingCycles,
+      automationLog,
+      clearAutomationLog,
+      lastBedResizeImpact,
+      dismissBedResizeImpact,
+      startupReconciliation,
+      lastUsedBedId,
+      recordLastUsedBed,
       settings,
       yardPlan,
       weather: localizedWeather,
@@ -2140,6 +2591,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       deleteTask,
       addGrowingCycle,
       advanceGrowingCycleStage,
+      correctGrowingCycleStageDate,
       updateGrowingCycle,
       resowGrowingCycle,
       closeGrowingCycle,
@@ -2164,6 +2616,13 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       tasks,
       journal,
       growingCycles,
+      automationLog,
+      clearAutomationLog,
+      lastBedResizeImpact,
+      dismissBedResizeImpact,
+      startupReconciliation,
+      lastUsedBedId,
+      recordLastUsedBed,
       settings,
       yardPlan,
       localizedWeather,
@@ -2213,6 +2672,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       deleteTask,
       addGrowingCycle,
       advanceGrowingCycleStage,
+      correctGrowingCycleStageDate,
       updateGrowingCycle,
       resowGrowingCycle,
       closeGrowingCycle,
