@@ -68,6 +68,11 @@ export interface BuildConnectionsOptions {
    * within a given bed (or between a given pair of beds) to eliminate dense-bed clutter.
    */
   deduplicateSpeciesPairsPerBedScope?: boolean;
+  /**
+   * Optional uniform spatial grid bucket size for pruning distant pairs on large gardens.
+   * Defaults to maxDistance when provided.
+   */
+  spatialBucketSize?: number;
 }
 
 /**
@@ -148,7 +153,8 @@ function deterministicDirectionSign(a: SpeciesNode2D, b: SpeciesNode2D, index: n
 
 /**
  * Builds curved, color-coded companion relationship edges from any normalized 2D species node list.
- * Evaluates every pair against CompanionEngine and returns positive ('beneficial') and negative ('incompatible') arcs.
+ * Evaluates nearby pairs against CompanionEngine using spatial bucketing for large gardens
+ * and returns positive ('beneficial') and negative ('incompatible') arcs.
  */
 export function buildCompanionConnectionEdges(
   nodes: SpeciesNode2D[],
@@ -166,7 +172,8 @@ export function buildCompanionConnectionEdges(
     maxArcOffset = 52,
     arcRatio = 0.22,
     formatDistance,
-    deduplicateSpeciesPairsPerBedScope = false
+    deduplicateSpeciesPairsPerBedScope = false,
+    spatialBucketSize
   } = options;
 
   interface CandidateEdge {
@@ -184,47 +191,96 @@ export function buildCompanionConnectionEdges(
 
   const candidates: CandidateEdge[] = [];
 
-  for (let i = 0; i < nodes.length; i++) {
-    for (let j = i + 1; j < nodes.length; j++) {
-      const a = nodes[i];
-      const b = nodes[j];
+  const evaluateNodePair = (a: SpeciesNode2D, b: SpeciesNode2D) => {
+    // Skip identical plant species
+    if (a.plantId === b.plantId) return;
 
-      // Skip identical plant species
-      if (a.plantId === b.plantId) continue;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dist = Math.hypot(dx, dy);
 
-      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+    if (isWithinRange) {
+      if (!isWithinRange(a, b, dist)) return;
+    } else if (typeof maxDistance === 'number') {
+      if (dist > maxDistance) return;
+    }
 
-      if (isWithinRange) {
-        if (!isWithinRange(a, b, dist)) continue;
-      } else if (typeof maxDistance === 'number') {
-        if (dist > maxDistance) continue;
+    const rec = CompanionEngine.evaluatePair(a.plantId, b.plantId, allPlants, language);
+    if (rec.classification !== 'beneficial' && rec.classification !== 'incompatible') {
+      return;
+    }
+
+    if (filter === 'beneficial' && rec.classification !== 'beneficial') return;
+    if (filter === 'incompatible' && rec.classification !== 'incompatible') return;
+    if (filter === 'uncertain' && rec.confidence === 'established') return;
+
+    const sortedSpecies = [rec.canonicalIdA, rec.canonicalIdB].sort().join('__');
+    const sortedBeds = [a.bedId || 'bed', b.bedId || 'bed'].sort().join('__');
+    const isCrossBed = Boolean(a.bedId && b.bedId && a.bedId !== b.bedId);
+
+    candidates.push({
+      a,
+      b,
+      dist,
+      classification: rec.classification,
+      confidence: rec.confidence,
+      category: rec.category,
+      reason: rec.explanation || (language === 'en' ? rec.explanationEn : rec.explanationEt),
+      canonicalKey: sortedSpecies,
+      scopeKey: `${sortedBeds}::${sortedSpecies}`,
+      isCrossBed
+    });
+  };
+
+  const bucketSize = spatialBucketSize ?? maxDistance;
+  if (typeof bucketSize === 'number' && bucketSize > 0 && nodes.length >= 16) {
+    const grid = new Map<string, SpeciesNode2D[]>();
+    const cellCoords: Array<{ cx: number; cy: number; key: string; list: SpeciesNode2D[] }> = [];
+
+    for (const node of nodes) {
+      const cx = Math.floor(node.x / bucketSize);
+      const cy = Math.floor(node.y / bucketSize);
+      const key = `${cx},${cy}`;
+      let list = grid.get(key);
+      if (!list) {
+        list = [];
+        grid.set(key, list);
+        cellCoords.push({ cx, cy, key, list });
+      }
+      list.push(node);
+    }
+
+    // Check same cell + 4 forward neighbor cells so each pair is visited exactly once
+    const neighborOffsets: ReadonlyArray<readonly [number, number]> = [
+      [1, 0],
+      [1, 1],
+      [0, 1],
+      [-1, 1]
+    ];
+
+    for (const cell of cellCoords) {
+      const listA = cell.list;
+      for (let i = 0; i < listA.length; i++) {
+        for (let j = i + 1; j < listA.length; j++) {
+          evaluateNodePair(listA[i], listA[j]);
+        }
       }
 
-      const rec = CompanionEngine.evaluatePair(a.plantId, b.plantId, allPlants, language);
-      if (rec.classification !== 'beneficial' && rec.classification !== 'incompatible') {
-        continue;
+      for (const [ox, oy] of neighborOffsets) {
+        const listB = grid.get(`${cell.cx + ox},${cell.cy + oy}`);
+        if (!listB) continue;
+        for (let i = 0; i < listA.length; i++) {
+          for (let j = 0; j < listB.length; j++) {
+            evaluateNodePair(listA[i], listB[j]);
+          }
+        }
       }
-
-      if (filter === 'beneficial' && rec.classification !== 'beneficial') continue;
-      if (filter === 'incompatible' && rec.classification !== 'incompatible') continue;
-      if (filter === 'uncertain' && rec.confidence === 'established') continue;
-
-      const sortedSpecies = [rec.canonicalIdA, rec.canonicalIdB].sort().join('__');
-      const sortedBeds = [a.bedId || 'bed', b.bedId || 'bed'].sort().join('__');
-      const isCrossBed = Boolean(a.bedId && b.bedId && a.bedId !== b.bedId);
-
-      candidates.push({
-        a,
-        b,
-        dist,
-        classification: rec.classification,
-        confidence: rec.confidence,
-        category: rec.category,
-        reason: rec.explanation || (language === 'en' ? rec.explanationEn : rec.explanationEt),
-        canonicalKey: sortedSpecies,
-        scopeKey: `${sortedBeds}::${sortedSpecies}`,
-        isCrossBed
-      });
+    }
+  } else {
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        evaluateNodePair(nodes[i], nodes[j]);
+      }
     }
   }
 
@@ -387,10 +443,19 @@ export function buildFreeCompanionConnections(
   draggingOverride?: { plantingId: string; xCm: number; yCm: number } | null
 ): CompanionConnectionEdge[] {
   const nodes = buildFreeSpeciesNodes(spacingNodes, draggingOverride);
+  let maxSpacingCm = 30;
+  for (const n of nodes) {
+    if ((n.spacingCm ?? 30) > maxSpacingCm) {
+      maxSpacingCm = n.spacingCm ?? 30;
+    }
+  }
+  const bucketSize = Math.max(85, maxSpacingCm * 3);
+
   return buildCompanionConnectionEdges(nodes, {
     allPlants,
     language,
     filter,
+    spatialBucketSize: bucketSize,
     isWithinRange: (a, b, dist) => {
       const spacingSum = (a.spacingCm ?? 30) + (b.spacingCm ?? 30);
       const maxDist = Math.max(85, spacingSum * 1.5);
@@ -401,6 +466,114 @@ export function buildFreeCompanionConnections(
     arcRatio: 0.22,
     formatDistance: (dist) => `${Math.round(dist)} cm`
   });
+}
+
+/**
+ * Incrementally updates companion edges while dragging a single plant in Free Placement mode.
+ * Preserves all unaffected edges verbatim by reference and recomputes only edges involving the moved plant.
+ */
+export function updateFreeCompanionConnectionsForMovedNode(
+  baseEdges: CompanionConnectionEdge[],
+  spacingNodes: SpacingNode[],
+  allPlants: Plant[],
+  language: 'et' | 'en' = 'et',
+  filter: CompanionConnectionFilter = 'all',
+  draggingOverride: { plantingId: string; xCm: number; yCm: number }
+): CompanionConnectionEdge[] {
+  const movedId = draggingOverride.plantingId;
+  const staticEdges = baseEdges.filter(
+    (edge) => edge.sourceNodeId !== movedId && edge.targetNodeId !== movedId
+  );
+
+  const movedSpacingNode = spacingNodes.find((n) => n.planting.id === movedId);
+  if (!movedSpacingNode) {
+    return staticEdges;
+  }
+
+  const movedNode: SpeciesNode2D = {
+    id: movedSpacingNode.planting.id,
+    plantId: movedSpacingNode.planting.plantId,
+    plantName: movedSpacingNode.planting.plantName,
+    x: draggingOverride.xCm,
+    y: draggingOverride.yCm,
+    spacingCm: movedSpacingNode.spacingCm
+  };
+
+  const movedEdges: CompanionConnectionEdge[] = [];
+  let idx = 0;
+
+  for (const other of spacingNodes) {
+    if (other.planting.id === movedId) continue;
+    if (other.planting.plantId === movedNode.plantId) continue;
+
+    const dx = other.xCm - movedNode.x;
+    const dy = other.yCm - movedNode.y;
+    const spacingSum = (movedNode.spacingCm ?? 30) + (other.spacingCm ?? 30);
+    const maxDist = Math.max(85, spacingSum * 1.5);
+
+    if (Math.abs(dx) > maxDist || Math.abs(dy) > maxDist) continue;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxDist) continue;
+
+    const rec = CompanionEngine.evaluatePair(movedNode.plantId, other.planting.plantId, allPlants, language);
+    if (rec.classification !== 'beneficial' && rec.classification !== 'incompatible') continue;
+    if (filter === 'beneficial' && rec.classification !== 'beneficial') continue;
+    if (filter === 'incompatible' && rec.classification !== 'incompatible') continue;
+    if (filter === 'uncertain' && rec.confidence === 'established') continue;
+
+    const otherNode: SpeciesNode2D = {
+      id: other.planting.id,
+      plantId: other.planting.plantId,
+      plantName: other.planting.plantName,
+      x: other.xCm,
+      y: other.yCm,
+      spacingCm: other.spacingCm
+    };
+
+    const directionSign = deterministicDirectionSign(movedNode, otherNode, idx++);
+    const arc = computeCurvedConnectionArc(movedNode.x, movedNode.y, otherNode.x, otherNode.y, {
+      arcRatio: 0.22,
+      minArcOffset: 7,
+      maxArcOffset: 28,
+      directionSign
+    });
+
+    const stableIds = [movedNode.id, otherNode.id].sort();
+    movedEdges.push({
+      id: `conn_${stableIds[0]}_${stableIds[1]}`,
+      sourceNodeId: movedNode.id,
+      targetNodeId: otherNode.id,
+      plantAId: movedNode.plantId,
+      plantBId: otherNode.plantId,
+      plantAName: movedNode.plantName,
+      plantBName: otherNode.plantName,
+      classification: rec.classification,
+      confidence: rec.confidence,
+      category: rec.category,
+      reason: rec.explanation || (language === 'en' ? rec.explanationEn : rec.explanationEt),
+      distanceUnits: dist,
+      distanceLabel: `${Math.round(dist)} cm`,
+      x1: movedNode.x,
+      y1: movedNode.y,
+      cx: arc.cx,
+      cy: arc.cy,
+      x2: otherNode.x,
+      y2: otherNode.y,
+      midX: arc.midX,
+      midY: arc.midY,
+      pathD: arc.pathD,
+      isCrossBed: false
+    });
+  }
+
+  movedEdges.sort((lhs, rhs) => {
+    if (lhs.classification !== rhs.classification) {
+      return lhs.classification === 'beneficial' ? -1 : 1;
+    }
+    return lhs.distanceUnits - rhs.distanceUnits;
+  });
+
+  return [...staticEdges, ...movedEdges];
 }
 
 /**
@@ -523,6 +696,7 @@ export function buildYardCompanionConnections(
     allPlants,
     language,
     filter,
+    spatialBucketSize: Math.max(maxIntraBedPx, maxCrossBedPx),
     isWithinRange: (a, b, dist) => {
       if (a.bedId && b.bedId && a.bedId === b.bedId) {
         return dist <= maxIntraBedPx;
@@ -535,4 +709,90 @@ export function buildYardCompanionConnections(
     deduplicateSpeciesPairsPerBedScope: true,
     formatDistance: (distPx) => `${(distPx / Math.max(1, zoom)).toFixed(1)} m`
   });
+}
+
+/**
+ * Incrementally updates Yard companion connection edges while dragging a single bed entity.
+ * Preserves all unaffected edges verbatim by reference and recomputes only edges involving the moved bed
+ * (translating its intra-bed edges and recalculating cross-bed edges against nearby beds only).
+ */
+export function updateYardCompanionConnectionsForMovedBed(
+  baseEdges: CompanionConnectionEdge[],
+  entities: GardenEntity[],
+  beds: GardenBed[],
+  zoom: number,
+  allPlants: Plant[],
+  language: 'et' | 'en' = 'et',
+  filter: CompanionConnectionFilter = 'all',
+  movedBedOverride: { id: string; x: number; y: number },
+  maxCrossBedDistanceM = 1.8
+): CompanionConnectionEdge[] {
+  const movedId = movedBedOverride.id;
+  const staticEdges = baseEdges.filter(
+    (edge) => edge.sourceBedId !== movedId && edge.targetBedId !== movedId
+  );
+
+  const originalMoved = entities.find((e) => e.id === movedId);
+  if (!originalMoved || originalMoved.deletedAt || originalMoved.visible === false) {
+    return staticEdges;
+  }
+
+  const movedEntity: GardenEntity = {
+    ...originalMoved,
+    x: movedBedOverride.x,
+    y: movedBedOverride.y
+  };
+
+  // Only inspect beds whose bounding box is within proximity of the moved bed
+  const movedMaxSpan = Math.max(movedEntity.width, movedEntity.length);
+  const relevantEntities: GardenEntity[] = [movedEntity];
+
+  for (const entity of entities) {
+    if (
+      entity.id === movedId ||
+      entity.deletedAt ||
+      entity.visible === false ||
+      (entity.category !== 'bed' && entity.category !== 'structure')
+    ) {
+      continue;
+    }
+
+    const otherMaxSpan = Math.max(entity.width, entity.length);
+    const maxCenterDistM = maxCrossBedDistanceM + (movedMaxSpan + otherMaxSpan) * 0.75 + 0.5;
+    const dx = entity.x + entity.width / 2 - (movedEntity.x + movedEntity.width / 2);
+    const dy = entity.y + entity.length / 2 - (movedEntity.y + movedEntity.length / 2);
+    if (Math.abs(dx) <= maxCenterDistM && Math.abs(dy) <= maxCenterDistM) {
+      relevantEntities.push(entity);
+    }
+  }
+
+  const localNodes = buildYardSpeciesNodes(relevantEntities, beds, zoom);
+  if (localNodes.length < 2) return staticEdges;
+
+  const maxCrossBedPx = maxCrossBedDistanceM * zoom;
+  const maxIntraBedPx = 2.4 * zoom;
+
+  const updatedMovedEdges = buildCompanionConnectionEdges(localNodes, {
+    allPlants,
+    language,
+    filter,
+    spatialBucketSize: Math.max(maxIntraBedPx, maxCrossBedPx),
+    isWithinRange: (a, b, dist) => {
+      // Only compute edges touching the moved bed (static-to-static neighbor edges are already in staticEdges)
+      if (a.bedId !== movedId && b.bedId !== movedId) {
+        return false;
+      }
+      if (a.bedId === movedId && b.bedId === movedId) {
+        return dist <= maxIntraBedPx;
+      }
+      return dist <= maxCrossBedPx;
+    },
+    minArcOffset: Math.max(6, zoom * 0.22),
+    maxArcOffset: Math.max(24, zoom * 0.9),
+    arcRatio: 0.22,
+    deduplicateSpeciesPairsPerBedScope: true,
+    formatDistance: (distPx) => `${(distPx / Math.max(1, zoom)).toFixed(1)} m`
+  });
+
+  return [...staticEdges, ...updatedMovedEdges];
 }

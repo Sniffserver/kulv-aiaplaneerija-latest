@@ -186,14 +186,19 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
         <button
           type="button"
           data-testid="canvas_cadastral_badge"
+          data-canvas-control="true"
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
           onClick={onOpenCadastral}
           title={isEn ? 'View and edit parcel boundaries' : 'Vaata ja muuda krundipiire'}
-          className={`absolute top-3 left-3 z-[5] min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)]/95 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors hover:bg-[var(--kulv-primary-soft,#E2ECE3)] kulv-spring-press ${FOCUS_RING}`}
+          className={`absolute top-3 left-3 z-[5] min-h-[44px] max-w-[calc(100%-24px)] px-3 py-2 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)]/95 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors hover:bg-[var(--kulv-primary-soft,#E2ECE3)] kulv-spring-press ${FOCUS_RING}`}
         >
-          <MapPin size={14} aria-hidden="true" />
-          <span>{address || cadastralCode}</span>
+          <MapPin size={14} aria-hidden="true" className="shrink-0" />
+          <span className="truncate">{address || cadastralCode}</span>
           {cadastralAreaM2 && (
-            <span className="font-mono tabular-nums font-medium text-[var(--kulv-text-muted,#5F675A)]">
+            <span className="font-mono tabular-nums font-medium text-[var(--kulv-text-muted,#5F675A)] shrink-0">
               · {cadastralAreaM2.toLocaleString(isEn ? 'en-US' : 'et-EE')} m²
             </span>
           )}
@@ -204,6 +209,11 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
       {activeEntityCount === 0 && (
         <div
           data-testid="empty_yard_plan_overlay"
+          data-canvas-control="true"
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
           className="kulv-organic-enter kulv-herbarium-surface absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[4] w-[calc(100%-2rem)] max-w-[420px] rounded-2xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-6 py-6 text-center shadow-md flex flex-col items-center gap-2.5"
         >
           <YardPresetArtwork
@@ -236,7 +246,14 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
       {/* Touch-Friendly Floating Zoom & Selection Dock (44x44px minimum hitboxes) */}
       <div
         data-testid="canvas_mobile_touch_dock"
-        className="absolute bottom-3 left-3 z-[6] flex items-center gap-1.5 p-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/95 backdrop-blur-sm shadow-sm"
+        data-canvas-control="true"
+        role="toolbar"
+        aria-label={isEn ? 'Canvas zoom and selection controls' : 'Lõuendi suumi ja valiku juhtnupud'}
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+        onTouchMove={(e) => e.stopPropagation()}
+        className="absolute bottom-3 left-3 z-[6] flex items-center gap-1 sm:gap-1.5 p-1.5 max-w-[calc(100%-24px)] overflow-x-auto rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/95 backdrop-blur-sm shadow-sm"
       >
         <button
           type="button"

@@ -119,11 +119,14 @@ export const SunHeatmapLegend: React.FC<SunHeatmapLegendProps> = ({
   return (
     <div
       data-testid="sun_heatmap_legend"
+      data-canvas-control="true"
       role="region"
       aria-label={language === 'en' ? 'Sun exposure heatmap legend' : 'Päikese soojuskaardi legend'}
       onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
+      onTouchMove={(e) => e.stopPropagation()}
       style={{
         position: 'absolute',
         top: topOffset,
@@ -135,7 +138,7 @@ export const SunHeatmapLegend: React.FC<SunHeatmapLegendProps> = ({
         padding: '10px 12px',
         boxShadow: 'var(--kulv-shadow-card, 0 4px 14px rgba(0,0,0,0.1))',
         zIndex: 14,
-        maxWidth: '300px',
+        maxWidth: 'min(300px, calc(100% - 24px))',
         display: 'flex',
         flexDirection: 'column',
         gap: '8px',
@@ -182,7 +185,8 @@ export const SunHeatmapLegend: React.FC<SunHeatmapLegendProps> = ({
               data-testid={`heatmap_season_${preset.id}`}
               aria-pressed={active}
               style={{
-                padding: '4px 6px',
+                padding: '6px 8px',
+                minHeight: '36px',
                 borderRadius: '6px',
                 border: active
                   ? '1px solid var(--kulv-accent-strong, #8F3E14)'

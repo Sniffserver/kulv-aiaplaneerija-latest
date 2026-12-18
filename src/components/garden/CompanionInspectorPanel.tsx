@@ -74,8 +74,7 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
 
   const nearbyInteractions: CrossBedInteraction[] = useMemo(() => {
     if (!selectedEntity) return [];
-    const allCross = CompanionEngine.evaluateCrossBedInteractions(allEntities, allPlants, 1.5, language);
-    return allCross.filter((int) => int.bedAId === selectedEntity.id || int.bedBId === selectedEntity.id);
+    return CompanionEngine.evaluateCrossBedInteractionsForEntity(selectedEntity, allEntities, allPlants, 1.5, language);
   }, [selectedEntity, allEntities, allPlants, language]);
 
   const allPairings = useMemo(() => {
@@ -145,30 +144,55 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
   const isBedEntity = selectedEntity && (selectedEntity.category === 'bed' || Boolean(selectedEntity.bedData));
 
   return (
-    <div
-      className="companion-inspector-panel absolute right-3 bottom-3 sm:top-20 sm:bottom-auto w-[calc(100vw-24px)] sm:w-[390px] max-h-[82vh] overflow-y-auto bg-[var(--kulv-surface,#FFFDF8)]/95 backdrop-blur-md rounded-xl border border-[var(--kulv-border,#C9BFA9)] shadow-xl z-20 flex flex-col p-4 text-[var(--kulv-text,#2A2E24)]"
-      data-testid="companion_inspector_panel"
-      role="region"
-      aria-label={language === 'en' ? 'Companion Planting Intelligence Panel' : 'Kaaslastaimede sünergia paneel'}
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-      onTouchStart={(e) => e.stopPropagation()}
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between pb-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/60 gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="p-2 rounded-lg bg-[var(--kulv-primary,#4F6B45)]/12 text-[var(--kulv-primary,#4F6B45)] shrink-0">
-            <Leaf size={16} aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h3 className="m-0 text-xs font-bold tracking-tight truncate">
-              {language === 'en' ? 'Companion Intelligence' : 'Seltsilistaimede sobivus'}
-            </h3>
-            <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
-              {language === 'en' ? 'Within-bed & 1.5 m neighbor analysis' : 'Peenra sees ja 1,5 m ümbruses'}
-            </p>
-          </div>
+    <>
+      {/* Mobile bottom-sheet backdrop (dismisses sheet without triggering canvas drag) */}
+      <div
+        data-testid="companion_inspector_mobile_backdrop"
+        data-canvas-control="true"
+        aria-hidden="true"
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose();
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+        onTouchMove={(e) => e.stopPropagation()}
+        className="md:hidden fixed inset-0 z-30 bg-black/30 backdrop-blur-[1px]"
+      />
+
+      <div
+        className="companion-inspector-panel fixed inset-x-0 bottom-0 z-40 w-full max-h-[68dvh] rounded-t-2xl rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] md:absolute md:inset-x-auto md:right-3 md:top-16 md:bottom-3 md:z-20 md:w-[340px] lg:w-[380px] md:max-h-[calc(100%-5rem)] md:rounded-xl md:pb-4 overflow-y-auto overscroll-contain bg-[var(--kulv-surface,#FFFDF8)]/98 backdrop-blur-md border border-[var(--kulv-border,#C9BFA9)] shadow-xl flex flex-col p-4 text-[var(--kulv-text,#2A2E24)]"
+        data-testid="companion_inspector_panel"
+        data-canvas-control="true"
+        role="region"
+        aria-label={language === 'en' ? 'Companion Planting Intelligence Panel' : 'Kaaslastaimede sünergia paneel'}
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+        onTouchMove={(e) => e.stopPropagation()}
+      >
+        {/* Mobile sheet drag handle affordance */}
+        <div className="md:hidden flex justify-center pb-2 -mt-1" aria-hidden="true">
+          <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
         </div>
+
+        {/* Header */}
+        <div className="flex items-center justify-between pb-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/60 gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="p-2 rounded-lg bg-[var(--kulv-primary,#4F6B45)]/12 text-[var(--kulv-primary,#4F6B45)] shrink-0">
+              <Leaf size={16} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="m-0 text-xs font-bold tracking-tight truncate">
+                {language === 'en' ? 'Companion Intelligence' : 'Seltsilistaimede sobivus'}
+              </h3>
+              <p className="m-0 text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
+                {language === 'en' ? 'Within-bed & 1.5 m neighbor analysis' : 'Peenra sees ja 1,5 m ümbruses'}
+              </p>
+            </div>
+          </div>
 
         <div className="flex items-center gap-1 shrink-0">
           <button
@@ -477,6 +501,7 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
           </span>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 };

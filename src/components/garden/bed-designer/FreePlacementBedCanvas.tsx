@@ -3,6 +3,7 @@ import { BedPlantingCell, GardenBed, Plant } from '../../../types';
 import { BedSpacingAnalysis, SpacingNode } from '../../../logic/bedDesignerEngine';
 import {
   buildFreeCompanionConnections,
+  updateFreeCompanionConnectionsForMovedNode,
   CompanionConnectionEdge
 } from '../../../logic/companionConnectionEngine';
 import {
@@ -79,6 +80,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
   } | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [hoveredEdge, setHoveredEdge] = useState<CompanionConnectionEdge | null>(null);
+  const [selectedEdge, setSelectedEdge] = useState<CompanionConnectionEdge | null>(null);
   const [boundaryNotice, setBoundaryNotice] = useState<string | null>(null);
 
   const linksVisible = showCompanionLinks ?? heatmapActive;
@@ -112,14 +114,25 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
       : 'Keelatud ala: väljaspool peenra piire.';
   };
 
-  // Compute curved companion relationship arcs in cm coordinates (live-updated while dragging)
+  // Base companion relationship arcs on committed plantings (full refresh on drop/edit)
+  const baseCompanionEdges = useMemo(() => {
+    if (!linksVisible || spacingAnalysis.nodes.length < 2) return [];
+    return buildFreeCompanionConnections(spacingAnalysis.nodes, allPlants, language, 'all', null);
+  }, [linksVisible, spacingAnalysis.nodes, allPlants, language]);
+
+  // While dragging a single plant, incrementally update ONLY edges connected to the moved plant
   const companionEdges = useMemo(() => {
     if (!linksVisible || spacingAnalysis.nodes.length < 2) return [];
-    const dragOverride = draggingState
-      ? { plantingId: draggingState.plantingId, xCm: draggingState.xCm, yCm: draggingState.yCm }
-      : null;
-    return buildFreeCompanionConnections(spacingAnalysis.nodes, allPlants, language, 'all', dragOverride);
-  }, [linksVisible, spacingAnalysis.nodes, allPlants, language, draggingState]);
+    if (!draggingState) return baseCompanionEdges;
+    return updateFreeCompanionConnectionsForMovedNode(
+      baseCompanionEdges,
+      spacingAnalysis.nodes,
+      allPlants,
+      language,
+      'all',
+      { plantingId: draggingState.plantingId, xCm: draggingState.xCm, yCm: draggingState.yCm }
+    );
+  }, [linksVisible, baseCompanionEdges, spacingAnalysis.nodes, allPlants, language, draggingState]);
 
   const spotlightNodeIds = useMemo(() => {
     if (draggingState) return [draggingState.plantingId];
@@ -132,6 +145,13 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
     if (!linksVisible || !hoveredEdge) return null;
     return companionEdges.find((e) => e.id === hoveredEdge.id) ?? null;
   }, [linksVisible, hoveredEdge, companionEdges]);
+
+  const activeSelectedEdge = useMemo(() => {
+    if (!linksVisible || !selectedEdge) return null;
+    return companionEdges.find((e) => e.id === selectedEdge.id) ?? null;
+  }, [linksVisible, selectedEdge, companionEdges]);
+
+  const displayedEdge = activeSelectedEdge ?? activeHoveredEdge;
 
   const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const pt = clientToBedCm(e.clientX, e.clientY);
@@ -166,19 +186,25 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
         draggingState.lastValidXCm,
         draggingState.lastValidYCm
       );
-      setDraggingState((prev) =>
-        prev
-          ? {
-              ...prev,
-              xCm: clamped.xCm,
-              yCm: clamped.yCm,
-              lastValidXCm: clamped.xCm,
-              lastValidYCm: clamped.yCm,
-              hitBoundary: clamped.clamped,
-              moved: prev.moved || Math.hypot(clamped.xCm - prev.xCm, clamped.yCm - prev.yCm) >= 2
-            }
-          : null
-      );
+      setDraggingState((prev) => {
+        if (!prev) return null;
+        if (
+          prev.xCm === clamped.xCm &&
+          prev.yCm === clamped.yCm &&
+          prev.hitBoundary === clamped.clamped
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
+          xCm: clamped.xCm,
+          yCm: clamped.yCm,
+          lastValidXCm: clamped.xCm,
+          lastValidYCm: clamped.yCm,
+          hitBoundary: clamped.clamped,
+          moved: prev.moved || Math.hypot(clamped.xCm - prev.xCm, clamped.yCm - prev.yCm) >= 2
+        };
+      });
       if (clamped.clamped) {
         setBoundaryNotice(getBoundaryMessage(clamped.reason));
       } else {
@@ -198,9 +224,14 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
 
   const handleCanvasClick = (e: React.MouseEvent<SVGSVGElement>) => {
     if (draggingState?.moved) return;
-    // Ignore clicks on plant node groups (they handle selection)
+    // Ignore clicks on plant node groups or pairing hit paths (they handle selection)
     const target = e.target as Element;
-    if (target.closest('[data-free-node="true"]')) return;
+    if (target.closest('[data-free-node="true"]') || target.closest('[data-canvas-control="true"]')) {
+      return;
+    }
+    if (selectedEdge) {
+      setSelectedEdge(null);
+    }
     if (!selectedPlant) return;
     const pt = clientToBedCm(e.clientX, e.clientY);
     if (!pt) return;
@@ -218,6 +249,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
   const handleNodePointerDown = (e: React.PointerEvent<SVGGElement>, node: SpacingNode) => {
     e.stopPropagation();
     setBoundaryNotice(null);
+    setSelectedEdge(null);
     setDraggingState({
       plantingId: node.planting.id,
       xCm: node.xCm,
@@ -312,6 +344,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
           }}
           onPointerMove={handleSvgPointerMove}
           onPointerUp={handleSvgPointerUp}
+          onPointerCancel={handleSvgPointerUp}
           onPointerLeave={() => {
             setHoverState(null);
             handleSvgPointerUp();
@@ -582,6 +615,8 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
               spotlightNodeIds={spotlightNodeIds}
               hoveredEdgeId={activeHoveredEdge?.id ?? null}
               onHoverEdge={setHoveredEdge}
+              selectedEdgeId={activeSelectedEdge?.id ?? null}
+              onSelectEdge={setSelectedEdge}
               testId="free_companion_connection_layer"
             />
           )}
@@ -781,12 +816,14 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
           })}
         </svg>
 
-        {activeHoveredEdge && (
+        {displayedEdge && (
           <CompanionConnectionTooltip
-            edge={activeHoveredEdge}
-            anchorXRatio={activeHoveredEdge.midX / Math.max(1, lengthCm)}
-            anchorYRatio={activeHoveredEdge.midY / Math.max(1, widthCm)}
+            edge={displayedEdge}
+            anchorXRatio={displayedEdge.midX / Math.max(1, lengthCm)}
+            anchorYRatio={displayedEdge.midY / Math.max(1, widthCm)}
             language={language}
+            pinned={Boolean(activeSelectedEdge)}
+            onClose={activeSelectedEdge ? () => setSelectedEdge(null) : undefined}
           />
         )}
       </div>

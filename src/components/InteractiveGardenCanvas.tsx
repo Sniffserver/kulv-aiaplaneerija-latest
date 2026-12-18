@@ -1595,8 +1595,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 </div>
                 <span className="text-[10.5px]">
                   {language === 'en'
-                    ? 'Hover curve or plant to inspect'
-                    : 'Liiguta kursor joonele või taimele'}
+                    ? 'Tap or hover curve or plant to inspect'
+                    : 'Puuduta või osuta joonele või taimele'}
                 </span>
               </div>
             )}

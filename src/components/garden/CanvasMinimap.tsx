@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useState } from 'react';
+import React, { useRef, useCallback, useState, useEffect } from 'react';
 import { YardPlan, GardenEntity } from '../../types';
 import { Map, ChevronDown, ChevronUp, Compass } from 'lucide-react';
 
@@ -13,6 +13,11 @@ interface CanvasMinimapProps {
   language?: 'et' | 'en';
 }
 
+function isCompactViewport(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth < 768 || window.innerHeight < 520;
+}
+
 export const CanvasMinimap: React.FC<CanvasMinimapProps> = ({
   plan,
   entities,
@@ -23,9 +28,21 @@ export const CanvasMinimap: React.FC<CanvasMinimapProps> = ({
   onPanChange,
   language = 'et'
 }) => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => isCompactViewport());
+  const userToggledRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleResize = () => {
+      if (!userToggledRef.current) {
+        setIsCollapsed(isCompactViewport());
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Yard dimensions in metres
   const yardWidthM = Math.max(10, plan.widthM || 20);
@@ -117,7 +134,12 @@ export const CanvasMinimap: React.FC<CanvasMinimapProps> = ({
   return (
     <div
       data-testid="canvas_minimap"
-      className="absolute bottom-4 right-4 z-20 flex flex-col overflow-hidden select-none rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-md transition-all duration-200 motion-reduce:transition-none"
+      data-canvas-control="true"
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
+      onTouchMove={(e) => e.stopPropagation()}
+      className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-20 flex flex-col overflow-hidden select-none rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-md transition-all duration-200 motion-reduce:transition-none"
     >
       {/* Minimap header */}
       <div
@@ -141,7 +163,10 @@ export const CanvasMinimap: React.FC<CanvasMinimapProps> = ({
           )}
           <button
             type="button"
-            onClick={() => setIsCollapsed((c) => !c)}
+            onClick={() => {
+              userToggledRef.current = true;
+              setIsCollapsed((c) => !c);
+            }}
             aria-expanded={!isCollapsed}
             title={
               isCollapsed

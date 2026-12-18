@@ -157,6 +157,14 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   const [showCompanionOverlay, setShowCompanionOverlay] = useState<boolean>(false);
   const [companionFilter, setCompanionFilter] = useState<'all' | 'beneficial' | 'incompatible' | 'uncertain'>('all');
   const [hoveredSpeciesEdge, setHoveredSpeciesEdge] = useState<CompanionConnectionEdge | null>(null);
+  const [selectedSpeciesEdge, setSelectedSpeciesEdge] = useState<CompanionConnectionEdge | null>(null);
+
+  useEffect(() => {
+    if (!showCompanionOverlay) {
+      setHoveredSpeciesEdge(null);
+      setSelectedSpeciesEdge(null);
+    }
+  }, [showCompanionOverlay]);
 
   const isAdvancedMode = Boolean(settings?.advancedMode);
 
@@ -862,18 +870,11 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
       />
 
       {/* Main Layout: Canvas + Right Inspector */}
-      <div className="flex flex-col lg:flex-row gap-3 min-h-[520px] relative">
+      <div className="flex flex-col lg:flex-row gap-3 min-h-[420px] lg:min-h-[520px] relative">
         <div
           data-testid="yard_canvas_touch_wrapper"
+          className="flex-1 h-[420px] sm:h-[500px] lg:h-[560px] max-h-[72dvh] rounded-[10px] border-[1.5px] border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-workspace,#F5F2EB)] overflow-auto relative touch-none"
           style={{
-            flex: 1,
-            height: '560px',
-            backgroundColor: 'var(--kulv-workspace, #F5F2EB)',
-            borderRadius: '10px',
-            border: '1.5px solid var(--kulv-border, #C9BFA9)',
-            overflow: 'auto',
-            position: 'relative',
-            touchAction: 'none',
             cursor: drag.draggedEntityId ? 'grabbing' : 'default'
           }}
           onDragOver={drag.handleDragOver}
@@ -881,7 +882,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
           onTouchStart={gestures.handleCanvasTouchStart}
           onTouchMove={gestures.handleCanvasTouchMove}
           onTouchEnd={gestures.handleCanvasTouchEnd}
-          onTouchCancel={gestures.handleCanvasTouchEnd}
+          onTouchCancel={gestures.handleCanvasTouchCancel}
         >
           <svg
             ref={svgRef}
@@ -913,6 +914,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                 setDrawError(null);
               } else if (!isEditingShape) {
                 selection.setSelectedEntityId(null);
+                setSelectedSpeciesEdge(null);
               }
             }}
             onDoubleClick={(e) => {
@@ -989,6 +991,10 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                     filter={companionFilter}
                     hoveredSpeciesEdgeId={hoveredSpeciesEdge?.id ?? null}
                     onHoverSpeciesEdge={setHoveredSpeciesEdge}
+                    selectedSpeciesEdgeId={selectedSpeciesEdge?.id ?? null}
+                    onSelectSpeciesEdge={setSelectedSpeciesEdge}
+                    draggedEntityId={drag.draggedEntityId}
+                    dragPreviewPos={drag.dragPreviewPos}
                     onSelectEntity={selection.setSelectedEntityId}
                     onOpenBedDetail={onSelectBedDetail}
                   />
@@ -1041,21 +1047,29 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
             />
           )}
 
-          {/* Concise floating tooltip for hovered species connection curve */}
-          {showCompanionOverlay && hoveredSpeciesEdge && (
+          {/* Concise floating tooltip or tap-pinned detail card for companion species connection curve */}
+          {showCompanionOverlay && (selectedSpeciesEdge || hoveredSpeciesEdge) && (
             <React.Suspense fallback={null}>
-              <CompanionConnectionTooltip
-                edge={hoveredSpeciesEdge}
-                anchorXRatio={
-                  (hoveredSpeciesEdge.midX + camera.panOffset.x) /
-                  Math.max(1, camera.canvasDimensions.width)
-                }
-                anchorYRatio={
-                  (hoveredSpeciesEdge.midY + camera.panOffset.y) /
-                  Math.max(1, camera.canvasDimensions.height)
-                }
-                language={language}
-              />
+              {(() => {
+                const activeEdge = selectedSpeciesEdge ?? hoveredSpeciesEdge!;
+                const isPinned = Boolean(selectedSpeciesEdge);
+                return (
+                  <CompanionConnectionTooltip
+                    edge={activeEdge}
+                    anchorXRatio={
+                      (activeEdge.midX + camera.panOffset.x) /
+                      Math.max(1, camera.canvasDimensions.width)
+                    }
+                    anchorYRatio={
+                      (activeEdge.midY + camera.panOffset.y) /
+                      Math.max(1, camera.canvasDimensions.height)
+                    }
+                    language={language}
+                    pinned={isPinned}
+                    onClose={isPinned ? () => setSelectedSpeciesEdge(null) : undefined}
+                  />
+                );
+              })()}
             </React.Suspense>
           )}
 

@@ -28,6 +28,28 @@ interface TouchGestureState {
   isPanningCanvas: boolean;
 }
 
+const INTERACTIVE_CONTROL_SELECTOR = [
+  '[data-canvas-control="true"]',
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'a',
+  '[role="dialog"]',
+  '[role="region"]',
+  '[role="toolbar"]',
+  '.companion-inspector-panel',
+  '.companion-legend-widget',
+  '.bed-companion-floating-badge'
+].join(',');
+
+export function isInteractiveControlTarget(target: EventTarget | null): boolean {
+  if (!target || typeof (target as Element).closest !== 'function') {
+    return false;
+  }
+  return Boolean((target as Element).closest(INTERACTIVE_CONTROL_SELECTOR));
+}
+
 export function useYardViewportGestures({
   zoom,
   panOffset,
@@ -50,6 +72,13 @@ export function useYardViewportGestures({
 
   const handleCanvasTouchStart = useCallback(
     (e: React.TouchEvent) => {
+      // Never hijack touches originating inside HUD buttons, panels, legends, or inspectors
+      if (isInteractiveControlTarget(e.target)) {
+        touchStateRef.current.isPanningCanvas = false;
+        touchStateRef.current.isPinching = false;
+        return;
+      }
+
       if (e.touches.length === 2) {
         const t0 = e.touches[0];
         const t1 = e.touches[1];
@@ -139,9 +168,18 @@ export function useYardViewportGestures({
     [isDraggingEntity, onEntityTouchDragEnd]
   );
 
+  const handleCanvasTouchCancel = useCallback(() => {
+    touchStateRef.current.isPinching = false;
+    touchStateRef.current.isPanningCanvas = false;
+    if (isDraggingEntity) {
+      onCancelEntityDrag();
+    }
+  }, [isDraggingEntity, onCancelEntityDrag]);
+
   return {
     handleCanvasTouchStart,
     handleCanvasTouchMove,
-    handleCanvasTouchEnd
+    handleCanvasTouchEnd,
+    handleCanvasTouchCancel
   };
 }

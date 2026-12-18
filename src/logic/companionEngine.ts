@@ -699,21 +699,48 @@ export function normalizePlantIdentifier(raw: string, allPlants?: Plant[]): stri
     return PLANT_ALIASES[compact];
   }
 
-  // Match against catalog if supplied
-  if (allPlants) {
-    const found = allPlants.find(
-      (p) =>
-        p.id.toLowerCase() === clean ||
-        p.name.toLowerCase() === clean ||
-        p.scientificName?.toLowerCase() === clean ||
-        p.nameEn?.toLowerCase() === clean
-    );
+  // Match against catalog if supplied using cached O(1) lookup index
+  if (allPlants && allPlants.length > 0) {
+    const index = getPlantCatalogIndex(allPlants);
+    const found = index.get(clean);
     if (found) {
       return normalizePlantIdentifier(found.id);
     }
   }
 
   return clean;
+}
+
+const plantCatalogIndexCache = new WeakMap<Plant[], Map<string, Plant>>();
+
+function getPlantCatalogIndex(allPlants: Plant[]): Map<string, Plant> {
+  let index = plantCatalogIndexCache.get(allPlants);
+  if (index) return index;
+  index = new Map<string, Plant>();
+  for (const p of allPlants) {
+    index.set(p.id.toLowerCase(), p);
+    if (p.name) index.set(p.name.toLowerCase(), p);
+    if (p.scientificName) index.set(p.scientificName.toLowerCase(), p);
+    if (p.nameEn) index.set(p.nameEn.toLowerCase(), p);
+  }
+  plantCatalogIndexCache.set(allPlants, index);
+  return index;
+}
+
+const MAX_PAIR_CACHE_ENTRIES = 2500;
+const pairEvaluationCacheByCatalog = new WeakMap<Plant[], Map<string, CompanionRecommendation>>();
+const emptyCatalogPairCache = new Map<string, CompanionRecommendation>();
+
+function getPairCacheForCatalog(allPlants: Plant[]): Map<string, CompanionRecommendation> {
+  if (!allPlants || allPlants.length === 0) {
+    return emptyCatalogPairCache;
+  }
+  let cache = pairEvaluationCacheByCatalog.get(allPlants);
+  if (!cache) {
+    cache = new Map<string, CompanionRecommendation>();
+    pairEvaluationCacheByCatalog.set(allPlants, cache);
+  }
+  return cache;
 }
 
 /**
@@ -747,11 +774,33 @@ export function evaluatePairRelationship(
   allPlants: Plant[] = [],
   lang: 'et' | 'en' = 'et'
 ): CompanionRecommendation {
+  const pairCache = getPairCacheForCatalog(allPlants);
+  const cacheKey = `${lang}::${idOrNameA}::${idOrNameB}`;
+  const cached = pairCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  const result = evaluatePairRelationshipUncached(idOrNameA, idOrNameB, allPlants, lang);
+  if (pairCache.size >= MAX_PAIR_CACHE_ENTRIES) {
+    pairCache.clear();
+  }
+  pairCache.set(cacheKey, result);
+  return result;
+}
+
+function evaluatePairRelationshipUncached(
+  idOrNameA: string,
+  idOrNameB: string,
+  allPlants: Plant[] = [],
+  lang: 'et' | 'en' = 'et'
+): CompanionRecommendation {
   const canonicalA = normalizePlantIdentifier(idOrNameA, allPlants);
   const canonicalB = normalizePlantIdentifier(idOrNameB, allPlants);
 
-  const plantObjA = allPlants.find((p) => p.id.toLowerCase() === canonicalA || p.name.toLowerCase() === canonicalA);
-  const plantObjB = allPlants.find((p) => p.id.toLowerCase() === canonicalB || p.name.toLowerCase() === canonicalB);
+  const index = allPlants.length > 0 ? getPlantCatalogIndex(allPlants) : null;
+  const plantObjA = index?.get(canonicalA);
+  const plantObjB = index?.get(canonicalB);
 
   const displayNameA = (lang === 'en' ? plantObjA?.nameEn : plantObjA?.name) || plantObjA?.name || idOrNameA;
   const displayNameB = (lang === 'en' ? plantObjB?.nameEn : plantObjB?.name) || plantObjB?.name || idOrNameB;
@@ -1338,6 +1387,93 @@ export const CompanionEngine = {
             });
           }
         }
+      }
+    }
+
+    return interactions;
+  },
+
+  /**
+   * Evaluates cross-bed companion relationships only for a single focal entity against nearby beds (O(B)),
+   * avoiding full O(B^2) yard pair scans when inspecting one bed.
+   */
+  evaluateCrossBedInteractionsForEntity(
+    targetEntity: GardenEntity,
+    entities: GardenEntity[],
+    allPlants: Plant[],
+    maxDistanceM = 1.5,
+    lang: 'et' | 'en' = 'et'
+  ): CrossBedInteraction[] {
+    if (targetEntity.deletedAt || targetEntity.visible === false) return [];
+    const targetPlantings = targetEntity.bedData?.plantings || [];
+    if (targetPlantings.length === 0) return [];
+
+    const uniquePlantsA = Array.from(new Set(targetPlantings.map((p) => p.plantId)));
+    const centerA: Point2D = {
+      x: targetEntity.x + targetEntity.width / 2,
+      y: targetEntity.y + targetEntity.length / 2
+    };
+    const halfSpanA = Math.max(targetEntity.width, targetEntity.length) / 2;
+    const interactions: CrossBedInteraction[] = [];
+
+    for (const other of entities) {
+      if (
+        other.id === targetEntity.id ||
+        other.deletedAt ||
+        other.visible === false ||
+        (other.category !== 'bed' && other.category !== 'structure')
+      ) {
+        continue;
+      }
+
+      const plantingsB = other.bedData?.plantings || [];
+      if (plantingsB.length === 0) continue;
+
+      const centerB: Point2D = { x: other.x + other.width / 2, y: other.y + other.length / 2 };
+      const halfSpanB = Math.max(other.width, other.length) / 2;
+      const maxCenterDist = maxDistanceM + halfSpanA + halfSpanB;
+
+      // Fast axis-aligned bounding box rejection before Math.hypot
+      if (
+        Math.abs(centerA.x - centerB.x) > maxCenterDist ||
+        Math.abs(centerA.y - centerB.y) > maxCenterDist
+      ) {
+        continue;
+      }
+
+      const centerDist = Math.hypot(centerA.x - centerB.x, centerA.y - centerB.y);
+      const edgeDist = Math.max(0, centerDist - halfSpanA - halfSpanB);
+      if (edgeDist > maxDistanceM) continue;
+
+      const uniquePlantsB = Array.from(new Set(plantingsB.map((p) => p.plantId)));
+      const pairings: CompanionRecommendation[] = [];
+
+      for (const plantIdA of uniquePlantsA) {
+        for (const plantIdB of uniquePlantsB) {
+          const rec = evaluatePairRelationship(plantIdA, plantIdB, allPlants, lang);
+          if (rec.classification === 'beneficial' || rec.classification === 'incompatible') {
+            pairings.push(rec);
+          }
+        }
+      }
+
+      if (pairings.length > 0) {
+        const hasConflict = pairings.some((p) => p.classification === 'incompatible');
+        const hasSynergy = pairings.some((p) => p.classification === 'beneficial');
+        const overallClassification: CompanionClassification =
+          hasConflict && hasSynergy ? 'incompatible' : hasConflict ? 'incompatible' : 'beneficial';
+
+        interactions.push({
+          bedAId: targetEntity.id,
+          bedBId: other.id,
+          bedAName: targetEntity.name,
+          bedBName: other.name,
+          distanceM: Math.round(edgeDist * 10) / 10,
+          centerA,
+          centerB,
+          pairings,
+          overallClassification
+        });
       }
     }
 
