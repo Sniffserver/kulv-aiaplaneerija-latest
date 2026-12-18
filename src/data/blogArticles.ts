@@ -1,4 +1,5 @@
 import { KULV_ILLUSTRATIONS } from './kulvIllustrations';
+import { CURATED_EVIDENCE_ARTICLES } from './curatedEvidenceArticles';
 
 export type BlogCategory =
   | 'crop_rotation'
@@ -9,6 +10,18 @@ export type BlogCategory =
   | 'folk_wisdom';
 
 export type BlogSourceKind = 'science' | 'folk_wisdom';
+
+export type BlogEvidenceKind =
+  | 'scientific_study'
+  | 'science_explainer'
+  | 'expert_explainer'
+  | 'field_guide'
+  | 'local_cultivar_info'
+  | 'practical_guide'
+  | 'gardener_experience'
+  | 'estonian_folklore';
+
+export type BlogSvgPlateId = 'estonian-berries-polli' | 'berta-moon-sowing';
 
 export interface BlogSection {
   heading: string;
@@ -26,6 +39,17 @@ export interface BlogArticle {
   contentEt: string[];
   contentEn: string[];
   sourceKind: BlogSourceKind;
+  evidenceKind?: BlogEvidenceKind;
+  evidenceLabelEt?: string;
+  evidenceLabelEn?: string;
+  primarySourceName?: string;
+  primarySourceDomain?: string;
+  sourceUrl?: string;
+  sourceCitationEt?: string;
+  sourceCitationEn?: string;
+  sourceNoteEt?: string;
+  sourceNoteEn?: string;
+  svgPlateId?: BlogSvgPlateId;
   category: BlogCategory;
   categoryLabelEt: string;
   categoryLabelEn: string;
@@ -88,6 +112,67 @@ export function getArticleRelatedPlantIds(article: BlogArticle): string[] {
     return article.relatedPlantIds;
   }
   return DEFAULT_RELATED_PLANTS_BY_ARTICLE_ID[article.id] || [];
+}
+
+export type EvidenceTone = 'science' | 'guide' | 'practice' | 'folk';
+
+export interface ArticleEvidenceMeta {
+  kind: BlogEvidenceKind;
+  label: string;
+  tone: EvidenceTone;
+  primarySource: string;
+  domain?: string;
+  citation: string;
+  note?: string;
+  sourceUrl?: string;
+}
+
+export function getArticleEvidenceMeta(
+  article: BlogArticle,
+  language: 'et' | 'en'
+): ArticleEvidenceMeta {
+  const isEn = language === 'en';
+  const isFolk = article.sourceKind === 'folk_wisdom';
+  const kind: BlogEvidenceKind =
+    article.evidenceKind || (isFolk ? 'estonian_folklore' : 'science_explainer');
+
+  const label = isEn
+    ? article.evidenceLabelEn || (isFolk ? 'Folk Wisdom' : article.categoryLabelEn)
+    : article.evidenceLabelEt || (isFolk ? 'Rahvatarkus' : article.categoryLabelEt);
+
+  let tone: EvidenceTone = 'science';
+  if (kind === 'estonian_folklore') {
+    tone = 'folk';
+  } else if (kind === 'gardener_experience' || kind === 'practical_guide') {
+    tone = 'practice';
+  } else if (
+    kind === 'expert_explainer' ||
+    kind === 'field_guide' ||
+    kind === 'local_cultivar_info'
+  ) {
+    tone = 'guide';
+  }
+
+  const primarySource =
+    article.primarySourceName ||
+    (isFolk ? (isEn ? 'Estonian Folk Lore' : 'Eesti rahvapärimus') : article.author);
+
+  const citation = isEn
+    ? article.sourceCitationEn || article.institutionalAffiliation
+    : article.sourceCitationEt || article.institutionalAffiliation;
+
+  const note = isEn ? article.sourceNoteEn : article.sourceNoteEt;
+
+  return {
+    kind,
+    label,
+    tone,
+    primarySource,
+    domain: article.primarySourceDomain,
+    citation,
+    note,
+    sourceUrl: article.sourceUrl
+  };
 }
 
 export const BLOG_ARTICLES: BlogArticle[] = [
@@ -1254,5 +1339,6 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Stocky seedlings come from disciplined sowing dates, 14–16 hours of bright light, and cooler nights.',
       'Gradual hardening off in early May protects tender foliage from sunscald and wind shock.'
     ]
-  }
+  },
+  ...CURATED_EVIDENCE_ARTICLES
 ];

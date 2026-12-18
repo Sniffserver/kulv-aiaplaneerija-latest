@@ -4,12 +4,16 @@ import {
   BlogArticle,
   BlogCategory,
   BlogSeason,
+  BlogSvgPlateId,
+  EvidenceTone,
+  getArticleEvidenceMeta,
   getArticleRelatedPlantIds,
   getArticleSeasons
 } from '../data/blogArticles';
 import { useGarden } from '../context/GardenContext';
 import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
 import {
+  BookMarked,
   BookOpen,
   Clock,
   Calendar,
@@ -25,8 +29,11 @@ import {
   Zap,
   X,
   Printer,
-  CalendarPlus
+  CalendarPlus,
+  Sprout,
+  ExternalLink
 } from 'lucide-react';
+import { BotanicalArticleSvgPlate } from '../components/blog/BotanicalArticleSvgPlate';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
 import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
@@ -43,14 +50,42 @@ type FilterSeason = 'all' | BlogSeason;
 
 interface IllustrationFrameProps {
   src: string;
+  svgPlateId?: BlogSvgPlateId;
   alt: string;
   caption?: string;
   aspectClass?: string;
   eager?: boolean;
 }
 
+function getEvidenceToneClasses(tone: EvidenceTone): string {
+  switch (tone) {
+    case 'folk':
+      return 'font-bold text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]';
+    case 'guide':
+      return 'font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]';
+    case 'practice':
+      return 'font-semibold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#FDBA74]';
+    default:
+      return 'font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]';
+  }
+}
+
+function renderEvidenceIcon(tone: EvidenceTone, size: number) {
+  switch (tone) {
+    case 'folk':
+      return <Feather size={size} aria-hidden="true" className="shrink-0" />;
+    case 'guide':
+      return <BookMarked size={size} aria-hidden="true" className="shrink-0" />;
+    case 'practice':
+      return <Sprout size={size} aria-hidden="true" className="shrink-0" />;
+    default:
+      return <ShieldCheck size={size} aria-hidden="true" className="shrink-0" />;
+  }
+}
+
 const IllustrationFrame: React.FC<IllustrationFrameProps> = ({
   src,
+  svgPlateId,
   alt,
   caption,
   aspectClass = 'aspect-[4/3]',
@@ -62,9 +97,9 @@ const IllustrationFrame: React.FC<IllustrationFrameProps> = ({
   useEffect(() => {
     setFailed(false);
     setLoaded(false);
-  }, [src]);
+  }, [src, svgPlateId]);
 
-  const isCutout = isKulvTransparentCutoutSrc(src);
+  const isCutout = !svgPlateId && isKulvTransparentCutoutSrc(src);
 
   return (
     <figure className="m-0 flex flex-col gap-2">
@@ -75,7 +110,11 @@ const IllustrationFrame: React.FC<IllustrationFrameProps> = ({
             : 'bg-[var(--kulv-surface-muted,#EFE6D4)] dark:bg-[#19221A]'
         } flex items-center justify-center`}
       >
-        {!failed ? (
+        {svgPlateId ? (
+          <div className="w-full h-full dark:brightness-[0.88] dark:contrast-[1.04]">
+            <BotanicalArticleSvgPlate plateId={svgPlateId} alt={alt} />
+          </div>
+        ) : !failed && src ? (
           <>
             <img
               src={src}
@@ -270,6 +309,12 @@ export const BlogScreen: React.FC = () => {
           article.titleEn,
           article.summaryEt,
           article.summaryEn,
+          article.author,
+          article.institutionalAffiliation,
+          article.primarySourceName || '',
+          article.primarySourceDomain || '',
+          article.evidenceLabelEt || '',
+          article.evidenceLabelEn || '',
           ...article.tags,
           ...article.keyTakeawaysEt,
           ...article.keyTakeawaysEn,
@@ -298,6 +343,7 @@ export const BlogScreen: React.FC = () => {
 
   if (activeArticle) {
     const isFolk = activeArticle.sourceKind === 'folk_wisdom';
+    const evidence = getArticleEvidenceMeta(activeArticle, language);
     const takeaways = language === 'en' ? activeArticle.keyTakeawaysEn : activeArticle.keyTakeawaysEt;
     const sections = language === 'en' ? activeArticle.sectionsEn : activeArticle.sectionsEt;
     const tips = language === 'en' ? activeArticle.tipsAndTricksEn : activeArticle.tipsAndTricksEt;
@@ -385,19 +431,20 @@ export const BlogScreen: React.FC = () => {
           {/* Unboxed Metadata & Title */}
           <header className="flex flex-col gap-3">
             <div className="flex items-center gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)] flex-wrap">
-              {isFolk ? (
-                <span
-                  data-testid="article_folk_label"
-                  className="inline-flex items-center gap-1 font-bold text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]"
-                >
-                  <Feather size={13} aria-hidden="true" />
-                  <span>{language === 'en' ? 'Folk Wisdom' : 'Rahvatarkus'}</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
-                  <ShieldCheck size={13} aria-hidden="true" />
-                  <span>{language === 'en' ? activeArticle.categoryLabelEn : activeArticle.categoryLabelEt}</span>
-                </span>
+              <span
+                data-testid={isFolk ? 'article_folk_label' : 'article_evidence_label'}
+                className={`inline-flex items-center gap-1 ${getEvidenceToneClasses(evidence.tone)}`}
+              >
+                {renderEvidenceIcon(evidence.tone, 13)}
+                <span>{evidence.label}</span>
+              </span>
+              {activeArticle.primarySourceName && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">
+                    {activeArticle.primarySourceName}
+                  </span>
+                </>
               )}
               <span aria-hidden="true">·</span>
               <span className="inline-flex items-center gap-1 font-mono tabular-nums">
@@ -425,32 +472,27 @@ export const BlogScreen: React.FC = () => {
           {/* Framed Botanical Illustration */}
           <IllustrationFrame
             src={activeArticle.illustrationUrl}
+            svgPlateId={activeArticle.svgPlateId}
             alt={language === 'en' ? activeArticle.illustrationAltEn : activeArticle.illustrationAltEt}
             caption={language === 'en' ? activeArticle.illustrationCaptionEn : activeArticle.illustrationCaptionEt}
             aspectClass="aspect-[4/3] sm:aspect-[16/10]"
             eager
           />
 
-          {/* Attribution Strip (Simple Rahvatarkus label without scientific commentary) */}
+          {/* Attribution Strip */}
           <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60">
-            {isFolk ? (
-              <Feather size={20} className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24] shrink-0" aria-hidden="true" />
-            ) : (
-              <ShieldCheck size={20} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0" aria-hidden="true" />
-            )}
+            <span className={getEvidenceToneClasses(evidence.tone)}>
+              {renderEvidenceIcon(evidence.tone, 20)}
+            </span>
             <div className="min-w-0">
-              <div
-                className={`text-xs font-bold ${
-                  isFolk
-                    ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
-                    : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
-                }`}
-              >
-                {isFolk
-                  ? language === 'en'
-                    ? 'Folk Wisdom · Traditional Estonian Garden Heritage'
-                    : 'Rahvatarkus · Eesti taluaia pärimus'
-                  : `${activeArticle.author} · ${activeArticle.authorRole}`}
+              <div className={`text-xs ${getEvidenceToneClasses(evidence.tone)}`}>
+                {activeArticle.primarySourceName
+                  ? `${evidence.primarySource} · ${evidence.label}`
+                  : isFolk
+                    ? language === 'en'
+                      ? 'Folk Wisdom · Traditional Estonian Garden Heritage'
+                      : 'Rahvatarkus · Eesti taluaia pärimus'
+                    : `${activeArticle.author} · ${activeArticle.authorRole}`}
               </div>
               <div className="text-xs text-[var(--kulv-text,#2A2E24)]">
                 {activeArticle.institutionalAffiliation}
@@ -704,6 +746,86 @@ export const BlogScreen: React.FC = () => {
             );
           })()}
 
+          {/* Dedicated Source & Evidence Citation Block (Museum/Editorial Definition List) */}
+          <section
+            data-testid="blog_source_citation_block"
+            aria-labelledby="blog-source-citation-heading"
+            className="pt-4 border-t border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3"
+          >
+            <h2
+              id="blog-source-citation-heading"
+              className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]"
+            >
+              {language === 'en' ? 'Source & Evidence Label' : 'Allikas ja märgis'}
+            </h2>
+            <dl className="m-0 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-xs">
+              <div className="flex flex-col gap-0.5 border-b border-[var(--kulv-border,#C9BFA9)]/50 pb-2">
+                <dt className="font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                  {language === 'en' ? 'Primary source' : 'Põhiallikas'}
+                </dt>
+                <dd
+                  data-testid="blog_source_primary_name"
+                  className="m-0 font-semibold text-[var(--kulv-text,#2A2E24)]"
+                >
+                  {evidence.primarySource}
+                </dd>
+              </div>
+              <div className="flex flex-col gap-0.5 border-b border-[var(--kulv-border,#C9BFA9)]/50 pb-2">
+                <dt className="font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                  {language === 'en' ? 'Evidence label' : 'Märgis'}
+                </dt>
+                <dd
+                  data-testid="blog_source_evidence_label"
+                  className={`m-0 inline-flex items-center gap-1.5 ${getEvidenceToneClasses(evidence.tone)}`}
+                >
+                  {renderEvidenceIcon(evidence.tone, 13)}
+                  <span>{evidence.label}</span>
+                </dd>
+              </div>
+              <div className="flex flex-col gap-0.5 sm:col-span-2 border-b border-[var(--kulv-border,#C9BFA9)]/50 pb-2">
+                <dt className="font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                  {language === 'en' ? 'Reference' : 'Viide'}
+                </dt>
+                <dd className="m-0 text-[var(--kulv-text,#2A2E24)] leading-relaxed flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span>{evidence.citation}</span>
+                  {evidence.domain &&
+                    (evidence.sourceUrl ? (
+                      <a
+                        href={evidence.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-testid="blog_source_domain_link"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] rounded"
+                      >
+                        <span>{evidence.domain}</span>
+                        <ExternalLink size={11} aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <span
+                        data-testid="blog_source_domain_text"
+                        className="font-mono text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
+                      >
+                        {evidence.domain}
+                      </span>
+                    ))}
+                </dd>
+              </div>
+              {evidence.note && (
+                <div className="flex flex-col gap-0.5 sm:col-span-2">
+                  <dt className="font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                    {language === 'en' ? 'How to read this in your garden' : 'Kuidas seda aias lugeda'}
+                  </dt>
+                  <dd
+                    data-testid="blog_source_context_note"
+                    className="m-0 text-[var(--kulv-text-muted,#5F675A)] leading-relaxed"
+                  >
+                    {evidence.note}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+
           {/* Footer Topics */}
           <footer className="pt-4 border-t border-[var(--kulv-border,#C9BFA9)] flex items-center gap-2 flex-wrap text-xs text-[var(--kulv-text-muted,#5F675A)]">
             <span className="font-semibold">{language === 'en' ? 'Topics:' : 'Märksõnad:'}</span>
@@ -891,6 +1013,7 @@ export const BlogScreen: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
           {filteredArticles.map((article) => {
             const isFolk = article.sourceKind === 'folk_wisdom';
+            const evidence = getArticleEvidenceMeta(article, language);
             return (
               <button
                 key={article.id}
@@ -907,6 +1030,7 @@ export const BlogScreen: React.FC = () => {
                   <div className="w-full border-b border-[var(--kulv-border,#C9BFA9)]/60 [&>figure>div]:rounded-none [&>figure>div]:border-0">
                     <IllustrationFrame
                       src={article.illustrationUrl}
+                      svgPlateId={article.svgPlateId}
                       alt={language === 'en' ? article.illustrationAltEn : article.illustrationAltEt}
                       aspectClass="aspect-[4/3]"
                     />
@@ -916,20 +1040,17 @@ export const BlogScreen: React.FC = () => {
                   <div className="p-3.5 sm:p-5 flex flex-col gap-2 sm:gap-2.5">
                     {/* Unboxed Metadata Line (Zero Pills) */}
                     <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)] flex-wrap">
-                      {isFolk ? (
-                        <span
-                          data-testid={`blog_folk_badge_${article.id}`}
-                          className="inline-flex items-center gap-1 font-bold text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]"
-                        >
-                          <Feather size={12} aria-hidden="true" />
-                          <span>{language === 'en' ? 'Folk Wisdom' : 'Rahvatarkus'}</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
-                          <ShieldCheck size={12} aria-hidden="true" />
-                          <span>{language === 'en' ? article.categoryLabelEn : article.categoryLabelEt}</span>
-                        </span>
-                      )}
+                      <span
+                        data-testid={
+                          isFolk
+                            ? `blog_folk_badge_${article.id}`
+                            : `blog_evidence_badge_${article.id}`
+                        }
+                        className={`inline-flex items-center gap-1 ${getEvidenceToneClasses(evidence.tone)}`}
+                      >
+                        {renderEvidenceIcon(evidence.tone, 12)}
+                        <span>{evidence.label}</span>
+                      </span>
                       <span className="inline-flex items-center gap-1 font-mono tabular-nums">
                         <Clock size={12} aria-hidden="true" />
                         <span>{article.readTimeMinutes} min</span>
@@ -950,9 +1071,9 @@ export const BlogScreen: React.FC = () => {
                 <div className="w-full px-3.5 sm:px-5 pb-3.5 sm:pb-4 pt-2.5 sm:pt-3 border-t border-[var(--kulv-border,#C9BFA9)]/50 flex flex-col gap-1.5 sm:gap-2">
                   <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
                     <strong className="text-[var(--kulv-text,#2A2E24)]">
-                      {isFolk ? (language === 'en' ? 'Estonian Folk Lore' : 'Eesti rahvatarkus') : article.author}
+                      {evidence.primarySource}
                     </strong>{' '}
-                    · {article.institutionalAffiliation}
+                    · {evidence.domain || article.institutionalAffiliation}
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)]">

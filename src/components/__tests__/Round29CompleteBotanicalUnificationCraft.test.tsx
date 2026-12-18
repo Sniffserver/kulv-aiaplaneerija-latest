@@ -47,12 +47,20 @@ describe('Round 29 — Complete Nordic Botanical Illustration, Yard Preset, Icon
     }
   });
 
-  it('migrates all 13 BLOG_ARTICLES to unified transparent cutouts with zero legacy JPG or clipart URLs', () => {
-    expect(BLOG_ARTICLES.length).toBe(13);
+  it('keeps all 13 original BLOG_ARTICLES on unified cutouts and ensures all 8 new curated articles have bespoke botanical artwork with zero legacy clipart URLs', () => {
+    expect(BLOG_ARTICLES.length).toBe(21);
 
-    for (const article of BLOG_ARTICLES) {
+    const originalThirteen = BLOG_ARTICLES.slice(0, 13);
+    for (const article of originalThirteen) {
       expect(article.illustrationUrl).toMatch(/^\/assets\/kulv-illustrations\/[a-z-]+\.png$/);
       expect(isKulvTransparentCutoutSrc(article.illustrationUrl)).toBe(true);
+    }
+
+    const curatedEight = BLOG_ARTICLES.slice(13);
+    expect(curatedEight.length).toBe(8);
+    for (const article of curatedEight) {
+      expect(article.illustrationUrl).not.toContain('/assets/aistudio/');
+      expect(Boolean(article.svgPlateId) || Boolean(article.illustrationUrl)).toBe(true);
     }
 
     const urls = BLOG_ARTICLES.map((a) => a.illustrationUrl);

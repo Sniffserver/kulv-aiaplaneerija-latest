@@ -8,7 +8,7 @@ import { BlogScreen } from '../BlogScreen';
 import { BLOG_ARTICLES } from '../../data/blogArticles';
 
 describe('BlogScreen (Illustrated Nordic Science & Estonian Rahvatarkus)', () => {
-  it('renders all 13 illustrated guides, filters by Rahvatarkus, and labels folk wisdom clearly', async () => {
+  it('renders all 21 illustrated guides, filters by Rahvatarkus, and labels folk wisdom clearly', async () => {
     const user = userEvent.setup();
     const { container } = render(
       <GardenProvider>
@@ -16,10 +16,10 @@ describe('BlogScreen (Illustrated Nordic Science & Estonian Rahvatarkus)', () =>
       </GardenProvider>
     );
 
-    expect(BLOG_ARTICLES.length).toBe(13);
+    expect(BLOG_ARTICLES.length).toBe(21);
     expect(screen.getByTestId('blog_screen_title')).toBeInTheDocument();
 
-    // Every article card renders with a non-empty illustration src
+    // Every article card renders with its bespoke illustration or SVG plate
     for (const article of BLOG_ARTICLES) {
       expect(screen.getByTestId(`blog_card_${article.id}`)).toBeInTheDocument();
     }
@@ -30,7 +30,7 @@ describe('BlogScreen (Illustrated Nordic Science & Estonian Rahvatarkus)', () =>
 
     const folkArticles = BLOG_ARTICLES.filter((a) => a.sourceKind === 'folk_wisdom');
     const scienceArticles = BLOG_ARTICLES.filter((a) => a.sourceKind === 'science');
-    expect(folkArticles.length).toBe(3);
+    expect(folkArticles.length).toBe(4);
 
     for (const folk of folkArticles) {
       expect(screen.getByTestId(`blog_card_${folk.id}`)).toBeInTheDocument();
@@ -44,9 +44,64 @@ describe('BlogScreen (Illustrated Nordic Science & Estonian Rahvatarkus)', () =>
     await user.click(screen.getByTestId('blog_filter_companion'));
     expect(screen.getByTestId('blog_card_companion-planting-nordic-handbook')).toBeInTheDocument();
     expect(screen.getByTestId('blog_card_nordic-tips-tricks-microclimate-beds')).toBeInTheDocument();
+    expect(screen.getByTestId('blog_card_lepse-zeipina-carrot-sage-latvia-trial')).toBeInTheDocument();
 
     const results = await axe(container);
     expect(results.violations).toHaveLength(0);
+  });
+
+  it('displays all 8 new curated articles with source evidence badges, supports source search, and renders citation block + SVG plates', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <GardenProvider>
+        <BlogScreen />
+      </GardenProvider>
+    );
+
+    const expectedCurated = [
+      { id: 'usda-hardiness-zone-limits', badge: 'Erialane selgitus', source: 'USDA' },
+      { id: 'emu-know-your-soil-guide', badge: 'Erialajuhend', source: 'EMÜ mullamaterjalid' },
+      { id: 'luke-soil-organisms-guide', badge: 'Teaduspõhine selgitus', source: 'Luke' },
+      { id: 'sara-backmo-winter-sowing-coldframe', badge: 'Aedniku kogemus', source: 'Sara Bäckmo' },
+      { id: 'nibio-hot-compost-no-dig-bed', badge: 'Praktiline käsitlus', source: 'NIBIO' },
+      { id: 'lepse-zeipina-carrot-sage-latvia-trial', badge: 'Teadusuuring', source: 'Lepse ja Zeipiņa' },
+      { id: 'polli-estonian-organic-berry-cultivars', badge: 'Kohalik sorditeave', source: 'Polli ja Sordivaramu' },
+      { id: 'berta-moon-sowing-estonian-folklore', badge: 'Eesti rahvatarkus', source: 'BERTA' }
+    ];
+
+    for (const item of expectedCurated) {
+      const card = screen.getByTestId(`blog_card_${item.id}`);
+      expect(card).toHaveTextContent(item.badge);
+      expect(card).toHaveTextContent(item.source);
+    }
+
+    // Search by primary source name (Polli)
+    const searchInput = screen.getByTestId('blog_search_input');
+    await user.type(searchInput, 'Polli');
+    expect(screen.getByTestId('blog_card_polli-estonian-organic-berry-cultivars')).toBeInTheDocument();
+    expect(screen.queryByTestId('blog_card_usda-hardiness-zone-limits')).not.toBeInTheDocument();
+
+    // Open Polli berries article (renders custom SVG botanical plate + citation block)
+    await user.click(screen.getByTestId('blog_card_polli-estonian-organic-berry-cultivars'));
+    expect(screen.getByTestId('blog_source_citation_block')).toBeInTheDocument();
+    expect(screen.getByTestId('blog_source_primary_name')).toHaveTextContent('Polli ja Sordivaramu');
+    expect(screen.getByTestId('blog_source_evidence_label')).toHaveTextContent('Kohalik sorditeave');
+    expect(screen.getByTestId('blog_source_domain_link')).toHaveTextContent('polli.emu.ee');
+    expect(screen.getByTestId('blog_source_context_note')).toBeInTheDocument();
+
+    const openPolliResults = await axe(container);
+    expect(openPolliResults.violations).toHaveLength(0);
+
+    // Return, clear search, and open BERTA folklore article (custom SVG lunar plate)
+    await user.click(screen.getByTestId('blog_back_btn'));
+    await user.click(screen.getByTestId('blog_search_clear_btn'));
+    await user.click(screen.getByTestId('blog_card_berta-moon-sowing-estonian-folklore'));
+    expect(screen.getByTestId('article_folk_label')).toHaveTextContent('Eesti rahvatarkus');
+    expect(screen.getByTestId('blog_source_primary_name')).toHaveTextContent('BERTA');
+    expect(screen.getByTestId('blog_source_domain_link')).toHaveTextContent('folklore.ee');
+
+    const openBertaResults = await axe(container);
+    expect(openBertaResults.violations).toHaveLength(0);
   });
 
   it('supports ADHD-friendly Quick Takeaway, Tips & Tricks, Quick Skim toggle, Escape back, and passes axe', async () => {
