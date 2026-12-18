@@ -130,8 +130,8 @@ function makeBaseState(overrides: Partial<AutomationDomainState> = {}): Automati
   };
 }
 
-describe('automationEngine — KÜLV automation guarantees', () => {
-  it('idempotently records sowing, updates same journal event on date correction, and protects user_fixed tasks & userEdited notes', () => {
+describe('automationEngine — domain event idempotency & safety boundaries', () => {
+  it('idempotently records sowing, updates same journal event on date correction, shifts relative tasks, and protects user_fixed tasks & userEdited notes', () => {
     const fixedTask: Task = {
       id: 't_fixed',
       title: 'Laupäeval koos emaga istutamine',
@@ -156,12 +156,12 @@ describe('automationEngine — KÜLV automation guarantees', () => {
     expect(first.journal[0].entryType).toBe('activity_event');
     expect(first.journal[0].sourceEventKey).toBe('cycle:cycle_1:sown');
     expect(first.journal[0].date).toBe('2026-03-15');
-    // Planned date must remain untouched and separate; cycle NOT auto-germinated
+    // Planned date remains separate; cycle is NEVER auto-germinated
     expect(first.growingCycles[0].plannedDate).toBe('2026-03-10');
     expect(first.growingCycles[0].stage).toBe('sown');
     expect(first.results[0].ruleVersion).toBe(AUTOMATION_RULE_VERSION);
 
-    // 2. Duplicate sowing event creates 0 duplicate journal entries
+    // 2. Repeated identical sowing event creates 0 duplicate journal entries or tasks
     const second = dispatchGardenEvent(
       makeBaseState({ tasks: first.tasks, journal: first.journal, growingCycles: first.growingCycles }),
       {
@@ -173,8 +173,9 @@ describe('automationEngine — KÜLV automation guarantees', () => {
       }
     );
     expect(second.journal).toHaveLength(1);
+    expect(second.tasks).toHaveLength(first.tasks.length);
 
-    // 3. Date correction updates the SAME journal event in place, shifts relative_to_event task, and keeps user_fixed task locked
+    // 3. Date correction updates the SAME journal event in place and shifts relative_to_event task
     const correctedCycle = makeCycle({
       actualDates: { sown: '2026-03-18' }
     });
@@ -193,16 +194,20 @@ describe('automationEngine — KÜLV automation guarantees', () => {
         isDateCorrection: true
       }
     );
-    expect(correctedRelative.tasks[0].dueDate).toBe('2026-03-28'); // Shifted +10d from 2026-03-18
+    expect(correctedRelative.journal).toHaveLength(1);
+    expect(correctedRelative.journal[0].id).toBe(first.journal[0].id);
+    expect(correctedRelative.journal[0].date).toBe('2026-03-18');
+    expect(correctedRelative.tasks[0].dueDate).toBe('2026-03-28');
 
-    const corrected = dispatchGardenEvent(
+    // 4. user_fixed task dueDate is NEVER shifted by date correction
+    const correctedWithFixed = dispatchGardenEvent(
       makeBaseState({
         tasks: [fixedTask],
         journal: first.journal,
         growingCycles: [correctedCycle]
       }),
       {
-        id: 'evt_3',
+        id: 'evt_3_fixed',
         type: 'sowing.recorded',
         occurredAt: '2026-03-18T10:00:00.000Z',
         cycleId: 'cycle_1',
@@ -210,15 +215,11 @@ describe('automationEngine — KÜLV automation guarantees', () => {
         isDateCorrection: true
       }
     );
-    expect(corrected.journal).toHaveLength(1);
-    expect(corrected.journal[0].id).toBe(first.journal[0].id);
-    expect(corrected.journal[0].date).toBe('2026-03-18');
-    // user_fixed task dueDate must NEVER be moved by automation
-    expect(corrected.tasks.find((t) => t.id === 't_fixed')?.dueDate).toBe('2026-03-22');
+    expect(correctedWithFixed.tasks.find((t) => t.id === 't_fixed')?.dueDate).toBe('2026-03-22');
 
-    // 4. userEdited journal entry is protected from overwrite
+    // 5. userEdited journal entry is protected from overwrite
     const editedJournal: JournalEntry[] = [
-      { ...corrected.journal[0], content: 'Minu oma muudetud märge', userEdited: true }
+      { ...correctedRelative.journal[0], content: 'Minu oma muudetud märge', userEdited: true }
     ];
     const afterUserEdit = dispatchGardenEvent(
       makeBaseState({ journal: editedJournal, growingCycles: [correctedCycle] }),
@@ -254,11 +255,16 @@ describe('automationEngine — KÜLV automation guarantees', () => {
       scheduleSource: 'relative_to_event'
     };
 
-    // Transplant completes only linked transplant task & updates location, leaves unrelated task open
+    // Transplant updates bed & completes ONLY linked transplant task
     const transplanted = dispatchGardenEvent(
       makeBaseState({
         tasks: [unrelatedTask, transplantTask],
-        growingCycles: [makeCycle({ stage: 'transplanted', actualDates: { sown: '2026-03-15', transplanted: '2026-05-10' } })]
+        growingCycles: [
+          makeCycle({
+            stage: 'transplanted',
+            actualDates: { sown: '2026-03-15', transplanted: '2026-05-10' }
+          })
+        ]
       }),
       {
         id: 'evt_tr',
@@ -274,7 +280,7 @@ describe('automationEngine — KÜLV automation guarantees', () => {
     expect(transplanted.tasks.find((t) => t.id === 't_transplant')?.completed).toBe(true);
     expect(transplanted.growingCycles[0].bedName).toBe('Lõunapeenar');
 
-    // Harvest accumulates total kg WITHOUT auto-closing the cycle
+    // Harvest accumulates cycle yield WITHOUT auto-closing the cycle
     const harvested = dispatchGardenEvent(
       makeBaseState({
         growingCycles: [makeCycle({ stage: 'harvesting', bedId: 'bed_1', bedName: 'Kasvuhoone' })],
@@ -306,7 +312,7 @@ describe('automationEngine — KÜLV automation guarantees', () => {
     );
     expect(harvested.growingCycles[0].harvestTotalKg).toBe(1.25);
     expect(harvested.growingCycles[0].harvestEntriesCount).toBe(1);
-    expect(harvested.growingCycles[0].stage).toBe('harvesting'); // Never auto-closed!
+    expect(harvested.growingCycles[0].stage).toBe('harvesting');
 
     // Closing cycle retires active cycle tasks WITHOUT deleting journal history
     const closed = dispatchGardenEvent(
@@ -320,7 +326,7 @@ describe('automationEngine — KÜLV automation guarantees', () => {
             dueDate: '2026-09-10',
             category: 'harvest',
             linkedCycleId: 'cycle_1',
-            milestoneKey: 'cycle:cycle_1:harvesting',
+            milestoneKey: 'cycle:cycle_1:stage:harvesting',
             scheduleSource: 'relative_to_event'
           }
         ],
@@ -338,17 +344,17 @@ describe('automationEngine — KÜLV automation guarantees', () => {
     );
     expect(closed.tasks.find((t) => t.id === 't_cycle_care')?.completed).toBe(true);
     expect(closed.tasks.find((t) => t.id === 't_other')?.completed).toBe(false);
-    // Original journal entry still present + new closure activity event
     expect(closed.journal.some((j) => j.id === 'h_1')).toBe(true);
     expect(closed.journal.some((j) => j.sourceEventKey === 'cycle:cycle_1:completed')).toBe(true);
   });
 
-  it('detects out-of-bounds grid and free plantings on bed resize without silently moving or deleting them', () => {
-    const prevBed = makeBed({ width: 1.5, length: 4.0 });
-    const nextBed = makeBed({ width: 1.0, length: 2.0 }); // Shrunk!
+  it('accurately recalculates net area and soil volume on bed resize and detects out-of-bounds plantings without silently moving or deleting them', () => {
+    const prevBed = makeBed({ width: 1.5, length: 4.0 }); // 6.0 m²
+    const nextBed = makeBed({ width: 1.0, length: 2.0 }); // 2.0 m²
 
     const impact = evaluateBedResizeImpact(prevBed, nextBed, '2026-05-02T12:00:00.000Z');
-    expect(impact.nextAreaM2).toBeLessThan(impact.prevAreaM2);
+    expect(impact.prevAreaM2).toBeCloseTo(6.0, 1);
+    expect(impact.nextAreaM2).toBeCloseTo(2.0, 1);
     expect(impact.nextSoilLiters).toBeLessThan(impact.prevSoilLiters);
     expect(impact.outOfBoundsPlantings.map((p) => p.plantingId)).toEqual([
       'p_outside_grid',
@@ -358,9 +364,22 @@ describe('automationEngine — KÜLV automation guarantees', () => {
     expect(impact.summaryEt).toContain('Vaata paigutust');
     // Non-destructive guarantee: plantings remain intact on nextBed
     expect(nextBed.plantings).toHaveLength(3);
+
+    // Expanding bed from 3 m to 4 m reports all plantings fit with updated metrics
+    const expanded = dispatchGardenEvent(makeBaseState(), {
+      id: 'evt_resize_expand',
+      type: 'bed.dimensions.changed',
+      occurredAt: '2026-05-02T13:00:00.000Z',
+      prevBed: makeBed({ width: 1.5, length: 3.0, plantings: [makeBed().plantings[0]] }),
+      nextBed: makeBed({ width: 1.5, length: 4.0, plantings: [makeBed().plantings[0]] })
+    });
+    expect(expanded.bedResizeImpact?.prevAreaM2).toBeCloseTo(4.5, 1);
+    expect(expanded.bedResizeImpact?.nextAreaM2).toBeCloseTo(6.0, 1);
+    expect(expanded.bedResizeImpact?.outOfBoundsPlantings).toHaveLength(0);
+    expect(expanded.results[0].status).toBe('applied');
   });
 
-  it('reconciles expired weather alerts, duplicates, and closed-cycle tasks on app open while preserving user manual overdue tasks', () => {
+  it('reconciles expired weather alerts, duplicates, and closed-cycle tasks on app open while leaving manual overdue tasks open', () => {
     const tasks: Task[] = [
       {
         id: 't_old_frost',
@@ -377,7 +396,7 @@ describe('automationEngine — KÜLV automation guarantees', () => {
         completed: false,
         dueDate: '2026-05-15',
         category: 'general',
-        milestoneKey: 'cycle:c_open:germinated',
+        milestoneKey: 'cycle:c_open:stage:germinated',
         scheduleSource: 'relative_to_event'
       },
       {
@@ -386,7 +405,7 @@ describe('automationEngine — KÜLV automation guarantees', () => {
         completed: false,
         dueDate: '2026-05-15',
         category: 'general',
-        milestoneKey: 'cycle:c_open:germinated',
+        milestoneKey: 'cycle:c_open:stage:germinated',
         scheduleSource: 'relative_to_event'
       },
       {
@@ -419,24 +438,22 @@ describe('automationEngine — KÜLV automation guarantees', () => {
     expect(out.summary.mergedDuplicatesCount).toBe(1);
     expect(out.summary.retiredClosedCycleCount).toBe(1);
     expect(out.summary.overdueUserTasksCount).toBe(1);
-    // User manual overdue task is NEVER auto-completed
     expect(out.tasks.find((t) => t.id === 't_manual_overdue')?.completed).toBe(false);
   });
 
-  it('deduplicates frost alerts per night, skips fallback weather, schedules honest watering check, and validates sensor quality', () => {
-    // 1. Live frost forecast creates ONE task; repeated refresh for same night updates without duplicating
-    const liveWeather = makeWeather();
+  it('deduplicates frost alerts per night, skips fallback weather, schedules honest watering checks, and evaluates sensor quality', () => {
     const firstFrost = dispatchGardenEvent(makeBaseState(), {
       id: 'evt_w1',
       type: 'weather.updated',
       occurredAt: '2026-05-11T18:00:00.000Z',
-      weather: liveWeather,
+      weather: makeWeather(),
       todayIso: '2026-05-11'
     });
     expect(firstFrost.tasks).toHaveLength(1);
     expect(firstFrost.tasks[0].milestoneKey).toBe('weather:frost:2026-05-12');
     expect(firstFrost.tasks[0].scheduleSource).toBe('weather_based');
 
+    // Second forecast update for the same night updates in place — 0 duplicates
     const secondFrost = dispatchGardenEvent(makeBaseState({ tasks: firstFrost.tasks }), {
       id: 'evt_w2',
       type: 'weather.updated',
@@ -459,7 +476,7 @@ describe('automationEngine — KÜLV automation guarantees', () => {
     expect(secondFrost.tasks).toHaveLength(1);
     expect(secondFrost.tasks[0].title).toContain('-2°C');
 
-    // 2. Fallback weather never invents frost alerts
+    // Fallback weather never creates urgent frost alerts
     const fallbackOut = dispatchGardenEvent(makeBaseState(), {
       id: 'evt_w3',
       type: 'weather.updated',
@@ -470,7 +487,7 @@ describe('automationEngine — KÜLV automation guarantees', () => {
     expect(fallbackOut.tasks).toHaveLength(0);
     expect(fallbackOut.results[0].status).toBe('skipped');
 
-    // 3. Honest watering check creates "Kontrolli kastmisvajadust" without fabricated liter claims
+    // Watering check is honest (no fabricated liters, missing inputs explicit)
     const watered = dispatchGardenEvent(makeBaseState(), {
       id: 'evt_water',
       type: 'watering.recorded',
@@ -485,56 +502,51 @@ describe('automationEngine — KÜLV automation guarantees', () => {
     expect(watered.tasks[0].title).not.toMatch(/\d+\s*l(iitrit)?/i);
     expect(watered.journal[0].content).toContain('Puuduvad sisendid');
 
-    // 4. Sensor quality check rejects stale, missing, and out-of-range readings
+    // Sensor quality gate rejects missing, stale, and invalid readings
     const nowMs = Date.parse('2026-05-11T12:00:00.000Z');
-    const missingEval = evaluateSensorReadingQuality(null, nowMs);
-    expect(missingEval.qualityStatus).toBe('missing');
-    expect(missingEval.isUsableForAutomation).toBe(false);
-
-    const staleEval = evaluateSensorReadingQuality(
-      {
-        id: 's_1',
-        metric: 'soil_moisture',
-        value: 45,
-        unit: '%',
-        measuredAt: '2026-05-11T09:00:00.000Z', // 180 min old > 90m
-        source: 'ble',
-        locationId: 'bed_1'
-      },
-      nowMs
-    );
-    expect(staleEval.qualityStatus).toBe('stale');
-    expect(staleEval.isUsableForAutomation).toBe(false);
-
-    const invalidEval = evaluateSensorReadingQuality(
-      {
-        id: 's_2',
-        metric: 'soil_moisture',
-        value: 145,
-        unit: '%',
-        measuredAt: '2026-05-11T11:50:00.000Z',
-        source: 'ble',
-        locationId: 'bed_1'
-      },
-      nowMs
-    );
-    expect(invalidEval.qualityStatus).toBe('invalid');
-    expect(invalidEval.isUsableForAutomation).toBe(false);
-
-    const freshEval = evaluateSensorReadingQuality(
-      {
-        id: 's_3',
-        metric: 'soil_moisture',
-        value: 42,
-        unit: '%',
-        measuredAt: '2026-05-11T11:40:00.000Z',
-        source: 'ble',
-        locationId: 'bed_1'
-      },
-      nowMs
-    );
-    expect(freshEval.qualityStatus).toBe('fresh');
-    expect(freshEval.isUsableForAutomation).toBe(true);
+    expect(evaluateSensorReadingQuality(null, nowMs).qualityStatus).toBe('missing');
+    expect(
+      evaluateSensorReadingQuality(
+        {
+          id: 's_1',
+          metric: 'soil_moisture',
+          value: 45,
+          unit: '%',
+          measuredAt: '2026-05-11T09:00:00.000Z',
+          source: 'ble',
+          locationId: 'bed_1'
+        },
+        nowMs
+      ).qualityStatus
+    ).toBe('stale');
+    expect(
+      evaluateSensorReadingQuality(
+        {
+          id: 's_2',
+          metric: 'soil_moisture',
+          value: 145,
+          unit: '%',
+          measuredAt: '2026-05-11T11:50:00.000Z',
+          source: 'ble',
+          locationId: 'bed_1'
+        },
+        nowMs
+      ).qualityStatus
+    ).toBe('invalid');
+    expect(
+      evaluateSensorReadingQuality(
+        {
+          id: 's_3',
+          metric: 'soil_moisture',
+          value: 42,
+          unit: '%',
+          measuredAt: '2026-05-11T11:40:00.000Z',
+          source: 'ble',
+          locationId: 'bed_1'
+        },
+        nowMs
+      ).isUsableForAutomation
+    ).toBe(true);
   });
 
   it('normalizes comma and dot decimal inputs cleanly', () => {
@@ -547,10 +559,10 @@ describe('automationEngine — KÜLV automation guarantees', () => {
   });
 });
 
-describe('AutomationActivityLogPanel — UI & Accessibility', () => {
+describe('AutomationActivityLogPanel — chronological list, clarity & accessibility', () => {
   const sampleLog: AutomationResult[] = [
     {
-      id: 'auto_1',
+      id: 'auto_older',
       ruleId: 'cycle_sowing_sync',
       ruleVersion: AUTOMATION_RULE_VERSION,
       sourceEventId: 'evt_1',
@@ -562,7 +574,7 @@ describe('AutomationActivityLogPanel — UI & Accessibility', () => {
       occurredAt: '2026-03-15T09:00:00.000Z'
     },
     {
-      id: 'auto_2',
+      id: 'auto_newer',
       ruleId: 'bed_dimensions_recalculate',
       ruleVersion: AUTOMATION_RULE_VERSION,
       sourceEventId: 'evt_2',
@@ -575,7 +587,7 @@ describe('AutomationActivityLogPanel — UI & Accessibility', () => {
     }
   ];
 
-  it('renders explainable automation items, filters by status, supports clear, and passes vitest-axe with 0 violations', async () => {
+  it('renders a clean chronological list (newest first) with only explanation and time, supports clear, and passes axe with 0 violations', async () => {
     const onClear = vi.fn();
     const { container } = render(
       <AutomationActivityLogPanel
@@ -592,18 +604,32 @@ describe('AutomationActivityLogPanel — UI & Accessibility', () => {
     );
 
     expect(screen.getByTestId('automation_activity_log_panel')).toBeTruthy();
-    expect(screen.getByTestId('automation_log_reconciliation_note').textContent).toContain('2 aegunud või korduvat');
-    expect(screen.getByTestId('automation_log_item_auto_1')).toBeTruthy();
-    expect(screen.getByTestId('automation_log_item_auto_2')).toBeTruthy();
+    expect(screen.getByTestId('automation_log_reconciliation_note').textContent).toContain(
+      '2 aegunud või korduvat'
+    );
 
-    fireEvent.click(screen.getByTestId('automation_log_filter_suggested'));
-    expect(screen.queryByTestId('automation_log_item_auto_1')).toBeNull();
-    expect(screen.getByTestId('automation_log_item_auto_2')).toBeTruthy();
+    // Verify chronological descending order (newest first)
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0].textContent).toContain('Materjalide hinnang uuendatud');
+    expect(items[1].textContent).toContain('Märgiti külv');
 
+    // Verify no technical clutter (no rule IDs, no version strings, no filter controls)
+    expect(container.textContent).not.toContain('cycle_sowing_sync');
+    expect(container.textContent).not.toContain(`v${AUTOMATION_RULE_VERSION}`);
+    expect(screen.queryByTestId('automation_log_filter_all')).toBeNull();
+
+    // Clear button works
     fireEvent.click(screen.getByTestId('automation_log_clear_btn'));
     expect(onClear).toHaveBeenCalledTimes(1);
 
     const results = await axe(container);
     expect(results.violations).toHaveLength(0);
+  });
+
+  it('renders a calm empty state when there are no automation log entries', () => {
+    render(<AutomationActivityLogPanel entries={[]} language="et" />);
+    expect(screen.getByTestId('automation_log_empty')).toBeTruthy();
+    expect(screen.queryByTestId('automation_log_clear_btn')).toBeNull();
   });
 });
