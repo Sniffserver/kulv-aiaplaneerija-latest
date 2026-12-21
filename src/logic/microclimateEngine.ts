@@ -87,7 +87,7 @@ export class MicroclimateEngine {
         averageNightOffset: 0.0,
         terrainClassification: 'standard',
         description:
-          'Sisesta oma aia termomeetri öised mõõtmised, et arvutada kohalik öökülma nihe (vaikeväärtus on kalibreerimata 0.0°C).',
+          'Sisesta oma aia termomeetri öised mõõtmised, et arvutada kohalik öökülma nihe (vaikeväärtus on kalibreerimata 0,0 °C).',
         samplesCount: 0,
         samples: [],
         dataProvenance: 'uncalibrated_default',
@@ -117,19 +117,19 @@ export class MicroclimateEngine {
       terrainClassification = 'standard';
       name = 'Avamaa kalibreerimata';
       description =
-        'Avamaa kalibreerimata: salvestatud on ainult kattealused mõõtmised, mistõttu avamaa prognoos kasutab 0.0°C nihet.';
+        'Avamaa kalibreerimata: salvestatud on ainult kattealused mõõtmised, mistõttu avamaa prognoos kasutab 0,0 °C nihet.';
     } else if (avgOffset <= -1.8) {
       terrainClassification = 'frost_pocket';
-      name = 'Külmalohk (Kõrgendatud öökülmarisk)';
-      description = `Mõõdetud ööd on keskmiselt ${Math.abs(avgOffset)}°C külmemad kui piirkonna prognoos. Külmalohus koguneb jahe õhk maapinnale.`;
+      name = 'Külmalohk (kõrgendatud öökülmaoht)';
+      description = `Mõõdetud ööd on keskmiselt ${Math.abs(avgOffset).toFixed(1).replace('.', ',')} °C külmemad kui piirkonna prognoos. Külmalohus koguneb jahe õhk maapinnale.`;
     } else if (avgOffset >= 3.0) {
       terrainClassification = 'greenhouse';
-      name = 'Soojapuhver / Kasvuhoone';
-      description = `Kaitstud mikrokliima: mõõdetud ööd püsivad keskmiselt +${avgOffset}°C soojemad kui avamaal.`;
+      name = 'Soojapuhver / kasvuhoone';
+      description = `Kaitstud mikrokliima: mõõdetud ööd püsivad keskmiselt +${avgOffset.toFixed(1).replace('.', ',')} °C soojemad kui avamaal.`;
     } else if (avgOffset >= 1.2) {
       terrainClassification = 'sheltered';
-      name = 'Tuulevarjuline / Lõunanõlv';
-      description = `Soodne mikrokliima: mõõdetud ööd on keskmiselt +${avgOffset}°C soojemad kui prognoosis.`;
+      name = 'Tuulevarjuline / lõunanõlv';
+      description = `Soodne mikrokliima: mõõdetud ööd on keskmiselt +${avgOffset.toFixed(1).replace('.', ',')} °C soojemad kui prognoosis.`;
     }
 
     return {
@@ -287,11 +287,11 @@ export class MicroclimateEngine {
     }
 
     if (nightFrostStatus === 'frost_danger') {
-      adviceEt += ' Öine hinnang langeb alla +0.5°C — sulge kasvuhoone varakult ja kasuta sisemist katteloori või küünla-/küttekaitset.';
-      adviceEn += ' Estimated night floor drops near freezing — close vents early and add internal fleece or frost heating.';
+      adviceEt += ' Öine hinnang langeb alla +0,5 °C — sulge kasvuhoone varakult ja kasuta sisemist katteloori või öökülmakaitset.';
+      adviceEn += ' Estimated night low drops near freezing — close vents early and add internal fleece or frost protection.';
     } else if (nightFrostStatus === 'chilly_tender') {
-      adviceEt += ' Öö jääb jahedaks (+0.5…+4°C) — sulge luugid 2h enne loojangut, et salvestada päevasoojust.';
-      adviceEn += ' Night remains chilly (+0.5–4°C) — close vents 2h before sunset to trap daytime warmth.';
+      adviceEt += ' Öö jääb jahedaks (+0,5…+4 °C) — sulge luugid 2 tundi enne loojangut, et salvestada päevasoojust.';
+      adviceEn += ' Night remains chilly (+0.5–4 °C) — close vents 2 hours before sunset to hold daytime warmth.';
     }
 
     return {

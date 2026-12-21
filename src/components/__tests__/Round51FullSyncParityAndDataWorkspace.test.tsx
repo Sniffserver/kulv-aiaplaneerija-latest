@@ -391,7 +391,7 @@ describe('Round 51 — Full Offline-to-Cloud Sync Parity, Diff-Aware Writes & Da
     fireEvent.change(input, { target: { value: 'varukoopia' } });
 
     const syncOption = screen.getByTestId('quick_jump_item_tool_data_sync');
-    expect(syncOption).toHaveTextContent('Andmed, pilvesünkroon ja varukoopia');
+    expect(syncOption).toHaveTextContent('Andmed, pilvesünkroonimine ja varukoopia');
     fireEvent.click(syncOption);
     expect(onOpenDataSync).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);

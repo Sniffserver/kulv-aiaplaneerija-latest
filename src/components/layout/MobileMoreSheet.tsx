@@ -458,7 +458,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                   aria-hidden="true"
                 />
                 <span className="truncate">
-                  {cloudAccountLabel || (isEn ? 'Cloud sync & account' : 'Pilvesünk ja konto')}
+                  {cloudAccountLabel || (isEn ? 'Cloud sync & account' : 'Pilvesünkroonimine ja konto')}
                 </span>
               </span>
             </button>

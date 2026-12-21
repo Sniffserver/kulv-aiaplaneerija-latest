@@ -24,6 +24,7 @@ import { getProvenanceLabel } from '../../logic/nordicProvenance';
 import { calculateBedVolumes, resolveComposableBed } from '../../logic/bedConstructionEngine';
 import { resolvePlantingWave } from '../../logic/bedRowPlantingEngine';
 import { resolvePlantDisplayName } from '../../logic/plantDisplayName';
+import { formatDimensionsM, formatLocaleNumber } from '../../i18n/localeFormat';
 
 export interface BedInspectorProps {
   isOpen: boolean;
@@ -66,15 +67,17 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
   const resolvedSpec = entity.category === 'bed' && bed ? resolveComposableBed(bed) : null;
   const bedVolumes = resolvedSpec ? calculateBedVolumes(resolvedSpec) : null;
 
-  const areaM2 = resolvedSpec
-    ? resolvedSpec.metrics.netAreaM2.toFixed(2)
-    : (entity.width * entity.length).toFixed(2);
+  const areaM2Value = resolvedSpec ? resolvedSpec.metrics.netAreaM2 : entity.width * entity.length;
+  const areaM2 = formatLocaleNumber(areaM2Value, language, 2);
   const cutoutAreaM2 = resolvedSpec ? resolvedSpec.metrics.holesAreaM2 : 0;
   const cutoutCount = resolvedSpec ? (resolvedSpec.geometry.holes || []).filter((h) => h.length >= 3).length : 0;
-  const volumeM3 = bedVolumes
-    ? bedVolumes.totalVolumeM3.toFixed(2)
-    : (entity.width * entity.length * (entity.heightM || 0.4)).toFixed(2);
-  const volumeLiters = bedVolumes ? Math.round(bedVolumes.totalVolumeLiters) : Math.round(Number(volumeM3) * 1000);
+  const volumeM3Value = bedVolumes
+    ? bedVolumes.totalVolumeM3
+    : entity.width * entity.length * (entity.heightM || 0.4);
+  const volumeM3 = formatLocaleNumber(volumeM3Value, language, 2);
+  const volumeLiters = bedVolumes
+    ? Math.round(bedVolumes.totalVolumeLiters)
+    : Math.round(volumeM3Value * 1000);
 
   const categoryLabel = {
     bed: isEn ? 'Garden Bed' : 'Peenar',
@@ -121,7 +124,7 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={entity.name || (isEn ? 'Bed Inspector' : 'Peenra inspektor')}
-      description={`${categoryLabel} · ${entity.width}m × ${entity.length}m (${areaM2} m²)`}
+      description={`${categoryLabel} · ${formatDimensionsM(entity.width, entity.length, language)} (${areaM2} m²)`}
       footer={
         <div className="flex items-center justify-between gap-2 w-full">
           <Button
@@ -197,7 +200,8 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
         <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
           <span>{isEn ? 'Dimensions (W × L × H)' : 'Mõõtmed (L × P × K)'}</span>
           <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
-            {entity.width}m × {entity.length}m × {entity.heightM || 0.4}m
+            {formatLocaleNumber(entity.width, language)} m × {formatLocaleNumber(entity.length, language)} m ×{' '}
+            {formatLocaleNumber(entity.heightM || 0.4, language)} m
           </span>
         </div>
 
@@ -216,7 +220,7 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
             className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]"
           >
             {areaM2} m²
-            {cutoutCount > 0 && ` (-${cutoutAreaM2.toFixed(2)} m²)`}
+            {cutoutCount > 0 && ` (-${formatLocaleNumber(cutoutAreaM2, language, 2)} m²)`}
           </span>
         </div>
 
@@ -226,7 +230,7 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
             data-testid="inspector_soil_volume_value"
             className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
           >
-            {volumeM3} m³ ({volumeLiters.toLocaleString()} L)
+            {volumeM3} m³ ({volumeLiters.toLocaleString(isEn ? 'en-GB' : 'et-EE')} {isEn ? 'L' : 'l'})
           </span>
         </div>
 

@@ -100,18 +100,22 @@ export const NORDIC_PROVENANCE = {
   microclimateCalibration(samplesCount: number, offsetC: number): DataProvenance {
     if (samplesCount > 0) {
       const sign = offsetC > 0 ? '+' : '';
+      const formattedEt = `${sign}${offsetC.toFixed(1).replace('.', ',')} °C`;
+      const formattedEn = `${sign}${offsetC.toFixed(1)} °C`;
+      const etCount = `${samplesCount} ${samplesCount === 1 ? 'lugem' : 'lugemit'}`;
+      const enCount = `${samplesCount} ${samplesCount === 1 ? 'reading' : 'readings'}`;
       return {
         kind: 'measured',
-        sourceLabelEt: `Mõõdetud kalibreerimine · ${samplesCount} lugemit (${sign}${offsetC.toFixed(1)}°C)`,
-        sourceLabelEn: `Measured calibration · ${samplesCount} ${samplesCount === 1 ? 'reading' : 'readings'} (${sign}${offsetC.toFixed(1)}°C)`,
+        sourceLabelEt: `Mõõdetud kalibreerimine · ${etCount} (${formattedEt})`,
+        sourceLabelEn: `Measured calibration · ${enCount} (${formattedEn})`,
         assumptionEt: 'Keskmine vahe sinu aia termomeetri miinimumi ja ilmaprognoosi öise miinimumi vahel.',
         assumptionEn: 'Mean difference between your thermometer night minimum and the forecast night minimum.'
       };
     }
     return {
       kind: 'modelled_estimate',
-      sourceLabelEt: 'Kalibreerimata vaikeväärtus · 0.0°C nihe',
-      sourceLabelEn: 'Uncalibrated default · 0.0°C offset',
+      sourceLabelEt: 'Kalibreerimata vaikeväärtus · 0,0 °C nihe',
+      sourceLabelEn: 'Uncalibrated default · 0.0 °C offset',
       assumptionEt: 'Kohalikke termomeetri lugemeid pole veel sisestatud; kasutatakse piirkondlikku baasprognoosi.',
       assumptionEn: 'No local thermometer readings logged yet; using unadjusted regional forecast baseline.'
     };
@@ -120,33 +124,35 @@ export const NORDIC_PROVENANCE = {
   forecastGdd(upperCutoffC: number): DataProvenance {
     return {
       kind: 'forecast',
-      sourceLabelEt: 'Prognoositud soojussumma · 7p modifitseeritud GDD',
-      sourceLabelEn: 'Forecast thermal sum · 7d modified GDD',
-      assumptionEt: `Arvutatud 7p prognoosist piirangutega [Tbaas, ${upperCutoffC}°C]; ei ole hooaja mõõdetud kogusumma.`,
-      assumptionEn: `Derived from 7d forecast clamped to [Tbase, ${upperCutoffC}°C]; not a measured season-to-date total.`
+      sourceLabelEt: 'Prognoositud soojussumma · 7 päeva GDD',
+      sourceLabelEn: 'Forecast thermal sum · 7-day GDD',
+      assumptionEt: `Arvutatud 7 päeva prognoosist piirangutega [Tbaas, ${upperCutoffC} °C]; ei ole hooaja mõõdetud kogusumma.`,
+      assumptionEn: `Derived from the 7-day forecast clamped to [Tbase, ${upperCutoffC} °C]; not a measured season-to-date total.`
     };
   },
 
   greenhouseThermal(hasGreenhouseMeasurements: boolean, greenhouseSamplesCount: number): DataProvenance {
     if (hasGreenhouseMeasurements && greenhouseSamplesCount > 0) {
+      const etCount = `${greenhouseSamplesCount} ${greenhouseSamplesCount === 1 ? 'kasvuhoone lugem' : 'kasvuhoone lugemit'}`;
+      const enCount = `${greenhouseSamplesCount} greenhouse ${greenhouseSamplesCount === 1 ? 'reading' : 'readings'}`;
       return {
         kind: 'modelled_estimate',
-        sourceLabelEt: `Kalibreeritud mudelhinnang · ${greenhouseSamplesCount} kasvuhoone lugemit`,
-        sourceLabelEn: `Calibrated model estimate · ${greenhouseSamplesCount} greenhouse ${greenhouseSamplesCount === 1 ? 'reading' : 'readings'}`,
+        sourceLabelEt: `Kalibreeritud mudelhinnang · ${etCount}`,
+        sourceLabelEn: `Calibrated model estimate · ${enCount}`,
         assumptionEt:
           'Öine puhver põhineb sinu mõõdetud lugemitel; päevane tipptemperatuur on mudeldatud päikesekõrguse ja pilvisuse järgi.',
         assumptionEn:
-          'Night buffer calibrated from your thermometer logs; daytime peak is modelled from solar altitude and cloud proxy.'
+          'Night buffer calibrated from your thermometer logs; daytime peak is modelled from solar altitude and cloud cover.'
       };
     }
     return {
       kind: 'modelled_estimate',
-      sourceLabelEt: 'Mudeldatud hinnang · Kütmata polükarbonaat/klaas',
+      sourceLabelEt: 'Mudeldatud hinnang · Kütmata polükarbonaat või klaas',
       sourceLabelEn: 'Modelled estimate · Unheated polycarbonate/glass',
       assumptionEt:
-        'Hinnanguline päevane päikeseküte (+6…+14°C) ja öine soojuspuhver (+2.5°C) ilma kohaliku andurita.',
+        'Hinnanguline päevane päikeseküte (+6…+14 °C) ja öine soojuspuhver (+2,5 °C) ilma kohaliku andurita.',
       assumptionEn:
-        'Estimated passive solar gain (+6…+14°C) and night retention (+2.5°C) without an on-site sensor.'
+        'Estimated passive solar gain (+6…+14 °C) and night retention (+2.5 °C) without an on-site sensor.'
     };
   }
 };

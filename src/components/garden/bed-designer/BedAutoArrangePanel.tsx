@@ -438,11 +438,11 @@ export const BedAutoArrangePanel: React.FC<BedAutoArrangePanelProps> = ({
             <div className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
               {strategy === 'preserve'
                 ? language === 'en'
-                  ? `${preview.preservedCount} plants preserved · ${preview.movedCount} moved`
-                  : `${preview.preservedCount} taime säilitatud · ${preview.movedCount} nihutatud`
+                  ? `${preview.preservedCount} ${preview.preservedCount === 1 ? 'plant' : 'plants'} preserved · ${preview.movedCount} moved`
+                  : `${preview.preservedCount} ${preview.preservedCount === 1 ? 'taim' : 'taime'} säilitatud · ${preview.movedCount} nihutatud`
                 : language === 'en'
-                  ? `${preview.afterPlantings.length} plants planned`
-                  : `${preview.afterPlantings.length} taime planeeritud`}
+                  ? `${preview.afterPlantings.length} ${preview.afterPlantings.length === 1 ? 'plant' : 'plants'} planned`
+                  : `${preview.afterPlantings.length} ${preview.afterPlantings.length === 1 ? 'taim' : 'taime'} planeeritud`}
             </div>
           </div>
 

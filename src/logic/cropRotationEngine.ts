@@ -372,8 +372,8 @@ export const ROTATION_TEMPLATES: Record<string, Omit<RotationCyclePlan, 'bedId'>
         targetFamilies: ['Brassicaceae'],
         targetGuild: 'heavy_feeder',
         recommendedCrops: ['Peakapsas', 'Redis', 'Lehtkapsas'],
-        soilTreatmentEt: 'Kalkimine, et hoida pH stabiilselt 7.0 lähedal (kapsanuutri pidurdamine).',
-        soilTreatmentEn: 'Liming to maintain pH near 7.0 to inhibit Plasmodiophora brassicae.'
+        soilTreatmentEt: 'Lupjamine, et hoida pH stabiilselt 7,0 lähedal (kapsanuutri pidurdamiseks).',
+        soilTreatmentEn: 'Lime the soil to keep pH near 7.0 and discourage clubroot.'
       },
       {
         yearOffset: 3,

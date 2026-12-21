@@ -462,10 +462,10 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
               {isCalibrated
                 ? isEn
                   ? `${safeProfile.averageNightOffset >= 0 ? '+' : ''}${safeProfile.averageNightOffset.toFixed(1)}°C (${safeProfile.samplesCount} measured)`
-                  : `${safeProfile.averageNightOffset >= 0 ? '+' : ''}${safeProfile.averageNightOffset.toFixed(1)}°C (${safeProfile.samplesCount} mõõdetud lugemit)`
+                  : `${safeProfile.averageNightOffset >= 0 ? '+' : ''}${safeProfile.averageNightOffset.toFixed(1).replace('.', ',')} °C (${safeProfile.samplesCount} ${safeProfile.samplesCount === 1 ? 'mõõdetud lugem' : 'mõõdetud lugemit'})`
                 : isEn
                   ? 'Uncalibrated default (0.0°C) — log a thermometer reading to calibrate'
-                  : 'Kalibreerimata (0.0°C) — lisa termomeetri mõõtmine täpsemaks öökülmahinnanguks'}
+                  : 'Kalibreerimata (0,0 °C) — lisa termomeetri mõõtmine täpsemaks öökülmahinnanguks'}
             </span>
           </div>
 

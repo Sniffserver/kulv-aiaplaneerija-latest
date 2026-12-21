@@ -1834,7 +1834,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                           <div style={{ fontSize: '12px', color: '#555C4F', fontStyle: 'italic', marginTop: '6px' }}>
                             {isEn
                               ? 'No active succession phases scheduled for this bed yet.'
-                              : 'Peenrale pole veel lisatud aktiivseid järjestikülvi faase.'}
+                              : 'Peenrale pole veel lisatud aktiivseid järelkülvi etappe.'}
                           </div>
                         )}
 
@@ -1843,8 +1843,8 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                           <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px dashed #E5DFD3' }}>
                             <div style={{ fontSize: '11px', fontWeight: 700, color: '#4F6B45', marginBottom: '6px', fontVariantNumeric: 'tabular-nums' }}>
                               {isEn
-                                ? `Planted bed map (${bed.plantings.length} placements):`
-                                : `Külviasetus peenras (${bed.plantings.length} taime):`}
+                                ? `Planted bed map (${bed.plantings.length} ${bed.plantings.length === 1 ? 'placement' : 'placements'}):`
+                                : `Külviasetus peenras (${bed.plantings.length} ${bed.plantings.length === 1 ? 'taim' : 'taime'}):`}
                             </div>
                             <div
                               style={{

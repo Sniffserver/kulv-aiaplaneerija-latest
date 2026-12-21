@@ -1797,8 +1797,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
             replaceBedPlantings(bed.id, nextPlantings, 'free');
             setWaveActionNotice(
               language === 'en'
-                ? `Applied 3-wave plan "${presetTitle}" (${nextPlantings.length} plants across Spring, Summer & Autumn).`
-                : `Rakendati 3-laineline kava „${presetTitle}“ (${nextPlantings.length} taime kevadel, suvel ja sügisel).`
+                ? `Applied 3-wave plan "${presetTitle}" (${nextPlantings.length} ${nextPlantings.length === 1 ? 'plant' : 'plants'} across Spring, Summer & Autumn).`
+                : `Rakendati 3-laineline kava „${presetTitle}“ (${nextPlantings.length} ${nextPlantings.length === 1 ? 'taim' : 'taime'} kevadel, suvel ja sügisel).`
             );
             setInspectingCell(null);
             setInspectingFreeId(null);

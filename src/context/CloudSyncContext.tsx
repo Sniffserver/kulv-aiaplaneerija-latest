@@ -640,7 +640,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setSyncError(null);
     try {
       const cloudBackup = pendingCloudBackupRef.current;
-      const result = await replaceGardenState(cloudBackup, { source: 'sync-pull' });
+      const result = await replaceGardenState(cloudBackup, { source: 'sync-pull', language });
       if (!result.ok) {
         setStatus('error');
         setSyncError(result.error.message);

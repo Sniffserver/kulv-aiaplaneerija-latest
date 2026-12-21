@@ -268,7 +268,7 @@ export const INITIAL_JOURNAL: JournalEntry[] = [
   {
     id: 'j4',
     title: 'Porgandi ja sibula külv põhipeenrasse',
-    content: 'Muld soojenenud 8 kraadini. Külvatud porgandiseemned 1.5 cm sügavusele koos sibulapistikutega.',
+    content: 'Muld soojenenud 8 kraadini. Külvatud porgandiseemned 1,5 cm sügavusele koos sibulapistikutega.',
     category: 'observation',
     date: '2026-05-03',
     plantId: 'porgand',
@@ -533,7 +533,7 @@ export function buildInitialYardPlan(settings: AppSettings, beds: GardenBed[]): 
     },
     {
       id: 'entity_pond',
-      name: 'Aia tiik / Veesilm',
+      name: 'Aiatiik / veesilm',
       category: 'water',
       subType: 'pond',
       icon: '💧',

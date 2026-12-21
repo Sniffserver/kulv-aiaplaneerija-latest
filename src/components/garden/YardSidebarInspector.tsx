@@ -18,6 +18,13 @@ import { CompanionEngine } from '../../logic/companionEngine';
 import type { OverlapWarning } from '../../logic/planner/geometryValidation';
 import { YardTrashDrawer } from './YardPlanModals';
 import { YardPresetArtwork } from './YardPresetArtwork';
+import {
+  formatDimensionsM,
+  formatLocaleNumber,
+  formatLocalizedCount,
+  getYardEntitySubTypeLabel,
+  getYardLayerLabel
+} from '../../i18n/localeFormat';
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1';
@@ -111,7 +118,7 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                   {selectedEntity.name}
                 </div>
                 <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
-                  {isEn ? 'Type:' : 'Tüüp:'} {selectedEntity.subType}
+                  {isEn ? 'Type:' : 'Tüüp:'} {getYardEntitySubTypeLabel(selectedEntity.subType, language)}
                 </div>
               </div>
             </div>
@@ -169,25 +176,25 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
             <div>
               <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Position X: ' : 'Asukoht X: '}</span>
               <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
-                {selectedEntity.x.toFixed(1)} m
+                {formatLocaleNumber(selectedEntity.x, language, 1)} m
               </span>
             </div>
             <div>
               <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Position Y: ' : 'Asukoht Y: '}</span>
               <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
-                {selectedEntity.y.toFixed(1)} m
+                {formatLocaleNumber(selectedEntity.y, language, 1)} m
               </span>
             </div>
             <div>
               <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Size: ' : 'Mõõtmed: '}</span>
               <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
-                {selectedEntity.width}m × {selectedEntity.length}m
+                {formatDimensionsM(selectedEntity.width, selectedEntity.length, language)}
               </span>
             </div>
             <div>
               <span className="text-[var(--kulv-text-muted,#5F675A)]">{isEn ? 'Height: ' : 'Kõrgus: '}</span>
               <span className="font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]">
-                {selectedEntity.heightM} m
+                {formatLocaleNumber(selectedEntity.heightM, language)} m
               </span>
             </div>
           </div>
@@ -247,13 +254,13 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                         <span>{isEn ? 'Soil Volume & Bags:' : 'Pinnase maht ja kotid:'}</span>
                       </span>
                       <span className="font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
-                        {bedVolumeL} L
+                        {bedVolumeL} {isEn ? 'L' : 'l'}
                       </span>
                     </div>
                     <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
                       {isEn
-                        ? `Requires approx. ~${bags50L} standard 50L soil bags`
-                        : `Vajab u ~${bags50L} standardset 50L mullakotti`}
+                        ? `Needs about ${formatLocalizedCount(bags50L, language, { etSingular: '50 l mullakott', etPartitive: '50 l mullakotti', enSingular: '50 L soil bag', enPlural: '50 L soil bags' })}`
+                        : `Vajab umbes ${formatLocalizedCount(bags50L, language, { etSingular: '50 l mullakoti', etPartitive: '50 l mullakotti', enSingular: '50 L soil bag', enPlural: '50 L soil bags' })}`}
                     </div>
 
                     <button
@@ -297,14 +304,31 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                         </span>
                       </div>
                       <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                        <span className="font-mono tabular-nums">{plantedCount}</span>{' '}
-                        {isEn ? 'planted cells' : 'külviruutu'} (
+                        <span className="font-mono tabular-nums">
+                          {formatLocalizedCount(plantedCount, language, {
+                            etSingular: 'külviruut',
+                            etPartitive: 'külviruutu',
+                            enSingular: 'planted cell',
+                            enPlural: 'planted cells'
+                          })}
+                        </span>{' '}
+                        (
                         <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
-                          +{harmony.positivePairs} {isEn ? 'synergies' : 'toetavat'}
+                          +{formatLocalizedCount(harmony.positivePairs, language, {
+                            etSingular: 'toetav',
+                            etPartitive: 'toetavat',
+                            enSingular: 'synergy',
+                            enPlural: 'synergies'
+                          })}
                         </span>
                         {harmony.negativePairs > 0 && (
                           <span className="font-mono tabular-nums font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] ml-1">
-                            -{harmony.negativePairs} {isEn ? 'conflicts' : 'hoiatust'}
+                            -{formatLocalizedCount(harmony.negativePairs, language, {
+                              etSingular: 'hoiatus',
+                              etPartitive: 'hoiatust',
+                              enSingular: 'conflict',
+                              enPlural: 'conflicts'
+                            })}
                           </span>
                         )}
                         )
@@ -367,27 +391,30 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                 advancedMode ||
                 (layer.id !== 'structures' && layer.id !== 'infrastructure')
             )
-            .map((layer) => (
-              <div
-                key={layer.id}
-                className="flex items-center justify-between gap-2 text-xs text-[var(--kulv-text,#2A2E24)] pl-1"
-              >
-                <span className="truncate">{layer.name}</span>
-                <button
-                  type="button"
-                  onClick={() => onToggleLayerVisibility(layer.id)}
-                  aria-label={
-                    isEn
-                      ? `${layer.visible ? 'Hide layer' : 'Show layer'} ${layer.name}`
-                      : `${layer.visible ? 'Peida kiht' : 'Näita kihti'} ${layer.name}`
-                  }
-                  aria-pressed={layer.visible}
-                  className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg bg-transparent border-none cursor-pointer text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
+            .map((layer) => {
+              const displayLayerName = getYardLayerLabel(layer, language);
+              return (
+                <div
+                  key={layer.id}
+                  className="flex items-center justify-between gap-2 text-xs text-[var(--kulv-text,#2A2E24)] pl-1"
                 >
-                  {layer.visible ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}
-                </button>
-              </div>
-            ))}
+                  <span className="truncate">{displayLayerName}</span>
+                  <button
+                    type="button"
+                    onClick={() => onToggleLayerVisibility(layer.id)}
+                    aria-label={
+                      isEn
+                        ? `${layer.visible ? 'Hide layer' : 'Show layer'} ${displayLayerName}`
+                        : `${layer.visible ? 'Peida kiht' : 'Näita kihti'} ${displayLayerName}`
+                    }
+                    aria-pressed={layer.visible}
+                    className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg bg-transparent border-none cursor-pointer text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
+                  >
+                    {layer.visible ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}
+                  </button>
+                </div>
+              );
+            })}
         </div>
         {!advancedMode && (
           <p

@@ -398,7 +398,14 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                     {isEn ? 'Ready-made bed type' : 'Valmis peenratüüp'}
                   </span>
                   <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                    {BED_QUICK_PRESETS.length} {isEn ? 'types' : 'tüüpi'}
+                    {BED_QUICK_PRESETS.length}{' '}
+                    {isEn
+                      ? BED_QUICK_PRESETS.length === 1
+                        ? 'type'
+                        : 'types'
+                      : BED_QUICK_PRESETS.length === 1
+                        ? 'tüüp'
+                        : 'tüüpi'}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[268px] overflow-y-auto pr-0.5">

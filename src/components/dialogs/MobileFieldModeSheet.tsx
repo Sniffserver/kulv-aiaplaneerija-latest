@@ -180,7 +180,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
     setPhotoError(null);
     try {
       setIsCompressing(true);
-      const compressed = await compressImageFile(file, 960, 960, 0.78);
+      const compressed = await compressImageFile(file, 960, 960, 0.78, language);
       setPhotoUrl(compressed.dataUrl);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : null;

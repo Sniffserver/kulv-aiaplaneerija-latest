@@ -344,10 +344,10 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
             {
               id: 'tool:data_sync',
               group: 'tools' as const,
-              title: isEn ? 'Data, Cloud Sync & Backup' : 'Andmed, pilvesünkroon ja varukoopia',
+              title: isEn ? 'Data, Cloud Sync & Backup' : 'Andmed, pilvesünkroonimine ja varukoopia',
               subtitle: isEn
                 ? 'Sync coverage across devices, offline queue & JSON snapshots'
-                : 'Seadmeteülene sünkroon, võrguta olek ja JSON-varukoopia',
+                : 'Seadmeteülene sünkroonimine, võrguta olek ja JSON-varukoopia',
               keywords: [
                 'sync',
                 'cloud',
@@ -371,7 +371,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
         id: 'tool:settings',
         group: 'tools',
         title: isEn ? 'Settings, Frost Dates & Backup' : 'Seaded, öökülmad ja varukoopia',
-        subtitle: isEn ? 'Location, palette, comfort modes & cloud sync' : 'Asukoht, palett, mugavusrežiimid ja pilvesünk',
+        subtitle: isEn ? 'Location, palette, comfort modes & cloud sync' : 'Asukoht, palett, mugavusrežiimid ja pilvesünkroonimine',
         keywords: ['settings', 'backup', 'seaded', 'varukoopia', 'asukoht']
       },
       {

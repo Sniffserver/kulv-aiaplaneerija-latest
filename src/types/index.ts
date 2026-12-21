@@ -166,9 +166,9 @@ export interface YardLayer {
 export const DEFAULT_YARD_LAYERS: YardLayer[] = [
   { id: 'structures', name: 'Ehitised', visible: true, locked: false },
   { id: 'beds', name: 'Peenrad', visible: true, locked: false },
-  { id: 'plants', name: 'Taimestik (puud, põõsad)', visible: true, locked: false },
-  { id: 'infrastructure', name: 'Taristu & Vesi', visible: true, locked: false },
-  { id: 'furniture', name: 'Mööbel & dekoreer', visible: true, locked: false }
+  { id: 'plants', name: 'Taimed (puud ja põõsad)', visible: true, locked: false },
+  { id: 'infrastructure', name: 'Taristu ja vesi', visible: true, locked: false },
+  { id: 'furniture', name: 'Mööbel ja aiakujundus', visible: true, locked: false }
 ];
 
 export interface YardPlan {

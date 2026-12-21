@@ -107,20 +107,20 @@ export const PROTECTION_OFFSETS: Record<CropProtectionType, ProtectionFrostOffse
     springEarlierDays: 10,
     autumnLaterDays: 10,
     estimatedNightBufferC: 2.0,
-    description: 'Hinnanguliselt +1.5…+2.5°C öine puhver ja u 10 päeva pikem hooaeg.',
-    descriptionEn: 'Estimated +1.5 to +2.5°C radiative frost buffer (~10 days season extension).'
+    description: 'Hinnanguliselt +1,5…+2,5 °C öine puhver ja u 10 päeva pikem hooaeg.',
+    descriptionEn: 'Estimated +1.5 to +2.5 °C frost buffer (~10 days longer season).'
   },
   cold_frame: {
     type: 'cold_frame',
-    labelEt: 'Kiletunnel / Lavalava',
+    labelEt: 'Kiletunnel / lava',
     labelEn: 'Cold frame / Hoop tunnel',
     springDays: 18,
     autumnDays: 18,
     springEarlierDays: 18,
     autumnLaterDays: 18,
     estimatedNightBufferC: 3.0,
-    description: 'Hinnanguliselt +2.5…+3.5°C öine kaitse ja kiirem mullasoojenemine.',
-    descriptionEn: 'Estimated +2.5 to +3.5°C passive night buffer and faster soil warm-up.'
+    description: 'Hinnanguliselt +2,5…+3,5 °C öine kaitse ja kiirem mullasoojenemine.',
+    descriptionEn: 'Estimated +2.5 to +3.5 °C passive night buffer and faster soil warm-up.'
   },
   greenhouse: {
     type: 'greenhouse',
@@ -131,8 +131,8 @@ export const PROTECTION_OFFSETS: Record<CropProtectionType, ProtectionFrostOffse
     springEarlierDays: 28,
     autumnLaterDays: 24,
     estimatedNightBufferC: 2.5,
-    description: 'Kütmata kasvuhoone: päeval tugev päikeseküte, öösel hinnanguliselt +2…+3.5°C puhver.',
-    descriptionEn: 'Unheated greenhouse: strong daytime solar gain and ~+2 to +3.5°C passive night retention.'
+    description: 'Kütmata kasvuhoone: päeval tugev päikeseküte, öösel hinnanguliselt +2…+3,5 °C puhver.',
+    descriptionEn: 'Unheated greenhouse: strong daytime solar gain and +2 to +3.5 °C passive night retention.'
   }
 };
 

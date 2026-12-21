@@ -266,7 +266,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
     if (hasPendingLocalChanges) {
       return isEn ? 'Pending sync' : 'Muudatused ootel';
     }
-    return isEn ? 'Full cloud sync active' : 'Täielik pilvesünkroon aktiivne';
+    return isEn ? 'Full cloud sync active' : 'Pilvesünkroonimine on aktiivne';
   })();
 
   const coverageGridSection = coverageDomains.length > 0 ? (
@@ -276,7 +276,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
-          {isEn ? 'Synced garden workspaces' : 'Sünkroonitavad aia andmed'}
+          {isEn ? 'Synced garden workspaces' : 'Sünkroonitavad aiaandmed'}
         </span>
         <span
           data-testid="cloud_sync_coverage_state"

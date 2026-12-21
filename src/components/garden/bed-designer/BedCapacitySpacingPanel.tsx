@@ -120,8 +120,12 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
                   ? 'No plants placed yet. Add crops to inspect spacing clearance.'
                   : 'Peenras pole veel taimi. Istuta taimi, et näha vahekauguste analüüsi.'
                 : language === 'en'
-                  ? `All ${spacingAnalysis.nodes.length} plants respect recommended spacing within ${spacingAnalysis.tolerancePct}% canopy tolerance.`
-                  : `Kõik ${spacingAnalysis.nodes.length} taime järgivad soovituslikku vahekaugust (${spacingAnalysis.tolerancePct}% võrakontakti varuga).`}
+                  ? spacingAnalysis.nodes.length === 1
+                    ? `1 plant respects recommended spacing within ${spacingAnalysis.tolerancePct}% canopy tolerance.`
+                    : `All ${spacingAnalysis.nodes.length} plants respect recommended spacing within ${spacingAnalysis.tolerancePct}% canopy tolerance.`
+                  : spacingAnalysis.nodes.length === 1
+                    ? `1 taim järgib soovituslikku vahekaugust (${spacingAnalysis.tolerancePct}% võrakontakti varuga).`
+                    : `Kõik ${spacingAnalysis.nodes.length} taime järgivad soovituslikku vahekaugust (${spacingAnalysis.tolerancePct}% võrakontakti varuga).`}
             </span>
           </div>
         ) : (

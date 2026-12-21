@@ -484,7 +484,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
     if (refreshing || loading) {
       return {
         state: 'polling' as const,
-        label: isEn ? 'Polling sync...' : 'Kontrollin sünki...',
+        label: isEn ? 'Checking sync...' : 'Kontrollin sünkroonimist...',
         dotClass: 'bg-[var(--kulv-primary,#4F6B45)]',
         textClass:
           'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]',
@@ -1098,7 +1098,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <dt className="text-[var(--kulv-text-muted,#5F675A)]">
-                    {isEn ? 'Last garden sync' : 'Viimane aia sünk'}
+                    {isEn ? 'Last garden sync' : 'Viimane sünkroonimine'}
                   </dt>
                   <dd className="m-0 font-mono tabular-nums font-semibold">
                     {formatTimestamp(cloudSync.lastSyncedAt, language)}
@@ -1148,7 +1148,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
                 <p className="m-0 mt-1 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
                   {isEn
                     ? 'Server HMAC-SHA256 · Canonical sorted-key JSON · Cloud SQL billing & Firestore sync audit'
-                    : 'Serveri HMAC-SHA256 · Kanooniline JSON · Cloud SQL arvelduse ja Firestore sünki audit'}
+                    : 'Serveri HMAC-SHA256 · Kanooniline JSON · Cloud SQL arvelduse ja Firestore sünkroonimise audit'}
                 </p>
               </div>
 

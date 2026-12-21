@@ -67,15 +67,19 @@ export async function compressImageFile(
   file: File | Blob,
   maxWidth = 960,
   maxHeight = 960,
-  quality = 0.78
+  quality = 0.78,
+  language: 'et' | 'en' = 'et'
 ): Promise<CompressionResult> {
+  const isEn = language === 'en';
   const originalSize = file.size;
 
   // Security: magic byte verification (file.type is spoofable)
   const detectedType = await sniffImageType(file);
   if (!detectedType) {
     throw new Error(
-      'Lubatud on ainult JPEG, PNG ja WebP pildid. SVG ja muud vormingud on keelatud turvalisuse tagamiseks.'
+      isEn
+        ? 'Only JPEG, PNG, and WebP images are supported. SVG and other formats are blocked for safety.'
+        : 'Lubatud on ainult JPEG, PNG ja WebP pildid. SVG ja muud vormingud on turvalisuse tagamiseks keelatud.'
     );
   }
 
@@ -93,17 +97,25 @@ export async function compressImageFile(
 
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Pildi lugemine ebaõnnestus'));
+    reader.onerror = () =>
+      reject(new Error(isEn ? 'Could not read the image file.' : 'Pildi lugemine ebaõnnestus.'));
     reader.onload = (event) => {
       const img = new Image();
-      img.onerror = () => reject(new Error('Pildi dekodeerimine ebaõnnestus'));
+      img.onerror = () =>
+        reject(new Error(isEn ? 'Could not decode the image.' : 'Pildi dekodeerimine ebaõnnestus.'));
       img.onload = () => {
         let width = img.width;
         let height = img.height;
 
         // Security & sanity check on image dimensions
         if (width <= 0 || height <= 0 || width > 16384 || height > 16384) {
-          return reject(new Error('Pildi mõõtmed on vigased või ületavad maksimaalse 16384px piiri'));
+          return reject(
+            new Error(
+              isEn
+                ? 'Image dimensions are invalid or exceed the 16,384 px limit.'
+                : 'Pildi mõõtmed on vigased või ületavad 16 384 px piiri.'
+            )
+          );
         }
 
         // Maintain aspect ratio

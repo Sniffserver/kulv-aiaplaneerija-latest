@@ -80,8 +80,8 @@ describe('BedInspector Component', () => {
     );
 
     expect(screen.getByText('Kapsapeenar')).toBeInTheDocument();
-    expect(screen.getByText('4.50 m²')).toBeInTheDocument();
-    expect(screen.getByText(/1\.80 m³/)).toBeInTheDocument();
+    expect(screen.getByText('4,50 m²')).toBeInTheDocument();
+    expect(screen.getByText(/1,80 m³/)).toBeInTheDocument();
     expect(screen.getByText('Peakapsas')).toBeInTheDocument();
   });
 

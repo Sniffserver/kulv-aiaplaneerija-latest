@@ -5,6 +5,7 @@ import { CompanionEngine, CompanionRecommendation } from '../../logic/companionE
 import { normalizeEstonianSearch } from '../../logic/quickJumpEngine';
 import { useComfortPreferences } from '../../hooks/useComfortPreferences';
 import { YardPresetArtwork } from './YardPresetArtwork';
+import { formatDimensionsM, formatLocaleNumber, formatLocalizedCount } from '../../i18n/localeFormat';
 import {
   Plus,
   Home,
@@ -200,7 +201,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
     const base: { key: TabKey; label: string; icon: React.ReactNode }[] = [
       {
         key: 'growing',
-        label: language === 'en' ? 'Plants & Beds' : 'Taimestik & Peenrad',
+        label: language === 'en' ? 'Plants & Beds' : 'Taimed ja peenrad',
         icon: <Sprout size={16} aria-hidden="true" />
       }
     ];
@@ -214,7 +215,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
         },
         {
           key: 'infrastructure',
-          label: language === 'en' ? 'Infrastructure & Water' : 'Taristu & Vesi',
+          label: language === 'en' ? 'Infrastructure & Water' : 'Taristu ja vesi',
           icon: <Shovel size={16} aria-hidden="true" />
         }
       );
@@ -347,7 +348,8 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
             <div className="min-w-0 flex-1">
               <div className="text-[13px] font-bold text-[var(--kulv-text,#2A2E24)] truncate">{title}</div>
               <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] truncate mt-0.5">
-                {preset.defaultWidth} × {preset.defaultLength} m · {language === 'en' ? 'H' : 'K'} {preset.defaultHeight} m
+                {formatDimensionsM(preset.defaultWidth, preset.defaultLength, language)} ·{' '}
+                {language === 'en' ? 'H' : 'K'} {formatLocaleNumber(preset.defaultHeight, language)} m
                 {sunLabel ? ` · ${sunLabel}` : ''}
               </div>
             </div>
@@ -452,8 +454,20 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
             {language === 'en' ? 'Add to garden' : 'Lisa aeda'}
           </span>
           <span className="hidden sm:inline text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-            · {quickAddBedPresets.length} {language === 'en' ? 'bed types' : 'peenratüüpi'} · {unifiedGrowingPresets.length}{' '}
-            {language === 'en' ? 'presets' : 'malli'}
+            ·{' '}
+            {formatLocalizedCount(quickAddBedPresets.length, language, {
+              etSingular: 'peenratüüp',
+              etPartitive: 'peenratüüpi',
+              enSingular: 'bed type',
+              enPlural: 'bed types'
+            })}{' '}
+            ·{' '}
+            {formatLocalizedCount(unifiedGrowingPresets.length, language, {
+              etSingular: 'mall',
+              etPartitive: 'malli',
+              enSingular: 'preset',
+              enPlural: 'presets'
+            })}
           </span>
         </div>
 
@@ -537,7 +551,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                       {title}
                     </span>
                     <span className="text-[10px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
-                      {preset.defaultWidth}×{preset.defaultLength} m
+                      {formatDimensionsM(preset.defaultWidth, preset.defaultLength, language)}
                     </span>
                   </div>
                 </div>
@@ -737,7 +751,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                 {plantPresetsSection.length > 0 && (
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
-                      <span>{language === 'en' ? 'Plants, Trees & Companions' : 'Taimestik, puud ja kaaslased'}</span>
+                      <span>{language === 'en' ? 'Plants, Trees & Companions' : 'Taimed, puud ja kaaslased'}</span>
                       <span className="font-mono tabular-nums">{plantPresetsSection.length}</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">

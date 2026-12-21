@@ -1,6 +1,12 @@
 import React from 'react';
 import { useGarden } from '../../context/GardenContext';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
+import {
+  formatDimensionsM,
+  formatLocaleDate,
+  formatLocaleNumber,
+  formatLocalizedCount
+} from '../../i18n/localeFormat';
 
 export const PrintableGardenReport: React.FC = () => {
   const { beds, plants, journal, language } = useGarden();
@@ -25,7 +31,7 @@ export const PrintableGardenReport: React.FC = () => {
           {isEn ? 'KÜLV — Garden Plan & Plant Inventory' : 'KÜLV — Aiaplaan ja taimede pass'}
         </h1>
         <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#4E5648' }}>
-          {isEn ? 'Printable field binder sheet' : 'Trükitav aiamapi leht'} · {new Date().toLocaleDateString()}
+          {isEn ? 'Printable field binder sheet' : 'Trükitav aiamapi leht'} · {formatLocaleDate(new Date(), language)}
         </p>
       </div>
 
@@ -47,7 +53,7 @@ export const PrintableGardenReport: React.FC = () => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '8px' }}>
               <strong style={{ fontSize: '15px', color: '#2B3A26' }}>{bed.name}</strong>
               <span style={{ fontSize: '12px', color: '#4E5648', fontFamily: 'monospace' }}>
-                {bed.width}m × {bed.length}m ({(bed.width * bed.length).toFixed(1)} m²)
+                {formatDimensionsM(bed.width, bed.length, language)} ({formatLocaleNumber(bed.width * bed.length, language, 1)} m²)
               </span>
             </div>
 
@@ -101,7 +107,13 @@ export const PrintableGardenReport: React.FC = () => {
             {isEn ? `${currentYear} Harvest Summary` : `${currentYear}. aasta saagi kokkuvõte`}
           </h2>
           <p style={{ margin: '6px 0 0 0', fontSize: '12px', color: '#2A2E24', fontFamily: 'monospace' }}>
-            {yearHarvests.length} {isEn ? 'logged harvests' : 'saagikirjet'} · {totalHarvestKg.toFixed(2)} kg {isEn ? 'total' : 'kokku'}
+            {formatLocalizedCount(yearHarvests.length, language, {
+              etSingular: 'saagikirje',
+              etPartitive: 'saagikirjet',
+              enSingular: 'logged harvest',
+              enPlural: 'logged harvests'
+            })}{' '}
+            · {formatLocaleNumber(totalHarvestKg, language, 2)} kg {isEn ? 'total' : 'kokku'}
           </p>
         </div>
       )}
@@ -125,8 +137,10 @@ export const PrintableGardenReport: React.FC = () => {
           >
             <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} size={18} ariaHidden />
             <div>
-              <div style={{ fontWeight: 700 }}>{plant.name}</div>
-              <div style={{ fontSize: '10px', color: '#4E5648', fontFamily: 'monospace' }}>{plant.family} · {plant.spacingCm}cm</div>
+              <div style={{ fontWeight: 700 }}>{isEn ? plant.nameEn || plant.name : plant.name}</div>
+              <div style={{ fontSize: '10px', color: '#4E5648', fontFamily: 'monospace' }}>
+                {plant.family} · {plant.spacingCm} cm
+              </div>
             </div>
           </div>
         ))}

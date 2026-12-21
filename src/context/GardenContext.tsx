@@ -93,6 +93,7 @@ import {
   SaveStateSnapshot
 } from '../services/persistenceCoordinator';
 import { Language, getTranslation } from '../i18n/translations';
+import { formatLocalizedCount } from '../i18n/localeFormat';
 
 interface GardenContextType {
   plants: Plant[];
@@ -1213,18 +1214,40 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Atomic JSON Import using replaceGardenState
   const importBackup = useCallback(async (jsonString: string): Promise<{ success: boolean; message: string }> => {
-    const result = await replaceGardenState(jsonString, { source: 'import' });
+    const lang: Language = settings.language === 'en' ? 'en' : 'et';
+    const result = await replaceGardenState(jsonString, { source: 'import', language: lang });
     if (result.ok) {
+      const bedsLabel = formatLocalizedCount(result.snapshot.beds.length, lang, {
+        etSingular: 'peenar',
+        etPartitive: 'peenart',
+        enSingular: 'bed',
+        enPlural: 'beds'
+      });
+      const tasksLabel = formatLocalizedCount(result.snapshot.tasks.length, lang, {
+        etSingular: 'aiatöö',
+        etPartitive: 'aiatööd',
+        enSingular: 'task',
+        enPlural: 'tasks'
+      });
+      const journalLabel = formatLocalizedCount(result.snapshot.journal.length, lang, {
+        etSingular: 'päevikukirje',
+        etPartitive: 'päevikukirjet',
+        enSingular: 'journal entry',
+        enPlural: 'journal entries'
+      });
       return {
         success: true,
-        message: `Varukoopia edukalt valideeritud ja aatomiliselt taastatud! (${result.snapshot.beds.length} peenart, ${result.snapshot.tasks.length} aiatööd, ${result.snapshot.journal.length} päevikukirjet)`
+        message:
+          lang === 'en'
+            ? `Backup restored (${bedsLabel}, ${tasksLabel}, ${journalLabel}).`
+            : `Varukoopia taastatud (${bedsLabel}, ${tasksLabel}, ${journalLabel}).`
       };
     }
     return {
       success: false,
       message: result.error.message
     };
-  }, []);
+  }, [settings.language]);
 
   const addBed = (
     name: string,

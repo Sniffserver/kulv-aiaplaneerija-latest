@@ -203,8 +203,8 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                       {formatEstonianDecimal(bed.width, isEn ? 'en' : 'et')} m ×{' '}
                       {formatEstonianDecimal(bed.length, isEn ? 'en' : 'et')} m ·{' '}
                       {isEn
-                        ? `${bed.plantings.length} plants`
-                        : `${bed.plantings.length} taime`}
+                        ? `${bed.plantings.length} ${bed.plantings.length === 1 ? 'plant' : 'plants'}`
+                        : `${bed.plantings.length} ${bed.plantings.length === 1 ? 'taim' : 'taime'}`}
                     </div>
                   </button>
                 </div>

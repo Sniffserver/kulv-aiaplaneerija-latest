@@ -41,7 +41,7 @@ export const TRANSLATIONS: TranslationDict = {
   action_zoom_in: { et: 'Suurenda', en: 'Zoom in' },
   action_zoom_out: { et: 'Vähenda', en: 'Zoom out' },
   action_fit_view: { et: 'Mahuta ekraanile', en: 'Fit' },
-  action_snap: { et: 'Ruudustik (0,5 m)', en: 'Snap (0.5m)' },
+  action_snap: { et: 'Ruudustik (0,5 m)', en: 'Snap (0.5 m)' },
   action_shortcuts: { et: 'Kiirklahvid', en: 'Shortcuts' },
   action_find_parcel: { et: 'Leia krunt', en: 'Find Parcel' },
   action_binder: { et: 'Aiamapp', en: 'Binder' },
@@ -68,36 +68,36 @@ export const TRANSLATIONS: TranslationDict = {
   crop_rotation_title: { et: 'Külvikorra kontroll', en: 'Crop Rotation Check' },
   crop_rotation_ok: {
     et: 'Külvikord on korras: see taimerühm pole siin peenras viimase 3 aasta jooksul kasvanud.',
-    en: 'Crop rotation verified: this plant family has not grown here in 3 years.'
+    en: 'Crop rotation looks good: this plant family has not grown here in the last 3 years.'
   },
 
   // Frost & Climate
   frost_risk_title: { et: 'Põhjamaine öökülmaoht', en: 'Nordic Frost Risk' },
-  frost_free_period: { et: 'Öökülmavaba aeg', en: 'Frost-free Period' },
+  frost_free_period: { et: 'Öökülmavaba aeg', en: 'Frost-Free Period' },
   spring_frost_label: { et: 'Viimane kevadine öökülm', en: 'Last Spring Frost' },
   autumn_frost_label: { et: 'Esimene sügisene öökülm', en: 'First Autumn Frost' },
   gdd_title: { et: 'Soojussumma (GDD)', en: 'Growing Degree Days (GDD)' },
-  nordic_region_label: { et: 'Eesti kliimapiirkond', en: 'Agroclimatic Region' },
+  nordic_region_label: { et: 'Eesti kliimapiirkond', en: 'Estonian Climate Region' },
   region_north_coast: { et: 'Põhja-Eesti rannik (Tallinn, Lahemaa)', en: 'Northern Coast (Tallinn, Lahemaa)' },
-  region_central: { et: 'Kesk-Eesti (Paide, Jõgeva)', en: 'Central (Paide, Jõgeva)' },
-  region_southeast: { et: 'Lõuna- ja Kagu-Eesti (Tartu, Võru)', en: 'South-East (Tartu, Võru)' },
+  region_central: { et: 'Kesk-Eesti (Paide, Jõgeva)', en: 'Central Estonia (Paide, Jõgeva)' },
+  region_southeast: { et: 'Lõuna- ja Kagu-Eesti (Tartu, Võru)', en: 'South-East Estonia (Tartu, Võru)' },
   region_islands: { et: 'Lääne-Eesti saared (Saaremaa, Hiiumaa)', en: 'Western Islands (Saaremaa, Hiiumaa)' },
 
   // Starter Garden Templates
-  template_modal_title: { et: 'Vali valmis aiaplaan', en: 'Select Starter Yard Preset' },
+  template_modal_title: { et: 'Vali valmis aiaplaan', en: 'Choose a Starter Yard Plan' },
   template_modal_desc: {
     et: 'Alusta kiiresti ühe klõpsuga — saad hiljem kõiki peenraid oma aia järgi muuta.',
-    en: 'Load a ready-made Nordic yard layout in one click and customize every bed afterward.'
+    en: 'Start with a ready-made Nordic yard layout in one click, then adjust every bed to fit your space.'
   },
   template_orchard_title: { et: 'Klassikaline kodu- ja viljaaed', en: 'Nordic Family Orchard & Garden' },
   template_orchard_desc: {
     et: 'Elumaja põhjaküljel, 3 päikeselist kõrgpeenart, kasvuhoone, viljapuud, marjapõõsad ja kompost.',
-    en: 'House on northern boundary, 3 sunny raised beds, greenhouse, fruit trees, berry bushes and compost.'
+    en: 'House on the northern edge, 3 sunny raised beds, greenhouse, fruit trees, berry bushes, and compost.'
   },
-  template_urban_title: { et: 'Kompaktne linna-kõrgpeenarde aed', en: 'Compact Urban Raised-Bed Oasis' },
+  template_urban_title: { et: 'Kompaktne linna-kõrgpeenarde aed', en: 'Compact Urban Raised-Bed Garden' },
   template_urban_desc: {
     et: '4 puitkõrgpeenart, terrassipotid ürtidele, sammasviljapuud ja vihmaveetünn.',
-    en: '4 ergonomic wooden raised beds, herb patio planters, columnar fruit trees, and rain barrel.'
+    en: '4 wooden raised beds, patio herb planters, columnar fruit trees, and a rain barrel.'
   },
   template_permaculture_title: {
     et: 'Maakodu permakultuur ja suur kasvuhoone',
@@ -105,27 +105,27 @@ export const TRANSLATIONS: TranslationDict = {
   },
   template_permaculture_desc: {
     et: '6 m kasvuhoone, soojapeenrad, looduslik tiik mikrokliimaks, tuulekaitsehekk ja viljapuuaed.',
-    en: '6m polycarbonate greenhouse, hugelkultur beds, natural microclimate pond, shelter hedge, and orchard.'
+    en: '6 m polycarbonate greenhouse, hugelkultur beds, natural microclimate pond, windbreak hedge, and orchard.'
   },
-  template_apply_btn: { et: 'Kasuta seda aiaplaani', en: 'Apply This Preset' },
+  template_apply_btn: { et: 'Kasuta seda aiaplaani', en: 'Use This Yard Plan' },
   template_confirm: {
     et: 'Kas soovid asendada praeguse aiaplaani valitud näidismalliga?',
-    en: 'Are you sure you want to replace current layout with this starter preset?'
+    en: 'Replace your current layout with this starter yard plan?'
   },
-  template_success: { et: 'Näidismall laaditud!', en: 'Starter template loaded successfully!' },
+  template_success: { et: 'Näidismall laaditud!', en: 'Starter yard plan loaded.' },
 
   // Soil Recipes & Calculator
   soil_modal_title: { et: 'Mullaretseptid ja leotised', en: 'Soil Recipes & Organic Teas' },
   soil_modal_subtitle: {
     et: 'Elav muld, külvisegud ja looduslikud väetisteed',
-    en: 'Living soil, seed mixes, and microbial liquid teas'
+    en: 'Living soil, seed mixes, and natural fertilizer teas'
   },
   soil_cat_all: { et: 'Kõik retseptid', en: 'All Recipes' },
-  soil_cat_soil: { et: 'Mullad ja substraadid', en: 'Soils & Substrates' },
+  soil_cat_soil: { et: 'Mullad ja substraadid', en: 'Soils & Mixes' },
   soil_cat_tea: { et: 'Väetisteed ja leotised', en: 'Fertilizer Teas' },
   soil_calc_batch_title: { et: 'Mahukalkulaator', en: 'Volume Calculator' },
-  soil_calc_liters: { et: 'Vajalik kogus liitrites (L)', en: 'Target volume in liters (L)' },
-  soil_calc_bed_dims: { et: 'Või arvuta peenra mõõtude järgi', en: 'Or calculate by bed dimensions' },
+  soil_calc_liters: { et: 'Vajalik kogus liitrites (l)', en: 'Target volume in liters (L)' },
+  soil_calc_bed_dims: { et: 'Või arvuta peenra mõõtude järgi', en: 'Or calculate from bed dimensions' },
   soil_calc_width: { et: 'Laius (m)', en: 'Width (m)' },
   soil_calc_length: { et: 'Pikkus (m)', en: 'Length (m)' },
   soil_calc_height: { et: 'Kõrgus (m)', en: 'Height (m)' },

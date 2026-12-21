@@ -720,11 +720,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const formattedDate = useMemo(() => {
     const now = new Date();
     if (isEn) {
-      return now.toLocaleDateString('en-US', {
+      return now.toLocaleDateString('en-GB', {
         timeZone: gardenTimeZone,
         weekday: 'long',
-        month: 'long',
         day: 'numeric',
+        month: 'long',
         year: 'numeric'
       });
     }

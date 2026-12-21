@@ -988,7 +988,7 @@ export const AppShell: React.FC = () => {
                   aria-hidden="true"
                 />
                 <span className="truncate">
-                  {cloudAccountLabel || (isEn ? 'Cloud sync' : 'Pilvesünk')}
+                  {cloudAccountLabel || (isEn ? 'Cloud sync' : 'Pilvesünkroonimine')}
                 </span>
               </span>
               {!user && (

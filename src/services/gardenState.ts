@@ -81,14 +81,17 @@ export function mergeCustomWithDefaultPlants(customPlants: Plant[]): Plant[] {
  */
 export async function replaceGardenState(
   raw: unknown,
-  options: { source: 'import' | 'sync-pull' | 'restore' }
+  options: { source: 'import' | 'sync-pull' | 'restore'; language?: 'et' | 'en' }
 ): Promise<ReplaceGardenStateResult> {
+  const isEn = options.language === 'en';
   if (isReplacing) {
     return {
       ok: false,
       error: {
         type: 'CONCURRENCY_CONFLICT',
-        message: 'Teine aia andmete asendamine on juba pooleli. Palun oota.'
+        message: isEn
+          ? 'Another garden restore is already in progress. Please wait a moment.'
+          : 'Teine aiaandmete taastamine on juba pooleli. Palun oota hetk.'
       }
     };
   }
@@ -102,12 +105,17 @@ export async function replaceGardenState(
       try {
         parsed = JSON.parse(raw);
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'sündmust ei õnnestunud parsida';
+        const message =
+          err instanceof Error
+            ? err.message
+            : isEn
+              ? 'could not parse JSON'
+              : 'faili ei õnnestunud lugeda';
         return {
           ok: false,
           error: {
             type: 'VALIDATION_FAILED',
-            message: `Vigane JSON formaat: ${message}`
+            message: isEn ? `Invalid JSON format: ${message}` : `Vigane JSON-vorming: ${message}`
           }
         };
       }
@@ -118,7 +126,9 @@ export async function replaceGardenState(
         ok: false,
         error: {
           type: 'VALIDATION_FAILED',
-          message: 'Varukoopia andmed peavad olema JSON objekt.'
+          message: isEn
+            ? 'Backup data must be a valid JSON object.'
+            : 'Varukoopia andmed peavad olema JSON-objekt.'
         }
       };
     }
@@ -133,7 +143,10 @@ export async function replaceGardenState(
         ok: false,
         error: {
           type: 'VALIDATION_FAILED',
-          message: validation.errorMessage || 'Andmed ei vasta KÜLV varukoopia formaadile.',
+          message:
+            (isEn
+              ? 'This file does not match the KÜLV backup format.'
+              : validation.errorMessage || 'Andmed ei vasta KÜLV varukoopia vormingule.'),
           details: validation.errorMessage
         }
       };
@@ -151,7 +164,7 @@ export async function replaceGardenState(
       } else {
         migratedYardPlan = importPlan({
           id: 'yard-plan-default',
-          name: 'Minu aia krundiplaan',
+          name: isEn ? 'My yard plan' : 'Minu aia krundiplaan',
           schemaVersion: CURRENT_SCHEMA_VERSION,
           units: 'metric',
           widthM: data.settings?.yardWidthM || 20,
@@ -163,12 +176,19 @@ export async function replaceGardenState(
         });
       }
     } catch (migErr: unknown) {
-      const message = migErr instanceof Error ? migErr.message : 'tundmatu migratsiooniviga';
+      const message =
+        migErr instanceof Error
+          ? migErr.message
+          : isEn
+            ? 'unknown migration error'
+            : 'tundmatu migratsiooniviga';
       return {
         ok: false,
         error: {
           type: 'MIGRATION_FAILED',
-          message: `Krundiplaanide migratsioon ebaõnnestus: ${message}`
+          message: isEn
+            ? `Could not update yard plan data: ${message}`
+            : `Krundiplaani uuendamine ebaõnnestus: ${message}`
         }
       };
     }
@@ -267,12 +287,19 @@ export async function replaceGardenState(
       } catch {
         // Rollback failed
       }
-      const message = storageErr instanceof Error ? storageErr.message : 'transaktsiooni viga';
+      const message =
+        storageErr instanceof Error
+          ? storageErr.message
+          : isEn
+            ? 'storage transaction error'
+            : 'salvestusviga';
       return {
         ok: false,
         error: {
           type: 'STORAGE_FAILED',
-          message: `Salvestamine IndexedDB-sse ebaõnnestus: ${message}`
+          message: isEn
+            ? `Could not save to local storage: ${message}`
+            : `Kohalikku mällu salvestamine ebaõnnestus: ${message}`
         }
       };
     }
