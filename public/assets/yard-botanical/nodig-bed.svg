@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" fill="none">
+  <!-- Kaevamisvaba peenar / No-Dig (Layered Cardboard, Compost & Mulch Bed) — KÜLV Nordic botanical style -->
+  <g stroke="#3E5637" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Top rounded mound silhouette -->
+    <path d="M74 268 L138 206 L502 206 L566 268 L566 392 L74 392 Z" fill="#5D4635"/>
+
+    <!-- Top organic mulch surface -->
+    <polygon points="74,268 138,206 502,206 566,268" fill="#BA9766"/>
+
+    <!-- Cutaway front face showing crisp No-Dig layers -->
+    <!-- Layer 1: Surface mulch -->
+    <rect x="74" y="268" width="492" height="28" fill="#C9A875"/>
+    <!-- Layer 2: Rich dark mature compost -->
+    <rect x="74" y="296" width="492" height="44" fill="#4B3829"/>
+    <!-- Subtle compost specks -->
+    <path d="M128 318 L158 318 M236 314 L274 318 M366 320 L402 316 M476 318 L516 318" stroke="#79634F" stroke-width="6"/>
+    <!-- Layer 3: Cardboard weed barrier (warm kraft tan with corrugated wave) -->
+    <rect x="74" y="340" width="492" height="24" fill="#DEC494"/>
+    <path d="M88 352 Q104 344 120 352 T152 352 T184 352 T216 352 T248 352 T280 352 T312 352 T344 352 T376 352 T408 352 T440 352 T472 352 T504 352 T536 352" stroke="#8C6E52" stroke-width="4" fill="none"/>
+    <!-- Layer 4: Undisturbed native soil base -->
+    <rect x="74" y="364" width="492" height="34" rx="4" fill="#79634F"/>
+
+    <!-- Healthy young crops thriving in living soil -->
+    <g>
+      <!-- Left sprout -->
+      <path d="M188 242 C164 214 156 174 184 156 C204 174 206 208 194 242 Z" fill="#4F6B45"/>
+      <path d="M194 240 C212 210 236 192 250 206 C242 230 218 242 194 244 Z" fill="#A9B89A"/>
+      <path d="M186 240 C162 228 144 210 148 192 C168 196 180 218 188 240 Z" fill="#688D56"/>
+
+      <!-- Center vigorous leafy plant -->
+      <path d="M318 240 C296 202 292 156 320 134 C346 156 342 202 324 240 Z" fill="#5D7F4E"/>
+      <path d="M324 238 C346 206 374 184 390 198 C378 226 350 238 324 240 Z" fill="#A9B89A"/>
+      <path d="M316 238 C290 220 268 198 272 178 C294 186 308 210 318 238 Z" fill="#4F6B45"/>
+
+      <!-- Right sprout + warm marigold bloom -->
+      <path d="M452 242 C432 214 426 178 450 162 C470 178 468 212 456 242 Z" fill="#4F6B45"/>
+      <path d="M456 240 C474 214 494 198 506 210 C496 232 476 242 456 242 Z" fill="#688D56"/>
+      <path d="M412 242 L412 192" fill="none"/>
+      <circle cx="412" cy="184" r="14" fill="#E08A3C"/>
+      <circle cx="412" cy="184" r="5" fill="#FFFDF8" stroke-width="4"/>
+    </g>
+  </g>
+</svg>

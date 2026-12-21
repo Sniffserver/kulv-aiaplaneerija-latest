@@ -1,12 +1,14 @@
 import {
   GardenEntity,
   EntityCategory,
+  BedGeometry,
   BedStructure,
   GrowingMethod,
   BedDimensions,
   BedFeatures,
   SoilLayerSpec
 } from '../types';
+import { createPresetBedGeometry } from '../logic/bedGeometryEngine';
 
 export interface EntityPreset {
   id: string;
@@ -40,6 +42,7 @@ export interface EntityPreset {
     type: 'raisedBed' | 'inGroundBed' | 'greenhouse' | 'pot';
     coverType: 'none' | 'greenhouse' | 'fleece' | 'coldFrame';
     calculatedSunHours: number;
+    geometry?: BedGeometry;
     structure?: BedStructure;
     growingMethod?: GrowingMethod;
     dimensions?: BedDimensions;
@@ -806,6 +809,267 @@ export const GARDEN_ENTITY_PRESETS: Record<string, EntityPreset[]> = {
             interiorPathCm: 60,
             lightTransmissionPct: 82
           }
+        }
+      }
+    },
+    {
+      id: 'preset_terraced_bed',
+      name: 'Terrass- / kontuurpeenar',
+      nameEn: 'Terraced / Contour Bed',
+      category: 'bed',
+      subType: 'terraced',
+      subGroup: 'beds',
+      icon: '🪨',
+      description: 'Kallakule rajatav kivi- või puittugiseintega astangpeenar vihmavee pidurdamiseks ja erosiooni vältimiseks',
+      descriptionEn: 'Stepped contour bed with retaining walls for sloped yards, improving water retention and drainage',
+      sunNeed: 'full',
+      companionPlantIds: ['tuumian', 'rosmariin', 'maasikas', 'salat'],
+      companionSummaryEt: 'Ülemistel kuivematel astangutel tüümian ja rosmariin, alumistel maasikas ja salat.',
+      companionSummaryEn: 'Mediterranean herbs thrive on upper dry tiers while strawberries and greens love lower tiers.',
+      defaultWidth: 1.5,
+      defaultLength: 3.6,
+      defaultHeight: 0.55,
+      shapeType: 'rectangle',
+      shadowCasting: false,
+      materialType: 'stone',
+      color: '#8D9586',
+      bedData: {
+        type: 'raisedBed',
+        coverType: 'none',
+        calculatedSunHours: 8.0,
+        structure: 'terraced',
+        growingMethod: 'standard',
+        dimensions: {
+          wallHeightCm: 55,
+          soilDepthCm: 45,
+          slopeDeg: 15,
+          elevationDeltaCm: 70
+        },
+        features: {
+          material: 'stone',
+          accessSides: ['south', 'east', 'west'],
+          terraced: {
+            slopeDeg: 15,
+            elevationDeltaCm: 70,
+            terraceCount: 3,
+            retainingWallMaterial: 'stone',
+            waterFlowDirection: 'south'
+          }
+        },
+        soilLayers: [
+          {
+            id: 'layer_topsoil',
+            type: 'topsoil',
+            labelEt: 'Viljakas kasvumuld',
+            labelEn: 'Fertile topsoil',
+            thicknessCm: 20,
+            color: '#5A4232'
+          },
+          {
+            id: 'layer_compost',
+            type: 'compost',
+            labelEt: 'Kompostikiht',
+            labelEn: 'Compost layer',
+            thicknessCm: 13,
+            color: '#3E2D20'
+          },
+          {
+            id: 'layer_drainage',
+            type: 'drainage',
+            labelEt: 'Killustik / kruusadrenaaž',
+            labelEn: 'Gravel retaining drainage',
+            thicknessCm: 12,
+            color: '#8E8A84'
+          }
+        ]
+      }
+    },
+    {
+      id: 'preset_perennial_bed',
+      name: 'Püsipeenar',
+      nameEn: 'Perennial Bed',
+      category: 'bed',
+      subType: 'perennial',
+      subGroup: 'beds',
+      icon: '🌿',
+      description: 'Sügava multšitud mullaga pikaealine peenar rabarberile, sparglile, murulaugule ja marjadele',
+      descriptionEn: 'Deep mulched multi-year bed for rhubarb, asparagus, perennial herbs, and berry clumps',
+      sunNeed: 'full',
+      companionPlantIds: ['maasikas', 'murulauk', 'kuuslauk'],
+      companionSummaryEt: 'Sobib rabarberi, spargli, maasikate ja mitmeaastaste maitsetaimede püsikohaks.',
+      companionSummaryEn: 'Ideal permanent home for rhubarb, asparagus, strawberries, and perennial herbs.',
+      defaultWidth: 1.5,
+      defaultLength: 3.0,
+      defaultHeight: 0.25,
+      shapeType: 'rectangle',
+      shadowCasting: false,
+      materialType: 'wood',
+      color: '#5C7650',
+      bedData: {
+        type: 'inGroundBed',
+        coverType: 'none',
+        calculatedSunHours: 7.5,
+        structure: 'perennial',
+        growingMethod: 'no-dig',
+        dimensions: {
+          wallHeightCm: 20,
+          soilDepthCm: 45
+        },
+        features: {
+          material: 'wood',
+          accessSides: ['north', 'east', 'south', 'west'],
+          perennial: {
+            plantingYear: new Date().getFullYear(),
+            rootZoneRadiusCm: 50,
+            rootDepthCm: 60,
+            primaryCrops: ['Rabarber', 'Spargel', 'Mustsõstar']
+          }
+        }
+      }
+    },
+    {
+      id: 'preset_nodig_bed',
+      name: 'Kaevamisvaba peenar (No-Dig)',
+      nameEn: 'No-Dig Compost Bed',
+      category: 'bed',
+      subType: 'nodig',
+      subGroup: 'beds',
+      icon: '🍂',
+      description: 'Papi, küpse komposti ja multšiga kaevamisvaba peenar, mis hoiab mullaelustikku ja vähendab umbrohtu',
+      descriptionEn: 'Layered cardboard, compost, and mulch no-dig bed preserving soil biology with minimal weeding',
+      sunNeed: 'full',
+      companionPlantIds: ['salat', 'spinat', 'porgand', 'peet'],
+      companionSummaryEt: 'Kobe huumusrikas kiht annab kiire kasvu salatile, spinatile, peedile ja porgandile.',
+      companionSummaryEn: 'Rich crumbly compost layer accelerates lettuce, spinach, beets, and carrots.',
+      defaultWidth: 1.2,
+      defaultLength: 3.0,
+      defaultHeight: 0.3,
+      shapeType: 'rectangle',
+      shadowCasting: false,
+      materialType: 'soil',
+      color: '#634A36',
+      bedData: {
+        type: 'inGroundBed',
+        coverType: 'none',
+        calculatedSunHours: 8.0,
+        structure: 'ground',
+        growingMethod: 'no-dig',
+        dimensions: {
+          wallHeightCm: 0,
+          soilDepthCm: 35
+        },
+        features: {
+          material: 'soil',
+          accessSides: ['north', 'east', 'south', 'west']
+        },
+        soilLayers: [
+          {
+            id: 'layer_mulch',
+            type: 'mulch',
+            labelEt: 'Orgaaniline multš',
+            labelEn: 'Organic mulch',
+            thicknessCm: 5,
+            color: '#A38258'
+          },
+          {
+            id: 'layer_compost',
+            type: 'compost',
+            labelEt: 'Kompostikiht (No-Dig)',
+            labelEn: 'Compost layer (No-Dig)',
+            thicknessCm: 13,
+            color: '#3E2D20'
+          },
+          {
+            id: 'layer_cardboard',
+            type: 'cardboard',
+            labelEt: 'Papp (umbrohutõke)',
+            labelEn: 'Cardboard weed barrier',
+            thicknessCm: 2,
+            color: '#C2A378'
+          },
+          {
+            id: 'layer_topsoil',
+            type: 'topsoil',
+            labelEt: 'Olemasolev aluspinnas',
+            labelEn: 'Existing native soil',
+            thicknessCm: 15,
+            color: '#6E5540'
+          }
+        ]
+      }
+    },
+    {
+      id: 'preset_square_foot_bed',
+      name: 'Ruutjalapeenar',
+      nameEn: 'Square-Foot Bed',
+      category: 'bed',
+      subType: 'squareFoot',
+      subGroup: 'beds',
+      icon: '⊞',
+      description: '30×30 cm ruutudeks jaotatud kompaktne intensiivpeenar (1,2×1,2 m) maksimaalseks saagiks väikesel pinnal',
+      descriptionEn: 'Compact 1.2×1.2 m intensive raised bed divided into 30×30 cm squares for high-density planting',
+      sunNeed: 'full',
+      companionPlantIds: ['redis', 'salat', 'porgand', 'basiilik'],
+      companionSummaryEt: 'Iga 30×30 cm ruut mahutab nt 16 redist, 4 salatit või 16 porgandit käeulatuses.',
+      companionSummaryEn: 'Each 30×30 cm square neatly fits 16 radishes, 4 lettuces, or 16 carrots within easy reach.',
+      defaultWidth: 1.2,
+      defaultLength: 1.2,
+      defaultHeight: 0.35,
+      shapeType: 'rectangle',
+      shadowCasting: false,
+      materialType: 'wood',
+      color: '#5B764F',
+      bedData: {
+        type: 'raisedBed',
+        coverType: 'none',
+        calculatedSunHours: 8.0,
+        structure: 'raised',
+        growingMethod: 'square-foot',
+        dimensions: {
+          wallHeightCm: 35,
+          soilDepthCm: 35
+        },
+        features: {
+          material: 'larch',
+          accessSides: ['north', 'east', 'south', 'west']
+        }
+      }
+    },
+    {
+      id: 'preset_keyhole_bed',
+      name: 'Võtmeaugupeenar',
+      nameEn: 'Keyhole Compost Bed',
+      category: 'bed',
+      subType: 'keyhole',
+      subGroup: 'beds',
+      icon: '🔑',
+      description: 'Ringikujuline permakultuuripeenar keskmise kompostikorvi ja sisselõikega – toidab ja kastab juuri seestpoolt',
+      descriptionEn: 'Circular permaculture keyhole bed with walk-in notch and central compost core feeding roots outward',
+      sunNeed: 'full',
+      companionPlantIds: ['suvikorvits', 'salat', 'basiilik', 'saialill'],
+      companionSummaryEt: 'Kompostisüdame lähedale toitainehimulised taimed, välisserva madalad salatid ja saialill.',
+      companionSummaryEn: 'Heavy feeders near the central compost basket; leafy greens and calendula along the outer ring.',
+      defaultWidth: 2.4,
+      defaultLength: 2.4,
+      defaultHeight: 0.6,
+      shapeType: 'polygon',
+      shadowCasting: false,
+      materialType: 'stone',
+      color: '#735B45',
+      bedData: {
+        type: 'raisedBed',
+        coverType: 'none',
+        calculatedSunHours: 8.0,
+        geometry: createPresetBedGeometry('keyhole', 2.4, 2.4).geometry,
+        structure: 'raised',
+        growingMethod: 'hugelkultur',
+        dimensions: {
+          wallHeightCm: 60,
+          soilDepthCm: 55
+        },
+        features: {
+          material: 'stone',
+          accessSides: ['north', 'east', 'south', 'west']
         }
       }
     }

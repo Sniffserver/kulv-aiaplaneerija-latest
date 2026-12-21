@@ -76,6 +76,10 @@ export const YardTrashDrawer: React.FC<YardTrashDrawerProps> = ({
                 category={item.category}
                 subType={item.subType}
                 bedType={item.bedData?.type}
+                structure={item.bedData?.structure}
+                growingMethod={item.bedData?.growingMethod}
+                coverType={item.bedData?.coverType}
+                enclosureType={item.bedData?.features?.greenhouseTunnel?.enclosureType}
                 fallbackEmoji={item.icon || '🌱'}
                 size="xs"
               />

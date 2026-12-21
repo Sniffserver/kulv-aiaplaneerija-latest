@@ -293,8 +293,8 @@ describe('bedConstructionEngine', () => {
     expect(matureInsights.perennialStage).toBe('mature_divide');
     expect(matureInsights.perennialCareCuesEn?.length).toBeGreaterThan(0);
 
-    // Ensure all 8 quick presets are defined and resolve cleanly
-    expect(BED_QUICK_PRESETS.length).toBe(8);
+    // Ensure all 14 unified bed quick presets are defined and resolve cleanly
+    expect(BED_QUICK_PRESETS.length).toBe(14);
     for (const preset of BED_QUICK_PRESETS) {
       const spec = resolveComposableBed(
         makeBaseBed({

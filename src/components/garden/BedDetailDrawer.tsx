@@ -127,6 +127,15 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
           <div className="flex items-center gap-3 min-w-0">
             <YardPresetArtwork
               bedType={currentBed?.type}
+              structure={currentBed?.structure}
+              growingMethod={currentBed?.growingMethod}
+              coverType={currentBed?.coverType}
+              enclosureType={currentBed?.features?.greenhouseTunnel?.enclosureType}
+              shapePreset={
+                currentBed?.geometry?.type === 'polygon' && (currentBed.geometry.holes?.length || 0) > 0
+                  ? 'keyhole'
+                  : undefined
+              }
               variant={currentBed ? undefined : 'raised-bed'}
               size="sm"
               data-testid="bed_drawer_header_artwork"

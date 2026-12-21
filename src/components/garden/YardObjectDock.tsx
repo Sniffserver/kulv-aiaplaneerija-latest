@@ -182,9 +182,9 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
     []
   );
 
-  // Quick-add strip presets shown in calm compact mode (Beds & Greenhouse for instant 1-tap adding)
+  // Compact 2-row grid presets showing all 14 bed types for instant 1-tap adding & drag-and-drop
   const quickAddBedPresets = useMemo(
-    () => (GARDEN_ENTITY_PRESETS.beds || []).slice(0, 6),
+    () => GARDEN_ENTITY_PRESETS.beds || [],
     []
   );
 
@@ -335,6 +335,10 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
               subType={preset.subType}
               subGroup={preset.subGroup}
               bedType={preset.bedData?.type}
+              structure={preset.bedData?.structure}
+              growingMethod={preset.bedData?.growingMethod}
+              coverType={preset.bedData?.coverType}
+              enclosureType={preset.bedData?.features?.greenhouseTunnel?.enclosureType}
               fallbackEmoji={preset.icon}
               size="md"
               data-testid={`preset_artwork_${preset.id}`}
@@ -448,7 +452,8 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
             {language === 'en' ? 'Add to garden' : 'Lisa aeda'}
           </span>
           <span className="hidden sm:inline text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-            · {unifiedGrowingPresets.length} {language === 'en' ? 'presets' : 'malli'}
+            · {quickAddBedPresets.length} {language === 'en' ? 'bed types' : 'peenratüüpi'} · {unifiedGrowingPresets.length}{' '}
+            {language === 'en' ? 'presets' : 'malli'}
           </span>
         </div>
 
@@ -496,11 +501,11 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
         </div>
       </div>
 
-      {/* Compact Single-Row Quick-Add Strip (keeps 2D garden canvas above the fold!) */}
+      {/* Compact 2-Row Grid of All Bed Types (keeps 2D garden canvas immediately above the fold) */}
       {!isCollapsed && !isCatalogExpanded && (
         <div
           data-testid="dock_compact_strip"
-          className="px-3 py-2 flex items-center gap-2 overflow-x-auto bg-[var(--kulv-surface,#FFFDF8)]"
+          className="px-3 py-2.5 grid grid-rows-2 grid-flow-col auto-cols-[minmax(196px,max-content)] gap-2 overflow-x-auto bg-[var(--kulv-surface,#FFFDF8)]"
         >
           {quickAddBedPresets.map((preset) => {
             const title = getPresetTitle(preset, language);
@@ -510,23 +515,31 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                 draggable
                 onDragStart={(e) => onDragStartPreset && onDragStartPreset(e, preset)}
                 data-testid={`preset_card_${preset.id}`}
-                className="inline-flex items-center gap-2 pl-2 pr-1 py-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55 hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 transition-colors"
+                className="inline-flex items-center justify-between gap-2 pl-2 pr-1 py-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55 hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 transition-colors"
               >
-                <YardPresetArtwork
-                  presetId={preset.id}
-                  category={preset.category}
-                  subType={preset.subType}
-                  subGroup={preset.subGroup}
-                  bedType={preset.bedData?.type}
-                  fallbackEmoji={preset.icon}
-                  size="sm"
-                  data-testid={`compact_artwork_${preset.id}`}
-                />
-                <div className="flex flex-col leading-tight cursor-grab">
-                  <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap">{title}</span>
-                  <span className="text-[10px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
-                    {preset.defaultWidth}×{preset.defaultLength} m
-                  </span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <YardPresetArtwork
+                    presetId={preset.id}
+                    category={preset.category}
+                    subType={preset.subType}
+                    subGroup={preset.subGroup}
+                    bedType={preset.bedData?.type}
+                    structure={preset.bedData?.structure}
+                    growingMethod={preset.bedData?.growingMethod}
+                    coverType={preset.bedData?.coverType}
+                    enclosureType={preset.bedData?.features?.greenhouseTunnel?.enclosureType}
+                    fallbackEmoji={preset.icon}
+                    size="sm"
+                    data-testid={`compact_artwork_${preset.id}`}
+                  />
+                  <div className="flex flex-col leading-tight cursor-grab min-w-0">
+                    <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap truncate max-w-[148px]">
+                      {title}
+                    </span>
+                    <span className="text-[10px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
+                      {preset.defaultWidth}×{preset.defaultLength} m
+                    </span>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -534,7 +547,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                   data-testid={`preset_add_${preset.id}`}
                   title={language === 'en' ? `Add to garden: ${title}` : `Lisa aeda: ${title}`}
                   aria-label={language === 'en' ? `Add ${title}` : `Lisa ${title}`}
-                  className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-button-text,#FFFFFF)] flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+                  className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-button-text,#FFFFFF)] flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
                 >
                   <Plus size={16} aria-hidden="true" />
                 </button>

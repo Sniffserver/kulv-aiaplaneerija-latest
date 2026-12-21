@@ -9,7 +9,12 @@ import {
   GrowingMethod,
   SoilLayerSpec
 } from '../types';
-import { computeGeometryMetrics, GeometryMetrics, resolveBedGeometry } from './bedGeometryEngine';
+import {
+  BedShapePresetId,
+  computeGeometryMetrics,
+  GeometryMetrics,
+  resolveBedGeometry
+} from './bedGeometryEngine';
 
 export interface ResolvedBedSpec {
   id: string;
@@ -72,6 +77,7 @@ export interface BedQuickPreset {
   coverType: GardenBed['coverType'];
   defaultWidth: number;
   defaultLength: number;
+  defaultShapePreset?: BedShapePresetId;
   structure: BedStructure;
   growingMethod: GrowingMethod;
   dimensions: BedDimensions;
@@ -534,104 +540,31 @@ export function calculateSpecializedBedInsights(
 export const BED_QUICK_PRESETS: BedQuickPreset[] = [
   {
     id: 'raised',
-    labelEt: 'Kõrgpeenar',
-    labelEn: 'Raised Bed',
-    subtitleEt: 'Puitraam, 35 cm muld',
-    subtitleEn: 'Timber frame, 35 cm soil',
+    labelEt: 'Puidust kõrgpeenar',
+    labelEn: 'Wooden Raised Bed',
+    subtitleEt: 'Puitraam, 35–40 cm muld',
+    subtitleEn: 'Timber frame, 35–40 cm soil',
     legacyType: 'raisedBed',
     coverType: 'none',
     defaultWidth: 1.2,
     defaultLength: 2.4,
+    defaultShapePreset: 'rectangle',
     structure: 'raised',
     growingMethod: 'standard',
     dimensions: { wallHeightCm: 35, soilDepthCm: 35 },
     features: { material: 'larch', accessSides: ['north', 'east', 'south', 'west'] }
   },
   {
-    id: 'ground',
-    labelEt: 'Maapinnapeenar',
-    labelEn: 'Ground Bed',
-    subtitleEt: 'Vaod ja read otse maapinnal',
-    subtitleEn: 'Furrows & rows in native soil',
-    legacyType: 'inGroundBed',
-    coverType: 'none',
-    defaultWidth: 1.4,
-    defaultLength: 3.5,
-    structure: 'ground',
-    growingMethod: 'standard',
-    dimensions: { wallHeightCm: 0, soilDepthCm: 30 },
-    features: {
-      material: 'soil',
-      accessSides: ['north', 'east', 'south', 'west'],
-      ground: { furrowCount: 4, furrowOrientation: 'lengthwise', rowSpacingCm: 35 }
-    }
-  },
-  {
-    id: 'mound',
-    labelEt: 'Kühm- / vallpeenar',
-    labelEn: 'Mounded Bed',
-    subtitleEt: 'Raamita nõlvaga mullavall',
-    subtitleEn: 'Unframed sloped soil mound',
-    legacyType: 'inGroundBed',
-    coverType: 'none',
-    defaultWidth: 1.4,
-    defaultLength: 3.0,
-    structure: 'mound',
-    growingMethod: 'no-dig',
-    dimensions: { wallHeightCm: 40, soilDepthCm: 40, moundSlopeDeg: 35, moundProfile: 'trapezoid' },
-    features: { material: 'soil', accessSides: ['north', 'east', 'south', 'west'] }
-  },
-  {
-    id: 'hugelkultur',
-    labelEt: 'Hügelkultur-peenar',
-    labelEn: 'Hügelkultur Bed',
-    subtitleEt: 'Puit, oksad, kompost, muld',
-    subtitleEn: 'Logs, branches, compost, soil',
-    legacyType: 'raisedBed',
-    coverType: 'none',
-    defaultWidth: 1.4,
-    defaultLength: 3.0,
-    structure: 'mound',
-    growingMethod: 'hugelkultur',
-    dimensions: { wallHeightCm: 65, soilDepthCm: 65, moundSlopeDeg: 40, moundProfile: 'dome' },
-    features: { material: 'wattle', accessSides: ['north', 'east', 'south', 'west'] }
-  },
-  {
-    id: 'coldFrame',
-    labelEt: 'Külmraamiga peenar',
-    labelEn: 'Cold Frame Bed',
-    subtitleEt: 'Avatav kaas, +3.5 °C kevadel',
-    subtitleEn: 'Hinged glazed lid, +3.5 °C',
-    legacyType: 'raisedBed',
-    coverType: 'coldFrame',
-    defaultWidth: 1.2,
-    defaultLength: 2.0,
-    structure: 'raised',
-    growingMethod: 'standard',
-    dimensions: { wallHeightCm: 40, soilDepthCm: 35 },
-    features: {
-      material: 'larch',
-      coverEnabled: true,
-      accessSides: ['south', 'east', 'west'],
-      coldFrame: {
-        lidMaterial: 'polycarbonate',
-        ventilationState: 'vented',
-        lidOpenAngleDeg: 24,
-        rearHeightCm: 50,
-        frontHeightCm: 32
-      }
-    }
-  },
-  {
     id: 'greenhouse',
-    labelEt: 'Kasvuhoone / tunnel',
-    labelEn: 'Greenhouse / Tunnel',
-    subtitleEt: 'Sisemine peenar, kastmine',
-    subtitleEn: 'Covered bed, venting & light',
+    labelEt: 'Kasvuhoone',
+    labelEn: 'Polycarbonate Greenhouse',
+    subtitleEt: 'Sisemine peenar, +3–6 °C soojus',
+    subtitleEn: 'Covered warm bed, venting & light',
     legacyType: 'greenhouse',
     coverType: 'greenhouse',
     defaultWidth: 2.4,
     defaultLength: 4.0,
+    defaultShapePreset: 'rectangle',
     structure: 'raised',
     growingMethod: 'standard',
     dimensions: { wallHeightCm: 30, soilDepthCm: 35 },
@@ -650,15 +583,153 @@ export const BED_QUICK_PRESETS: BedQuickPreset[] = [
     }
   },
   {
+    id: 'coldFrame',
+    labelEt: 'Külmkasvuhoone / Lava',
+    labelEn: 'Cold Frame Bed',
+    subtitleEt: 'Avatav kaas, +3,5 °C kevadel',
+    subtitleEn: 'Hinged glazed lid, +3.5 °C',
+    legacyType: 'raisedBed',
+    coverType: 'coldFrame',
+    defaultWidth: 1.2,
+    defaultLength: 2.0,
+    defaultShapePreset: 'rectangle',
+    structure: 'raised',
+    growingMethod: 'standard',
+    dimensions: { wallHeightCm: 40, soilDepthCm: 35 },
+    features: {
+      material: 'larch',
+      coverEnabled: true,
+      accessSides: ['south', 'east', 'west'],
+      coldFrame: {
+        lidMaterial: 'polycarbonate',
+        ventilationState: 'vented',
+        lidOpenAngleDeg: 24,
+        rearHeightCm: 50,
+        frontHeightCm: 32
+      }
+    }
+  },
+  {
+    id: 'polytunnel',
+    labelEt: 'Kiletunnel / Kaarkasvuhoone',
+    labelEn: 'Polytunnel / Hoop House',
+    subtitleEt: 'Kerge kaarkarkass, raamita muld',
+    subtitleEn: 'Lightweight hoop tunnel on soil',
+    legacyType: 'inGroundBed',
+    coverType: 'greenhouse',
+    defaultWidth: 2.5,
+    defaultLength: 4.0,
+    defaultShapePreset: 'rectangle',
+    structure: 'ground',
+    growingMethod: 'standard',
+    dimensions: { wallHeightCm: 0, soilDepthCm: 30 },
+    features: {
+      material: 'soil',
+      coverEnabled: true,
+      accessSides: ['south'],
+      greenhouseTunnel: {
+        enclosureType: 'polytunnel',
+        roofVentilation: true,
+        interiorPathCm: 60,
+        lightTransmissionPct: 82
+      }
+    }
+  },
+  {
+    id: 'ground',
+    labelEt: 'Avamaapeenar',
+    labelEn: 'In-Ground Row Bed',
+    subtitleEt: 'Vaod ja read otse maapinnal',
+    subtitleEn: 'Furrows & rows in native soil',
+    legacyType: 'inGroundBed',
+    coverType: 'none',
+    defaultWidth: 1.4,
+    defaultLength: 3.5,
+    defaultShapePreset: 'rectangle',
+    structure: 'ground',
+    growingMethod: 'standard',
+    dimensions: { wallHeightCm: 0, soilDepthCm: 30 },
+    features: {
+      material: 'soil',
+      accessSides: ['north', 'east', 'south', 'west'],
+      ground: { furrowCount: 4, furrowOrientation: 'lengthwise', rowSpacingCm: 35 }
+    }
+  },
+  {
+    id: 'nodig',
+    labelEt: 'Kaevamisvaba peenar (No-Dig)',
+    labelEn: 'No-Dig Compost Bed',
+    subtitleEt: 'Papp, kompost ja multš ilma kaevamata',
+    subtitleEn: 'Cardboard, compost & mulch layers',
+    legacyType: 'inGroundBed',
+    coverType: 'none',
+    defaultWidth: 1.2,
+    defaultLength: 3.0,
+    defaultShapePreset: 'rectangle',
+    structure: 'ground',
+    growingMethod: 'no-dig',
+    dimensions: { wallHeightCm: 0, soilDepthCm: 35 },
+    features: { material: 'soil', accessSides: ['north', 'east', 'south', 'west'] }
+  },
+  {
+    id: 'squareFoot',
+    labelEt: 'Ruutjalapeenar',
+    labelEn: 'Square-Foot Bed',
+    subtitleEt: '30×30 cm ruudud väikesel pinnal',
+    subtitleEn: '30×30 cm intensive planting grid',
+    legacyType: 'raisedBed',
+    coverType: 'none',
+    defaultWidth: 1.2,
+    defaultLength: 1.2,
+    defaultShapePreset: 'square',
+    structure: 'raised',
+    growingMethod: 'square-foot',
+    dimensions: { wallHeightCm: 35, soilDepthCm: 35 },
+    features: { material: 'larch', accessSides: ['north', 'east', 'south', 'west'] }
+  },
+  {
+    id: 'hugelkultur',
+    labelEt: 'Soojapeenar / Hügelkultur',
+    labelEn: 'Hügelkultur Mound Bed',
+    subtitleEt: 'Puitpalgid, oksad, kompost, muld',
+    subtitleEn: 'Logs, branches, compost, topsoil',
+    legacyType: 'inGroundBed',
+    coverType: 'none',
+    defaultWidth: 1.5,
+    defaultLength: 3.5,
+    defaultShapePreset: 'rectangle',
+    structure: 'mound',
+    growingMethod: 'hugelkultur',
+    dimensions: { wallHeightCm: 65, soilDepthCm: 65, moundSlopeDeg: 40, moundProfile: 'dome' },
+    features: { material: 'soil', accessSides: ['north', 'east', 'south', 'west'] }
+  },
+  {
+    id: 'keyhole',
+    labelEt: 'Võtmeaugupeenar',
+    labelEn: 'Keyhole Compost Bed',
+    subtitleEt: 'Ringpeenar keskmise kompostikorviga',
+    subtitleEn: 'Circular bed with central compost core',
+    legacyType: 'raisedBed',
+    coverType: 'none',
+    defaultWidth: 2.4,
+    defaultLength: 2.4,
+    defaultShapePreset: 'keyhole',
+    structure: 'raised',
+    growingMethod: 'hugelkultur',
+    dimensions: { wallHeightCm: 60, soilDepthCm: 55 },
+    features: { material: 'stone', accessSides: ['north', 'east', 'south', 'west'] }
+  },
+  {
     id: 'terraced',
     labelEt: 'Terrass- / kontuurpeenar',
-    labelEn: 'Terraced / Contour',
-    subtitleEt: 'Kallakule, tugiseintega',
+    labelEn: 'Terraced / Contour Bed',
+    subtitleEt: 'Kallakule, tugiseintega astangud',
     subtitleEn: 'Sloped terrain retaining tiers',
     legacyType: 'raisedBed',
     coverType: 'none',
     defaultWidth: 1.5,
     defaultLength: 3.6,
+    defaultShapePreset: 'rectangle',
     structure: 'terraced',
     growingMethod: 'standard',
     dimensions: { wallHeightCm: 55, soilDepthCm: 45, slopeDeg: 15, elevationDeltaCm: 70 },
@@ -678,12 +749,13 @@ export const BED_QUICK_PRESETS: BedQuickPreset[] = [
     id: 'perennial',
     labelEt: 'Püsipeenar',
     labelEn: 'Perennial Bed',
-    subtitleEt: 'Rabarber, spargel, marjad',
-    subtitleEn: 'Rhubarb, asparagus, berries',
+    subtitleEt: 'Rabarber, spargel, püsikmarjad',
+    subtitleEn: 'Rhubarb, asparagus, berry clumps',
     legacyType: 'inGroundBed',
     coverType: 'none',
     defaultWidth: 1.5,
     defaultLength: 3.0,
+    defaultShapePreset: 'rectangle',
     structure: 'perennial',
     growingMethod: 'no-dig',
     dimensions: { wallHeightCm: 20, soilDepthCm: 45 },
@@ -697,5 +769,53 @@ export const BED_QUICK_PRESETS: BedQuickPreset[] = [
         primaryCrops: ['Rabarber', 'Spargel', 'Mustsõstar']
       }
     }
+  },
+  {
+    id: 'tall',
+    labelEt: 'Jalgadel kõrgpeenar',
+    labelEn: 'Elevated Tall Raised Bed',
+    subtitleEt: 'Seljasõbralik laudpeenar terrassile',
+    subtitleEn: 'Ergonomic planter on legs for patios',
+    legacyType: 'raisedBed',
+    coverType: 'none',
+    defaultWidth: 0.6,
+    defaultLength: 1.2,
+    defaultShapePreset: 'rectangle',
+    structure: 'tall',
+    growingMethod: 'standard',
+    dimensions: { wallHeightCm: 25, soilDepthCm: 25, legHeightCm: 60 },
+    features: { material: 'larch', accessSides: ['north', 'east', 'south', 'west'] }
+  },
+  {
+    id: 'pot',
+    labelEt: 'Terrassikast / Pott',
+    labelEn: 'Patio Planter Box',
+    subtitleEt: 'Mobiilne kast ürtidele ja tomatile',
+    subtitleEn: 'Compact patio box for herbs & tomatoes',
+    legacyType: 'pot',
+    coverType: 'none',
+    defaultWidth: 0.8,
+    defaultLength: 1.2,
+    defaultShapePreset: 'rectangle',
+    structure: 'container',
+    growingMethod: 'standard',
+    dimensions: { wallHeightCm: 45, soilDepthCm: 40 },
+    features: { material: 'wood', accessSides: ['north', 'east', 'south', 'west'] }
+  },
+  {
+    id: 'vertical',
+    labelEt: 'Vertikaalpeenar / Maasikatorn',
+    labelEn: 'Vertical Bed / Strawberry Tower',
+    subtitleEt: 'Korruseline kasvutorn väikeaeda',
+    subtitleEn: 'Multi-tier tower for berries & herbs',
+    legacyType: 'pot',
+    coverType: 'none',
+    defaultWidth: 0.6,
+    defaultLength: 0.6,
+    defaultShapePreset: 'circle',
+    structure: 'vertical',
+    growingMethod: 'standard',
+    dimensions: { wallHeightCm: 120, soilDepthCm: 90 },
+    features: { material: 'wood', accessSides: ['north', 'east', 'south', 'west'] }
   }
 ];

@@ -92,6 +92,16 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                 category={selectedEntity.category}
                 subType={selectedEntity.subType}
                 bedType={selectedEntity.bedData?.type}
+                structure={selectedEntity.bedData?.structure}
+                growingMethod={selectedEntity.bedData?.growingMethod}
+                coverType={selectedEntity.bedData?.coverType}
+                enclosureType={selectedEntity.bedData?.features?.greenhouseTunnel?.enclosureType}
+                shapePreset={
+                  selectedEntity.bedData?.geometry?.type === 'polygon' &&
+                  (selectedEntity.bedData.geometry.holes?.length || 0) > 0
+                    ? 'keyhole'
+                    : undefined
+                }
                 fallbackEmoji={selectedEntity.icon || '🌱'}
                 size="md"
                 data-testid="inspector_selected_artwork"

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" fill="none">
+  <!-- Terrassikast / Pott (Patio Planter Box & Terracotta Pot) — KÜLV Nordic botanical style -->
+  <g stroke="#3E5637" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Wooden patio planter box (left-center) -->
+    <polygon points="78,246 392,246 376,396 94,396" fill="#7D5E45"/>
+    <!-- Plank lines -->
+    <line x1="84" y1="296" x2="386" y2="296"/>
+    <line x1="89" y1="346" x2="381" y2="346"/>
+    <!-- Corner trim posts -->
+    <rect x="68" y="232" width="32" height="172" rx="4" fill="#A9B89A"/>
+    <rect x="370" y="232" width="32" height="172" rx="4" fill="#A9B89A"/>
+    <!-- Top wooden rim -->
+    <polygon points="64,232 108,196 364,196 406,232" fill="#9A7858"/>
+    <!-- Soil inside planter box -->
+    <polygon points="104,230 132,208 340,208 368,230" fill="#5D4635"/>
+
+    <!-- Lush herbs & cherry tomatoes inside planter box -->
+    <g>
+      <!-- Basil left -->
+      <path d="M162 224 C140 198 122 178 134 150 C156 160 168 188 164 224 Z" fill="#4F6B45"/>
+      <path d="M164 222 C178 190 202 168 218 178 C210 204 190 220 166 224 Z" fill="#688D56"/>
+      <path d="M162 214 C158 176 162 138 178 124 C192 146 186 184 166 218 Z" fill="#5D7F4E"/>
+
+      <!-- Cherry tomato stem center-right -->
+      <path d="M276 224 L276 112" fill="none"/>
+      <path d="M276 196 C250 184 232 166 238 148 C258 156 270 174 276 196 Z" fill="#4F6B45"/>
+      <path d="M276 172 C302 158 324 146 330 164 C314 180 296 182 276 172 Z" fill="#A9B89A"/>
+      <path d="M276 138 C254 124 246 102 260 92 C276 104 280 120 276 138 Z" fill="#688D56"/>
+      <path d="M276 130 C298 112 318 106 322 124 C306 138 290 138 276 130 Z" fill="#4F6B45"/>
+      <!-- Cherry tomatoes -->
+      <circle cx="248" cy="186" r="15" fill="#C9543F"/>
+      <circle cx="308" cy="184" r="14" fill="#C9543F"/>
+      <circle cx="292" cy="148" r="13" fill="#E08A3C"/>
+    </g>
+
+    <!-- Companion round terracotta pot on right -->
+    <g>
+      <polygon points="430,278 558,278 540,404 448,404" fill="#D47E3E"/>
+      <rect x="418" y="252" width="152" height="30" rx="8" fill="#E08A3C"/>
+      <ellipse cx="494" cy="252" rx="64" ry="12" fill="#5D4635"/>
+      <!-- Rosemary / thyme sprigs -->
+      <path d="M494 252 C484 218 468 188 462 162" fill="none"/>
+      <path d="M494 252 C496 212 498 178 504 148" fill="none"/>
+      <path d="M494 252 C510 220 526 196 540 174" fill="none"/>
+      <path d="M462 162 C448 174 446 192 464 202 C476 190 476 174 462 162 Z" fill="#A9B89A"/>
+      <path d="M504 148 C488 164 488 184 504 196 C518 182 518 162 504 148 Z" fill="#4F6B45"/>
+      <path d="M540 174 C522 184 518 202 532 214 C546 204 550 188 540 174 Z" fill="#688D56"/>
+    </g>
+  </g>
+</svg>

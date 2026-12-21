@@ -166,6 +166,20 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
             category={entity.category}
             subType={entity.subType}
             bedType={bed?.type || entity.bedData?.type}
+            structure={bed?.structure || entity.bedData?.structure}
+            growingMethod={bed?.growingMethod || entity.bedData?.growingMethod}
+            coverType={bed?.coverType || entity.bedData?.coverType}
+            enclosureType={
+              bed?.features?.greenhouseTunnel?.enclosureType ||
+              entity.bedData?.features?.greenhouseTunnel?.enclosureType
+            }
+            shapePreset={
+              (bed?.geometry?.type === 'polygon' && (bed.geometry.holes?.length || 0) > 0) ||
+              (entity.bedData?.geometry?.type === 'polygon' &&
+                (entity.bedData.geometry.holes?.length || 0) > 0)
+                ? 'keyhole'
+                : undefined
+            }
             fallbackEmoji={entity.icon || '🌱'}
             size="md"
             data-testid="bed_inspector_artwork"

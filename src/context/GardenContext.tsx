@@ -1517,6 +1517,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               plantings: [],
               calculatedSunHours: preset.bedData?.calculatedSunHours ?? 8.0,
               notes: preset.description,
+              geometry: preset.bedData?.geometry ? { ...preset.bedData.geometry } : undefined,
               structure: preset.bedData?.structure,
               growingMethod: preset.bedData?.growingMethod,
               dimensions: preset.bedData?.dimensions ? { ...preset.bedData.dimensions } : undefined,

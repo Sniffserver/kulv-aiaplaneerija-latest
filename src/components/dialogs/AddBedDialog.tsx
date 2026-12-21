@@ -5,6 +5,7 @@ import { useGarden } from '../../context/GardenContext';
 import { BED_QUICK_PRESETS, getDefaultSoilLayers } from '../../logic/bedConstructionEngine';
 import { BedShapePresetId, createPresetBedGeometry } from '../../logic/bedGeometryEngine';
 import { canAddAnotherBed, getClientEntitlements } from '../../lib/entitlements';
+import { YardPresetArtwork } from '../garden/YardPresetArtwork';
 import {
   clearBedDraft,
   formatEstonianDecimal,
@@ -166,6 +167,9 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
     setSelectedPresetId(presetId);
     setType(preset.legacyType);
     setCoverType(preset.coverType);
+    if (preset.defaultShapePreset) {
+      setShapePreset(preset.defaultShapePreset);
+    }
     setWidthStr(formatEstonianDecimal(preset.defaultWidth, isEn ? 'en' : 'et'));
     setLengthStr(formatEstonianDecimal(preset.defaultLength, isEn ? 'en' : 'et'));
     setDimensionError(null);
@@ -387,12 +391,17 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                 />
               </label>
 
-              {/* Composable Ready-Made Bed Types */}
+              {/* Composable Ready-Made Bed Types (All 14 unified types with botanical icons) */}
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-                  {isEn ? 'Ready-made bed type' : 'Valmis peenratüüp'}
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                    {isEn ? 'Ready-made bed type' : 'Valmis peenratüüp'}
+                  </span>
+                  <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                    {BED_QUICK_PRESETS.length} {isEn ? 'types' : 'tüüpi'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[268px] overflow-y-auto pr-0.5">
                   {BED_QUICK_PRESETS.map((preset) => {
                     const isSelected = preset.id === selectedPresetId;
                     return (
@@ -402,22 +411,41 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                         aria-pressed={isSelected}
                         data-testid={`add_bed_preset_${preset.id}`}
                         onClick={() => handleSelectPreset(preset.id)}
-                        className={`kulv-spring-press min-h-[52px] px-3 py-2 rounded-xl border text-left flex flex-col gap-0.5 cursor-pointer ${FOCUS_RING_CLASS} ${
+                        className={`kulv-spring-press min-h-[56px] px-2.5 py-2 rounded-xl border text-left flex items-center gap-2.5 cursor-pointer ${FOCUS_RING_CLASS} ${
                           isSelected
                             ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                             : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
                         }`}
                       >
-                        <span className="text-xs font-bold">
-                          {isEn ? preset.labelEn || preset.labelEt : preset.labelEt}
-                        </span>
-                        <span
-                          className={`text-[11px] ${
-                            isSelected ? 'opacity-90' : 'text-[var(--kulv-text-muted,#5F675A)]'
-                          }`}
-                        >
-                          {isEn ? preset.subtitleEn || preset.subtitleEt : preset.subtitleEt}
-                        </span>
+                        <YardPresetArtwork
+                          presetId={preset.id}
+                          category="bed"
+                          bedType={preset.legacyType}
+                          structure={preset.structure}
+                          growingMethod={preset.growingMethod}
+                          coverType={preset.coverType}
+                          enclosureType={preset.features.greenhouseTunnel?.enclosureType}
+                          shapePreset={preset.defaultShapePreset}
+                          size="sm"
+                          data-testid={`add_bed_preset_artwork_${preset.id}`}
+                          className={
+                            isSelected
+                              ? 'rounded-md bg-[var(--kulv-surface,#FFFDF8)]/90 p-0.5'
+                              : undefined
+                          }
+                        />
+                        <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                          <span className="text-xs font-bold leading-snug truncate">
+                            {isEn ? preset.labelEn || preset.labelEt : preset.labelEt}
+                          </span>
+                          <span
+                            className={`text-[11px] leading-snug truncate ${
+                              isSelected ? 'opacity-90' : 'text-[var(--kulv-text-muted,#5F675A)]'
+                            }`}
+                          >
+                            {isEn ? preset.subtitleEn || preset.subtitleEt : preset.subtitleEt}
+                          </span>
+                        </div>
                       </button>
                     );
                   })}

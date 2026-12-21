@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" fill="none">
+  <!-- Püsipeenar (Perennial Bed: rhubarb, asparagus & berries) — KÜLV Nordic botanical style -->
+  <g stroke="#3E5637" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Low rounded stone & timber border -->
+    <polygon points="74,300 132,238 508,238 566,300 566,386 74,386" fill="#7D5E45"/>
+    <rect x="74" y="300" width="492" height="86" rx="8" fill="#8C6E52"/>
+    <line x1="74" y1="344" x2="566" y2="344"/>
+
+    <!-- Warm bark/straw mulch top layer -->
+    <polygon points="94,300 144,250 496,250 546,300" fill="#BA9766"/>
+    <!-- Subtle mulch texture strokes -->
+    <path d="M168 278 L214 274 M296 286 L346 282 M424 274 L468 278" stroke="#6E5540" stroke-width="5"/>
+
+    <!-- Left: Rhubarb red-terracotta stalks + broad scalloped leaves -->
+    <g>
+      <path d="M196 284 C180 238 156 206 144 176" stroke="#C9543F" stroke-width="14"/>
+      <path d="M196 284 C180 238 156 206 144 176" stroke="#3E5637" stroke-width="4"/>
+      <path d="M210 284 C206 232 210 192 224 152" stroke="#C9543F" stroke-width="14"/>
+      <path d="M210 284 C206 232 210 192 224 152" stroke="#3E5637" stroke-width="4"/>
+
+      <!-- Broad rhubarb leaf 1 -->
+      <path d="M144 176 C100 174 78 142 98 114 C118 86 168 88 186 122 C196 144 178 176 144 176 Z" fill="#4F6B45"/>
+      <path d="M144 174 L132 118" stroke="#3E5637" stroke-width="6"/>
+      <!-- Broad rhubarb leaf 2 -->
+      <path d="M224 152 C190 144 180 104 208 82 C238 62 282 82 284 118 C286 144 256 160 224 152 Z" fill="#688D56"/>
+      <path d="M224 150 L242 96" stroke="#3E5637" stroke-width="6"/>
+    </g>
+
+    <!-- Center: Asparagus spears rising cleanly -->
+    <g>
+      <path d="M322 284 L322 146" stroke="#5D7F4E" stroke-width="14"/>
+      <path d="M322 132 L310 162 L334 162 Z" fill="#4F6B45"/>
+      <path d="M352 284 L356 172" stroke="#688D56" stroke-width="12"/>
+      <path d="M356 158 L346 184 L366 184 Z" fill="#A9B89A"/>
+      <path d="M294 284 L290 184" stroke="#5D7F4E" stroke-width="12"/>
+      <path d="M290 170 L280 196 L300 196 Z" fill="#4F6B45"/>
+    </g>
+
+    <!-- Right: Perennial berry shrub / currant sprigs -->
+    <g>
+      <path d="M446 284 C432 238 418 202 412 162" fill="none"/>
+      <path d="M446 284 C456 234 468 194 484 156" fill="none"/>
+      <path d="M412 162 C384 154 378 122 406 112 C426 118 432 142 412 162 Z" fill="#5D7F4E"/>
+      <path d="M484 156 C462 136 472 104 502 108 C520 124 510 152 484 156 Z" fill="#4F6B45"/>
+      <path d="M452 214 C478 196 508 194 514 214 C498 232 472 230 452 214 Z" fill="#A9B89A"/>
+      <!-- Hanging berry cluster -->
+      <circle cx="440" cy="202" r="11" fill="#C9543F"/>
+      <circle cx="464" cy="216" r="11" fill="#C9543F"/>
+      <circle cx="446" cy="232" r="11" fill="#E08A3C"/>
+    </g>
+
+    <!-- Rounded natural edging stones along base -->
+    <ellipse cx="114" cy="382" rx="34" ry="18" fill="#A9B89A"/>
+    <ellipse cx="186" cy="386" rx="36" ry="16" fill="#B8C7AA"/>
+    <ellipse cx="458" cy="386" rx="36" ry="16" fill="#A9B89A"/>
+    <ellipse cx="528" cy="382" rx="34" ry="18" fill="#B8C7AA"/>
+  </g>
+</svg>

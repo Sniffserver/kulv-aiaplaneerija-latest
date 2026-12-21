@@ -116,6 +116,19 @@ describe('Round 25 — Yard Planner HUD, Toolbar, Dock, Inspectors & Transparent
     expect(resolveYardArtworkVariant({ subGroup: 'herbs_flowers' })).toBe('herb-cluster');
     expect(resolveYardArtworkVariant({ category: 'bed', subType: 'raised_bed' })).toBe('raised-bed');
     expect(resolveYardArtworkVariant({ category: 'structure', subType: 'compost' })).toBe('garden-plot');
+    // Dedicated botanical icons for every specialized bed type
+    expect(resolveYardArtworkVariant({ coverType: 'coldFrame' })).toBe('cold-frame');
+    expect(resolveYardArtworkVariant({ structure: 'mound', growingMethod: 'hugelkultur' })).toBe('hugelkultur-bed');
+    expect(resolveYardArtworkVariant({ enclosureType: 'polytunnel' })).toBe('polytunnel');
+    expect(resolveYardArtworkVariant({ structure: 'terraced' })).toBe('terraced-bed');
+    expect(resolveYardArtworkVariant({ shapePreset: 'keyhole' })).toBe('keyhole-bed');
+    expect(resolveYardArtworkVariant({ structure: 'vertical' })).toBe('vertical-tower');
+    expect(resolveYardArtworkVariant({ structure: 'tall' })).toBe('tall-raised-bed');
+    expect(resolveYardArtworkVariant({ structure: 'perennial', growingMethod: 'no-dig' })).toBe('perennial-bed');
+    expect(resolveYardArtworkVariant({ structure: 'ground', growingMethod: 'no-dig' })).toBe('nodig-bed');
+    expect(resolveYardArtworkVariant({ structure: 'raised', growingMethod: 'square-foot' })).toBe('square-foot-bed');
+    expect(resolveYardArtworkVariant({ bedType: 'pot' })).toBe('planter-pot');
+    expect(resolveYardArtworkVariant({ bedType: 'inGroundBed', structure: 'ground' })).toBe('inground-bed');
 
     render(
       <YardPresetArtwork
@@ -247,9 +260,15 @@ describe('Round 25 — Yard Planner HUD, Toolbar, Dock, Inspectors & Transparent
       />
     );
 
-    // Compact quick-add strip renders transparent botanical artwork
-    const compactImages = container.querySelectorAll('img[data-artwork-variant]');
-    expect(compactImages.length).toBeGreaterThan(0);
+    // Compact 2-row quick-add grid renders all 14 bed types with 14 distinct transparent botanical artworks
+    const compactStrip = screen.getByTestId('dock_compact_strip');
+    expect(compactStrip.className).toContain('grid-rows-2');
+    const compactImages = compactStrip.querySelectorAll('img[data-artwork-variant]');
+    expect(compactImages.length).toBe(14);
+    const uniqueVariants = new Set(
+      Array.from(compactImages).map((img) => img.getAttribute('data-artwork-variant'))
+    );
+    expect(uniqueVariants.size).toBe(14);
 
     // Expand full catalog
     fireEvent.click(screen.getByTestId('dock_expand_catalog_btn'));

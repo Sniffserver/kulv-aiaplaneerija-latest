@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" fill="none">
+  <!-- Jalgadel kõrgpeenar (Elevated Tall Raised Bed on Legs) — KÜLV Nordic botanical style -->
+  <g stroke="#3E5637" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Back timber legs -->
+    <rect x="132" y="240" width="26" height="172" rx="4" fill="#6B513B"/>
+    <rect x="482" y="240" width="26" height="172" rx="4" fill="#6B513B"/>
+
+    <!-- Lower wooden storage shelf between legs -->
+    <polygon points="104,352 146,326 494,326 536,352" fill="#9A7858"/>
+    <rect x="104" y="352" width="432" height="18" rx="4" fill="#7D5E45"/>
+
+    <!-- Small terracotta pot resting on lower shelf -->
+    <polygon points="402,302 456,302 448,348 410,348" fill="#E08A3C"/>
+    <rect x="396" y="292" width="66" height="14" rx="4" fill="#E69A50"/>
+
+    <!-- Front timber legs -->
+    <rect x="86" y="182" width="32" height="244" rx="5" fill="#A9B89A"/>
+    <rect x="522" y="182" width="32" height="244" rx="5" fill="#A9B89A"/>
+
+    <!-- Elevated wooden planter box body -->
+    <rect x="118" y="188" width="404" height="96" fill="#7D5E45"/>
+    <line x1="118" y1="236" x2="522" y2="236"/>
+    <!-- Top rim & soil perspective -->
+    <polygon points="82,188 136,138 504,138 558,188" fill="#9A7858"/>
+    <polygon points="122,184 156,152 484,152 518,184" fill="#5D4635"/>
+    <!-- Corner post caps -->
+    <rect x="80" y="170" width="42" height="24" rx="4" fill="#B8C7AA"/>
+    <rect x="518" y="170" width="42" height="24" rx="4" fill="#B8C7AA"/>
+
+    <!-- Salad greens, herbs & radishes growing at waist height -->
+    <g>
+      <!-- Lettuce rosette 1 -->
+      <path d="M188 172 C164 148 158 118 182 104 C202 116 206 144 196 172 Z" fill="#5D7F4E"/>
+      <path d="M196 170 C216 144 236 126 248 142 C240 164 218 174 196 174 Z" fill="#A9B89A"/>
+      <path d="M186 170 C162 162 146 148 150 132 C170 134 182 152 188 170 Z" fill="#4F6B45"/>
+
+      <!-- Lettuce rosette 2 -->
+      <path d="M312 170 C290 142 288 110 314 98 C334 112 334 142 322 170 Z" fill="#4F6B45"/>
+      <path d="M320 170 C340 144 362 128 372 144 C362 166 340 174 320 172 Z" fill="#A9B89A"/>
+      <path d="M310 170 C286 160 270 146 274 128 C294 134 306 150 312 170 Z" fill="#688D56"/>
+
+      <!-- Radishes / herbs right -->
+      <circle cx="430" cy="170" r="14" fill="#C9543F"/>
+      <circle cx="468" cy="172" r="13" fill="#E08A3C"/>
+      <path d="M430 156 C416 130 406 120 412 104 C428 112 434 132 432 156 Z" fill="#5D7F4E"/>
+      <path d="M432 156 C446 130 462 118 468 130 C456 146 444 154 432 156 Z" fill="#A9B89A"/>
+      <path d="M468 158 C462 134 468 114 484 112 C488 130 482 148 468 158 Z" fill="#4F6B45"/>
+    </g>
+  </g>
+</svg>

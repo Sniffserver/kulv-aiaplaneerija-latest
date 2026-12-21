@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" fill="none">
+  <!-- Ruutjalapeenar (Square-Foot Garden Bed with 3x3 Grid) — KÜLV Nordic botanical style -->
+  <g stroke="#3E5637" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Outer isometric wooden square box -->
+    <!-- Left front wall -->
+    <polygon points="78,246 320,362 320,422 78,306" fill="#7D5E45"/>
+    <!-- Right front wall -->
+    <polygon points="320,362 562,246 562,306 320,422" fill="#6E523C"/>
+    <!-- Plank seams -->
+    <line x1="78" y1="276" x2="320" y2="392"/>
+    <line x1="320" y1="392" x2="562" y2="276"/>
+
+    <!-- Top wooden frame diamond -->
+    <polygon points="320,126 562,246 320,362 78,246" fill="#9A7858"/>
+    <!-- Soil diamond inside frame -->
+    <polygon points="320,148 526,246 320,342 114,246" fill="#5D4635"/>
+
+    <!-- Prominent pale-sage wooden 3x3 square-foot divider strips -->
+    <g stroke="#3E5637" stroke-width="7">
+      <!-- Dividers parallel to NE-SW edge -->
+      <polygon points="248,182 454,278 440,285 234,189" fill="#B8C7AA"/>
+      <polygon points="180,214 386,310 372,317 166,221" fill="#B8C7AA"/>
+      <!-- Dividers parallel to NW-SE edge -->
+      <polygon points="390,182 184,278 198,285 404,189" fill="#B8C7AA"/>
+      <polygon points="458,214 252,310 266,317 472,221" fill="#B8C7AA"/>
+    </g>
+
+    <!-- Diverse miniature crops in individual 30x30 cm squares -->
+    <!-- Top square: Marigold orange blooms -->
+    <circle cx="320" cy="182" r="11" fill="#E08A3C"/>
+    <circle cx="298" cy="194" r="9" fill="#E6A254"/>
+    <circle cx="342" cy="194" r="9" fill="#E08A3C"/>
+
+    <!-- Upper-left square: Leafy spinach -->
+    <path d="M242 224 C228 206 232 190 248 194 C258 204 256 218 242 224 Z" fill="#4F6B45"/>
+    <path d="M262 226 C276 210 278 194 262 196 C252 204 252 218 262 226 Z" fill="#688D56"/>
+
+    <!-- Upper-right square: Carrot tops -->
+    <circle cx="384" cy="222" r="10" fill="#E08A3C"/>
+    <path d="M384 212 L374 190 M384 212 L396 190" stroke="#4F6B45" stroke-width="7"/>
+    <circle cx="412" cy="214" r="9" fill="#E08A3C"/>
+    <path d="M412 205 L406 186 M412 205 L422 186" stroke="#5D7F4E" stroke-width="7"/>
+
+    <!-- Center square: Lush lettuce head -->
+    <path d="M320 258 C298 236 296 212 320 204 C344 212 342 236 320 258 Z" fill="#5D7F4E"/>
+    <path d="M320 254 C306 240 288 234 290 222 C304 222 316 236 320 254 Z" fill="#A9B89A"/>
+    <path d="M320 254 C334 240 352 234 350 222 C336 222 324 236 320 254 Z" fill="#A9B89A"/>
+
+    <!-- Far-left square: Radish trio -->
+    <circle cx="176" cy="252" r="10" fill="#C9543F"/>
+    <circle cx="200" cy="244" r="10" fill="#C9543F"/>
+    <path d="M176 242 L170 224 M200 234 L204 216" stroke="#4F6B45" stroke-width="7"/>
+
+    <!-- Far-right square: Basil bush -->
+    <path d="M454 252 C438 234 440 216 458 216 C470 226 468 244 454 252 Z" fill="#4F6B45"/>
+    <path d="M472 254 C486 238 486 222 470 224 C460 234 462 248 472 254 Z" fill="#688D56"/>
+
+    <!-- Lower-left square: Green onions / chives -->
+    <path d="M244 286 L236 250 M258 290 L258 252 M272 284 L280 252" stroke="#5D7F4E" stroke-width="7"/>
+
+    <!-- Lower-right square: Red berries / cherry tomatoes -->
+    <circle cx="384" cy="282" r="10" fill="#C9543F"/>
+    <circle cx="406" cy="274" r="10" fill="#C9543F"/>
+    <path d="M394 276 C384 258 396 246 408 258" stroke="#4F6B45" stroke-width="7"/>
+
+    <!-- Bottom square: Young herb seedlings -->
+    <path d="M320 320 C306 300 302 286 314 280 C324 288 326 304 320 320 Z" fill="#4F6B45"/>
+    <path d="M322 320 C336 300 342 288 332 280 C322 288 320 304 322 320 Z" fill="#A9B89A"/>
+  </g>
+</svg>
