@@ -79,7 +79,29 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
     ? `${chartMode === 'daily' ? '5-day' : 'Hourly'} temperature forecast for ${weather.locationName}: high ${max5DayTemp}°C, low ${min5DayTemp}°C. ${hasFrostRisk ? 'Frost risk expected.' : 'No frost expected.'}`
     : `${chartMode === 'daily' ? '5 päeva' : 'Tunni'} temperatuuriprognoos (${weather.locationName}): maksimum ${max5DayTemp}°C, miinimum ${min5DayTemp}°C. ${hasFrostRisk ? 'Öökülmaoht.' : 'Öökülma pole oodata.'}`;
 
-  const CustomDailyTooltip = ({ active, payload }: any) => {
+  interface DailyChartPoint {
+    name: string;
+    date: string;
+    maks: number;
+    min: number;
+    sademed: number;
+    kirjeldus: string;
+    icon: string;
+    onKülmaoht: boolean;
+  }
+
+  interface HourlyChartPoint {
+    name: string;
+    temp: number;
+    onKülmaoht: boolean;
+  }
+
+  interface RechartsTooltipProps<T> {
+    active?: boolean;
+    payload?: ReadonlyArray<{ payload: T }>;
+  }
+
+  const CustomDailyTooltip = ({ active, payload }: RechartsTooltipProps<DailyChartPoint>) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
@@ -114,7 +136,7 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
     return null;
   };
 
-  const CustomHourlyTooltip = ({ active, payload }: any) => {
+  const CustomHourlyTooltip = ({ active, payload }: RechartsTooltipProps<HourlyChartPoint>) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (

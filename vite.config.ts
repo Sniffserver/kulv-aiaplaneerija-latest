@@ -313,6 +313,14 @@ export default defineConfig({
           ) {
             return 'vendor-react';
           }
+          if (
+            id.includes('/src/assets/data/plants.json') ||
+            id.includes('/src/data/defaultPlants.ts') ||
+            id.includes('/src/data/kulvIllustrations.ts') ||
+            id.includes('/src/logic/estonianRegions.ts')
+          ) {
+            return 'data-botanical';
+          }
         }
       }
     }

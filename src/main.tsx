@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { z } from 'zod';
-import type { GardenEntity } from './types';
+import type { EntityCategory, GardenEntity } from './types';
 import { ScreenErrorBoundary } from './components/common/ScreenErrorBoundary';
 import './index.css';
 
@@ -158,14 +158,20 @@ export async function validateEssentialModules(): Promise<EssentialModulesBundle
   };
 }
 
+interface KulvBenchmarkWindow extends Window {
+  __useYardStore?: typeof import('./stores/yardStore').useYardStore;
+  __loadBenchmarkPlan?: (count: number) => number;
+}
+
 function registerBenchmarkGlobals(
   useYardStore: typeof import('./stores/yardStore').useYardStore
 ): void {
   if (typeof window === 'undefined') return;
 
-  (window as any).__useYardStore = useYardStore;
-  (window as any).__loadBenchmarkPlan = (count: number) => {
-    const categories: any[] = [
+  const benchWindow = window as KulvBenchmarkWindow;
+  benchWindow.__useYardStore = useYardStore;
+  benchWindow.__loadBenchmarkPlan = (count: number) => {
+    const categories: EntityCategory[] = [
       'bed',
       'structure',
       'tree',
@@ -214,7 +220,7 @@ function registerBenchmarkGlobals(
 
 async function bootstrapApp(): Promise<void> {
   if (typeof window !== 'undefined') {
-    window.addEventListener('vite:preloadError', (event: any) => {
+    window.addEventListener('vite:preloadError', (event: Event) => {
       console.warn('[KÜLV] Vite preload error intercepted:', event);
       attemptBoundedReload();
     });

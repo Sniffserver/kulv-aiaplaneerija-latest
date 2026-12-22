@@ -16,9 +16,18 @@
     str.includes('ws://') ||
     str.includes('wss://');
 
+  const extractArgMessage = (arg: unknown): string => {
+    if (typeof arg === 'string') return arg;
+    if (arg && typeof arg === 'object' && 'message' in arg) {
+      const msg = (arg as { message?: unknown }).message;
+      return typeof msg === 'string' ? msg : '';
+    }
+    return '';
+  };
+
   const originalConsoleError = console.error;
-  console.error = function (...args: any[]) {
-    const text = args.map((a) => (typeof a === 'string' ? a : (a?.message || ''))).join(' ');
+  console.error = function (...args: unknown[]) {
+    const text = args.map(extractArgMessage).join(' ');
     if (isViteWsNotice(text)) {
       return;
     }
@@ -26,8 +35,8 @@
   };
 
   const originalConsoleWarn = console.warn;
-  console.warn = function (...args: any[]) {
-    const text = args.map((a) => (typeof a === 'string' ? a : (a?.message || ''))).join(' ');
+  console.warn = function (...args: unknown[]) {
+    const text = args.map(extractArgMessage).join(' ');
     if (isViteWsNotice(text)) {
       return;
     }

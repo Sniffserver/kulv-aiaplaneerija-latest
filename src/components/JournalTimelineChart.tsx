@@ -377,7 +377,12 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
         hernes: 'Hernes'
       };
 
-  const CustomYieldTooltip = ({ active, payload }: any) => {
+  interface RechartsTooltipProps<T> {
+    active?: boolean;
+    payload?: ReadonlyArray<{ payload: T }>;
+  }
+
+  const CustomYieldTooltip = ({ active, payload }: RechartsTooltipProps<YieldTimelinePoint>) => {
     if (active && payload && payload.length) {
       const data: YieldTimelinePoint = payload[0].payload;
       return (
@@ -401,7 +406,7 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
     return null;
   };
 
-  const CustomGrowthTooltip = ({ active, payload }: any) => {
+  const CustomGrowthTooltip = ({ active, payload }: RechartsTooltipProps<GrowthTimelinePoint>) => {
     if (active && payload && payload.length) {
       const data: GrowthTimelinePoint = payload[0].payload;
       const rows = [
@@ -441,7 +446,7 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
     return null;
   };
 
-  const CustomActivityTooltip = ({ active, payload }: any) => {
+  const CustomActivityTooltip = ({ active, payload }: RechartsTooltipProps<ActivityTimelinePoint>) => {
     if (active && payload && payload.length) {
       const data: ActivityTimelinePoint = payload[0].payload;
       return (

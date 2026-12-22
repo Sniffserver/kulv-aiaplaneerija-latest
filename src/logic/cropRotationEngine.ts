@@ -510,8 +510,8 @@ export function createDefaultRotationPlan(
   const template = ROTATION_TEMPLATES[templateId] || ROTATION_TEMPLATES.standard_nordic_4y;
   return {
     bedId,
-    cycleLengthYears: template.cycleLengthYears as 3 | 4 | 5,
-    templateId: template.templateId as any,
+    cycleLengthYears: template.cycleLengthYears,
+    templateId: template.templateId,
     templateNameEt: template.templateNameEt,
     templateNameEn: template.templateNameEn,
     startYear,

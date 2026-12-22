@@ -156,9 +156,6 @@
   --kulv-chart-grid: rgba(175, 187, 166, 0.22);
   --kulv-shadow-card: 0 1px 3px rgb(0 0 0 / 0.45), 0 4px 12px rgb(0 0 0 / 0.35);
   --kulv-ring-glow: 0 0 10px rgba(167, 192, 128, 0.4);
-  --kulv-badge-glow-success: 0 0 12px rgba(167, 192, 128, 0.45);
-  --kulv-badge-glow-warning: 0 0 12px rgba(229, 189, 112, 0.45);
-  --kulv-badge-glow-danger: 0 0 12px rgba(242, 166, 166, 0.45);
   /* Warm earthy flat botanical logo tokens (Dark — lifted luminance for pine/charcoal surfaces) */
   --kulv-bot-leaf: #7EA46C;
   --kulv-bot-leaf-deep: #55764C;
@@ -588,77 +585,6 @@
     font-optical-sizing: auto;
     letter-spacing: -0.02em;
   }
-
-/* Luminous botanical badge utility classes with glowing rings */
-.luminous-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  line-height: 1.3;
-  transition:
-    background-color 150ms ease-out,
-    border-color 150ms ease-out,
-    color 150ms ease-out;
-}
-
-/* Light mode defaults */
-.luminous-badge-success {
-  background-color: #ebf4e8;
-  border: 1px solid #4f6b45;
-  color: #24421b;
-}
-
-.luminous-badge-warning {
-  background-color: #fff8e6;
-  border: 1px solid #d9a03d;
-  color: #7a4b00;
-}
-
-.luminous-badge-danger {
-  background-color: #fdf0e9;
-  border: 1px solid #d9534f;
-  color: #8c1d18;
-}
-
-.luminous-badge-neutral {
-  background-color: #f1ebdd;
-  border: 1px solid #958b79;
-  color: #384033;
-}
-
-/* Dark mode: Luminous glowing rings */
-.dark .luminous-badge-success {
-  background-color: rgba(26, 42, 28, 0.9);
-  border: 1.5px solid #a7c080;
-  color: #cde6a8;
-  box-shadow: 0 0 10px rgba(167, 192, 128, 0.4), inset 0 0 6px rgba(167, 192, 128, 0.2);
-}
-
-.dark .luminous-badge-warning {
-  background-color: rgba(45, 36, 20, 0.9);
-  border: 1.5px solid #e5bd70;
-  color: #f8df9f;
-  box-shadow: 0 0 10px rgba(229, 189, 112, 0.4), inset 0 0 6px rgba(229, 189, 112, 0.2);
-}
-
-.dark .luminous-badge-danger {
-  background-color: rgba(46, 24, 25, 0.9);
-  border: 1.5px solid #f2a6a6;
-  color: #ffc4c4;
-  box-shadow: 0 0 10px rgba(242, 166, 166, 0.4), inset 0 0 6px rgba(242, 166, 166, 0.2);
-}
-
-.dark .luminous-badge-neutral {
-  background-color: rgba(28, 37, 29, 0.9);
-  border: 1.5px solid #5a735c;
-  color: #d2dacb;
-  box-shadow: 0 0 8px rgba(90, 115, 92, 0.35);
-}
 
 /* Responsive Desktop & Tablet ergonomics */
 .app-container {
@@ -1152,29 +1078,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.kulv-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.kulv-badge--accent {
-  background: var(--kulv-accent-soft);
-  color: var(--kulv-accent-strong, #9e4c1f);
-}
-
-.kulv-badge--luminous {
-  background: var(--kulv-primary-soft, #e2ece3);
-  color: var(--kulv-primary-strong, #243d2b);
-  border: 1px solid var(--kulv-primary, #4f6b45);
-  box-shadow: 0 0 10px rgba(79, 107, 69, 0.2);
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
 /* Plants Module & Catalog */
 .kulv-plants-module {
   display: flex;
@@ -1512,20 +1415,28 @@
    Strictly compositor-only (transform + opacity) for <=200ms INP
    ============================================================================ */
 
-/* Subtle archival vellum fiber sheen for herbarium mastheads & focal headers */
+/* Subtle archival vellum fiber sheen for herbarium mastheads & focal headers (palette-aware) */
 .kulv-herbarium-surface {
   background-color: var(--kulv-surface);
   background-image:
-    radial-gradient(rgba(79, 107, 69, 0.045) 0.75px, transparent 0.75px),
-    linear-gradient(180deg, rgba(255, 253, 248, 0.65) 0%, rgba(239, 230, 212, 0.22) 100%);
+    radial-gradient(color-mix(in srgb, var(--kulv-primary) 5%, transparent) 0.75px, transparent 0.75px),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--kulv-surface) 92%, transparent) 0%,
+      color-mix(in srgb, var(--kulv-surface-muted) 26%, transparent) 100%
+    );
   background-size: 16px 16px, 100% 100%;
 }
 
 .dark .kulv-herbarium-surface {
   background-color: var(--kulv-surface);
   background-image:
-    radial-gradient(rgba(167, 192, 128, 0.045) 0.75px, transparent 0.75px),
-    linear-gradient(180deg, rgba(35, 47, 37, 0.35) 0%, rgba(19, 25, 20, 0.25) 100%);
+    radial-gradient(color-mix(in srgb, var(--kulv-primary) 6%, transparent) 0.75px, transparent 0.75px),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--kulv-surface-muted) 28%, transparent) 0%,
+      color-mix(in srgb, var(--kulv-bg) 24%, transparent) 100%
+    );
   background-size: 16px 16px, 100% 100%;
 }
 
@@ -1982,6 +1893,44 @@ html[data-calm-focus='true'] .kulv-botanical-ornament {
     scroll-behavior: auto !important;
   }
 
+  :is(
+    .kulv-soil-cell:hover,
+    .kulv-soil-cell:active,
+    .kulv-spring-card:hover,
+    .kulv-spring-card:active,
+    .kulv-spring-press:active,
+    .kulv-drawer-enter,
+    .kulv-modal-enter,
+    .kulv-sheet-enter,
+    .kulv-organic-enter,
+    .kulv-backdrop-enter,
+    .kulv-leaf-sway,
+    .kulv-leaf-sway--slow,
+    .kulv-bloom-ring,
+    .kulv-bloom-petal,
+    .kulv-check-bloom,
+    .kulv-progress-sheen,
+    .kulv-weather-sun,
+    .kulv-weather-rain,
+    .kulv-weather-frost,
+    .kulv-weather-cloud,
+    .kulv-stagger-item,
+    .kulv-empty-state
+  ) {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* Explicit Still Mode (ADHD & low-sensory motion toggle) */
+html[data-reduced-motion='true'] :is(*, *::before, *::after) {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-reduced-motion='true'] :is(
   .kulv-soil-cell:hover,
   .kulv-soil-cell:active,
   .kulv-spring-card:hover,
@@ -2003,44 +1952,8 @@ html[data-calm-focus='true'] .kulv-botanical-ornament {
   .kulv-weather-frost,
   .kulv-weather-cloud,
   .kulv-stagger-item,
-  .kulv-empty-state {
-    animation: none !important;
-    transform: none !important;
-  }
-}
-
-/* Explicit Still Mode (ADHD & low-sensory motion toggle) */
-html[data-reduced-motion='true'] *,
-html[data-reduced-motion='true'] *::before,
-html[data-reduced-motion='true'] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
-}
-
-html[data-reduced-motion='true'] .kulv-soil-cell:hover,
-html[data-reduced-motion='true'] .kulv-soil-cell:active,
-html[data-reduced-motion='true'] .kulv-spring-card:hover,
-html[data-reduced-motion='true'] .kulv-spring-card:active,
-html[data-reduced-motion='true'] .kulv-spring-press:active,
-html[data-reduced-motion='true'] .kulv-drawer-enter,
-html[data-reduced-motion='true'] .kulv-modal-enter,
-html[data-reduced-motion='true'] .kulv-sheet-enter,
-html[data-reduced-motion='true'] .kulv-organic-enter,
-html[data-reduced-motion='true'] .kulv-backdrop-enter,
-html[data-reduced-motion='true'] .kulv-leaf-sway,
-html[data-reduced-motion='true'] .kulv-leaf-sway--slow,
-html[data-reduced-motion='true'] .kulv-bloom-ring,
-html[data-reduced-motion='true'] .kulv-bloom-petal,
-html[data-reduced-motion='true'] .kulv-check-bloom,
-html[data-reduced-motion='true'] .kulv-progress-sheen,
-html[data-reduced-motion='true'] .kulv-weather-sun,
-html[data-reduced-motion='true'] .kulv-weather-rain,
-html[data-reduced-motion='true'] .kulv-weather-frost,
-html[data-reduced-motion='true'] .kulv-weather-cloud,
-html[data-reduced-motion='true'] .kulv-stagger-item,
-html[data-reduced-motion='true'] .kulv-empty-state {
+  .kulv-empty-state
+) {
   animation: none !important;
   transform: none !important;
 }

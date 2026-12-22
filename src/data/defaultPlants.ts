@@ -448,8 +448,32 @@ const PLANT_METADATA_EXTENSIONS: Record<
   }
 };
 
+interface RawPlantRecord {
+  id: string;
+  name: string;
+  scientificName?: string;
+  family?: string;
+  familyId?: Plant['botanicalFamilyId'];
+  icon?: string;
+  nordicVarieties?: string[];
+  varieties?: string[];
+  spacingCm?: number;
+  depthCm?: number;
+  daysToMaturity?: number;
+  sunNeed?: Plant['sunNeed'];
+  sunHoursMin?: number;
+  waterNeed?: Plant['waterNeed'];
+  weeksBeforeFrostSowIndoors?: number | null;
+  weeksAfterFrostPlantOut?: number | null;
+  greenhouseShiftWeeks?: number | null;
+  companionsGood?: string[];
+  companionsBad?: string[];
+  description?: string;
+  isNordicSuitable?: boolean;
+}
+
 export const DEFAULT_PLANTS: Plant[] = (() => {
-  const list: Plant[] = (rawPlants as any[]).map((raw) => {
+  const list: Plant[] = (rawPlants as readonly RawPlantRecord[]).map((raw) => {
     const meta = PLANT_METADATA_EXTENSIONS[raw.id] || {};
     return {
       id: raw.id,

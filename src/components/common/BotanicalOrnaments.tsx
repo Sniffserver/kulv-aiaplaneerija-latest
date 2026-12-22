@@ -272,7 +272,7 @@ export const BotanicalVignetteImage: React.FC<BotanicalVignetteImageProps> = ({
     <div
       data-testid={testId}
       data-organic-art={artKey}
-      className={`kulv-botanical-vignette overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)]/65 bg-[#F7F1E8] dark:bg-[#1E261E] ${
+      className={`kulv-botanical-vignette overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)]/70 bg-[var(--kulv-surface-muted,#EFE6D4)]/55 dark:bg-[var(--kulv-bg,#131914)]/85 ${
         sway ? 'kulv-leaf-sway' : ''
       } ${className}`}
     >

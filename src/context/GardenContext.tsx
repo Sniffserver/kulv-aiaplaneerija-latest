@@ -64,6 +64,10 @@ import { MicroclimateEngine, MicroclimateProfile } from '../logic/microclimateEn
 import { migratePlan } from '../lib/migrations';
 import { syncThemeColorMeta } from '../lib/theme';
 import {
+  buildGardenEntityFromPreset,
+  type YardEntityPresetInput
+} from '../logic/gardenEntityFactory';
+import {
   useYardStore,
   readLegacyYardStorePlan,
   clearLegacyYardStorePlan
@@ -295,7 +299,7 @@ interface GardenContextType {
     advancedMode?: boolean,
     nordicRegion?: AppSettings['nordicRegion']
   ) => void;
-  addYardEntity: (preset: any, x?: number, y?: number) => string;
+  addYardEntity: (preset: YardEntityPresetInput, x?: number, y?: number) => string;
   updateYardEntity: (id: string, updates: Partial<GardenEntity>) => void;
   deleteYardEntity: (id: string) => void;
   toggleLayerVisibility: (layerId: string) => void;
@@ -1478,108 +1482,9 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, []);
 
-  const addYardEntity = (preset: any, x?: number, y?: number): string => {
+  const addYardEntity = (preset: YardEntityPresetInput, x?: number, y?: number): string => {
     const newId = generateSafeId('entity');
-    const now = new Date().toISOString();
-    const rawX = x !== undefined ? x : Math.floor(Math.random() * 8) + 2;
-    const rawY = y !== undefined ? y : Math.floor(Math.random() * 8) + 2;
-    const posX = Math.round(rawX * 2) / 2;
-    const posY = Math.round(rawY * 2) / 2;
-
-    const layerMapping: Record<string, string> = {
-      structure: 'structures',
-      bed: 'beds',
-      tree: 'plants',
-      shrub: 'plants',
-      hedge: 'plants',
-      path: 'infrastructure',
-      water: 'infrastructure',
-      furniture: 'furniture'
-    };
-
-    const newEntity: GardenEntity = {
-      id: newId,
-      name: preset.name,
-      category: preset.category,
-      subType: preset.subType,
-      icon: preset.icon,
-      x: posX,
-      y: posY,
-      elevationM: 0,
-      rotation: 0,
-      shapeType: preset.shapeType || 'rectangle',
-      width: preset.defaultWidth,
-      length: preset.defaultLength,
-      heightM: preset.defaultHeight,
-      shadowCasting: preset.shadowCasting ?? true,
-      foliageOpacity: preset.foliageOpacity,
-      materialType: preset.materialType || 'wood',
-      color: preset.color || '#4F6B45',
-      zIndex:
-        preset.category === 'structure' ? 20 : preset.category === 'tree' ? 15 : preset.category === 'bed' ? 10 : 5,
-      layerId: layerMapping[preset.category] || 'structures',
-      locked: false,
-      visible: true,
-      tags: [preset.category, preset.subType],
-      createdAt: now,
-      updatedAt: now,
-      bedData:
-        preset.category === 'bed'
-          ? {
-              type:
-                preset.bedData?.type ||
-                (preset.subType === 'greenhouse'
-                  ? 'greenhouse'
-                  : preset.subType === 'pot' || preset.subType === 'vertical'
-                    ? 'pot'
-                    : preset.subType === 'inGroundBed' || preset.subType === 'polytunnel'
-                      ? 'inGroundBed'
-                      : 'raisedBed'),
-              coverType:
-                preset.bedData?.coverType || (preset.subType === 'greenhouse' ? 'greenhouse' : 'none'),
-              plantings: [],
-              calculatedSunHours: preset.bedData?.calculatedSunHours ?? 8.0,
-              notes: preset.description,
-              geometry: preset.bedData?.geometry ? { ...preset.bedData.geometry } : undefined,
-              structure: preset.bedData?.structure,
-              growingMethod: preset.bedData?.growingMethod,
-              dimensions: preset.bedData?.dimensions ? { ...preset.bedData.dimensions } : undefined,
-              soilLayers: preset.bedData?.soilLayers
-                ? preset.bedData.soilLayers.map(
-                    (layer: NonNullable<GardenBed['soilLayers']>[number]) => ({ ...layer })
-                  )
-                : undefined,
-              features: preset.bedData?.features
-                ? {
-                    ...preset.bedData.features,
-                    accessSides: preset.bedData.features.accessSides
-                      ? [...preset.bedData.features.accessSides]
-                      : undefined,
-                    coldFrame: preset.bedData.features.coldFrame
-                      ? { ...preset.bedData.features.coldFrame }
-                      : undefined,
-                    greenhouseTunnel: preset.bedData.features.greenhouseTunnel
-                      ? { ...preset.bedData.features.greenhouseTunnel }
-                      : undefined,
-                    terraced: preset.bedData.features.terraced
-                      ? { ...preset.bedData.features.terraced }
-                      : undefined,
-                    perennial: preset.bedData.features.perennial
-                      ? {
-                          ...preset.bedData.features.perennial,
-                          primaryCrops: [...preset.bedData.features.perennial.primaryCrops]
-                        }
-                      : undefined,
-                    ground: preset.bedData.features.ground
-                      ? { ...preset.bedData.features.ground }
-                      : undefined
-                  }
-                : undefined
-            }
-          : undefined,
-      botanicalData: preset.botanicalData
-    };
-
+    const newEntity = buildGardenEntityFromPreset(preset, newId, x, y);
     useYardStore.getState().addEntity(newEntity);
     return newId;
   };

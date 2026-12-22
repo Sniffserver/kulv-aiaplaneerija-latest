@@ -44,9 +44,9 @@ export const HerbariumPlateFrame: React.FC<HerbariumPlateFrameProps> = ({
     <figure
       data-testid={testId || `herbarium_plate_${plateId}`}
       data-plate-aspect={plate.aspectRatio}
-      className={`m-0 flex flex-col rounded-2xl border border-[var(--kulv-border,#C9BFA9)]/85 bg-[var(--kulv-surface-muted,#EFE6D4)]/55 dark:bg-[var(--kulv-surface-muted,#232F25)]/70 p-2.5 overflow-hidden kulv-organic-enter ${className}`}
+      className={`m-0 flex flex-col rounded-2xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface,#FFFDF8)] p-2 overflow-hidden kulv-organic-enter ${className}`}
     >
-      <div className="relative w-full aspect-[4/3] overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)]/55 dark:border-[var(--kulv-border,#3A463B)]/70 bg-[var(--kulv-bg,#F7F1E8)]/85 dark:bg-[var(--kulv-surface,#1A221B)]/90 flex items-center justify-center p-3 sm:p-4">
+      <div className="relative w-full aspect-[4/3] overflow-hidden rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]/45 dark:bg-[var(--kulv-bg,#131914)]/70 flex items-center justify-center p-3 sm:p-4">
         {hasError ? (
           <div
             data-testid={`herbarium_plate_fallback_${plateId}`}
@@ -68,7 +68,7 @@ export const HerbariumPlateFrame: React.FC<HerbariumPlateFrameProps> = ({
               <path d="M32 35V15" />
               <path d="M32 25c-4-4-10-4-13-1 1 5 6 8 13 6" />
               <path d="M32 21c4-4 10-4 13-1-1 5-6 8-13 6" />
-              <circle cx="32" cy="9" r="3" fill="#E08A3C" stroke="currentColor" strokeWidth="1.8" />
+              <circle cx="32" cy="9" r="3" fill="var(--kulv-accent,#E08A3C)" stroke="currentColor" strokeWidth="1.8" />
             </svg>
             <span className="font-serif-display italic text-xs text-[var(--kulv-text-muted,#5F675A)] text-center">
               {plateNumber} · {caption}
@@ -79,7 +79,7 @@ export const HerbariumPlateFrame: React.FC<HerbariumPlateFrameProps> = ({
             {!isLoaded && (
               <div
                 aria-hidden="true"
-                className="absolute inset-3 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/40 dark:bg-[#1E2920]/50 animate-pulse motion-reduce:animate-none"
+                className="absolute inset-3 rounded-lg bg-[var(--kulv-surface-muted,#EFE6D4)]/60 animate-pulse motion-reduce:animate-none"
               />
             )}
             <img
@@ -105,7 +105,7 @@ export const HerbariumPlateFrame: React.FC<HerbariumPlateFrameProps> = ({
       </div>
 
       {showCaption && (
-        <figcaption className="pt-1.5 px-1 flex items-center justify-between gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+        <figcaption className="pt-2 px-1 flex items-center justify-between gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
           <span className="font-serif-display italic min-w-0 break-words">{caption}</span>
           <span className="font-mono text-[10px] tabular-nums shrink-0">{plateNumber}</span>
         </figcaption>

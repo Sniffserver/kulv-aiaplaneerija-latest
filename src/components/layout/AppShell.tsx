@@ -17,7 +17,9 @@ import {
   OnboardingPreferences,
   restoreOnboardingChecklist
 } from '../../logic/onboardingPreferences';
-import { KulvBrandEmblem } from '../common/KulvBrandEmblem';
+import { DesktopSidebar } from './DesktopSidebar';
+import { AppTopBar } from './AppTopBar';
+import { MobileBottomNav } from './MobileBottomNav';
 import { OrganicPaperGrainOverlay } from '../common/BotanicalOrnaments';
 import {
   Home,
@@ -25,29 +27,13 @@ import {
   Sprout,
   Calendar,
   BookOpen,
-  Settings,
-  FlaskConical,
   Newspaper,
   Printer,
-  MoreHorizontal,
   Plus,
-  Sun,
-  Moon,
-  Cloud,
-  Share2,
-  ShieldCheck,
-  Sparkles,
-  Tag,
-  Search,
-  LifeBuoy,
   Eye,
-  AlertTriangle,
-  Wrench,
-  ChevronDown
+  AlertTriangle
 } from 'lucide-react';
-import { HelpFeedbackModal, KULV_APP_VERSION } from '../dialogs/HelpFeedbackModal';
 import { resolveHonestSaveStatus } from '../../logic/saveStatusDisplay';
-import { ComfortQuickPopover } from './ComfortQuickPopover';
 import {
   applyComfortPreferencesToDOM,
   COMFORT_PREFS_EVENT,
@@ -150,6 +136,13 @@ const CheckoutReturnBanner = lazyWithRetry(() =>
     default: m.CheckoutReturnBanner
   }))
 );
+const HelpFeedbackModal = lazyWithRetry(() =>
+  import('../dialogs/HelpFeedbackModal').then((m) => ({
+    default: m.HelpFeedbackModal
+  }))
+);
+
+const KULV_SHELL_APP_VERSION = '1.0.0';
 
 const SCREEN_PREFETCHERS: Partial<Record<NavigationScreen, () => Promise<unknown>>> = {
   garden: () => import('../../screens/GardenCanvasScreen'),
@@ -195,8 +188,7 @@ const ScreenSkeletonFallback: React.FC<{ label?: string }> = ({ label }) => (
   <div
     role="status"
     aria-live="polite"
-    className="flex flex-col items-center justify-center p-12 min-h-[50vh] text-center"
-    style={{ color: 'var(--kulv-text-muted, #5F675A)' }}
+    className="flex flex-col items-center justify-center p-12 min-h-[50vh] text-center text-[var(--kulv-text-muted,#5F675A)]"
   >
     <div
       className="w-10 h-10 rounded-full border-2 border-[var(--kulv-border,#C9BFA9)] border-t-[var(--kulv-primary,#4F6B45)] animate-spin mb-3"
@@ -509,8 +501,6 @@ export const AppShell: React.FC = () => {
   // Modals, mobile sheet & onboarding state
   const [showAddBed, setShowAddBed] = useState(false);
   const [showAddTask, setShowAddTask] = useState(false);
-  const [showDesktopToolsMenu, setShowDesktopToolsMenu] = useState(false);
-  const desktopToolsMenuRef = useRef<HTMLDivElement>(null);
   const [bedFocusRequest, setBedFocusRequest] = useState<{
     bedId: string;
     nonce: number;
@@ -524,29 +514,6 @@ export const AppShell: React.FC = () => {
     plantId: string;
     nonce: number;
   } | null>(null);
-
-  useEffect(() => {
-    if (!showDesktopToolsMenu) return;
-    const handlePointerDown = (event: MouseEvent) => {
-      if (
-        desktopToolsMenuRef.current &&
-        !desktopToolsMenuRef.current.contains(event.target as Node)
-      ) {
-        setShowDesktopToolsMenu(false);
-      }
-    };
-    const handleEsc = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setShowDesktopToolsMenu(false);
-      }
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleEsc);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleEsc);
-    };
-  }, [showDesktopToolsMenu]);
   const [calendarSeedFocusRequest, setCalendarSeedFocusRequest] = useState<{
     tab: 'ledger' | 'vault' | 'schedule';
     nonce: number;
@@ -705,9 +672,6 @@ export const AppShell: React.FC = () => {
     []
   );
 
-  const desktopNavRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const mobileNavRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
   const handleSaveSettings = (newSettings: {
     palette: ColorPalette;
     location: string;
@@ -786,40 +750,6 @@ export const AppShell: React.FC = () => {
         };
     }
   })();
-
-  const handleDesktopNavKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
-    const count = navItems.length;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      desktopNavRefs.current[(idx + 1) % count]?.focus();
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      desktopNavRefs.current[(idx - 1 + count) % count]?.focus();
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      desktopNavRefs.current[0]?.focus();
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      desktopNavRefs.current[count - 1]?.focus();
-    }
-  };
-
-  const handleMobileNavKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
-    const count = mobileTabs.length + 1; // 4 primary tabs + More tab
-    if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      mobileNavRefs.current[(idx + 1) % count]?.focus();
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      mobileNavRefs.current[(idx - 1 + count) % count]?.focus();
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      mobileNavRefs.current[0]?.focus();
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      mobileNavRefs.current[count - 1]?.focus();
-    }
-  };
 
   if (activeShareId) {
     return (
@@ -916,15 +846,7 @@ export const AppShell: React.FC = () => {
   }
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'row',
-        minHeight: '100dvh',
-        backgroundColor: 'var(--kulv-bg, #F7F1E8)',
-        color: 'var(--kulv-text, #2A2E24)'
-      }}
-    >
+    <div className="flex flex-row min-h-[100dvh] bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)]">
       {/* Subtle Tactile Herbarium Paper Grain Atmosphere */}
       <OrganicPaperGrainOverlay />
 
@@ -934,451 +856,48 @@ export const AppShell: React.FC = () => {
       </a>
 
       {/* Sidebar Navigation (Desktop) */}
-      <aside
-        data-testid="desktop_sidebar"
-        aria-label={isEn ? 'Primary navigation' : 'Külgriba menüü'}
-        className="kulv-desktop-only-flex"
-        style={{
-          position: 'sticky',
-          top: 0,
-          height: '100dvh',
-          flexDirection: 'column',
-          flexShrink: 0,
-          width: '240px',
-          backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-          borderRight: '1px solid var(--kulv-border, #C9BFA9)'
-        }}
-      >
-        <div
-          data-testid="desktop_sidebar_masthead"
-          className="kulv-herbarium-surface px-4 py-4 mb-2 border-b border-[var(--kulv-border,#C9BFA9)]/75 flex items-center gap-2.5"
-        >
-          <KulvBrandEmblem size={34} testId="desktop_brand_emblem" />
-          <div className="min-w-0">
-            <span className="font-serif-display block text-[18px] font-bold text-[var(--kulv-primary,#4F6B45)] leading-tight tracking-[-0.02em]">
-              KÜLV
-            </span>
-            <p className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] m-0 truncate">
-              {isEn ? 'Nordic Garden Planner' : 'Aiaplaneerija'}
-            </p>
-          </div>
-        </div>
-
-        <nav
-          aria-label={isEn ? 'Garden sections' : 'Aia vaated'}
-          style={{ flex: 1, padding: '0 8px', display: 'flex', flexDirection: 'column', gap: '4px' }}
-        >
-          {navItems.map((tab, idx) => {
-            const active = currentScreen === tab.id;
-            return (
-              <button
-                key={tab.id}
-                ref={(el) => {
-                  desktopNavRefs.current[idx] = el;
-                }}
-                type="button"
-                onClick={() => navigateTo(tab.id)}
-                onMouseEnter={() => prefetchScreenChunk(tab.id)}
-                onFocus={() => prefetchScreenChunk(tab.id)}
-                onKeyDown={(e) => handleDesktopNavKeyDown(e, idx)}
-                data-testid={`desktop_nav_item_${tab.id}`}
-                title={`${tab.label} (Alt+${idx + 1})`}
-                aria-label={tab.label}
-                aria-current={active ? 'page' : undefined}
-                className={`kulv-nav-item ${active ? 'kulv-nav-item--active' : ''}`}
-              >
-                {tab.icon}
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Sidebar Footer */}
-        <div
-          style={{
-            padding: '12px 14px',
-            borderTop: '1px solid var(--kulv-border, #C9BFA9)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px'
-          }}
-        >
-          <ComfortQuickPopover
-            language={isEn ? 'en' : 'et'}
-            comfortPrefs={comfortPrefs}
-            onToggle={handleToggleComfortPref}
-          />
-          {isCloudAvailable && (
-            <button
-              type="button"
-              data-testid="sidebar_cloud_sync_btn"
-              onClick={() => openSettingsTab('data')}
-              className={`kulv-spring-press w-full min-h-[40px] px-2.5 py-1.5 rounded-xl border text-left text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer ${
-                cloudStatus === 'needs_choice'
-                  ? 'border-[var(--kulv-warning,#B7791F)] bg-[var(--kulv-warning-bg,#FEF3C7)] text-[var(--kulv-warning-text,#7A4B00)]'
-                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
-              }`}
-            >
-              <span className="inline-flex items-center gap-1.5 min-w-0">
-                <Cloud
-                  size={14}
-                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
-                  aria-hidden="true"
-                />
-                <span className="truncate">
-                  {cloudAccountLabel || (isEn ? 'Cloud sync' : 'Pilvesünkroonimine')}
-                </span>
-              </span>
-              {!user && (
-                <span className="text-[11px] font-medium text-[var(--kulv-text-muted,#5F675A)] shrink-0">
-                  {isEn ? 'Sign in' : 'Logi sisse'}
-                </span>
-              )}
-            </button>
-          )}
-          <div className="flex flex-col gap-1.5 text-[11px]">
-            <button
-              type="button"
-              data-testid="sidebar_open_pricing_btn"
-              onClick={() => openPublicView('pricing')}
-              className="kulv-spring-press w-full min-h-[40px] px-2.5 py-1.5 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold flex items-center justify-between gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <span className="inline-flex items-center gap-1">
-                {entitlements.tier === 'pro' ? (
-                  <Sparkles size={12} aria-hidden="true" />
-                ) : (
-                  <Tag size={12} aria-hidden="true" />
-                )}
-                <span>
-                  {entitlements.tier === 'pro'
-                    ? 'KÜLV Pro'
-                    : entitlements.tier === 'trial'
-                      ? isEn
-                        ? '14d Trial'
-                        : '14 p proov'
-                      : isEn
-                        ? 'KÜLV Free'
-                        : 'KÜLV Tasuta'}
-                </span>
-              </span>
-              <span className="font-mono tabular-nums text-[10.5px] opacity-85">
-                {entitlements.tier === 'pro'
-                  ? isEn
-                    ? 'Active'
-                    : 'Aktiivne'
-                  : entitlements.tier === 'trial'
-                    ? isEn
-                      ? `${entitlements.trialDaysRemaining}d left`
-                      : `${entitlements.trialDaysRemaining} p`
-                    : isEn
-                      ? 'Upgrade'
-                      : 'Pro'}
-              </span>
-            </button>
-            <div className="flex items-center justify-between gap-1">
-              <button
-                type="button"
-                data-testid="sidebar_open_landing_btn"
-                onClick={() => openPublicView('landing')}
-                className="min-h-[40px] px-2 py-1.5 rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-              >
-                <span>{isEn ? 'Public page' : 'Avaleht'}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="sidebar_open_legal_btn"
-                onClick={() => setLegalModalTab('privacy')}
-                className="min-h-[40px] px-2 py-1.5 rounded-lg bg-transparent border-none text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-              >
-                <ShieldCheck size={12} aria-hidden="true" />
-                <span>{isEn ? 'Privacy & Terms' : 'Privaatsus'}</span>
-              </button>
-            </div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
-              <span
-                data-testid="sidebar_save_status"
-                data-save-state={honestSave.key}
-                title={isEn ? honestSave.detailEn : honestSave.detailEt}
-                style={{
-                  fontSize: '11px',
-                  fontWeight: honestSave.tone === 'danger' || honestSave.tone === 'warning' ? 600 : 500,
-                  color:
-                    honestSave.tone === 'danger'
-                      ? 'var(--kulv-danger-text, #8C1D18)'
-                      : honestSave.tone === 'warning'
-                        ? 'var(--kulv-warning-text, #7A4B00)'
-                        : 'var(--kulv-text-muted, #5F675A)'
-                }}
-              >
-                {isEn ? honestSave.labelEn : honestSave.labelEt}
-              </span>
-              {honestSave.canRetry && (
-                <button
-                  type="button"
-                  onClick={handleRetrySaveOrSync}
-                  data-testid="sidebar_retry_save_btn"
-                  className="min-h-[32px] px-2 rounded-md border border-[var(--kulv-border-control,#8C826E)] bg-transparent text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                >
-                  {isEn ? 'Retry' : 'Proovi uuesti'}
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              {/* Quick Dark / Light mode toggle */}
-              <button
-                type="button"
-                onClick={toggleDarkMode}
-                data-testid="sidebar_theme_toggle_btn"
-                aria-pressed={isDarkMode}
-                title={
-                  isDarkMode
-                    ? isEn
-                      ? 'Switch to light mode'
-                      : 'Lülitu heledasse režiimi'
-                    : isEn
-                      ? 'Switch to dark mode'
-                      : 'Lülitu tumedasse režiimi'
-                }
-                aria-label={
-                  isDarkMode
-                    ? isEn
-                      ? 'Switch to light mode'
-                      : 'Lülitu heledasse režiimi'
-                    : isEn
-                      ? 'Switch to dark mode'
-                      : 'Lülitu tumedasse režiimi'
-                }
-                className="kulv-spring-press min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer"
-              >
-                {isDarkMode ? (
-                  <Sun size={14} aria-hidden="true" />
-                ) : (
-                  <Moon size={14} aria-hidden="true" />
-                )}
-              </button>
-
-              {/* Language toggle */}
-              <button
-                type="button"
-                onClick={() => setLanguage(language === 'et' ? 'en' : 'et')}
-                aria-label="Keel / Language"
-                className="kulv-spring-press min-w-[40px] min-h-[40px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer"
-              >
-                {language === 'et' ? 'ET' : 'EN'}
-              </button>
-            </div>
-          </div>
-        </div>
-      </aside>
+      <DesktopSidebar
+        isEn={isEn}
+        language={language}
+        currentScreen={currentScreen}
+        navItems={navItems}
+        comfortPrefs={comfortPrefs}
+        isCloudAvailable={isCloudAvailable}
+        cloudStatus={cloudStatus}
+        cloudAccountLabel={cloudAccountLabel}
+        isSignedIn={Boolean(user)}
+        planTier={entitlements.tier}
+        trialDaysRemaining={entitlements.trialDaysRemaining}
+        honestSave={honestSave}
+        isDarkMode={isDarkMode}
+        onNavigate={navigateTo}
+        onPrefetchScreen={prefetchScreenChunk}
+        onToggleComfortPref={handleToggleComfortPref}
+        onOpenCloudSync={() => openSettingsTab('data')}
+        onOpenPublicView={openPublicView}
+        onOpenLegal={() => setLegalModalTab('privacy')}
+        onRetrySaveOrSync={handleRetrySaveOrSync}
+        onToggleDarkMode={toggleDarkMode}
+        onToggleLanguage={() => setLanguage(language === 'et' ? 'en' : 'et')}
+      />
 
       {/* Main View Area */}
-      <div
-        className="overflow-x-clip"
-        style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}
-      >
+      <div className="flex-1 flex flex-col min-w-0 overflow-x-clip">
         {/* Contextual Top Bar */}
-        <header
-          data-testid="contextual_top_bar"
-          className="app-header px-3 py-1.5 sm:px-4 sm:py-1.5 min-h-[50px] sm:min-h-[54px] flex items-center justify-between gap-2 sm:gap-2.5 border-b border-[var(--kulv-border,#C9BFA9)]"
-        >
-          {/* Left: Mobile Brand + Active Screen Context */}
-          <div
-            className="kulv-mobile-only-flex items-center gap-2 min-w-0 flex-1"
-          >
-            <KulvBrandEmblem size={26} testId="mobile_brand_emblem" className="rounded-md" />
-            <div style={{ minWidth: 0 }}>
-              <div
-                data-testid="mobile_contextual_screen_title"
-                className="font-serif-display"
-                style={{
-                  fontSize: '16px',
-                  fontWeight: 700,
-                  color: 'var(--kulv-text, #2A2E24)',
-                  lineHeight: 1.15,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                {currentNavItem.label}
-              </div>
-              <div
-                style={{
-                  fontSize: '10.5px',
-                  color: 'var(--kulv-text-muted, #5F675A)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                {settings.locationName || 'Tallinn, Eesti'}
-              </div>
-            </div>
-          </div>
-
-          {/* Left: Desktop Active Screen Title & Location Breadcrumb */}
-          <div
-            className="kulv-desktop-only-flex"
-            style={{ alignItems: 'center', gap: '10px', minWidth: 0 }}
-          >
-            <span
-              data-testid="desktop_contextual_screen_title"
-              className="font-serif-display"
-              style={{ fontSize: '17px', fontWeight: 700, color: 'var(--kulv-text, #2A2E24)' }}
-            >
-              {currentNavItem.label}
-            </span>
-            <span aria-hidden="true" style={{ color: 'var(--kulv-border, #C9BFA9)' }}>
-              /
-            </span>
-            <span
-              style={{
-                fontSize: '13px',
-                fontWeight: 500,
-                color: 'var(--kulv-text-muted, #5F675A)',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              {settings.locationName || 'Tallinn, Eesti'}
-            </span>
-          </div>
-
-          {/* Right: Quick Jump Trigger + Screen-Contextual Primary Action + Desktop Secondary Tools */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowQuickJump(true)}
-              data-testid="action_quick_jump"
-              title={isEn ? 'Quick Jump & Search (Ctrl+K)' : 'Kiirhüpe ja otsing (Ctrl+K)'}
-              aria-label={isEn ? 'Quick Jump and Search' : 'Kiirhüpe ja otsing'}
-              className="kulv-spring-press min-h-[44px] min-w-[44px] px-2.5 sm:px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-            >
-              <Search size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">{isEn ? 'Quick Jump' : 'Kiirhüpe'}</span>
-              <span className="hidden lg:inline font-mono tabular-nums text-[10.5px] text-[var(--kulv-text-muted,#5F675A)]">
-                ⌘K
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={contextualAction.onClick}
-              data-testid="contextual_primary_action"
-              className="kulv-contextual-cta"
-            >
-              {contextualAction.icon}
-              <span>{contextualAction.label}</span>
-            </button>
-
-            {/* Desktop secondary utilities grouped into a calm Tools popover (mobile uses More sheet) */}
-            <div ref={desktopToolsMenuRef} className="kulv-desktop-only-inline-flex relative">
-              <button
-                type="button"
-                onClick={() => setShowDesktopToolsMenu((prev) => !prev)}
-                data-testid="action_desktop_tools_menu"
-                aria-expanded={showDesktopToolsMenu}
-                aria-haspopup="menu"
-                title={isEn ? 'Garden tools (Binder, Soil, Share)' : 'Aiatööriistad (aiamapp, muld, jagamine)'}
-                aria-label={isEn ? 'Garden tools' : 'Aiatööriistad'}
-                className="kulv-spring-press min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-              >
-                <Wrench size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-                <span className="hidden xl:inline">{isEn ? 'Tools' : 'Tööriistad'}</span>
-                <ChevronDown
-                  size={14}
-                  aria-hidden="true"
-                  className={`text-[var(--kulv-text-muted,#5F675A)] transition-transform ${
-                    showDesktopToolsMenu ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              {showDesktopToolsMenu && (
-                <div
-                  role="menu"
-                  data-testid="desktop_tools_popover"
-                  aria-label={isEn ? 'Garden tools' : 'Aiatööriistad'}
-                  className="absolute right-0 top-[calc(100%+6px)] z-[1150] w-56 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-lg p-1.5 flex flex-col gap-1 kulv-organic-enter"
-                >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setShowDesktopToolsMenu(false);
-                      setShowBinderDialog(true);
-                    }}
-                    data-testid="action_print_binder"
-                    className="w-full min-h-[40px] px-3 rounded-lg border-none bg-transparent hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] flex items-center gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                  >
-                    <Printer size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-                    <span>{isEn ? 'Print Garden Binder' : 'Prindi aiamapp'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setShowDesktopToolsMenu(false);
-                      setShowSoilRecipes(true);
-                    }}
-                    data-testid="action_soil_recipes"
-                    className="w-full min-h-[40px] px-3 rounded-lg border-none bg-transparent hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] flex items-center gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                  >
-                    <FlaskConical size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-                    <span>{isEn ? 'Soil Recipes' : 'Mullaretseptid'}</span>
-                  </button>
-
-                  {isCloudAvailable && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setShowDesktopToolsMenu(false);
-                        setShowShareDialog(true);
-                      }}
-                      data-testid="action_share_garden"
-                      className="w-full min-h-[40px] px-3 rounded-lg border-none bg-transparent hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] flex items-center gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                    >
-                      <Share2 size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-                      <span>{isEn ? 'Share Garden Plan' : 'Jaga aiaplaani'}</span>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Persistent Help & Feedback button in the same spot on every screen (mobile & desktop) */}
-            <button
-              type="button"
-              onClick={() => setShowHelpFeedback(true)}
-              data-testid="action_help_feedback"
-              title={isEn ? 'Help & Feedback' : 'Abi ja tagasiside'}
-              aria-label={isEn ? 'Help & Feedback' : 'Abi ja tagasiside'}
-              className="kulv-spring-press min-h-[44px] min-w-[44px] px-2.5 sm:px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-            >
-              <LifeBuoy size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-              <span className="hidden md:inline">{isEn ? 'Help & Feedback' : 'Abi ja tagasiside'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openSettingsTab('general')}
-              data-testid="action_settings"
-              title={t('action_settings')}
-              aria-label={t('action_settings')}
-              className="kulv-desktop-only-inline-flex touch-target kulv-topbar-icon-btn"
-              style={{ color: 'var(--kulv-text-muted, #5F675A)' }}
-            >
-              <Settings size={18} aria-hidden="true" />
-            </button>
-          </div>
-        </header>
+        <AppTopBar
+          isEn={isEn}
+          screenLabel={currentNavItem.label}
+          locationName={settings.locationName || 'Tallinn, Eesti'}
+          settingsLabel={t('action_settings')}
+          isCloudAvailable={isCloudAvailable}
+          contextualAction={contextualAction}
+          onOpenQuickJump={() => setShowQuickJump(true)}
+          onOpenBinder={() => setShowBinderDialog(true)}
+          onOpenSoilRecipes={() => setShowSoilRecipes(true)}
+          onOpenShareGarden={() => setShowShareDialog(true)}
+          onOpenHelpFeedback={() => setShowHelpFeedback(true)}
+          onOpenSettings={() => openSettingsTab('general')}
+        />
 
         {/* Sample Garden Mode Banner (strictly isolated from user's real garden) */}
         {sampleGardenMode && (
@@ -1456,7 +975,7 @@ export const AppShell: React.FC = () => {
         <PwaLifecycleBanner language={language} />
 
         {/* Main Content Area with Skip-Link Target, Error Boundary & Suspense */}
-        <main id="main-content" tabIndex={-1} className="app-main-content" style={{ flex: 1 }}>
+        <main id="main-content" tabIndex={-1} className="app-main-content flex-1">
           {checkoutReturnRef ? (
             <Suspense fallback={null}>
               <CheckoutReturnBanner
@@ -1576,95 +1095,18 @@ export const AppShell: React.FC = () => {
         </main>
 
         {/* Mobile 5-Tab Bottom Navigation Bar (4 primary screens + More sheet) */}
-        <nav
-          data-testid="bottom_nav_bar"
-          aria-label={isEn ? 'Mobile navigation' : 'Peamenüü'}
-          className="bottom-nav-bar"
-        >
-          {mobileTabs.map((tab, idx) => {
-            const active = currentScreen === tab.id && !showMoreSheet;
-            return (
-              <button
-                key={tab.id}
-                ref={(el) => {
-                  mobileNavRefs.current[idx] = el;
-                }}
-                type="button"
-                onClick={() => {
-                  setShowMoreSheet(false);
-                  navigateTo(tab.id);
-                }}
-                onKeyDown={(e) => handleMobileNavKeyDown(e, idx)}
-                data-testid={`nav_item_${tab.id}`}
-                aria-label={tab.label}
-                aria-current={active ? 'page' : undefined}
-                className="kulv-mobile-tab-btn"
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '2px',
-                  cursor: 'pointer',
-                  color: active ? 'var(--kulv-primary, #4F6B45)' : 'var(--kulv-text-muted, #5F675A)',
-                  padding: '4px 4px',
-                  minWidth: '44px',
-                  minHeight: '46px',
-                  flex: '1 1 0'
-                }}
-              >
-                {tab.icon}
-                <span
-                  className="truncate max-w-[64px] text-center"
-                  style={{ fontSize: '10px', lineHeight: 1.15, fontWeight: active ? 700 : 500 }}
-                >
-                  {tab.label}
-                </span>
-              </button>
-            );
-          })}
-
-          <button
-            ref={(el) => {
-              mobileNavRefs.current[mobileTabs.length] = el;
-            }}
-            type="button"
-            onClick={() => setShowMoreSheet((prev) => !prev)}
-            onKeyDown={(e) => handleMobileNavKeyDown(e, mobileTabs.length)}
-            data-testid="nav_item_more"
-            aria-label={isEn ? 'More options' : 'Rohkem'}
-            aria-expanded={showMoreSheet}
-            aria-haspopup="dialog"
-            className="kulv-mobile-tab-btn"
-            style={{
-              background: 'none',
-              border: 'none',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '2px',
-              cursor: 'pointer',
-              color: isMoreActive
-                ? 'var(--kulv-primary, #4F6B45)'
-                : 'var(--kulv-text-muted, #5F675A)',
-              padding: '4px 4px',
-              minWidth: '44px',
-              minHeight: '46px',
-              flex: '1 1 0'
-            }}
-          >
-            <MoreHorizontal size={18} aria-hidden="true" />
-            <span
-              className="truncate max-w-[64px] text-center"
-              style={{ fontSize: '10px', lineHeight: 1.15, fontWeight: isMoreActive ? 700 : 500 }}
-            >
-              {isEn ? 'More' : 'Rohkem'}
-            </span>
-          </button>
-        </nav>
+        <MobileBottomNav
+          isEn={isEn}
+          currentScreen={currentScreen}
+          showMoreSheet={showMoreSheet}
+          isMoreActive={isMoreActive}
+          mobileTabs={mobileTabs}
+          onSelectScreen={(screen) => {
+            setShowMoreSheet(false);
+            navigateTo(screen);
+          }}
+          onToggleMoreSheet={() => setShowMoreSheet((prev) => !prev)}
+        />
       </div>
 
       {/* Lazy Dialogs, Sheets & Overlays Boundary */}
@@ -1762,13 +1204,15 @@ export const AppShell: React.FC = () => {
           />
         )}
 
-        <HelpFeedbackModal
-          isOpen={showHelpFeedback}
-          onClose={() => setShowHelpFeedback(false)}
-          screenName={currentNavItem.label}
-          appVersion={KULV_APP_VERSION}
-          language={isEn ? 'en' : 'et'}
-        />
+        {showHelpFeedback && (
+          <HelpFeedbackModal
+            isOpen={showHelpFeedback}
+            onClose={() => setShowHelpFeedback(false)}
+            screenName={currentNavItem.label}
+            appVersion={KULV_SHELL_APP_VERSION}
+            language={isEn ? 'en' : 'et'}
+          />
+        )}
 
         {showAddTask && (
           <AddTaskDialog

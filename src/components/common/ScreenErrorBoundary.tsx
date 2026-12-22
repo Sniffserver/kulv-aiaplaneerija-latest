@@ -143,57 +143,30 @@ export class ScreenErrorBoundary extends React.Component<
       <div
         role="alert"
         data-testid="screen_error_boundary"
-        className={`flex items-center justify-center p-6 ${
+        className={`flex items-center justify-center p-6 bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] ${
           this.props.fullScreen ? 'min-h-screen' : 'min-h-[50vh]'
         }`}
-        style={{
-          backgroundColor: 'var(--kulv-bg, #F7F1E8)',
-          color: 'var(--kulv-text, #2A2E24)'
-        }}
       >
-        <div
-          className="max-w-md w-full rounded-2xl p-6 flex flex-col gap-4"
-          style={{
-            backgroundColor: 'var(--kulv-surface, #FFFDF8)',
-            border: '1px solid var(--kulv-border, #C9BFA9)',
-            boxShadow: 'var(--kulv-shadow-card, 0 2px 8px rgba(0, 0, 0, 0.06))'
-          }}
-        >
+        <div className="max-w-md w-full rounded-2xl p-6 flex flex-col gap-4 bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] shadow-[var(--kulv-shadow-card)]">
           <div className="flex items-start gap-3">
             <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: 'var(--kulv-accent-soft, #F3D8C2)',
-                color: 'var(--kulv-accent-strong, #8F3E14)'
-              }}
+              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)]"
               aria-hidden="true"
             >
               <AlertTriangle size={20} />
             </div>
             <div className="min-w-0 flex-1">
-              <h2
-                className="font-serif-display text-lg font-bold m-0"
-                style={{ color: 'var(--kulv-text, #2A2E24)' }}
-              >
+              <h2 className="font-serif-display text-lg font-bold m-0 text-[var(--kulv-text,#2A2E24)]">
                 {title}
               </h2>
-              <p
-                className="text-sm m-0 mt-1.5 leading-relaxed"
-                style={{ color: 'var(--kulv-text-muted, #5F675A)' }}
-              >
+              <p className="text-sm m-0 mt-1.5 leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
                 {description}
               </p>
             </div>
           </div>
 
           {errorDetail && (
-            <p
-              className="text-xs font-mono m-0 p-3 rounded-xl break-words"
-              style={{
-                backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                color: 'var(--kulv-text-muted, #5F675A)'
-              }}
-            >
+            <p className="text-xs font-mono m-0 p-3 rounded-xl break-words bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)]">
               {errorDetail}
             </p>
           )}
@@ -203,12 +176,7 @@ export class ScreenErrorBoundary extends React.Component<
               type="button"
               data-testid="error_boundary_retry_btn"
               onClick={this.handleRetry}
-              className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
-              style={{
-                backgroundColor: 'var(--kulv-primary, #4F6B45)',
-                color: 'var(--kulv-button-text, #FFFFFF)',
-                border: '1px solid transparent'
-              }}
+              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer border border-transparent bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] hover:bg-[var(--kulv-primary-hover,#3D5636)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <RotateCcw size={15} aria-hidden="true" />
               <span>{isEn ? 'Try again' : 'Proovi uuesti'}</span>
@@ -219,12 +187,7 @@ export class ScreenErrorBoundary extends React.Component<
               data-testid="error_boundary_reload_btn"
               onClick={this.handleReload}
               disabled={this.state.isReloading}
-              className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
-              style={{
-                backgroundColor: 'var(--kulv-surface-muted, #EFE6D4)',
-                color: 'var(--kulv-text, #2A2E24)',
-                border: '1px solid var(--kulv-border, #C9BFA9)'
-              }}
+              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] disabled:opacity-60"
             >
               <RefreshCw
                 size={15}
@@ -247,12 +210,7 @@ export class ScreenErrorBoundary extends React.Component<
                 type="button"
                 data-testid="error_boundary_home_btn"
                 onClick={this.handleGoHome}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                style={{
-                  backgroundColor: 'transparent',
-                  color: 'var(--kulv-primary, #4F6B45)',
-                  border: '1px solid transparent'
-                }}
+                className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer border border-transparent bg-transparent text-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <Home size={15} aria-hidden="true" />
                 <span>{isEn ? 'Home' : 'Avalehele'}</span>

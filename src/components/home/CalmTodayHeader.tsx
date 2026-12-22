@@ -80,21 +80,93 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
         ? 'Your garden checklist is clear for today.'
         : 'Tänane aiatööde nimekiri on klaar.';
 
+  const secondaryButtonClass =
+    'kulv-spring-press min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/60 hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0';
+
+  const actionButtons = (
+    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+      <button
+        type="button"
+        onClick={onOpenAddTask}
+        className="kulv-spring-press flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[var(--kulv-primary-hover,#3D5636)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] cursor-pointer whitespace-nowrap shrink-0"
+      >
+        <Plus size={16} aria-hidden="true" />
+        <span>{isEn ? 'Add Task' : 'Lisa aiatöö'}</span>
+      </button>
+
+      {onOpenQuickHarvest && (
+        <button
+          type="button"
+          data-testid="home_quick_harvest_btn"
+          onClick={onOpenQuickHarvest}
+          className={secondaryButtonClass}
+        >
+          <Scale
+            size={15}
+            className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+            aria-hidden="true"
+          />
+          <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
+        </button>
+      )}
+
+      {onOpenFieldMode && (
+        <button
+          type="button"
+          data-testid="home_field_mode_btn"
+          onClick={onOpenFieldMode}
+          className={secondaryButtonClass}
+        >
+          <Camera
+            size={15}
+            className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
+            aria-hidden="true"
+          />
+          <span>{isEn ? 'Field Mode' : 'Põllurežiim'}</span>
+        </button>
+      )}
+
+      {onToggleCalmFocus && (
+        <button
+          type="button"
+          data-testid="home_calm_focus_toggle"
+          aria-pressed={calmFocusMode}
+          onClick={onToggleCalmFocus}
+          title={
+            isEn
+              ? 'Toggle Calm Focus mode to hide secondary garden panels'
+              : 'Lülita sisse rahulik fookus, et peita lisapaneelid'
+          }
+          className={`kulv-spring-press min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+            calmFocusMode
+              ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
+              : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+          }`}
+        >
+          <Focus size={15} aria-hidden="true" />
+          <span>{isEn ? 'Calm Focus' : 'Rahulik fookus'}</span>
+        </button>
+      )}
+    </div>
+  );
+
+  const progressScale = totalTasks === 0 ? 0 : Math.min(1, Math.max(0, completionPct / 100));
+
   return (
     <header
       data-testid="home_calm_header"
-      className="relative overflow-hidden p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3 sm:gap-4 kulv-organic-enter"
+      className="relative overflow-hidden p-4 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3.5 sm:gap-4 kulv-organic-enter"
     >
       <BotanicalSprigAccent variant="sage" position="top-right" />
       <div
         className={`relative z-10 ${
           renderHeroPlate
-            ? 'grid grid-cols-1 lg:grid-cols-12 lg:items-center gap-3.5 sm:gap-5'
-            : 'flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4'
+            ? 'grid grid-cols-1 lg:grid-cols-12 lg:items-center gap-4 sm:gap-5'
+            : 'flex flex-col sm:flex-row sm:items-end justify-between gap-3.5 sm:gap-4'
         }`}
       >
         <div
-          className={`min-w-0 flex flex-col gap-2.5 sm:gap-3 ${
+          className={`min-w-0 flex flex-col gap-3 ${
             renderHeroPlate ? 'lg:col-span-8' : 'flex-1'
           }`}
         >
@@ -156,141 +228,11 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
             </p>
           </div>
 
-          {renderHeroPlate && (
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={onOpenAddTask}
-                className="kulv-spring-press flex-1 sm:flex-initial justify-center min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[var(--kulv-primary-hover,#3D5636)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <Plus size={16} aria-hidden="true" />
-                <span>{isEn ? 'Add Task' : 'Lisa aiatöö'}</span>
-              </button>
-
-              {onOpenQuickHarvest && (
-                <button
-                  type="button"
-                  data-testid="home_quick_harvest_btn"
-                  onClick={onOpenQuickHarvest}
-                  className="kulv-spring-press min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Scale
-                    size={15}
-                    className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
-                    aria-hidden="true"
-                  />
-                  <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
-                </button>
-              )}
-
-              {onOpenFieldMode && (
-                <button
-                  type="button"
-                  data-testid="home_field_mode_btn"
-                  onClick={onOpenFieldMode}
-                  className="kulv-spring-press min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Camera
-                    size={15}
-                    className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
-                    aria-hidden="true"
-                  />
-                  <span>{isEn ? 'Field Mode' : 'Põllurežiim'}</span>
-                </button>
-              )}
-
-              {onToggleCalmFocus && (
-                <button
-                  type="button"
-                  data-testid="home_calm_focus_toggle"
-                  aria-pressed={calmFocusMode}
-                  onClick={onToggleCalmFocus}
-                  title={
-                    isEn
-                      ? 'Toggle Calm Focus mode to hide secondary garden panels'
-                      : 'Lülita sisse rahulik fookus, et peita lisapaneelid'
-                  }
-                  className={`kulv-spring-press min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
-                    calmFocusMode
-                      ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
-                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
-                  }`}
-                >
-                  <Focus size={15} aria-hidden="true" />
-                  <span>{isEn ? 'Calm Focus' : 'Rahulik fookus'}</span>
-                </button>
-              )}
-            </div>
-          )}
+          {renderHeroPlate && actionButtons}
         </div>
 
         {/* Minimal mode CTA group: aligned cleanly to the right on desktop */}
-        {!renderHeroPlate && (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenAddTask}
-              className="kulv-spring-press flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[var(--kulv-primary-hover,#3D5636)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Plus size={16} aria-hidden="true" />
-              <span>{isEn ? 'Add Task' : 'Lisa aiatöö'}</span>
-            </button>
-
-            {onOpenQuickHarvest && (
-              <button
-                type="button"
-                data-testid="home_quick_harvest_btn"
-                onClick={onOpenQuickHarvest}
-                className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <Scale
-                  size={15}
-                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
-                  aria-hidden="true"
-                />
-                <span>{isEn ? 'Log Harvest' : 'Lisa saak'}</span>
-              </button>
-            )}
-
-            {onOpenFieldMode && (
-              <button
-                type="button"
-                data-testid="home_field_mode_btn"
-                onClick={onOpenFieldMode}
-                className="kulv-spring-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <Camera
-                  size={15}
-                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
-                  aria-hidden="true"
-                />
-                <span>{isEn ? 'Field Mode' : 'Põllurežiim'}</span>
-              </button>
-            )}
-
-            {onToggleCalmFocus && (
-              <button
-                type="button"
-                data-testid="home_calm_focus_toggle"
-                aria-pressed={calmFocusMode}
-                onClick={onToggleCalmFocus}
-                title={
-                  isEn
-                    ? 'Toggle Calm Focus mode for one task at a time'
-                    : 'Lülita sisse rahulik fookus ühe sammu kaupa liikumiseks'
-                }
-                className={`kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
-                  calmFocusMode
-                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
-                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
-                }`}
-              >
-                <Focus size={15} aria-hidden="true" />
-                <span>{isEn ? 'Calm Focus' : 'Rahulik fookus'}</span>
-              </button>
-            )}
-          </div>
-        )}
+        {!renderHeroPlate && actionButtons}
 
         {/* Plate I: Modern Botanical Herbarium Seasonal Folio (optional, hidden on minimal Home) */}
         {renderHeroPlate && (
@@ -306,7 +248,7 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
         )}
       </div>
 
-      {/* Gentle Daily Progress Bar (ADHD-friendly momentum feedback) */}
+      {/* Gentle Daily Progress Bar (compositor-only scaleX transform for zero layout thrash) */}
       <div
         data-testid="home_daily_progress_section"
         className="relative z-10 pt-3 sm:pt-4 border-t border-[var(--kulv-border,#C9BFA9)]/65 flex flex-col gap-1.5 sm:gap-2"
@@ -342,11 +284,11 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
           aria-valuemin={0}
           aria-valuemax={Math.max(1, totalTasks)}
           aria-valuenow={totalTasks > 0 ? completedTaskCount : 0}
-          className="w-full h-2 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
+          className="relative w-full h-2 rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
         >
           <div
-            className="relative h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-[width] duration-300 ease-out motion-reduce:transition-none overflow-hidden"
-            style={{ width: `${totalTasks === 0 ? 0 : completionPct}%` }}
+            className="relative w-full h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] origin-left transition-transform duration-200 ease-out motion-reduce:transition-none overflow-hidden"
+            style={{ transform: `scaleX(${progressScale})` }}
           >
             {completedTaskCount > 0 && (
               <span

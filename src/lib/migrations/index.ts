@@ -1,9 +1,40 @@
-import { YardPlan, GardenEntity, GardenBed, DEFAULT_YARD_LAYERS, convertBedToGardenEntity } from '../../types';
+import {
+  YardPlan,
+  GardenEntity,
+  GardenBed,
+  Point2D,
+  YardLayer,
+  DEFAULT_YARD_LAYERS,
+  convertBedToGardenEntity
+} from '../../types';
 import { yardPlanSchema } from '../validation/yardPlanSchema';
 
 export const CURRENT_SCHEMA_VERSION = 3;
 
 export type Migration = (plan: unknown) => unknown;
+
+function isPoint2D(value: unknown): value is Point2D {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { x?: unknown }).x === 'number' &&
+    Number.isFinite((value as { x: number }).x) &&
+    typeof (value as { y?: unknown }).y === 'number' &&
+    Number.isFinite((value as { y: number }).y)
+  );
+}
+
+function isYardLayer(value: unknown): value is YardLayer {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.id === 'string' &&
+    typeof candidate.name === 'string' &&
+    typeof candidate.visible === 'boolean' &&
+    typeof candidate.locked === 'boolean' &&
+    typeof candidate.order === 'number'
+  );
+}
 
 /**
  * Migration from v1 to v2:
@@ -99,6 +130,13 @@ export function migrateV1ToV2(raw: unknown): YardPlan {
   const lengthM = typeof obj.lengthM === 'number' && obj.lengthM > 0 ? obj.lengthM : 30;
   const northAngleDeg = typeof obj.northAngleDeg === 'number' ? obj.northAngleDeg : 0;
 
+  const validatedBoundary = Array.isArray(obj.boundaryPolygon)
+    ? obj.boundaryPolygon.filter(isPoint2D)
+    : undefined;
+  const validatedLayers = Array.isArray(obj.layers)
+    ? obj.layers.filter(isYardLayer)
+    : [];
+
   return {
     id: typeof obj.id === 'string' ? obj.id : 'yard-plan-migrated',
     name: typeof obj.name === 'string' ? obj.name : 'Minu aia krundiplaan',
@@ -107,9 +145,9 @@ export function migrateV1ToV2(raw: unknown): YardPlan {
     widthM,
     lengthM,
     northAngleDeg,
-    boundaryPolygon: Array.isArray(obj.boundaryPolygon) ? (obj.boundaryPolygon as any) : undefined,
+    boundaryPolygon: validatedBoundary && validatedBoundary.length > 0 ? validatedBoundary : undefined,
     entities,
-    layers: Array.isArray(obj.layers) && obj.layers.length > 0 ? (obj.layers as any) : [...DEFAULT_YARD_LAYERS],
+    layers: validatedLayers.length > 0 ? validatedLayers : [...DEFAULT_YARD_LAYERS],
     createdAt: typeof obj.createdAt === 'string' ? obj.createdAt : now,
     updatedAt: now
   };
