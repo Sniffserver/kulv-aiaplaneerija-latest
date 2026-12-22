@@ -7,6 +7,7 @@ import { formatEtDecimal } from '../../i18n/estonianGrammar';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 import { resolvePlantDisplayName } from '../../logic/plantDisplayName';
+import { getBedGridDimensions } from '../../logic/bedGridMetrics';
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1';
@@ -26,6 +27,7 @@ interface BedDetailDrawerProps {
   onRemoveFromCell: (bedId: string, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
   initialDesignerTab?: 'layout' | 'arrange' | 'agronomy';
   initialPlantId?: string | null;
+  isSampleMode?: boolean;
   language: 'et' | 'en';
 }
 
@@ -44,6 +46,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
   onRemoveFromCell,
   initialDesignerTab,
   initialPlantId,
+  isSampleMode = false,
   language
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -63,9 +66,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
         ? 'Pick a plant, then tap any open soil slot'
         : 'Vali taim ja puuduta vaba mullapesa';
     }
-    const cols = Math.max(3, Math.round(currentBed.length / 0.5));
-    const rows = Math.max(2, Math.round(currentBed.width / 0.5));
-    const totalSlots = cols * rows;
+    const { totalSlots } = getBedGridDimensions(currentBed);
     const plantedCount = currentBed.plantings.length;
     return language === 'en'
       ? `${currentBed.length} × ${currentBed.width} m · ${plantedCount}/${totalSlots} slots · ${currentBed.calculatedSunHours}h sun`
@@ -204,8 +205,8 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
                       ? `Review bed "${currentBed.name}" (${uniqueCrops.join(', ')}) for Nordic care, companion spacing, and succession ideas.`
                       : `Suggest a Nordic planting plan for bed "${currentBed.name}" (${currentBed.length}×${currentBed.width} m, ${currentBed.calculatedSunHours}h sun).`
                     : uniqueCrops.length > 0
-                      ? `Vaata üle peenar "${currentBed.name}" (${uniqueCrops.join(', ')}) — anna soovitusi hoolduseks, seltsilistaimedeks ja järelkülviks.`
-                      : `Soovita põhjamaist istutusplaani peenrale "${currentBed.name}" (${currentBed.length}×${currentBed.width} m, ${currentBed.calculatedSunHours}h päikest).`;
+                      ? `Vaata üle peenar „${currentBed.name}“ (${uniqueCrops.join(', ')}) — anna soovitusi hoolduseks, seltsilistaimedeks ja järelkülviks.`
+                      : `Soovita põhjamaist istutusplaani peenrale „${currentBed.name}“ (${currentBed.length}×${currentBed.width} m, ${currentBed.calculatedSunHours}h päikest).`;
                   onAskAdvisor({ initialPrompt: prompt, focusBedId: currentBed.id });
                 }}
                 className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
@@ -268,18 +269,20 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
             })}
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenAddBed}
-            data-testid="fab_add_bed"
-            title={language === 'en' ? 'Add new bed' : 'Lisa uus peenar'}
-            className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5436)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
-          >
-            <Plus size={15} aria-hidden="true" />
-            <span>{language === 'en' ? 'Add Bed' : 'Lisa peenar'}</span>
-          </button>
+          {!isSampleMode && (
+            <button
+              type="button"
+              onClick={onOpenAddBed}
+              data-testid="fab_add_bed"
+              title={language === 'en' ? 'Add new bed' : 'Lisa uus peenar'}
+              className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5436)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
+            >
+              <Plus size={15} aria-hidden="true" />
+              <span>{language === 'en' ? 'Add Bed' : 'Lisa peenar'}</span>
+            </button>
+          )}
 
-          {currentBed && onDuplicateBed && (
+          {!isSampleMode && currentBed && onDuplicateBed && (
             <button
               type="button"
               onClick={() => onDuplicateBed(currentBed.id)}
@@ -292,7 +295,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
             </button>
           )}
 
-          {currentBed && (
+          {!isSampleMode && currentBed && (
             <button
               type="button"
               onClick={() => onRequestDeleteBed(currentBed)}
@@ -304,6 +307,15 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
               <Trash2 size={16} aria-hidden="true" />
             </button>
           )}
+
+          {isSampleMode && (
+            <span
+              data-testid="bed_drawer_sample_readonly_badge"
+              className="px-2.5 py-1.5 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/35 bg-[var(--kulv-primary-soft,#E2ECE3)] text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] whitespace-nowrap shrink-0"
+            >
+              {language === 'en' ? 'Sample preview' : 'Näidisaia vaade'}
+            </span>
+          )}
         </div>
 
         {/* Drawer Body */}
@@ -312,9 +324,9 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
             <InteractiveGardenCanvas
               bed={currentBed}
               allPlants={allPlants}
-              onPlantInCell={onPlantInCell}
-              onRemoveFromCell={onRemoveFromCell}
-              onDuplicateBed={onDuplicateBed ? () => onDuplicateBed(currentBed.id) : undefined}
+              onPlantInCell={isSampleMode ? () => undefined : onPlantInCell}
+              onRemoveFromCell={isSampleMode ? () => undefined : onRemoveFromCell}
+              onDuplicateBed={!isSampleMode && onDuplicateBed ? () => onDuplicateBed(currentBed.id) : undefined}
               initialDesignerTab={initialDesignerTab}
               initialPlantId={initialPlantId}
             />

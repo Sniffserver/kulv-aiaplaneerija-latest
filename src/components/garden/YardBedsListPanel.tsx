@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { GardenBed, Plant } from '../../types';
 import {
   formatEstonianDecimal,
   parseEstonianDecimal
 } from '../../logic/firstRunAndDrafts';
+import { getBedGridDimensions } from '../../logic/bedGridMetrics';
+import { resolvePlantDisplayName } from '../../logic/plantDisplayName';
 import {
   Check,
   ChevronDown,
@@ -11,6 +13,7 @@ import {
   ExternalLink,
   Plus,
   Ruler,
+  Search,
   Sprout,
   Trash2,
   X
@@ -26,13 +29,21 @@ export interface YardBedsListPanelProps {
   onOpenBedDetail: (bedId: string) => void;
   onOpenAddBed: () => void;
   onUpdateBedDimensions: (bedId: string, width: number, length: number, name?: string) => void;
-  onAddPlantToBed: (bedId: string, plant: Plant) => void;
+  onAddPlantToBed: (bedId: string, plant: Plant) => boolean | void;
   onRemovePlantFromBed: (bedId: string, cellId: string) => void;
   onRequestDeleteBed: (bed: GardenBed) => void;
 }
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1';
+
+function normalizePlantQuery(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
 
 export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
   beds,
@@ -56,11 +67,32 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
   const [editError, setEditError] = useState<string | null>(null);
 
   const [plantingBedId, setPlantingBedId] = useState<string | null>(null);
+  const [plantQuery, setPlantQuery] = useState<string>('');
   const [selectedPlantId, setSelectedPlantId] = useState<string>(plants[0]?.id ?? '');
-  const [isCollapsedMobile, setIsCollapsedMobile] = useState(false);
+  const [fullBedNoticeId, setFullBedNoticeId] = useState<string | null>(null);
+  const [isCollapsedMobile, setIsCollapsedMobile] = useState(true);
+
+  const filteredPlants = useMemo(() => {
+    const q = normalizePlantQuery(plantQuery);
+    if (!q) return plants;
+    return plants.filter((plant) => {
+      const hay = normalizePlantQuery(
+        `${plant.name} ${plant.nameEn || ''} ${plant.family || ''}`
+      );
+      return hay.includes(q);
+    });
+  }, [plants, plantQuery]);
+
+  const effectiveSelectedPlantId = useMemo(() => {
+    if (filteredPlants.some((p) => p.id === selectedPlantId)) {
+      return selectedPlantId;
+    }
+    return filteredPlants[0]?.id ?? '';
+  }, [filteredPlants, selectedPlantId]);
 
   const startEditing = (bed: GardenBed) => {
     setPlantingBedId(null);
+    setFullBedNoticeId(null);
     setEditingBedId(bed.id);
     setEditName(bed.name);
     setEditWidthStr(formatEstonianDecimal(bed.width, isEn ? 'en' : 'et'));
@@ -92,9 +124,17 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
   };
 
   const handleConfirmQuickAddPlant = (bedId: string) => {
-    const plant = plants.find((p) => p.id === selectedPlantId) || plants[0];
+    const plant =
+      filteredPlants.find((p) => p.id === effectiveSelectedPlantId) ||
+      filteredPlants[0] ||
+      plants[0];
     if (!plant) return;
-    onAddPlantToBed(bedId, plant);
+    const result = onAddPlantToBed(bedId, plant);
+    if (result === false) {
+      setFullBedNoticeId(bedId);
+    } else {
+      setFullBedNoticeId(null);
+    }
   };
 
   return (
@@ -141,6 +181,7 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
           )}
           <button
             type="button"
+            data-testid="yard_list_mobile_toggle_btn"
             aria-expanded={!isCollapsedMobile}
             aria-controls="yard-beds-list-body"
             onClick={() => setIsCollapsedMobile((prev) => !prev)}
@@ -178,6 +219,8 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
             const isSelected = selectedBedId === bed.id;
             const isEditing = editingBedId === bed.id;
             const isPlanting = plantingBedId === bed.id;
+            const { totalSlots } = getBedGridDimensions(bed);
+            const isBedFull = bed.plantings.length >= totalSlots;
 
             return (
               <article
@@ -203,8 +246,8 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                       {formatEstonianDecimal(bed.width, isEn ? 'en' : 'et')} m ×{' '}
                       {formatEstonianDecimal(bed.length, isEn ? 'en' : 'et')} m ·{' '}
                       {isEn
-                        ? `${bed.plantings.length} ${bed.plantings.length === 1 ? 'plant' : 'plants'}`
-                        : `${bed.plantings.length} ${bed.plantings.length === 1 ? 'taim' : 'taime'}`}
+                        ? `${bed.plantings.length}/${totalSlots} slots`
+                        : `${bed.plantings.length}/${totalSlots} pesa`}
                     </div>
                   </button>
                 </div>
@@ -242,6 +285,8 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                         aria-expanded={isPlanting}
                         onClick={() => {
                           setEditingBedId(null);
+                          setFullBedNoticeId(null);
+                          setPlantQuery('');
                           setPlantingBedId((prev) => (prev === bed.id ? null : bed.id));
                           if (!selectedPlantId && plants[0]) {
                             setSelectedPlantId(plants[0].id);
@@ -346,12 +391,29 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                   </div>
                 )}
 
-                {/* Inline Plant Manager (Add / Remove Plants by Touch or Keyboard) */}
+                {/* Inline Plant Manager (Searchable Add / Remove Plants by Touch or Keyboard) */}
                 {isPlanting && !isSampleMode && (
                   <div
                     data-testid={`yard_list_plants_panel_${bed.id}`}
                     className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 p-3 flex flex-col gap-2.5"
                   >
+                    <label className="relative flex items-center">
+                      <Search
+                        size={14}
+                        aria-hidden="true"
+                        className="absolute left-3 text-[var(--kulv-text-muted,#5F675A)] pointer-events-none"
+                      />
+                      <input
+                        type="search"
+                        data-testid={`yard_list_plant_search_${bed.id}`}
+                        value={plantQuery}
+                        onChange={(e) => setPlantQuery(e.target.value)}
+                        placeholder={isEn ? 'Filter plants...' : 'Otsi taime...'}
+                        aria-label={isEn ? 'Filter plants' : 'Otsi taime'}
+                        className={`w-full min-h-[40px] pl-8 pr-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] placeholder:text-[var(--kulv-text-muted,#5F675A)] ${FOCUS_RING}`}
+                      />
+                    </label>
+
                     <div className="flex flex-col sm:flex-row gap-2">
                       <label className="flex-1 min-w-0 flex flex-col gap-1">
                         <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
@@ -359,51 +421,82 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                         </span>
                         <select
                           data-testid={`yard_list_plant_select_${bed.id}`}
-                          value={selectedPlantId}
+                          value={effectiveSelectedPlantId}
                           onChange={(e) => setSelectedPlantId(e.target.value)}
+                          disabled={filteredPlants.length === 0}
                           className={`w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING}`}
                         >
-                          {plants.map((plant) => (
-                            <option key={plant.id} value={plant.id}>
-                              {isEn ? plant.nameEn || plant.name : plant.name}
+                          {filteredPlants.length === 0 ? (
+                            <option value="">
+                              {isEn ? 'No matching plants' : 'Sobivaid taimi ei leitud'}
                             </option>
-                          ))}
+                          ) : (
+                            filteredPlants.map((plant) => (
+                              <option key={plant.id} value={plant.id}>
+                                {isEn ? plant.nameEn || plant.name : plant.name}
+                              </option>
+                            ))
+                          )}
                         </select>
                       </label>
                       <button
                         type="button"
                         data-testid={`yard_list_confirm_add_plant_${bed.id}`}
+                        disabled={filteredPlants.length === 0 || isBedFull}
                         onClick={() => handleConfirmQuickAddPlant(bed.id)}
-                        className={`self-end min-h-[44px] px-3.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                        className={`self-end min-h-[44px] px-3.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] disabled:opacity-50 disabled:cursor-not-allowed text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
                       >
                         <Plus size={14} aria-hidden="true" />
                         <span>{isEn ? 'Add plant' : 'Lisa taim'}</span>
                       </button>
                     </div>
 
+                    {(isBedFull || fullBedNoticeId === bed.id) && (
+                      <p
+                        role="status"
+                        data-testid={`yard_list_bed_full_notice_${bed.id}`}
+                        className="m-0 rounded-lg border border-[var(--kulv-warning,#B8761B)]/50 bg-[var(--kulv-warning-bg,#FEF3C7)]/70 px-2.5 py-1.5 text-xs font-semibold text-[var(--kulv-warning-text,#7A4B00)]"
+                      >
+                        {isEn
+                          ? `This bed is full (${bed.plantings.length}/${totalSlots} slots). Open the bed designer to arrange seasonal waves or remove a plant.`
+                          : `Peenar on täis (${bed.plantings.length}/${totalSlots} pesa). Ava peenra kujundaja järelkülvide lisamiseks või eemalda mõni taim.`}
+                      </p>
+                    )}
+
                     {bed.plantings.length > 0 && (
                       <ul className="m-0 p-0 list-none flex flex-col gap-1.5">
-                        {bed.plantings.map((cell) => (
-                          <li
-                            key={cell.id}
-                            className="flex items-center justify-between gap-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface,#FFFDF8)] px-2.5 py-1.5 text-xs"
-                          >
-                            <span className="font-medium text-[var(--kulv-text,#2A2E24)] truncate">
-                              {cell.plantName}
-                            </span>
-                            <button
-                              type="button"
-                              data-testid={`yard_list_remove_plant_${cell.id}`}
-                              onClick={() => onRemovePlantFromBed(bed.id, cell.id)}
-                              aria-label={
-                                isEn ? `Remove ${cell.plantName}` : `Eemalda ${cell.plantName}`
-                              }
-                              className={`min-h-[44px] min-w-[44px] -my-1.5 -mr-1.5 rounded-lg bg-transparent border-none text-[var(--kulv-danger-text,#8C1D18)] inline-flex items-center justify-center cursor-pointer ${FOCUS_RING}`}
+                        {bed.plantings.map((cell) => {
+                          const displayCropName = resolvePlantDisplayName(
+                            cell.plantId,
+                            cell.plantName,
+                            plants,
+                            language
+                          );
+                          return (
+                            <li
+                              key={cell.id}
+                              className="flex items-center justify-between gap-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface,#FFFDF8)] px-2.5 py-1.5 text-xs"
                             >
-                              <X size={15} aria-hidden="true" />
-                            </button>
-                          </li>
-                        ))}
+                              <span className="font-medium text-[var(--kulv-text,#2A2E24)] truncate">
+                                {displayCropName}
+                              </span>
+                              <button
+                                type="button"
+                                data-testid={`yard_list_remove_plant_${cell.id}`}
+                                onClick={() => {
+                                  setFullBedNoticeId(null);
+                                  onRemovePlantFromBed(bed.id, cell.id);
+                                }}
+                                aria-label={
+                                  isEn ? `Remove ${displayCropName}` : `Eemalda ${displayCropName}`
+                                }
+                                className={`min-h-[44px] min-w-[44px] -my-1.5 -mr-1.5 rounded-lg bg-transparent border-none text-[var(--kulv-danger-text,#8C1D18)] inline-flex items-center justify-center cursor-pointer ${FOCUS_RING}`}
+                              >
+                                <X size={15} aria-hidden="true" />
+                              </button>
+                            </li>
+                          );
+                        })}
                       </ul>
                     )}
                   </div>

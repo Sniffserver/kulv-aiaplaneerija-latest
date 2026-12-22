@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { GardenEntity, Point2D } from '../../types';
 import { EntityPreset } from '../../data/gardenEntityPresets';
 import { GardenSpatialIndex } from '../../logic/spatialIndex';
@@ -16,6 +16,9 @@ import {
 } from '../../logic/planner/geometryValidation';
 
 export type { SnapGuideState };
+
+const MOUSE_DRAG_THRESHOLD_PX = 6;
+const TOUCH_DRAG_THRESHOLD_PX = 8;
 
 export interface UseYardCanvasDragParams {
   activeEntities: GardenEntity[];
@@ -53,6 +56,20 @@ export function useYardCanvasDrag({
   const [activeBoundarySnap, setActiveBoundarySnap] = useState<BoundarySegmentSnapResult | null>(null);
   const [snapGuide, setSnapGuide] = useState<SnapGuideState>(EMPTY_SNAP_GUIDE);
   const [dragOverlapWarning, setDragOverlapWarning] = useState<OverlapWarning | null>(null);
+  const [isDragOverCanvas, setIsDragOverCanvas] = useState<boolean>(false);
+  const [dropPreviewWorldPos, setDropPreviewWorldPos] = useState<Point2D | null>(null);
+
+  const dragPointerTypeRef = useRef<'mouse' | 'touch'>('mouse');
+  const hasCrossedThresholdRef = useRef<boolean>(false);
+
+  const cancelDrag = useCallback(() => {
+    hasCrossedThresholdRef.current = false;
+    setDraggedEntityId(null);
+    setDragPreviewPos(null);
+    setActiveBoundarySnap(null);
+    setSnapGuide(EMPTY_SNAP_GUIDE);
+    setDragOverlapWarning(null);
+  }, []);
 
   const handleEntityMouseDown = useCallback(
     (e: React.MouseEvent, entity: GardenEntity) => {
@@ -62,6 +79,8 @@ export function useYardCanvasDrag({
         return;
       }
 
+      dragPointerTypeRef.current = 'mouse';
+      hasCrossedThresholdRef.current = false;
       setDraggedEntityId(entity.id);
       setDragStartPos({ x: e.clientX, y: e.clientY });
       setEntityOrigPos({ x: entity.x, y: entity.y });
@@ -73,10 +92,16 @@ export function useYardCanvasDrag({
   const handleEntityTouchStart = useCallback(
     (e: React.TouchEvent, entity: GardenEntity) => {
       e.stopPropagation();
+      if (e.touches.length > 1) {
+        cancelDrag();
+        return;
+      }
       if (e.touches.length === 1) {
         const touch = e.touches[0];
         setSelectedEntityId(entity.id);
         if (!entity.locked) {
+          dragPointerTypeRef.current = 'touch';
+          hasCrossedThresholdRef.current = false;
           setDraggedEntityId(entity.id);
           setDragStartPos({ x: touch.clientX, y: touch.clientY });
           setEntityOrigPos({ x: entity.x, y: entity.y });
@@ -84,12 +109,22 @@ export function useYardCanvasDrag({
         }
       }
     },
-    [setSelectedEntityId]
+    [setSelectedEntityId, cancelDrag]
   );
 
   const processDragMove = useCallback(
     (clientX: number, clientY: number) => {
       if (!draggedEntityId) return;
+
+      if (!hasCrossedThresholdRef.current) {
+        const threshold =
+          dragPointerTypeRef.current === 'touch' ? TOUCH_DRAG_THRESHOLD_PX : MOUSE_DRAG_THRESHOLD_PX;
+        const distPx = Math.hypot(clientX - dragStartPos.x, clientY - dragStartPos.y);
+        if (distPx < threshold) {
+          return;
+        }
+        hasCrossedThresholdRef.current = true;
+      }
 
       const currentEntity = activeEntities.find((item) => item.id === draggedEntityId);
       if (!currentEntity) return;
@@ -138,15 +173,8 @@ export function useYardCanvasDrag({
     ]
   );
 
-  const cancelDrag = useCallback(() => {
-    setDraggedEntityId(null);
-    setDragPreviewPos(null);
-    setActiveBoundarySnap(null);
-    setSnapGuide(EMPTY_SNAP_GUIDE);
-    setDragOverlapWarning(null);
-  }, []);
-
   const commitDragEnd = useCallback(() => {
+    hasCrossedThresholdRef.current = false;
     setActiveBoundarySnap(null);
     if (dragPreviewPos) {
       const currentEntity = activeEntities.find((item) => item.id === dragPreviewPos.id);
@@ -186,13 +214,37 @@ export function useYardCanvasDrag({
     moveEntity
   ]);
 
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
+  const handleDragOver = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      if (e.dataTransfer) {
+        e.dataTransfer.dropEffect = 'copy';
+      }
+      setIsDragOverCanvas(true);
+      const worldPt = getWorldPoint(e.clientX, e.clientY);
+      if (worldPt) {
+        const clampedX = Math.max(0, Math.min(yardWidth, quantizeCoordinate(worldPt.x, snapToGrid)));
+        const clampedY = Math.max(0, Math.min(yardLength, quantizeCoordinate(worldPt.y, snapToGrid)));
+        setDropPreviewWorldPos({ x: clampedX, y: clampedY });
+      }
+    },
+    [getWorldPoint, yardWidth, yardLength, snapToGrid]
+  );
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    const related = e.relatedTarget as Node | null;
+    if (related && e.currentTarget.contains(related)) {
+      return;
+    }
+    setIsDragOverCanvas(false);
+    setDropPreviewWorldPos(null);
   }, []);
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
+      setIsDragOverCanvas(false);
+      setDropPreviewWorldPos(null);
       if (!onDropPreset) return;
       try {
         const presetDataStr = e.dataTransfer.getData('application/json');
@@ -221,12 +273,15 @@ export function useYardCanvasDrag({
     snapGuide,
     activeBoundarySnap,
     dragOverlapWarning,
+    isDragOverCanvas,
+    dropPreviewWorldPos,
     handleEntityMouseDown,
     handleEntityTouchStart,
     processDragMove,
     commitDragEnd,
     cancelDrag,
     handleDragOver,
+    handleDragLeave,
     handleDrop
   };
 }

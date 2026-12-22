@@ -1674,7 +1674,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       gridX,
       gridY,
       year: new Date().getFullYear(),
-      dateAdded: new Date().toISOString().split('T')[0],
+      dateAdded: getTodayInTimeZone(weather.timezone),
       placementMode: 'grid',
       ...(seasonWave ? { seasonWave } : {})
     };
@@ -1750,7 +1750,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           placementMode: 'free',
           ...(seasonWave ? { seasonWave } : {}),
           year: new Date().getFullYear(),
-          dateAdded: new Date().toISOString().split('T')[0]
+          dateAdded: getTodayInTimeZone(weather.timezone)
         };
         return {
           plantings: [...existingPlantings, newPlanting],
@@ -1867,7 +1867,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       milestoneKey: meta?.milestoneKey ?? null,
       source: resolvedSource,
       scheduleSource: meta?.scheduleSource ?? (resolvedSource === 'milestone' ? 'relative_to_event' : 'user_fixed'),
-      createdAt: new Date().toISOString().split('T')[0]
+      createdAt: getTodayInTimeZone(weather.timezone)
     };
     setTasks((prev) => [newTask, ...prev]);
     return id;
@@ -1886,7 +1886,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }>
   ): string[] => {
     if (items.length === 0) return [];
-    const createdAt = new Date().toISOString().split('T')[0];
+    const createdAt = getTodayInTimeZone(weather.timezone);
     const existingKeys = new Set(tasks.map((t) => t.milestoneKey).filter(Boolean) as string[]);
     const newTasks: Task[] = [];
 

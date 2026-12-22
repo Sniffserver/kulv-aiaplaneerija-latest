@@ -41,7 +41,9 @@ import {
   Search,
   LifeBuoy,
   Eye,
-  AlertTriangle
+  AlertTriangle,
+  Wrench,
+  ChevronDown
 } from 'lucide-react';
 import { HelpFeedbackModal, KULV_APP_VERSION } from '../dialogs/HelpFeedbackModal';
 import { resolveHonestSaveStatus } from '../../logic/saveStatusDisplay';
@@ -507,6 +509,12 @@ export const AppShell: React.FC = () => {
   // Modals, mobile sheet & onboarding state
   const [showAddBed, setShowAddBed] = useState(false);
   const [showAddTask, setShowAddTask] = useState(false);
+  const [showDesktopToolsMenu, setShowDesktopToolsMenu] = useState(false);
+  const desktopToolsMenuRef = useRef<HTMLDivElement>(null);
+  const [bedFocusRequest, setBedFocusRequest] = useState<{
+    bedId: string;
+    nonce: number;
+  } | null>(null);
   const [rotationFocusRequest, setRotationFocusRequest] = useState<{
     bedId?: string;
     nonce: number;
@@ -516,6 +524,29 @@ export const AppShell: React.FC = () => {
     plantId: string;
     nonce: number;
   } | null>(null);
+
+  useEffect(() => {
+    if (!showDesktopToolsMenu) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        desktopToolsMenuRef.current &&
+        !desktopToolsMenuRef.current.contains(event.target as Node)
+      ) {
+        setShowDesktopToolsMenu(false);
+      }
+    };
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowDesktopToolsMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [showDesktopToolsMenu]);
   const [calendarSeedFocusRequest, setCalendarSeedFocusRequest] = useState<{
     tab: 'ledger' | 'vault' | 'schedule';
     nonce: number;
@@ -527,6 +558,14 @@ export const AppShell: React.FC = () => {
     subTab?: 'watering' | 'orchard' | 'soil';
     nonce: number;
   } | null>(null);
+
+  const openBedInGarden = useCallback(
+    (bedId: string) => {
+      setBedFocusRequest({ bedId, nonce: Date.now() });
+      navigateTo('garden');
+    },
+    [navigateTo]
+  );
 
   const openGardenRotation = useCallback(
     (bedId?: string) => {
@@ -1237,44 +1276,82 @@ export const AppShell: React.FC = () => {
               <span>{contextualAction.label}</span>
             </button>
 
-            {/* Desktop secondary actions (mobile accesses these via the More sheet to keep top bar calm) */}
-            {isCloudAvailable && (
+            {/* Desktop secondary utilities grouped into a calm Tools popover (mobile uses More sheet) */}
+            <div ref={desktopToolsMenuRef} className="kulv-desktop-only-inline-flex relative">
               <button
                 type="button"
-                onClick={() => setShowShareDialog(true)}
-                data-testid="action_share_garden"
-                title={isEn ? 'Share read-only garden plan' : 'Jaga kirjutuskaitstud aiaplaani'}
-                aria-label={isEn ? 'Share garden plan' : 'Jaga aiaplaani'}
-                className="kulv-desktop-only-inline-flex touch-target kulv-topbar-icon-btn"
-                style={{ color: 'var(--kulv-primary, #4F6B45)' }}
+                onClick={() => setShowDesktopToolsMenu((prev) => !prev)}
+                data-testid="action_desktop_tools_menu"
+                aria-expanded={showDesktopToolsMenu}
+                aria-haspopup="menu"
+                title={isEn ? 'Garden tools (Binder, Soil, Share)' : 'Aiatööriistad (aiamapp, muld, jagamine)'}
+                aria-label={isEn ? 'Garden tools' : 'Aiatööriistad'}
+                className="kulv-spring-press min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
-                <Share2 size={18} aria-hidden="true" />
+                <Wrench size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                <span className="hidden xl:inline">{isEn ? 'Tools' : 'Tööriistad'}</span>
+                <ChevronDown
+                  size={14}
+                  aria-hidden="true"
+                  className={`text-[var(--kulv-text-muted,#5F675A)] transition-transform ${
+                    showDesktopToolsMenu ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => setShowBinderDialog(true)}
-              data-testid="action_print_binder"
-              title={isEn ? 'Print Garden Binder' : 'Prindi aiamapp'}
-              aria-label={isEn ? 'Print Garden Binder' : 'Prindi aiamapp'}
-              className="kulv-desktop-only-inline-flex touch-target kulv-topbar-icon-btn"
-              style={{ color: 'var(--kulv-primary, #4F6B45)' }}
-            >
-              <Printer size={18} aria-hidden="true" />
-            </button>
+              {showDesktopToolsMenu && (
+                <div
+                  role="menu"
+                  data-testid="desktop_tools_popover"
+                  aria-label={isEn ? 'Garden tools' : 'Aiatööriistad'}
+                  className="absolute right-0 top-[calc(100%+6px)] z-[1150] w-56 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-lg p-1.5 flex flex-col gap-1 kulv-organic-enter"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setShowDesktopToolsMenu(false);
+                      setShowBinderDialog(true);
+                    }}
+                    data-testid="action_print_binder"
+                    className="w-full min-h-[40px] px-3 rounded-lg border-none bg-transparent hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] flex items-center gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  >
+                    <Printer size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                    <span>{isEn ? 'Print Garden Binder' : 'Prindi aiamapp'}</span>
+                  </button>
 
-            <button
-              type="button"
-              onClick={() => setShowSoilRecipes(true)}
-              data-testid="action_soil_recipes"
-              title={isEn ? 'Soil Recipes' : 'Mullaretseptid'}
-              aria-label={isEn ? 'Soil Recipes' : 'Mullaretseptid'}
-              className="kulv-desktop-only-inline-flex touch-target kulv-topbar-icon-btn"
-              style={{ color: 'var(--kulv-primary, #4F6B45)' }}
-            >
-              <FlaskConical size={18} aria-hidden="true" />
-            </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setShowDesktopToolsMenu(false);
+                      setShowSoilRecipes(true);
+                    }}
+                    data-testid="action_soil_recipes"
+                    className="w-full min-h-[40px] px-3 rounded-lg border-none bg-transparent hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] flex items-center gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  >
+                    <FlaskConical size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                    <span>{isEn ? 'Soil Recipes' : 'Mullaretseptid'}</span>
+                  </button>
+
+                  {isCloudAvailable && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setShowDesktopToolsMenu(false);
+                        setShowShareDialog(true);
+                      }}
+                      data-testid="action_share_garden"
+                      className="w-full min-h-[40px] px-3 rounded-lg border-none bg-transparent hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-left text-xs font-semibold text-[var(--kulv-text,#2A2E24)] flex items-center gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                    >
+                      <Share2 size={16} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+                      <span>{isEn ? 'Share Garden Plan' : 'Jaga aiaplaani'}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
 
             {/* Persistent Help & Feedback button in the same spot on every screen (mobile & desktop) */}
             <button
@@ -1451,6 +1528,8 @@ export const AppShell: React.FC = () => {
                     setShowAddBed(true);
                   }}
                   onOpenQuickHarvest={openQuickHarvest}
+                  onOpenBinder={() => openBinderMode('binder')}
+                  bedFocusRequest={bedFocusRequest}
                   rotationFocusRequest={rotationFocusRequest}
                   bedPlantFocusRequest={bedPlantFocusRequest}
                   onAskAdvisor={openGardenAdvisor}
@@ -1636,6 +1715,7 @@ export const AppShell: React.FC = () => {
             isCloudAvailable={isCloudAvailable}
             onClose={() => setShowQuickJump(false)}
             onNavigate={navigateTo}
+            onSelectBed={openBedInGarden}
             onSelectPlant={(plant) => setSelectedPlantDetail(plant)}
             onOpenAddTask={() => setShowAddTask(true)}
             onOpenAddBed={() => setShowAddBed(true)}

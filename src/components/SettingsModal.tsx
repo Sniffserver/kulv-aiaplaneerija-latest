@@ -50,6 +50,7 @@ import { useSeedInventoryStore } from '../stores/seedInventoryStore';
 import { useCropRotationStore } from '../stores/cropRotationStore';
 import { useSoilCareStore } from '../stores/soilCareStore';
 import { computeGardenDomainCounts } from '../services/cloudSyncService';
+import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import type { GardenBackup } from '../types';
 
 export { applyPaletteToDOM };
@@ -125,7 +126,13 @@ export const PRESET_LOCATIONS: { name: string; lat: number; lng: number }[] = [
   { name: 'Tallinn', lat: 59.437, lng: 24.754 },
   { name: 'Tartu', lat: 58.378, lng: 26.729 },
   { name: 'Pärnu', lat: 58.385, lng: 24.497 },
-  { name: 'Kuressaare', lat: 58.253, lng: 22.485 }
+  { name: 'Kuressaare', lat: 58.253, lng: 22.485 },
+  { name: 'Narva', lat: 59.377, lng: 28.19 },
+  { name: 'Viljandi', lat: 58.364, lng: 25.59 },
+  { name: 'Rakvere', lat: 59.346, lng: 26.356 },
+  { name: 'Võru', lat: 57.849, lng: 26.993 },
+  { name: 'Haapsalu', lat: 58.943, lng: 23.541 },
+  { name: 'Paide', lat: 58.886, lng: 25.557 }
 ];
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -275,6 +282,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const dialogPanelRef = useRef<HTMLDivElement>(null);
   const tabBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const updateReminderPrefs = (patch: Partial<FrostReminderPreferences>) => {
@@ -321,29 +329,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   }, [currentPalette]);
 
+  useDialogFocusTrap({
+    isOpen,
+    containerRef: dialogPanelRef,
+    onClose,
+    initialFocusRef: closeBtnRef
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     setActiveTab(initialTab);
     setShowResetConfirm(false);
     setPendingRestore(null);
-    const prevFocus = document.activeElement as HTMLElement | null;
-    const frame = window.requestAnimationFrame(() => {
-      closeBtnRef.current?.focus();
-    });
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('keydown', handleKeyDown);
-      if (prevFocus && typeof prevFocus.focus === 'function') {
-        prevFocus.focus();
-      }
-    };
-  }, [isOpen, initialTab, onClose]);
+  }, [isOpen, initialTab]);
 
   useEffect(() => {
     setLocation(locationName);
@@ -587,6 +585,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onClick={onClose}
     >
       <div
+        ref={dialogPanelRef}
         data-testid="settings_modal_panel"
         onClick={(e) => e.stopPropagation()}
         className={`kulv-modal-enter w-full ${

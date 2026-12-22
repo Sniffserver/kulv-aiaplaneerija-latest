@@ -175,6 +175,17 @@ export function getTodayInTimeZone(
 }
 
 /**
+ * Convenience alias returning today's YYYY-MM-DD date in the garden timezone (default Europe/Tallinn)
+ * to avoid UTC midnight off-by-one drift from `new Date().toISOString().split('T')[0]`.
+ */
+export function getLocalTodayDateStr(
+  timeZone: string = DEFAULT_GARDEN_TIMEZONE,
+  now: Date = new Date()
+): string {
+  return getTodayInTimeZone(timeZone, now);
+}
+
+/**
  * Formats an instant as deterministic 24-hour HH:MM in the specified IANA timezone.
  */
 export function formatTimeInTimeZone(

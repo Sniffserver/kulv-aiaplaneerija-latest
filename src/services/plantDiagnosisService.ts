@@ -6,6 +6,7 @@
 import { compressImageFile, type CompressionResult } from '../logic/imageCompressor';
 import { getAuthHeaders } from './authTokenHelper';
 import { loadStoredVerifiedPlan } from './billingClient';
+import { addCalendarDays, getLocalTodayDateStr } from '../logic/dateTime';
 import type {
   BedEnvironmentContext,
   DiagnosisImageMimeType,
@@ -276,7 +277,7 @@ export function formatDiagnosisJournalContent(
   if (result.preventionAndRotationNote) {
     lines.push('');
     lines.push(
-      `${isEn ? 'Prevention & rotation' : 'Ennetus ja viljavaheldus'}: ${result.preventionAndRotationNote}`
+      `${isEn ? 'Prevention & rotation' : 'Ennetus ja külvikord'}: ${result.preventionAndRotationNote}`
     );
   }
 
@@ -289,7 +290,5 @@ export function formatDiagnosisJournalContent(
 
 export function computeDueDateOffset(daysFromToday: number, baseDate: Date = new Date()): string {
   const safeDays = Math.min(30, Math.max(0, Math.round(daysFromToday)));
-  const d = new Date(baseDate.getTime());
-  d.setDate(d.getDate() + safeDays);
-  return d.toISOString().split('T')[0];
+  return addCalendarDays(getLocalTodayDateStr(undefined, baseDate), safeDays);
 }

@@ -24,6 +24,8 @@ import { generateHarvestCSV } from '../logic/csvExport';
 import { ConfirmDeleteDialog } from '../components/dialogs/ConfirmDeleteDialog';
 import { EmptyState } from '../components/common/EmptyState';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
+import { useTablistNavigation } from '../hooks/useTablistNavigation';
+import { getLocalTodayDateStr } from '../logic/dateTime';
 import { JournalEmptyIllustration } from '../components/common/EmptyStateIllustrations';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
 import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
@@ -157,7 +159,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    const dateStamp = new Date().toISOString().split('T')[0];
+    const dateStamp = getLocalTodayDateStr(weather?.timezone);
     link.href = url;
     link.download = lang === 'en' ? `kulv_harvest_${dateStamp}.csv` : `kulv_saagikus_${dateStamp}.csv`;
     document.body.appendChild(link);
@@ -167,6 +169,37 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
   };
 
   const isEn = language === 'en';
+
+  const handleJournalViewTabKeyDown = useTablistNavigation(
+    ['feed', 'clinic', 'yield', 'archive'] as const,
+    journalView,
+    setJournalView
+  );
+
+  const handleCategoryTabKeyDown = useTablistNavigation(
+    ['all', 'harvest', 'observation', 'problem', 'weather'] as const,
+    selectedCategory,
+    setSelectedCategory
+  );
+
+  const formatGrowthStageLabel = (stage: string): string => {
+    const normalized = stage.trim().toLowerCase();
+    const stageMap: Record<string, { et: string; en: string }> = {
+      seed: { et: 'Seeme', en: 'Seed' },
+      germination: { et: 'Idanemine', en: 'Germination' },
+      seedling: { et: 'Tõusmed', en: 'Seedling' },
+      vegetative: { et: 'Kasvufaas', en: 'Vegetative' },
+      flowering: { et: 'Õitsemine', en: 'Flowering' },
+      fruiting: { et: 'Viljumine', en: 'Fruiting' },
+      harvest: { et: 'Saagikoristus', en: 'Harvest' },
+      dormant: { et: 'Puhkeperiood', en: 'Dormant' }
+    };
+    const match = stageMap[normalized];
+    if (match) {
+      return isEn ? match.en : match.et;
+    }
+    return stage;
+  };
 
   const getCategoryInfo = (category: JournalEntry['category']) => {
     switch (category) {
@@ -398,12 +431,14 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             <div
               role="tablist"
               aria-label={isEn ? 'Journal view mode' : 'Päeviku vaade'}
+              onKeyDown={handleJournalViewTabKeyDown}
               className="kulv-segmented-control self-start max-w-full overflow-x-auto"
             >
           <button
             type="button"
             role="tab"
             aria-selected={journalView === 'feed'}
+            tabIndex={journalView === 'feed' ? 0 : -1}
             data-testid="journal_tab_feed"
             onClick={() => setJournalView('feed')}
             className={`kulv-segmented-control__item whitespace-nowrap ${
@@ -417,6 +452,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             type="button"
             role="tab"
             aria-selected={journalView === 'clinic'}
+            tabIndex={journalView === 'clinic' ? 0 : -1}
             data-testid="journal_tab_clinic"
             onClick={() => setJournalView('clinic')}
             className={`kulv-segmented-control__item whitespace-nowrap ${
@@ -430,6 +466,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             type="button"
             role="tab"
             aria-selected={journalView === 'yield'}
+            tabIndex={journalView === 'yield' ? 0 : -1}
             data-testid="journal_tab_yield"
             onClick={() => setJournalView('yield')}
             className={`kulv-segmented-control__item whitespace-nowrap ${
@@ -443,6 +480,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             type="button"
             role="tab"
             aria-selected={journalView === 'archive'}
+            tabIndex={journalView === 'archive' ? 0 : -1}
             data-testid="journal_tab_archive"
             onClick={() => setJournalView('archive')}
             className={`kulv-segmented-control__item whitespace-nowrap ${
@@ -643,6 +681,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
         <div
           role="tablist"
           aria-label={isEn ? 'Filter journal entries' : 'Päevikukirjete filter'}
+          onKeyDown={handleCategoryTabKeyDown}
           className="flex flex-wrap gap-1.5"
         >
           {categories.map((cat) => {
@@ -654,6 +693,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                 role="tab"
                 data-testid={`journal_category_tab_${cat.id}`}
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer transition-colors border inline-flex items-center gap-1.5 ${
                   active
@@ -699,53 +739,75 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
       </div>
 
       {/* Journal Entries List */}
-      {filteredJournal.length === 0 ? (
-        <EmptyState
-          illustration={<JournalEmptyIllustration />}
-          title={
-            searchQuery
-              ? language === 'en'
-                ? 'No notes matched your search'
-                : 'Sissekandeid ei leitud'
-              : language === 'en'
-              ? 'Your garden notebook is empty'
-              : 'Päevikus pole veel sissekandeid'
-          }
-          description={
-            searchQuery
-              ? language === 'en'
-                ? `No notes match "${searchQuery}". Try another keyword.`
-                : `Otsingule "${searchQuery}" vastavaid märkmeid ei leitud. Proovi teist otsisõna.`
-              : language === 'en'
-              ? 'Record observations, first seed sprouts, harvest yields, or greenhouse temperatures.'
-              : 'Alusta oma esimest sissekannet seemnete idanemise, kasvuhoone temperatuuri või koristatud saagi kohta.'
-          }
-          actionLabel={
-            searchQuery
-              ? language === 'en'
-                ? 'Clear search'
-                : 'Tühjenda otsing'
-              : language === 'en'
-                ? 'New Journal Entry'
-                : 'Lisa esimene sissekanne'
-          }
-          onAction={searchQuery ? () => setSearchQuery('') : onOpenAddEntry}
-          secondaryActionLabel={
-            searchQuery
-              ? language === 'en'
-                ? 'New Journal Entry'
-                : 'Lisa uus sissekanne'
-              : undefined
-          }
-          onSecondaryAction={searchQuery ? onOpenAddEntry : undefined}
-          hint={
-            language === 'en'
-              ? 'Entries stay saved locally on your device and can be exported anytime from Settings.'
-              : 'Märkmed salvestuvad lokaalselt sinu seadmesse ja on Seadetest igal ajal JSON-failina varundatavad.'
-          }
-          testId="journal-empty-state"
-        />
-      ) : (
+      {filteredJournal.length === 0 ? (() => {
+        const hasSearch = Boolean(searchQuery.trim());
+        const hasActiveFilters = hasSearch || selectedCategory !== 'all' || entryTypeFilter !== 'all';
+        const isFilteredEmpty = journal.length > 0 && hasActiveFilters;
+        const resetAllFilters = () => {
+          setSearchQuery('');
+          setSelectedCategory('all');
+          setEntryTypeFilter('all');
+        };
+        return (
+          <EmptyState
+            illustration={<JournalEmptyIllustration />}
+            title={
+              hasSearch
+                ? isEn
+                  ? 'No notes matched your search'
+                  : 'Sissekandeid ei leitud'
+                : isFilteredEmpty
+                  ? isEn
+                    ? 'No entries match the active filter'
+                    : 'Valitud filtriga sissekandeid pole'
+                  : isEn
+                    ? 'Your garden notebook is empty'
+                    : 'Aiapäevikus pole veel sissekandeid'
+            }
+            description={
+              hasSearch
+                ? isEn
+                  ? `No notes match "${searchQuery}". Try another keyword or reset filters.`
+                  : `Otsingule „${searchQuery}“ vastavaid märkmeid ei leitud. Proovi teist otsisõna või lähtesta filtrid.`
+                : isFilteredEmpty
+                  ? isEn
+                    ? 'Switch back to all entries or log a new note in this category.'
+                    : 'Lähtesta filtrid, et näha kõiki märkmeid, või lisa uus sissekanne sellesse kategooriasse.'
+                  : isEn
+                    ? 'Record observations, first seed sprouts, harvest yields, or greenhouse temperatures.'
+                    : 'Alusta oma esimest sissekannet seemnete idanemise, kasvuhoone temperatuuri või koristatud saagi kohta.'
+            }
+            actionLabel={
+              hasActiveFilters
+                ? isEn
+                  ? hasSearch && selectedCategory === 'all' && entryTypeFilter === 'all'
+                    ? 'Clear search'
+                    : 'Reset filters'
+                  : hasSearch && selectedCategory === 'all' && entryTypeFilter === 'all'
+                    ? 'Tühjenda otsing'
+                    : 'Lähtesta filtrid'
+                : isEn
+                  ? 'New Journal Entry'
+                  : 'Lisa esimene sissekanne'
+            }
+            onAction={hasActiveFilters ? resetAllFilters : onOpenAddEntry}
+            secondaryActionLabel={
+              hasActiveFilters
+                ? isEn
+                  ? 'New Journal Entry'
+                  : 'Lisa uus sissekanne'
+                : undefined
+            }
+            onSecondaryAction={hasActiveFilters ? onOpenAddEntry : undefined}
+            hint={
+              isEn
+                ? 'Entries stay saved locally on your device and can be exported anytime from Settings.'
+                : 'Märkmed salvestuvad lokaalselt sinu seadmesse ja on Seadetest igal ajal JSON-failina varundatavad.'
+            }
+            testId="journal-empty-state"
+          />
+        );
+      })() : (
         <div className="flex flex-col gap-2.5 sm:gap-3">
           {filteredJournal.map((entry) => {
             const cat = getCategoryInfo(entry.category);
@@ -842,7 +904,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                         <>
                           <span aria-hidden="true">·</span>
                           <span className="font-mono tabular-nums">
-                            {isEn ? 'Stage' : 'Staadium'}: {entry.growthStage} ({entry.growthProgressPct || 0}%)
+                            {isEn ? 'Stage' : 'Staadium'}: {formatGrowthStageLabel(entry.growthStage)} ({entry.growthProgressPct || 0}%)
                           </span>
                         </>
                       )}
@@ -944,10 +1006,10 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
         message={
           isEn
             ? `Are you sure you want to delete "${entryToDelete?.title || ''}"? This action cannot be undone.`
-            : `Kas oled kindel, et soovid päeviku sissekande "${entryToDelete?.title || ''}" kustutada? Seda tegevust ei saa tagasi võtta.`
+            : `Kas oled kindel, et soovid päeviku sissekande „${entryToDelete?.title || ''}“ kustutada? Seda tegevust ei saa tagasi võtta.`
         }
         confirmLabel={isEn ? 'Delete entry' : 'Kustuta sissekanne'}
-        cancelLabel={isEn ? 'Cancel' : 'Tühista'}
+        cancelLabel={isEn ? 'Cancel' : 'Loobu'}
         onConfirm={() => {
           if (entryToDelete) {
             deleteJournalEntry(entryToDelete.id);

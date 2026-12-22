@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { BedPlantingCell, GardenBed, Plant } from '../types';
 import { CompanionEngine, CellSynergyDetails } from '../logic/companionEngine';
-import { CropRotationEngine } from '../logic/cropRotationEngine';
+import { BOTANICAL_FAMILY_DETAILS, CropRotationEngine } from '../logic/cropRotationEngine';
 import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
+import { resolvePlantDisplayName } from '../logic/plantDisplayName';
 import { formatEtCount } from '../i18n/estonianGrammar';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { useGarden } from '../context/GardenContext';
+import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import {
   X,
   Droplets,
@@ -65,34 +67,36 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [cropSearchQuery, setCropSearchQuery] = useState('');
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const sheetPanelRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+
+  const clearPendingTimers = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+      feedbackTimerRef.current = null;
+    }
+  };
+
+  useDialogFocusTrap({
+    isOpen: isOpen && Boolean(coords),
+    containerRef: sheetPanelRef,
+    onClose,
+    initialFocusRef: closeBtnRef
+  });
 
   useEffect(() => {
-    if (!isOpen) return;
-    previousFocusRef.current = document.activeElement as HTMLElement | null;
-    const frame = window.requestAnimationFrame(() => {
-      closeBtnRef.current?.focus();
-    });
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('keydown', handleKeyDown);
-      if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
-        previousFocusRef.current.focus();
-      }
-    };
-  }, [isOpen, onClose]);
-
-  useEffect(() => {
+    clearPendingTimers();
     setActionFeedback(null);
     setShowGrowthChart(false);
     setCropSearchQuery('');
+    return () => {
+      clearPendingTimers();
+    };
   }, [cell, coords, isOpen]);
 
   const filteredCandidatePlants = useMemo(() => {
@@ -119,6 +123,15 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
       : null;
 
   const canonicalFamily = plantInfo ? CropRotationEngine.normalizeFamily(plantInfo.family) : '';
+  const familyDetail =
+    canonicalFamily && Object.prototype.hasOwnProperty.call(BOTANICAL_FAMILY_DETAILS, canonicalFamily)
+      ? BOTANICAL_FAMILY_DETAILS[canonicalFamily as keyof typeof BOTANICAL_FAMILY_DETAILS]
+      : undefined;
+  const localizedFamilyLabel = familyDetail
+    ? isEn
+      ? familyDetail.nameEn
+      : familyDetail.nameEt
+    : plantInfo?.family || '';
 
   const handleHarvestClick = (keep: boolean) => {
     if (!cell) return;
@@ -132,7 +145,9 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
           ? 'Harvest logged and planting cell freed.'
           : 'Saak märgitud ja peenra lahter vabastatud!'
     );
-    setTimeout(() => {
+    clearPendingTimers();
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
       if (!keep) onClose();
     }, 1100);
   };
@@ -143,7 +158,13 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
     setActionFeedback(
       isEn ? 'Watering logged in your garden journal.' : 'Kastmiskord märgitud aiapäevikusse!'
     );
-    setTimeout(() => setActionFeedback(null), 2400);
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
+    feedbackTimerRef.current = window.setTimeout(() => {
+      feedbackTimerRef.current = null;
+      setActionFeedback(null);
+    }, 2400);
   };
 
   return (
@@ -158,6 +179,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
       }}
     >
       <div
+        ref={sheetPanelRef}
         data-testid="mobile_cell_sheet_panel"
         className="kulv-modal-enter w-full max-w-[560px] max-h-[88vh] rounded-t-3xl sm:rounded-2xl border-t border-x sm:border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
@@ -190,7 +212,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                   className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate"
                 >
                   {cell
-                    ? (isEn && plantInfo?.nameEn ? plantInfo.nameEn : cell.plantName || plantInfo?.name) ||
+                    ? resolvePlantDisplayName(cell.plantId, cell.plantName, allPlants, isEn ? 'en' : 'et') ||
                       (isEn ? 'Planted crop' : 'Istutatud taim')
                     : isEn
                       ? 'Empty planting cell'
@@ -250,7 +272,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                     {isEn ? 'Family' : 'Taimerühm'}
                   </span>
                   <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
-                    {plantInfo.family}
+                    {localizedFamilyLabel}
                   </span>
                 </div>
                 <div className="flex flex-col min-w-0">
@@ -346,11 +368,11 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                 />
                 <span className="leading-relaxed">
                   <strong>
-                    {isEn ? `Rotation (${canonicalFamily}):` : `Külvikord (${canonicalFamily}):`}
+                    {isEn ? `Rotation (${localizedFamilyLabel}):` : `Külvikord (${localizedFamilyLabel}):`}
                   </strong>{' '}
                   {isEn
-                    ? `Avoid planting other ${canonicalFamily.toLowerCase()} crops in this spot next spring.`
-                    : `järgmisel kevadel ära istuta sellesse kohta sama taimerühma (${canonicalFamily.toLowerCase()}) taimi.`}
+                    ? `Avoid planting other ${localizedFamilyLabel.toLowerCase()} crops in this spot next spring.`
+                    : `järgmisel kevadel ära istuta sellesse kohta sama taimerühma (${localizedFamilyLabel.toLowerCase()}) taimi.`}
                 </span>
               </div>
 
@@ -508,7 +530,11 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                       setActionFeedback(
                         isEn ? `Planted: ${dockDisplayName}` : `Istutatud: ${dockDisplayName}!`
                       );
-                      setTimeout(() => onClose(), 750);
+                      clearPendingTimers();
+                      closeTimerRef.current = window.setTimeout(() => {
+                        closeTimerRef.current = null;
+                        onClose();
+                      }, 750);
                     }}
                     className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
@@ -574,7 +600,11 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                               setActionFeedback(
                                 isEn ? `Planted: ${candidateName}` : `Istutatud: ${candidateName}!`
                               );
-                              setTimeout(() => onClose(), 750);
+                              clearPendingTimers();
+                              closeTimerRef.current = window.setTimeout(() => {
+                                closeTimerRef.current = null;
+                                onClose();
+                              }, 750);
                             }
                           }}
                           className="kulv-spring-press min-h-[60px] px-2 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 hover:border-[var(--kulv-primary,#4F6B45)] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"

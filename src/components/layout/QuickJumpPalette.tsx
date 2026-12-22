@@ -44,6 +44,7 @@ export interface QuickJumpPaletteProps {
   isCloudAvailable: boolean;
   onClose: () => void;
   onNavigate: (screen: NavigationScreen) => void;
+  onSelectBed?: (bedId: string) => void;
   onSelectPlant: (plant: Plant) => void;
   onOpenAddTask: () => void;
   onOpenAddBed: () => void;
@@ -80,6 +81,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
   isCloudAvailable,
   onClose,
   onNavigate,
+  onSelectBed,
   onSelectPlant,
   onOpenAddTask,
   onOpenAddBed,
@@ -138,7 +140,13 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     map.set('comfort:theme', onToggleDarkMode);
 
     for (const bed of beds) {
-      map.set(`bed:${bed.id}`, () => onNavigate('garden'));
+      map.set(`bed:${bed.id}`, () => {
+        if (onSelectBed) {
+          onSelectBed(bed.id);
+        } else {
+          onNavigate('garden');
+        }
+      });
     }
     for (const plant of plants) {
       map.set(`plant:${plant.id}`, () => onSelectPlant(plant));
@@ -148,6 +156,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
     beds,
     plants,
     onNavigate,
+    onSelectBed,
     onSelectPlant,
     onOpenAddTask,
     onOpenAddBed,
@@ -667,7 +676,7 @@ export const QuickJumpPalette: React.FC<QuickJumpPaletteProps> = ({
             <div className="p-8 text-center text-sm text-[var(--kulv-text-muted,#5F675A)]">
               {isEn
                 ? `No matches for "${query}". Try "seed", "tomato", "clinic", or "calm".`
-                : `Otsingule "${query}" vasteid ei leitud. Proovi "seeme", "tomat", "kliinik" või "fookus".`}
+                : `Otsingule „${query}“ vasteid ei leitud. Proovi „seeme“, „tomat“, „kliinik“ või „fookus“.`}
             </div>
           ) : (
             filteredItems.map((item, idx) => {

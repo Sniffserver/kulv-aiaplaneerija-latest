@@ -28,6 +28,8 @@ import {
 import { formatEtCount } from '../i18n/estonianGrammar';
 import { BotanicalSprigAccent } from '../components/common/BotanicalOrnaments';
 import { buildIsolatedSampleGarden } from '../logic/firstRunAndDrafts';
+import { findFirstOpenBedSlot } from '../logic/bedGridMetrics';
+import { getLocalTodayDateStr } from '../logic/dateTime';
 
 const BedDetailDrawer = lazyWithRetry(() =>
   import('../components/garden/BedDetailDrawer').then((m) => ({ default: m.BedDetailDrawer }))
@@ -39,6 +41,8 @@ const CropRotationTimeline = lazyWithRetry(() =>
 interface GardenCanvasScreenProps {
   onOpenAddBed: () => void;
   onOpenQuickHarvest?: (bedId?: string) => void;
+  onOpenBinder?: () => void;
+  bedFocusRequest?: { bedId: string; nonce: number } | null;
   rotationFocusRequest?: { bedId?: string; nonce: number } | null;
   bedPlantFocusRequest?: { bedId?: string; plantId: string; nonce: number } | null;
   onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
@@ -49,6 +53,8 @@ interface GardenCanvasScreenProps {
 export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
   onOpenAddBed,
   onOpenQuickHarvest,
+  onOpenBinder,
+  bedFocusRequest,
   rotationFocusRequest,
   bedPlantFocusRequest,
   onAskAdvisor,
@@ -115,9 +121,19 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     setIsBedDrawerOpen(true);
   }, [bedPlantFocusRequest]);
 
+  useEffect(() => {
+    if (!bedFocusRequest) return;
+    setPlannerMode('yard');
+    setSelectedBedId(bedFocusRequest.bedId);
+    setStoreSelectedEntityId(bedFocusRequest.bedId);
+    setDrawerInitialTab('layout');
+    setDrawerInitialPlantId(null);
+    setIsBedDrawerOpen(true);
+  }, [bedFocusRequest, setStoreSelectedEntityId]);
+
   const displayedBeds = useMemo(() => {
     if (!sampleGardenMode) return beds;
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = getLocalTodayDateStr();
     return buildIsolatedSampleGarden(language === 'en' ? 'en' : 'et', todayIso).beds;
   }, [sampleGardenMode, beds, language]);
 
@@ -142,24 +158,14 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     });
   };
 
-  const handleAddPlantFromList = (bedId: string, plant: Plant) => {
-    if (sampleGardenMode) return;
+  const handleAddPlantFromList = (bedId: string, plant: Plant): boolean => {
+    if (sampleGardenMode) return false;
     const targetBed = beds.find((b) => b.id === bedId);
-    if (!targetBed) return;
-    const cols = Math.max(1, Math.round(targetBed.width / 0.3));
-    const occupied = new Set(targetBed.plantings.map((c) => `${c.gridX},${c.gridY}`));
-    let gx = 0;
-    let gy = 0;
-    for (let idx = 0; idx < 200; idx += 1) {
-      const cx = idx % cols;
-      const cy = Math.floor(idx / cols);
-      if (!occupied.has(`${cx},${cy}`)) {
-        gx = cx;
-        gy = cy;
-        break;
-      }
-    }
-    plantInBed(bedId, plant, gx, gy);
+    if (!targetBed) return false;
+    const slot = findFirstOpenBedSlot(targetBed);
+    if (!slot) return false;
+    plantInBed(bedId, plant, slot.gridX, slot.gridY);
+    return true;
   };
 
   const handleRemovePlantFromList = (bedId: string, cellId: string) => {
@@ -223,8 +229,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
   };
 
   const totalPlantedCount = useMemo(
-    () => beds.reduce((sum, bed) => sum + (bed.plantings?.length || 0), 0),
-    [beds]
+    () => displayedBeds.reduce((sum, bed) => sum + (bed.plantings?.length || 0), 0),
+    [displayedBeds]
   );
 
   const isEn = language === 'en';
@@ -233,6 +239,12 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     ['yard', 'tracker', 'timeline'] as const,
     plannerMode,
     setPlannerMode
+  );
+
+  const handleRotationSubTabKeyDown = useTablistNavigation(
+    ['matrix', 'gantt'] as const,
+    rotationSubMode,
+    setRotationSubMode
   );
 
   return (
@@ -260,7 +272,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                       : '2D aiaplaan'}
               </h1>
               <span className="font-mono text-xs font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                · {isEn ? `${beds.length} ${beds.length === 1 ? 'bed' : 'beds'}` : formatEtCount(beds.length, 'peenar', 'peenart')} ·{' '}
+                · {isEn ? `${displayedBeds.length} ${displayedBeds.length === 1 ? 'bed' : 'beds'}` : formatEtCount(displayedBeds.length, 'peenar', 'peenart')} ·{' '}
                 {isEn ? `${totalPlantedCount} ${totalPlantedCount === 1 ? 'planting' : 'plantings'}` : formatEtCount(totalPlantedCount, 'taim', 'taime')}
               </span>
             </div>
@@ -328,11 +340,11 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
 
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => (onOpenBinder ? onOpenBinder() : window.print())}
               className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press"
             >
               <Printer size={15} aria-hidden="true" />
-              <span>{isEn ? 'Print Report' : 'Prindi kokkuvõte'}</span>
+              <span>{isEn ? 'Print Binder' : 'Prindi aiamapp'}</span>
             </button>
           </div>
         </div>
@@ -378,7 +390,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
           >
             <ClipboardList size={15} aria-hidden="true" />
             <span>
-              {isEn ? `Beds & Tracker (${beds.length})` : `Peenrad ja ülevaade (${beds.length})`}
+              {isEn ? `Beds & Tracker (${displayedBeds.length})` : `Peenrad ja ülevaade (${displayedBeds.length})`}
             </span>
           </button>
 
@@ -497,7 +509,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             }}
             advancedMode={Boolean(settings?.advancedMode)}
             selectedBed={activeCanvasBed}
-            beds={beds}
+            beds={displayedBeds}
             plants={plants}
             language={language}
           />
@@ -536,7 +548,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
       {/* MODE 2: BEDS & SEASON TRACKER (Desktop Ledger + Mobile Cards) */}
       {plannerMode === 'tracker' && (
         <GardenBedTrackerPanel
-          beds={beds}
+          beds={displayedBeds}
           allPlants={plants}
           journal={journal}
           language={language}
@@ -555,11 +567,13 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             <div
               role="tablist"
               aria-label={language === 'en' ? 'Crop rotation workspace view' : 'Külvikorra töövaade'}
+              onKeyDown={handleRotationSubTabKeyDown}
               className="inline-flex items-center p-1 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)] border border-[var(--kulv-border,#C9BFA9)]"
             >
               <button
                 type="button"
                 role="tab"
+                tabIndex={rotationSubMode === 'matrix' ? 0 : -1}
                 aria-selected={rotationSubMode === 'matrix'}
                 data-testid="rotation_subtab_matrix"
                 onClick={() => setRotationSubMode('matrix')}
@@ -574,6 +588,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               <button
                 type="button"
                 role="tab"
+                tabIndex={rotationSubMode === 'gantt' ? 0 : -1}
                 aria-selected={rotationSubMode === 'gantt'}
                 data-testid="rotation_subtab_gantt"
                 onClick={() => setRotationSubMode('gantt')}
@@ -590,7 +605,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
 
           {rotationSubMode === 'matrix' ? (
             <MultiYearRotationMatrixPanel
-              beds={beds}
+              beds={displayedBeds}
               allPlants={plants}
               language={language}
               focusedBedId={focusedRotationBedId}
@@ -608,7 +623,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                 />
               }
             >
-              <CropRotationTimeline beds={beds} plants={plants} language={language} />
+              <CropRotationTimeline beds={displayedBeds} plants={plants} language={language} />
             </Suspense>
           )}
         </div>
@@ -624,21 +639,28 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               setDrawerInitialTab('layout');
               setDrawerInitialPlantId(null);
             }}
-            beds={beds}
+            beds={displayedBeds}
             currentBed={currentBed}
             onSelectBed={(bedId) => setSelectedBedId(bedId)}
             onOpenAddBed={onOpenAddBed}
-            onDuplicateBed={(bedId) => {
-              const clonedId = duplicateBed(bedId);
-              if (clonedId) setSelectedBedId(clonedId);
+            onDuplicateBed={
+              sampleGardenMode
+                ? undefined
+                : (bedId) => {
+                    const clonedId = duplicateBed(bedId);
+                    if (clonedId) setSelectedBedId(clonedId);
+                  }
+            }
+            onRequestDeleteBed={(bed) => {
+              if (!sampleGardenMode) setBedToDelete(bed);
             }}
-            onRequestDeleteBed={(bed) => setBedToDelete(bed)}
             onAskAdvisor={onAskAdvisor}
             allPlants={plants}
             onPlantInCell={plantInBed}
             onRemoveFromCell={removePlantFromBed}
             initialDesignerTab={drawerInitialTab}
             initialPlantId={drawerInitialPlantId}
+            isSampleMode={sampleGardenMode}
             language={language}
           />
         </Suspense>
@@ -651,7 +673,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
         message={
           language === 'en'
             ? `Are you sure you want to delete "${bedToDelete?.name}" and its planted crops? This action cannot be undone.`
-            : `Kas soovid kindlasti peenra "${bedToDelete?.name}" ja sellele istutatud taimed kustutada? Seda tegevust ei saa tagasi võtta.`
+            : `Kas soovid kindlasti peenra „${bedToDelete?.name}“ ja sellele istutatud taimed kustutada? Seda tegevust ei saa tagasi võtta.`
         }
         confirmLabel={language === 'en' ? 'Delete bed' : 'Kustuta peenar'}
         cancelLabel={language === 'en' ? 'Cancel' : 'Loobu'}

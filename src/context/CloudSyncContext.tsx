@@ -20,6 +20,7 @@ import {
   pushGardenToCloud,
   type CloudExistingIndex
 } from '../services/cloudSyncService';
+import { testConnection } from '../lib/firebase';
 import {
   fetchCloudClinicUsage,
   fetchCloudSubscription,
@@ -113,6 +114,7 @@ const DEFAULT_CLOUD_SYNC: CloudSyncContextValue = {
 const CloudSyncContext = createContext<CloudSyncContextValue>(DEFAULT_CLOUD_SYNC);
 
 const AUTO_SYNC_DEBOUNCE_MS = 2200;
+const AUTO_RETRY_DELAYS_MS = [5000, 15000, 30000] as const;
 
 export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, authReady, isAvailable } = useAuth();
@@ -146,10 +148,36 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const initializedUidRef = useRef<string | null>(null);
   const lastSignedInUidRef = useRef<string | null>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoRetryCountRef = useRef(0);
+  const hasTestedConnectionRef = useRef(false);
   const isPushingRef = useRef(false);
   const pendingResyncAfterPushRef = useRef(false);
   const statusRef = useRef<CloudSyncStatus>(status);
   statusRef.current = status;
+
+  const clearRetryTimer = useCallback(() => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isAvailable || hasTestedConnectionRef.current) return;
+    hasTestedConnectionRef.current = true;
+    void testConnection();
+  }, [isAvailable]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      clearRetryTimer();
+    };
+  }, [clearRetryTimer]);
   const normalizedWeatherRegion = useMemo(
     () => normalizeEstonianCounty(settings.locationName),
     [settings.locationName]
@@ -225,6 +253,8 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         );
         existingIndexRef.current = nextIndex;
         lastSyncedFingerprintRef.current = fingerprint;
+        autoRetryCountRef.current = 0;
+        clearRetryTimer();
         const latestFingerprint = computeGardenSyncFingerprint(buildCurrentBackup());
         if (latestFingerprint !== fingerprint) {
           pendingResyncAfterPushRef.current = true;
@@ -247,6 +277,21 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               : 'Pilvesünkroonimine peatus ühenduse või õiguste vea tõttu. Sinu kohalikud andmed on turvaliselt alles.'
           );
           console.warn('[KÜLV] Cloud push failed:', err);
+          const attempt = autoRetryCountRef.current;
+          if (attempt < AUTO_RETRY_DELAYS_MS.length) {
+            const delayMs = AUTO_RETRY_DELAYS_MS[attempt];
+            autoRetryCountRef.current = attempt + 1;
+            clearRetryTimer();
+            retryTimerRef.current = setTimeout(() => {
+              retryTimerRef.current = null;
+              if (
+                statusRef.current === 'error' &&
+                (typeof navigator === 'undefined' || navigator.onLine !== false)
+              ) {
+                void executePush(false);
+              }
+            }, delayMs);
+          }
         }
       } finally {
         isPushingRef.current = false;
@@ -261,7 +306,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
       }
     },
-    [user, isAvailable, buildCurrentBackup, language]
+    [user, isAvailable, buildCurrentBackup, clearRetryTimer, language]
   );
 
   // Handshake when user signs in or signs out (gated on IndexedDB hydration)
@@ -278,6 +323,8 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       existingIndexRef.current = undefined;
       pendingCloudBackupRef.current = null;
       lastSyncedFingerprintRef.current = null;
+      autoRetryCountRef.current = 0;
+      clearRetryTimer();
       setCloudSummary(null);
       setSyncError(null);
       setLastSyncedAt(null);
@@ -455,7 +502,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       cancelled = true;
       controller.abort();
     };
-  }, [authReady, isHydrated, user, isAvailable, buildCurrentBackup, executePush, language]);
+  }, [authReady, isHydrated, user, isAvailable, buildCurrentBackup, clearRetryTimer, executePush, language]);
 
   // Keep user's Estonian county synced in Cloud SQL when weather location changes while signed in
   useEffect(() => {
@@ -472,32 +519,16 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return () => controller.abort();
   }, [authReady, isHydrated, user, isAvailable, normalizedWeatherRegion]);
 
-  // Debounced automatic push when ANY garden store changes (only once synced/active)
+  // Debounced automatic push when ANY garden store changes (defer heavy fingerprinting until user pauses)
   useEffect(() => {
     if (!user || !isAvailable || !isHydrated) return;
+    if (!lastSyncedFingerprintRef.current) return;
     const currentStatus = statusRef.current;
     if (
       currentStatus === 'checking' ||
       currentStatus === 'needs_choice' ||
-      currentStatus === 'guest' ||
-      currentStatus === 'error'
+      currentStatus === 'guest'
     ) {
-      return;
-    }
-
-    const backup = buildCurrentBackup();
-    const fingerprint = computeGardenSyncFingerprint(backup);
-    if (fingerprint === lastSyncedFingerprintRef.current) {
-      setHasPendingLocalChanges(false);
-      return;
-    }
-
-    setHasPendingLocalChanges(true);
-
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      if (currentStatus !== 'offline') {
-        setStatus('offline');
-      }
       return;
     }
 
@@ -506,6 +537,36 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
 
     debounceTimerRef.current = setTimeout(() => {
+      debounceTimerRef.current = null;
+      const latestStatus = statusRef.current;
+      if (
+        latestStatus === 'checking' ||
+        latestStatus === 'needs_choice' ||
+        latestStatus === 'guest'
+      ) {
+        return;
+      }
+
+      const backup = buildCurrentBackup();
+      const fingerprint = computeGardenSyncFingerprint(backup);
+      if (fingerprint === lastSyncedFingerprintRef.current) {
+        setHasPendingLocalChanges(false);
+        return;
+      }
+
+      setHasPendingLocalChanges(true);
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        if (latestStatus !== 'offline') {
+          setStatus('offline');
+        }
+        return;
+      }
+
+      if (latestStatus === 'error') {
+        autoRetryCountRef.current = 0;
+        clearRetryTimer();
+      }
       void executePush(false);
     }, AUTO_SYNC_DEBOUNCE_MS);
 
@@ -538,6 +599,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     rotationSlots,
     rotationHistory,
     buildCurrentBackup,
+    clearRetryTimer,
     executePush
   ]);
 
@@ -546,11 +608,14 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (typeof window === 'undefined' || !user || !isAvailable) return;
 
     const handleOnline = () => {
-      if (status === 'offline') {
+      if (status === 'offline' || status === 'error') {
+        autoRetryCountRef.current = 0;
+        clearRetryTimer();
         void executePush(false);
       }
     };
     const handleOffline = () => {
+      clearRetryTimer();
       if (status === 'synced' || status === 'syncing') {
         setStatus('offline');
       }
@@ -562,13 +627,15 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [user, isAvailable, status, executePush]);
+  }, [user, isAvailable, status, clearRetryTimer, executePush]);
 
   const syncNow = useCallback(async () => {
     if (!user || !isAvailable) return;
     if (status === 'needs_choice') return;
+    autoRetryCountRef.current = 0;
+    clearRetryTimer();
     await executePush(true);
-  }, [user, isAvailable, status, executePush]);
+  }, [user, isAvailable, status, clearRetryTimer, executePush]);
 
   const checkCloudUpdates = useCallback(async (): Promise<CloudCheckOutcome> => {
     if (!user || !isAvailable) return 'up_to_date';

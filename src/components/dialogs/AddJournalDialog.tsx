@@ -3,6 +3,7 @@ import { X, Camera, ImagePlus, Trash2, Sprout, Scale } from 'lucide-react';
 import { JournalEntry } from '../../types';
 import { useGarden } from '../../context/GardenContext';
 import { compressImageFile } from '../../logic/imageCompressor';
+import { getLocalTodayDateStr } from '../../logic/dateTime';
 import {
   KULV_ILLUSTRATIONS,
   KULV_ILLUSTRATION_DARK_LIFT_CLASS
@@ -42,7 +43,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [category, setCategory] = useState<JournalEntry['category']>('observation');
-  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(() => getLocalTodayDateStr());
   const [selectedPlantId, setSelectedPlantId] = useState<string>('');
   const [selectedBedId, setSelectedBedId] = useState<string>('');
   const [yieldAmount, setYieldAmount] = useState<string>('');
@@ -81,7 +82,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     previousActiveRef.current = document.activeElement as HTMLElement | null;
-    setDate(new Date().toISOString().split('T')[0]);
+    setDate(getLocalTodayDateStr());
 
     const rafId = window.requestAnimationFrame(() => {
       titleInputRef.current?.focus();

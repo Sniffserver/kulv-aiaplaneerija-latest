@@ -28,6 +28,10 @@ import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import { LivePaymentSetupKit } from '../monetization/LivePaymentSetupKit';
 import type { BillingReceiptSummary } from '../../types/billing';
 import { formatEtCount } from '../../i18n/estonianGrammar';
+import {
+  CLOUD_PHOTO_QUERY_LIMIT,
+  CLOUD_QUERY_LIMIT
+} from '../../services/cloudSyncService';
 
 const EstonianVatReceiptModal = lazyWithRetry(() =>
   import('../monetization/EstonianVatReceiptModal').then((m) => ({
@@ -269,6 +273,32 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
     return isEn ? 'Full cloud sync active' : 'Pilvesünkroonimine on aktiivne';
   })();
 
+  const capacityWarnings = localCounts
+    ? [
+        localCounts.beds >= Math.floor(CLOUD_QUERY_LIMIT * 0.85)
+          ? isEn
+            ? `Beds (${localCounts.beds}/${CLOUD_QUERY_LIMIT})`
+            : `Peenrad (${localCounts.beds}/${CLOUD_QUERY_LIMIT})`
+          : null,
+        localCounts.tasks >= Math.floor(CLOUD_QUERY_LIMIT * 0.85)
+          ? isEn
+            ? `Tasks (${localCounts.tasks}/${CLOUD_QUERY_LIMIT})`
+            : `Aiatööd (${localCounts.tasks}/${CLOUD_QUERY_LIMIT})`
+          : null,
+        localCounts.journal >= Math.floor(CLOUD_QUERY_LIMIT * 0.85)
+          ? isEn
+            ? `Journal (${localCounts.journal}/${CLOUD_QUERY_LIMIT})`
+            : `Aiapäevik (${localCounts.journal}/${CLOUD_QUERY_LIMIT})`
+          : null,
+        typeof localCounts.photos === 'number' &&
+        localCounts.photos >= Math.floor(CLOUD_PHOTO_QUERY_LIMIT * 0.85)
+          ? isEn
+            ? `Photos (${localCounts.photos}/${CLOUD_PHOTO_QUERY_LIMIT})`
+            : `Fotod (${localCounts.photos}/${CLOUD_PHOTO_QUERY_LIMIT})`
+          : null
+      ].filter((item): item is string => Boolean(item))
+    : [];
+
   const coverageGridSection = coverageDomains.length > 0 ? (
     <div
       data-testid="cloud_sync_coverage_grid"
@@ -301,6 +331,20 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
           </div>
         ))}
       </div>
+      {capacityWarnings.length > 0 && (
+        <div
+          role="status"
+          data-testid="cloud_sync_capacity_notice"
+          className="px-2.5 py-2 rounded-lg border border-[var(--kulv-warning,#B7791F)]/45 bg-[var(--kulv-accent-soft,#F3D8C2)]/45 text-[11px] text-[var(--kulv-text,#2A2E24)] flex items-start gap-2 leading-relaxed"
+        >
+          <AlertCircle size={14} className="text-[var(--kulv-warning-text,#7A4B00)] shrink-0 mt-0.5" aria-hidden="true" />
+          <span>
+            {isEn
+              ? `Approaching cloud sync item limit (${capacityWarnings.join(', ')}). Export a JSON backup or archive older records so nothing is skipped.`
+              : `Lähenemas pilvesünkroonimise mahupiirile (${capacityWarnings.join(', ')}). Tee JSON-varukoopia või kustuta vanemad kirjed, et kõik andmed püsiksid sünkroonis.`}
+          </span>
+        </div>
+      )}
     </div>
   ) : null;
 
@@ -768,10 +812,26 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
       {syncError && (
         <div
           role="alert"
-          className="kulv-organic-enter p-2.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] text-xs font-medium flex items-center gap-2"
+          className="kulv-organic-enter p-2.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] text-xs font-medium flex flex-wrap items-center justify-between gap-2"
         >
-          <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
-          <span>{syncError}</span>
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
+            <span>{syncError}</span>
+          </div>
+          {status === 'error' && (
+            <button
+              type="button"
+              data-testid="cloud_sync_retry_btn"
+              onClick={() => {
+                setCloudCheckNote(null);
+                void syncNow();
+              }}
+              className="kulv-spring-press min-h-[36px] px-3 py-1 rounded-lg border border-current/35 bg-[var(--kulv-surface,#FFFDF8)]/85 text-[var(--kulv-danger-text,#8C1D18)] dark:bg-black/25 dark:text-[#FCA5A5] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <RefreshCw size={13} aria-hidden="true" />
+              <span>{isEn ? 'Retry' : 'Proovi uuesti'}</span>
+            </button>
+          )}
         </div>
       )}
 

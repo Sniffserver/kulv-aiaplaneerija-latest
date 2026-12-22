@@ -44,6 +44,9 @@ import {
   evaluateBedCmPlacement
 } from '../logic/bedPlantingGeometry';
 import { filterPlantingsByWave, resolvePlantingWave } from '../logic/bedRowPlantingEngine';
+import { getBedGridDimensions } from '../logic/bedGridMetrics';
+import { getLocalTodayDateStr } from '../logic/dateTime';
+import { useTablistNavigation } from '../hooks/useTablistNavigation';
 
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 
@@ -118,8 +121,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   } = useGarden();
 
   const activeMode: BedLayoutMode = bed.layoutMode === 'free' ? 'free' : 'grid';
-  const cols = Math.max(3, Math.round(bed.length / 0.5));
-  const rows = Math.max(2, Math.round(bed.width / 0.5));
+  const { cols, rows } = getBedGridDimensions(bed);
 
   const selectedRegion = useCropRotationStore((s) => s.selectedRegion);
   const [designerMode, setDesignerMode] = useState<DesignerMode>(
@@ -294,8 +296,15 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     replaceBedPlantings(bed.id, remaining, bed.layoutMode);
     setInspectingCell(null);
     setInspectingFreeId(null);
+    const waveLabelEt: Record<SeasonWave, string> = {
+      spring: 'kevade',
+      summer: 'suve',
+      autumn: 'sügise'
+    };
     setWaveActionNotice(
-      language === 'en' ? `Cleared ${wave} wave plantings.` : `Laine (${wave}) taimed eemaldatud.`
+      language === 'en'
+        ? `Cleared ${wave} wave plantings.`
+        : `Eemaldatud ${waveLabelEt[wave]} laine taimed.`
     );
   };
 
@@ -420,15 +429,18 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   };
 
   const handleHarvest = (planting: BedPlantingCell, keepPlant: boolean) => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getLocalTodayDateStr(weather?.timezone);
+    const plantLabel = resolvePlantDisplayName(planting.plantId, planting.plantName, allPlants, language);
     addJournalEntry(
-      `Saagikoristus: ${planting.plantName}`,
-      `Koristatud värske saak peenrast "${bed.name}" (lahter: rida ${planting.gridY + 1}, veerg ${planting.gridX + 1}).`,
+      language === 'en' ? `Harvest: ${plantLabel}` : `Saagikoristus: ${plantLabel}`,
+      language === 'en'
+        ? `Harvested fresh produce from "${bed.name}" (slot: row ${planting.gridY + 1}, col ${planting.gridX + 1}).`
+        : `Koristatud värske saak peenrast „${bed.name}“ (pesa: rida ${planting.gridY + 1}, veerg ${planting.gridX + 1}).`,
       'harvest',
       todayStr,
       null,
       planting.plantId,
-      planting.plantName,
+      plantLabel,
       0.5,
       'kg',
       'harvest',
@@ -463,7 +475,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     const defaultBody =
       language === 'en'
         ? `Harvested ${payload.quantity} ${payload.unit} from "${bed.name}".`
-        : `Koristatud ${payload.quantity} ${payload.unit} peenrast "${bed.name}".`;
+        : `Koristatud ${payload.quantity} ${payload.unit} peenrast „${bed.name}“.`;
 
     addJournalEntry(
       title,
@@ -487,28 +499,34 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   };
 
   const handleWater = (planting: BedPlantingCell) => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getLocalTodayDateStr(weather?.timezone);
+    const plantLabel = resolvePlantDisplayName(planting.plantId, planting.plantName, allPlants, language);
     addJournalEntry(
-      `Kastetud: ${planting.plantName}`,
-      `Taime "${planting.plantName}" kastetud peenras "${bed.name}". Muld niisutatud.`,
+      language === 'en' ? `Watered: ${plantLabel}` : `Kastetud: ${plantLabel}`,
+      language === 'en'
+        ? `Watered "${plantLabel}" in bed "${bed.name}". Soil moistened.`
+        : `Taime „${plantLabel}“ kastetud peenras „${bed.name}“. Muld niisutatud.`,
       'observation',
       todayStr,
       null,
       planting.plantId,
-      planting.plantName
+      plantLabel
     );
   };
 
   const handleAddJournalNote = (plant: Plant, currentBed: GardenBed) => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getLocalTodayDateStr(weather?.timezone);
+    const plantLabel = getLocalizedPlantName(plant, language);
     addJournalEntry(
-      `Tähelepanek: ${plant.name}`,
-      `Märkus peenra "${currentBed.name}" taime "${plant.name}" kohta.`,
+      language === 'en' ? `Observation: ${plantLabel}` : `Tähelepanek: ${plantLabel}`,
+      language === 'en'
+        ? `Note about "${plantLabel}" in bed "${currentBed.name}".`
+        : `Märkus peenra „${currentBed.name}“ taime „${plantLabel}“ kohta.`,
       'observation',
       todayStr,
       null,
       plant.id,
-      plant.name
+      plantLabel
     );
   };
 
@@ -578,6 +596,18 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     }
   };
 
+  const handleDesignerModeTabKeyDown = useTablistNavigation(
+    ['layout', 'construction', 'growing'] as const,
+    designerMode,
+    handleSelectDesignerMode
+  );
+
+  const handleToolTabKeyDown = useTablistNavigation(
+    ['layout', 'geometry', 'arrange', 'agronomy', 'harvest'] as const,
+    activeTab,
+    handleSelectToolTab
+  );
+
   const activeViewOverlayCount =
     (activeMode === 'free' ? 1 : 0) +
     (showCompanionLinks ? 1 : 0) +
@@ -593,12 +623,14 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
       <div
         role="tablist"
         aria-label={language === 'en' ? 'Bed Designer modes' : 'Peenrakujundaja režiimid'}
+        onKeyDown={handleDesignerModeTabKeyDown}
         className="grid grid-cols-3 gap-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-1"
       >
         <button
           type="button"
           role="tab"
           aria-selected={designerMode === 'layout'}
+          tabIndex={designerMode === 'layout' ? 0 : -1}
           data-testid="bed_designer_mode_layout"
           onClick={() => handleSelectDesignerMode('layout')}
           className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors kulv-spring-press ${
@@ -615,6 +647,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           type="button"
           role="tab"
           aria-selected={designerMode === 'construction'}
+          tabIndex={designerMode === 'construction' ? 0 : -1}
           data-testid="bed_designer_mode_construction"
           onClick={() => handleSelectDesignerMode('construction')}
           className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors kulv-spring-press ${
@@ -631,6 +664,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           type="button"
           role="tab"
           aria-selected={designerMode === 'growing'}
+          tabIndex={designerMode === 'growing' ? 0 : -1}
           data-testid="bed_designer_mode_growing"
           onClick={() => handleSelectDesignerMode('growing')}
           className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors kulv-spring-press ${
@@ -953,6 +987,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         <div
           role="tablist"
           aria-label={language === 'en' ? 'Bed Designer tools' : 'Peenra kujundaja tööriistad'}
+          onKeyDown={handleToolTabKeyDown}
           className={`${
             showViewOptions || designerMode === 'growing' || activeTab === 'geometry' ? 'flex' : 'hidden'
           } items-center gap-1.5 flex-wrap pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/60`}
@@ -965,6 +1000,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 type="button"
                 role="tab"
                 aria-selected={selected}
+                tabIndex={selected || (designerMode === 'construction' && tab.id === 'layout') ? 0 : -1}
                 data-testid={`bed_designer_tab_${tab.id}`}
                 onClick={() => handleSelectToolTab(tab.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${

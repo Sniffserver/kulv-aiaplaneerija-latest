@@ -46,7 +46,7 @@ import { getPlantEncyclopediaEntry } from '../../data/plantEncyclopedia';
 import { BOTANICAL_FAMILY_DETAILS } from '../../logic/cropRotationEngine';
 import { EstonianSeedStoreLinks } from '../monetization/EstonianSeedStoreLinks';
 import { PlantingCalendar } from '../../logic/plantingCalendar';
-import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../../logic/dateTime';
+import { DEFAULT_GARDEN_TIMEZONE, getLocalTodayDateStr, getTodayPartsInTimeZone } from '../../logic/dateTime';
 import { formatShortPlantSowingWindow } from '../../logic/seasonalActivityEngine';
 import { formatEtCount } from '../../i18n/estonianGrammar';
 
@@ -143,7 +143,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
 
   const handleQuickTask = (actionType: 'water' | 'prune' | 'soil') => {
     if (!plant) return;
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalTodayDateStr(weather.timezone || DEFAULT_GARDEN_TIMEZONE);
     let title = '';
     let category: 'water' | 'general' | 'feed' = 'general';
 
@@ -159,7 +159,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
     }
 
     addTask(title, today, category);
-    setActionFeedback(isEn ? `Added "${title}" to your tasks` : `Lisatud meelespeadesse: "${title}"`);
+    setActionFeedback(isEn ? `Added "${title}" to your tasks` : `Lisatud meelespeadesse: „${title}“`);
     setTimeout(() => setActionFeedback(null), 3500);
   };
 

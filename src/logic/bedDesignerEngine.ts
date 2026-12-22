@@ -5,6 +5,7 @@ import { computeGeometryMetrics } from './bedGeometryEngine';
 import { isBedCmInsideUsableSoil } from './bedPlantingGeometry';
 import { filterPlantingsByWave, resolvePlantingWave } from './bedRowPlantingEngine';
 import { evaluateCropsRotationSafety, GuildRotationWarning } from './companionGuildEngine';
+import { getLocalTodayDateStr } from './dateTime';
 
 export type CanopyTier = 'tall' | 'medium' | 'low';
 
@@ -635,7 +636,7 @@ export function autoArrangeBed(params: {
   let skippedOutsideShapeCount = 0;
   const winMap = new Map<string, ArrangementCompanionWin>();
   const year = new Date().getFullYear();
-  const dateAdded = new Date().toISOString().split('T')[0];
+  const dateAdded = getLocalTodayDateStr();
 
   const recordWins = (wins: CompanionRecommendation[]) => {
     for (const w of wins) {

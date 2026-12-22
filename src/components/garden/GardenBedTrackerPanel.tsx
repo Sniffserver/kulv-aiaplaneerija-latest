@@ -533,11 +533,11 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                   const summaryText = isConflict
                     ? isEn
                       ? `Rotation conflict (${rot.dangerCount})`
-                      : `Viljavahelduse konflikt (${rot.dangerCount})`
+                      : `Külvikorra konflikt (${rot.dangerCount})`
                     : isCaution
                       ? isEn
                         ? 'Rotation caution'
-                        : 'Viljavahelduse märkus'
+                        : 'Külvikorra märkus'
                       : isSynergy
                         ? isEn
                           ? 'Nitrogen boost'
@@ -548,7 +548,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                             : 'Ajalugu puudub'
                           : isEn
                             ? 'Rotation balanced'
-                            : 'Viljavaheldus korras';
+                            : 'Külvikord korras';
 
                   const nextCue = topRec
                     ? isEn
@@ -585,7 +585,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                           onClick={() => onOpenRotationForBed(item.bedId)}
                           className="min-h-[32px] px-1.5 bg-transparent border-none text-[var(--kulv-primary,#4F6B45)] font-semibold hover:underline whitespace-nowrap shrink-0 cursor-pointer kulv-spring-press"
                         >
-                          {isEn ? 'Rotation' : 'Viljavaheldus'}
+                          {isEn ? 'Rotation' : 'Külvikord'}
                         </button>
                       )}
                     </div>
@@ -642,7 +642,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                 <th scope="col" className="py-2.5 px-2 font-semibold text-right">{isEn ? 'Net Area & Soil' : 'Pindala ja muld'}</th>
                 <th scope="col" className="py-2.5 px-2 font-semibold text-center">{isEn ? 'Sp / Su / Au' : 'Ke / Su / Sü'}</th>
                 <th scope="col" className="py-2.5 px-2 font-semibold text-right">{isEn ? 'Yield' : 'Saak'}</th>
-                <th scope="col" className="py-2.5 px-2 font-semibold">{isEn ? 'Rotation' : 'Viljavaheldus'}</th>
+                <th scope="col" className="py-2.5 px-2 font-semibold">{isEn ? 'Rotation' : 'Külvikord'}</th>
                 <th scope="col" className="py-2.5 px-2 font-semibold">{isEn ? 'Next Action' : 'Järgmine töö'}</th>
                 <th scope="col" className="py-2.5 px-3 font-semibold text-right">{isEn ? 'Actions' : 'Tegevused'}</th>
               </tr>
@@ -773,7 +773,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                             onClick={() => onOpenRotationForBed(item.bedId)}
                             className="px-2.5 py-1.5 min-h-[40px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary,#385A40)] text-xs font-semibold cursor-pointer kulv-spring-press"
                           >
-                            {isEn ? 'Rotation' : 'Viljavaheldus'}
+                            {isEn ? 'Rotation' : 'Külvikord'}
                           </button>
                         )}
                         <button

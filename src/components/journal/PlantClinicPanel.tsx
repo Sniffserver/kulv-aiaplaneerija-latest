@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import type { GardenBed, JournalEntry, Plant } from '../../types';
+import { getLocalTodayDateStr } from '../../logic/dateTime';
 import type {
   DiagnosisCategory,
   DiagnosisConfidence,
@@ -421,7 +422,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
 
   const handleSaveToJournal = () => {
     if (!result || savedToJournal) return;
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalTodayDateStr();
     const entryTitle = selectedPlantOption
       ? `${selectedPlantOption.name}: ${result.conditionName}`
       : result.conditionName;

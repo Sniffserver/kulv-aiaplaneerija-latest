@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useGarden } from '../context/GardenContext';
+import { useTablistNavigation } from '../hooks/useTablistNavigation';
 import { TaskCard } from '../components/TaskCard';
 import { TaskBulkActionBar } from '../components/tasks/TaskBulkActionBar';
 import { CalmTodayHeader } from '../components/home/CalmTodayHeader';
@@ -287,6 +288,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   // Deep-Dive Workbench state (auto-opened inside the Tools tab)
   const [isDeepDiveExpanded, setIsDeepDiveExpanded] = useState<boolean>(true);
+  const handleSelectMoreTab = useCallback((tab: 'overview' | 'season' | 'tools' | 'automation') => {
+    setActiveMoreTab(tab);
+    if (tab === 'tools') {
+      setIsDeepDiveExpanded(true);
+    }
+  }, []);
+  const handleMoreTabKeyDown = useTablistNavigation(
+    ['overview', 'season', 'tools', 'automation'] as const,
+    activeMoreTab,
+    handleSelectMoreTab
+  );
   const [activeDeepDiveTab, setActiveDeepDiveTab] = useState<HomeDeepDiveTab>('climate');
   const [isSeasonOverviewOpen, setIsSeasonOverviewOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
@@ -2022,6 +2034,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div
                 role="tablist"
                 aria-label={isEn ? 'Garden overview and tool sections' : 'Aia ülevaate ja tööriistade jaotised'}
+                onKeyDown={handleMoreTabKeyDown}
                 className="flex flex-wrap items-center gap-1.5 border-b border-[var(--kulv-border,#C9BFA9)]/65 pb-3"
               >
                 <button
@@ -2029,7 +2042,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   role="tab"
                   data-testid="home_more_tab_overview"
                   aria-selected={activeMoreTab === 'overview'}
-                  onClick={() => setActiveMoreTab('overview')}
+                  tabIndex={activeMoreTab === 'overview' ? 0 : -1}
+                  onClick={() => handleSelectMoreTab('overview')}
                   className={`kulv-spring-press min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                     activeMoreTab === 'overview'
                       ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
@@ -2045,7 +2059,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   role="tab"
                   data-testid="home_more_tab_season"
                   aria-selected={activeMoreTab === 'season'}
-                  onClick={() => setActiveMoreTab('season')}
+                  tabIndex={activeMoreTab === 'season' ? 0 : -1}
+                  onClick={() => handleSelectMoreTab('season')}
                   className={`kulv-spring-press min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                     activeMoreTab === 'season'
                       ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
@@ -2061,10 +2076,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   role="tab"
                   data-testid="home_more_tab_tools"
                   aria-selected={activeMoreTab === 'tools'}
-                  onClick={() => {
-                    setActiveMoreTab('tools');
-                    setIsDeepDiveExpanded(true);
-                  }}
+                  tabIndex={activeMoreTab === 'tools' ? 0 : -1}
+                  onClick={() => handleSelectMoreTab('tools')}
                   className={`kulv-spring-press min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                     activeMoreTab === 'tools'
                       ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
@@ -2080,7 +2093,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   role="tab"
                   data-testid="home_more_tab_automation"
                   aria-selected={activeMoreTab === 'automation'}
-                  onClick={() => setActiveMoreTab('automation')}
+                  tabIndex={activeMoreTab === 'automation' ? 0 : -1}
+                  onClick={() => handleSelectMoreTab('automation')}
                   className={`kulv-spring-press min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                     activeMoreTab === 'automation'
                       ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
@@ -2089,7 +2103,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 >
                   <History size={14} aria-hidden="true" />
                   <span>
-                    {isEn ? 'Automation Log' : 'Automaatika logi'}
+                    {isEn ? 'Smart Suggestions' : 'Nutikate soovituste ajalugu'}
                     {Array.isArray(automationLog) && automationLog.length > 0 && (
                       <span className="ml-1 font-mono tabular-nums opacity-85">
                         ({automationLog.length})

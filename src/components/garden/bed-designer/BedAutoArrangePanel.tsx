@@ -582,7 +582,7 @@ export const BedAutoArrangePanel: React.FC<BedAutoArrangePanelProps> = ({
               <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-danger-text,#8C1D18)]">
                 <ShieldAlert size={14} aria-hidden="true" />
                 <span>
-                  {language === 'en' ? 'Crop Rotation Caution' : 'Viljavahelduse hoiatus'}
+                  {language === 'en' ? 'Crop Rotation Caution' : 'Külvikorra hoiatus'}
                 </span>
               </div>
               {preview.rotationWarnings.map((warn) => (

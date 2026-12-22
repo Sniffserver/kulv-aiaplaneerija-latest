@@ -1117,7 +1117,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
                   }}
                 >
                   <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#4F6B45' }}>
-                    {isEn ? '1. Multi-Year Crop Rotation' : '1. Viljavahelduse audit'}
+                    {isEn ? '1. Multi-Year Crop Rotation' : '1. Külvikorra audit'}
                   </div>
                   <div style={{ marginTop: '6px', fontSize: '14px', fontWeight: 700, color: '#1C2419', fontVariantNumeric: 'tabular-nums' }}>
                     {healthReport.rotation.conflictBedsCount} {isEn ? 'conflicts' : 'konflikti'} ·{' '}

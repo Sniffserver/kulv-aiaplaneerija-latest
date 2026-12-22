@@ -746,7 +746,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
           <p className="m-0 text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
             {isEn
               ? 'No garden beds yet to track rotation history.'
-              : 'Viljavahelduse jälgimiseks lisa esmalt esimene peenar.'}
+              : 'Külvikorra jälgimiseks lisa esmalt esimene peenar.'}
           </p>
           {onOpenAddBed && (
             <button

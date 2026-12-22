@@ -1,4 +1,6 @@
 import type { BedPlantingCell, Plant } from '../types';
+import { getBedGridDimensions } from './bedGridMetrics';
+import { getLocalTodayDateStr } from './dateTime';
 
 export const SHARE_ID_RE = /^[a-zA-Z0-9_-]{16,64}$/;
 
@@ -126,22 +128,22 @@ export function buildImportedBedsFromSharedSnapshot(
     plantMap.set(p.id, p);
   }
 
-  const nowDate = new Date().toISOString().split('T')[0];
+  const nowDate = getLocalTodayDateStr();
   const originSuffix = isEn ? `Copied from "${record.title}"` : `Kopeeritud plaanist „${record.title}“`;
 
   return record.snapshot.beds.slice(0, 50).map((bed, bedIdx) => {
     const width = Math.max(0.4, Math.min(20, Number(bed.width) || 1.2));
     const length = Math.max(0.4, Math.min(20, Number(bed.length) || 2.4));
-    const cols = Math.max(1, Math.round(length * 2));
-    const rows = Math.max(1, Math.round(width * 2));
+    const { cols, totalSlots } = getBedGridDimensions({ length, width });
 
     const plantings: BedPlantingCell[] = [];
     let cursor = 0;
 
     for (const crop of bed.crops) {
+      if (cursor >= totalSlots) break;
       const refPlant = plantMap.get(crop.plantId);
       const gridX = cursor % cols;
-      const gridY = Math.floor(cursor / cols) % rows;
+      const gridY = Math.floor(cursor / cols);
       cursor += 1;
       plantings.push({
         id: `shared_copy_${bedIdx}_${cursor}_${Date.now().toString(36)}`,

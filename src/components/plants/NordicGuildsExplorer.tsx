@@ -574,7 +574,7 @@ export const NordicGuildsExplorer: React.FC<NordicGuildsExplorerProps> = ({ plan
               <div className="rounded-lg border border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/45 p-3 flex flex-col gap-1">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-danger-text,#8C1D18)]">
                   <ShieldAlert size={14} aria-hidden="true" />
-                  <span>{language === 'en' ? 'Crop Rotation Caution' : 'Viljavahelduse hoiatus'}</span>
+                  <span>{language === 'en' ? 'Crop Rotation Caution' : 'Külvikorra hoiatus'}</span>
                 </div>
                 {modalPreview.rotationWarnings.map((warn) => (
                   <p key={warn.plantId} className="m-0 text-xs text-[var(--kulv-text,#2A2E24)]">

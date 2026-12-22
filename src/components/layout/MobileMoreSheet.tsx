@@ -272,7 +272,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         {/* Section 1: Secondary Screens */}
         <div className="flex flex-col gap-1.5">
           <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] px-1">
-            {isEn ? 'Notebook & Guides' : 'Märkmik ja juhendid'}
+            {isEn ? 'Journal & Guides' : 'Aiapäevik ja juhendid'}
           </div>
           <div className="flex flex-col gap-1.5">
             <button

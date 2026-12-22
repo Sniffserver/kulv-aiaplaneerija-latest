@@ -427,7 +427,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     addEntity(copyEntity);
     selection.setSelectedEntityId(copyId);
     showActionToast(
-      language === 'en' ? `Duplicated "${entity.name}"` : `Dubleeritud: "${entity.name}"`
+      language === 'en' ? `Duplicated "${entity.name}"` : `Dubleeritud: „${entity.name}“`
     );
   }, [selection, language, yardWidth, yardLength, addEntity, showActionToast]);
 
@@ -999,11 +999,16 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
       <div className="flex flex-col lg:flex-row gap-3 min-h-[420px] lg:min-h-[520px] relative">
         <div
           data-testid="yard_canvas_touch_wrapper"
-          className="flex-1 h-[420px] sm:h-[500px] lg:h-[560px] max-h-[72dvh] rounded-[10px] border-[1.5px] border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-workspace,#F5F2EB)] overflow-auto relative touch-none"
+          className={`flex-1 h-[420px] sm:h-[500px] lg:h-[560px] max-h-[72dvh] rounded-[10px] border-[1.5px] bg-[var(--kulv-workspace,#F5F2EB)] overflow-auto relative touch-none transition-shadow ${
+            drag.isDragOverCanvas
+              ? 'border-[var(--kulv-primary,#4F6B45)] ring-2 ring-[var(--kulv-primary,#4F6B45)]/45'
+              : 'border-[var(--kulv-border,#C9BFA9)]'
+          }`}
           style={{
-            cursor: drag.draggedEntityId ? 'grabbing' : 'default'
+            cursor: drag.dragPreviewPos ? 'grabbing' : 'default'
           }}
           onDragOver={drag.handleDragOver}
+          onDragLeave={drag.handleDragLeave}
           onDrop={drag.handleDrop}
           onTouchStart={gestures.handleCanvasTouchStart}
           onTouchMove={gestures.handleCanvasTouchMove}
@@ -1158,8 +1163,52 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                   }
                 }}
               />
+
+              {/* Live Dock Preset Drop-Target Reticle */}
+              {drag.isDragOverCanvas && drag.dropPreviewWorldPos && (
+                <g pointerEvents="none" data-testid="yard_drop_preview_reticle">
+                  <circle
+                    cx={drag.dropPreviewWorldPos.x * camera.zoom}
+                    cy={drag.dropPreviewWorldPos.y * camera.zoom}
+                    r={10}
+                    fill="var(--kulv-primary-soft, #E2ECE3)"
+                    fillOpacity={0.75}
+                    stroke="var(--kulv-primary, #4F6B45)"
+                    strokeWidth={2}
+                    strokeDasharray="4 3"
+                  />
+                  <line
+                    x1={drag.dropPreviewWorldPos.x * camera.zoom - 16}
+                    y1={drag.dropPreviewWorldPos.y * camera.zoom}
+                    x2={drag.dropPreviewWorldPos.x * camera.zoom + 16}
+                    y2={drag.dropPreviewWorldPos.y * camera.zoom}
+                    stroke="var(--kulv-primary, #4F6B45)"
+                    strokeWidth={1.5}
+                  />
+                  <line
+                    x1={drag.dropPreviewWorldPos.x * camera.zoom}
+                    y1={drag.dropPreviewWorldPos.y * camera.zoom - 16}
+                    x2={drag.dropPreviewWorldPos.x * camera.zoom}
+                    y2={drag.dropPreviewWorldPos.y * camera.zoom + 16}
+                    stroke="var(--kulv-primary, #4F6B45)"
+                    strokeWidth={1.5}
+                  />
+                </g>
+              )}
             </g>
           </svg>
+
+          {drag.isDragOverCanvas && drag.dropPreviewWorldPos && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="pointer-events-none absolute bottom-3 left-3 z-20 px-3 py-1.5 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-surface,#FFFDF8)]/95 text-[11px] font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shadow-sm"
+            >
+              {language === 'en'
+                ? `Drop here · ${drag.dropPreviewWorldPos.x.toFixed(1)} m, ${drag.dropPreviewWorldPos.y.toFixed(1)} m`
+                : `Aseta siia · ${drag.dropPreviewWorldPos.x.toFixed(1).replace('.', ',')} m, ${drag.dropPreviewWorldPos.y.toFixed(1).replace('.', ',')} m`}
+            </div>
+          )}
 
           {/* Sun-Exposure Heatmap Legend */}
           {showSunHeatmap && sunHeatmap && (

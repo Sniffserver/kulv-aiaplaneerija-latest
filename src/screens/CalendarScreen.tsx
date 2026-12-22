@@ -8,6 +8,7 @@ import { GardenBed, Plant } from '../types';
 import { formatEtDecimal } from '../i18n/estonianGrammar';
 import { CalendarUpcomingTasksPanel } from '../components/calendar/CalendarUpcomingTasksPanel';
 import { GrowingCyclesPanel } from '../components/calendar/GrowingCyclesPanel';
+import { useTablistNavigation } from '../hooks/useTablistNavigation';
 
 const PlantDetailDialog = lazyWithRetry(() =>
   import('../components/dialogs/PlantDetailDialog').then((m) => ({ default: m.PlantDetailDialog }))
@@ -249,6 +250,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
 
   const [viewMode, setViewMode] = useState<'gantt' | 'cycles' | 'weekly' | 'care' | 'cards' | 'seeds'>(() =>
     careFocusRequest ? 'care' : weeklyFocusRequest ? 'weekly' : seedFocusRequest ? 'seeds' : 'gantt'
+  );
+  const handleViewModeTabKeyDown = useTablistNavigation(
+    ['gantt', 'cycles', 'weekly', 'care', 'cards', 'seeds'] as const,
+    viewMode,
+    setViewMode
   );
   const [careSubMode, setCareSubMode] = useState<CareWorkspaceSubTab>(
     () => careFocusRequest?.subTab ?? 'watering'
@@ -558,11 +564,13 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
             <div
               role="tablist"
               aria-label={language === 'en' ? 'Sowing calendar view' : 'Külvikalendri vaade'}
+              onKeyDown={handleViewModeTabKeyDown}
               className="kulv-segmented-control self-start max-w-full overflow-x-auto"
             >
               <button
                 type="button"
                 role="tab"
+                tabIndex={viewMode === 'gantt' ? 0 : -1}
                 data-testid="calendar_tab_gantt"
                 aria-selected={viewMode === 'gantt'}
                 onClick={() => setViewMode('gantt')}
@@ -576,6 +584,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               <button
                 type="button"
                 role="tab"
+                tabIndex={viewMode === 'cycles' ? 0 : -1}
                 data-testid="calendar_tab_cycles"
                 aria-selected={viewMode === 'cycles'}
                 onClick={() => setViewMode('cycles')}
@@ -589,6 +598,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               <button
                 type="button"
                 role="tab"
+                tabIndex={viewMode === 'weekly' ? 0 : -1}
                 data-testid="calendar_tab_weekly"
                 aria-selected={viewMode === 'weekly'}
                 onClick={() => setViewMode('weekly')}
@@ -602,6 +612,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               <button
                 type="button"
                 role="tab"
+                tabIndex={viewMode === 'care' ? 0 : -1}
                 data-testid="calendar_tab_care"
                 aria-selected={viewMode === 'care'}
                 onClick={() => setViewMode('care')}
@@ -615,6 +626,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               <button
                 type="button"
                 role="tab"
+                tabIndex={viewMode === 'cards' ? 0 : -1}
                 data-testid="calendar_tab_cards"
                 aria-selected={viewMode === 'cards'}
                 onClick={() => setViewMode('cards')}
@@ -628,6 +640,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               <button
                 type="button"
                 role="tab"
+                tabIndex={viewMode === 'seeds' ? 0 : -1}
                 data-testid="calendar_tab_seeds"
                 aria-selected={viewMode === 'seeds'}
                 onClick={() => setViewMode('seeds')}

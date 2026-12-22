@@ -4,6 +4,7 @@ import { computeBedPlantingGuides, getPlantingCanvasDimsCm, isBedCmInsideUsableS
 import { computeGeometryMetrics, resolveBedGeometry } from './bedGeometryEngine';
 import { CropRotationEngine } from './cropRotationEngine';
 import { dayOfYearToMMDD, EstonianFrostEngine, PROTECTION_OFFSETS } from './estonianFrostEngine';
+import { getLocalTodayDateStr } from './dateTime';
 
 export const SEASON_WAVES: SeasonWave[] = ['spring', 'summer', 'autumn'];
 
@@ -344,7 +345,7 @@ export function generateSmartRowPlantings(params: SmartRowGenerationParams): Sma
   }
 
   const MAX_MARKERS_PER_WAVE = 64;
-  const dateAdded = new Date().toISOString().split('T')[0];
+  const dateAdded = getLocalTodayDateStr();
   const addedPlantings: BedPlantingCell[] = [];
   const usedRows = new Set<number>();
   let skippedOutsideShape = 0;
