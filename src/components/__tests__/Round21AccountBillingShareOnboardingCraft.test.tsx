@@ -300,7 +300,7 @@ describe('Round 21 — Account, Billing, Sharing & Onboarding Herbarium Craft', 
     expect(screen.getByTestId('estonian_vat_receipt_modal').className).toContain('kulv-backdrop-enter');
     expect(screen.getByTestId('estonian_vat_receipt_panel').className).toContain('kulv-modal-enter');
     expect(screen.getByTestId('vat_receipt_print_btn').className).toContain('kulv-spring-press');
-    expect(screen.getByTestId('vat_receipt_gross_amount').className).toContain('dark:text-[var(--kulv-primary,#A7C080)]');
+    expect(screen.getByTestId('vat_receipt_gross_amount').className).toContain('text-[var(--kulv-primary-strong,#243D2B)]');
 
     const receiptResults = await axe(receiptContainer);
     expect(receiptResults.violations).toHaveLength(0);

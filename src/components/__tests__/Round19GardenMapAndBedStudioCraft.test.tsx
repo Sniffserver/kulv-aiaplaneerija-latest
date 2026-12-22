@@ -289,7 +289,7 @@ describe('Round 19 — Garden Map & Bed Studio Herbarium Craft Polish', () => {
     expect(tomatoNameEl?.className).not.toContain('max-w-[78px]');
 
     expect(screen.getByTestId('plant_filter_all').className).toContain('kulv-spring-press');
-    expect(screen.getByTestId('plant_compat_good_basil').className).toContain('dark:text-[var(--kulv-primary,#A7C080)]');
+    expect(screen.getByTestId('plant_compat_good_basil').className).toContain('text-[var(--kulv-primary-strong,#243D2B)]');
 
     const pickerAxe = await axe(pickerContainer);
     expect(pickerAxe.violations).toHaveLength(0);

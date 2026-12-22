@@ -370,7 +370,7 @@ export const BlogScreen: React.FC = () => {
               type="button"
               data-testid="blog_back_btn"
               onClick={handleCloseArticle}
-              className="kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface,#FFFDF8)] cursor-pointer text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+              className="kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-surface,#FFFDF8)] cursor-pointer text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <ChevronLeft size={16} aria-hidden="true" />
               <span>{language === 'en' ? 'Back to all articles' : 'Tagasi artiklite juurde'}</span>
@@ -385,7 +385,7 @@ export const BlogScreen: React.FC = () => {
                     window.print();
                   }
                 }}
-                className="kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+                className="kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <Printer size={14} aria-hidden="true" />
                 <span>{language === 'en' ? 'Print guide' : 'Prindi juhend'}</span>
@@ -401,7 +401,7 @@ export const BlogScreen: React.FC = () => {
                   data-testid="blog_mode_full"
                   aria-pressed={readingMode === 'full'}
                   onClick={() => setReadingMode('full')}
-                  className={`kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
+                  className={`kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                     readingMode === 'full'
                       ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                       : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -415,7 +415,7 @@ export const BlogScreen: React.FC = () => {
                   data-testid="blog_mode_skim"
                   aria-pressed={readingMode === 'skim'}
                   onClick={() => setReadingMode('skim')}
-                  className={`kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
+                  className={`kulv-spring-press min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                     readingMode === 'skim'
                       ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                       : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -916,7 +916,7 @@ export const BlogScreen: React.FC = () => {
                 data-testid={cat.testId}
                 aria-pressed={isSelected}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl text-xs cursor-pointer border whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
+                className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl text-xs cursor-pointer border whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                   isSelected
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -933,7 +933,7 @@ export const BlogScreen: React.FC = () => {
         </div>
 
         {/* Search Input */}
-        <div className="inline-flex items-center gap-1.5 bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] rounded-xl pl-3 pr-1 min-h-[44px] w-full md:w-[300px] shrink-0 focus-within:border-[var(--kulv-primary,#4F6B45)]">
+        <div className="inline-flex items-center gap-1.5 bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border-control,#8C826E)] rounded-xl pl-3 pr-1 min-h-[44px] w-full md:w-[300px] shrink-0 focus-within:border-[var(--kulv-focus,#4F6B45)] focus-within:ring-2 focus-within:ring-[var(--kulv-focus,#4F6B45)]">
           <Search size={16} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
           <input
             type="text"
@@ -942,7 +942,7 @@ export const BlogScreen: React.FC = () => {
             placeholder={language === 'en' ? 'Search articles, tips, folk lore...' : 'Otsi artiklit, nippi, rahvatarkust...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="border-none bg-transparent min-h-[44px] text-sm text-[var(--kulv-text,#2A2E24)] outline-none w-full min-w-0"
+            className="border-none bg-transparent min-h-[44px] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] outline-none w-full min-w-0"
           />
           {searchQuery && (
             <button
@@ -950,7 +950,7 @@ export const BlogScreen: React.FC = () => {
               data-testid="blog_search_clear_btn"
               onClick={() => setSearchQuery('')}
               aria-label={language === 'en' ? 'Clear search' : 'Tühjenda otsing'}
-              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <X size={14} aria-hidden="true" />
             </button>
@@ -1003,7 +1003,7 @@ export const BlogScreen: React.FC = () => {
               setSelectedSeason('all');
               setSearchQuery('');
             }}
-            className="min-h-[44px] px-4 py-2 rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+            className="min-h-[44px] px-4 py-2 rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             {language === 'en' ? 'Show all articles' : 'Näita kõiki artikleid'}
           </button>
@@ -1023,7 +1023,7 @@ export const BlogScreen: React.FC = () => {
                 type="button"
                 data-testid={`blog_card_${article.id}`}
                 onClick={() => handleOpenArticle(article)}
-                className="kulv-spring-card group rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden flex flex-col justify-between text-left w-full cursor-pointer shadow-sm hover:border-[var(--kulv-primary,#4F6B45)] p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+                className="kulv-spring-card group rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden flex flex-col justify-between text-left w-full cursor-pointer shadow-sm hover:border-[var(--kulv-primary,#4F6B45)] p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <div className="w-full flex flex-col">
                   {/* Framed 4:3 Botanical Cover */}

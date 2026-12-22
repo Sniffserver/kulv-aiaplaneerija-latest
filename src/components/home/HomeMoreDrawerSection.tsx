@@ -42,7 +42,7 @@ import {
 } from '../../i18n/estonianGrammar';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import { GardenGlanceRail } from './GardenGlanceRail';
-import { HomeDeepDiveTab, HomeDeepDiveWorkbench } from './HomeDeepDiveWorkbench';
+import type { HomeDeepDiveTab } from './HomeDeepDiveWorkbench';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import {
   BotanicalDivider,
@@ -50,6 +50,11 @@ import {
   BotanicalVignetteImage
 } from '../common/BotanicalOrnaments';
 
+const HomeDeepDiveWorkbench = lazyWithRetry(() =>
+  import('./HomeDeepDiveWorkbench').then((m) => ({
+    default: m.HomeDeepDiveWorkbench
+  }))
+);
 const EstonianSowingDigestCard = lazyWithRetry(() =>
   import('./EstonianSowingDigestCard').then((m) => ({
     default: m.EstonianSowingDigestCard
@@ -803,35 +808,44 @@ export const HomeMoreDrawerSection: React.FC<HomeMoreDrawerSectionProps> = ({
           {/* TAB 3: Climate, Field Notes & Deep-Dive Tools */}
           {activeMoreTab === 'tools' && (
             <div role="tabpanel" className="kulv-organic-enter">
-              <HomeDeepDiveWorkbench
-                isExpanded={isDeepDiveExpanded}
-                activeTab={activeDeepDiveTab}
-                onToggleExpanded={onToggleDeepDiveExpanded}
-                onSelectTab={onSelectDeepDiveTab}
-                language={langCode}
-                regionId={activeEstonianRegion}
-                onChangeRegion={onChangeEstonianRegion}
-                weather={weather}
-                isWeatherLoading={isWeatherLoading}
-                onRefreshWeather={onRefreshWeather}
-                beds={beds}
-                plants={plants}
-                tasks={tasks}
-                settings={settings}
-                microclimateProfile={microclimateProfile}
-                onAddMicroclimateSample={onAddMicroclimateSample}
-                onRemoveMicroclimateSample={onRemoveMicroclimateSample}
-                onCreateFrostTask={onCreateFrostTask}
-                onUndoFrostTask={onUndoFrostTask}
-                recentNotes={recentNotes}
-                onNavigateToJournal={onNavigateToJournal}
-                onOpenAddJournal={onOpenAddJournal}
-                onOpenBinderDialog={() => onOpenBinderDialog('binder')}
-                onOpenPrintDialog={onOpenPrintDialog}
-                onOpenSoilRecipes={onOpenSoilRecipes}
-                onNavigateToGarden={onNavigateToGarden}
-                onAskAdvisor={onAskAdvisor}
-              />
+              <React.Suspense
+                fallback={
+                  <div
+                    aria-hidden="true"
+                    className="min-h-[220px] rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/45 animate-pulse motion-reduce:animate-none"
+                  />
+                }
+              >
+                <HomeDeepDiveWorkbench
+                  isExpanded={isDeepDiveExpanded}
+                  activeTab={activeDeepDiveTab}
+                  onToggleExpanded={onToggleDeepDiveExpanded}
+                  onSelectTab={onSelectDeepDiveTab}
+                  language={langCode}
+                  regionId={activeEstonianRegion}
+                  onChangeRegion={onChangeEstonianRegion}
+                  weather={weather}
+                  isWeatherLoading={isWeatherLoading}
+                  onRefreshWeather={onRefreshWeather}
+                  beds={beds}
+                  plants={plants}
+                  tasks={tasks}
+                  settings={settings}
+                  microclimateProfile={microclimateProfile}
+                  onAddMicroclimateSample={onAddMicroclimateSample}
+                  onRemoveMicroclimateSample={onRemoveMicroclimateSample}
+                  onCreateFrostTask={onCreateFrostTask}
+                  onUndoFrostTask={onUndoFrostTask}
+                  recentNotes={recentNotes}
+                  onNavigateToJournal={onNavigateToJournal}
+                  onOpenAddJournal={onOpenAddJournal}
+                  onOpenBinderDialog={() => onOpenBinderDialog('binder')}
+                  onOpenPrintDialog={onOpenPrintDialog}
+                  onOpenSoilRecipes={onOpenSoilRecipes}
+                  onNavigateToGarden={onNavigateToGarden}
+                  onAskAdvisor={onAskAdvisor}
+                />
+              </React.Suspense>
             </div>
           )}
 

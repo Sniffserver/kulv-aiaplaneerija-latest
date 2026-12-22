@@ -122,7 +122,7 @@ describe('Round 20 — Navigation Shell, Modals & Quick-Add Sheets Craft Polish'
 
     expect(screen.getByTestId('sidebar_open_pricing_btn').className).toContain('kulv-spring-press');
     expect(screen.getByTestId('sidebar_open_pricing_btn').className).toContain(
-      'dark:text-[var(--kulv-primary,#A7C080)]'
+      'text-[var(--kulv-primary-strong,#243D2B)]'
     );
     expect(screen.getByTestId('sidebar_theme_toggle_btn').className).toContain('kulv-spring-press');
     expect(screen.getByTestId('action_quick_jump').className).toContain('kulv-spring-press');
@@ -165,7 +165,7 @@ describe('Round 20 — Navigation Shell, Modals & Quick-Add Sheets Craft Polish'
 
     expect(screen.getByTestId('more_nav_journal').className).toContain('kulv-spring-press');
     expect(screen.getByTestId('more_nav_journal').className).toContain(
-      'dark:text-[var(--kulv-primary,#A7C080)]'
+      'text-[var(--kulv-primary-strong,#243D2B)]'
     );
     expect(screen.getByTestId('more_action_pricing').className).toContain('kulv-spring-press');
     expect(screen.getByTestId('more_action_settings').className).toContain('kulv-spring-press');
@@ -234,7 +234,7 @@ describe('Round 20 — Navigation Shell, Modals & Quick-Add Sheets Craft Polish'
 
     expect(screen.getByTestId('settings_tab_general').className).toContain('kulv-spring-press');
     expect(screen.getByTestId('settings_tab_general').className).toContain(
-      'dark:text-[var(--kulv-primary,#A7C080)]'
+      'text-[var(--kulv-primary-strong,#243D2B)]'
     );
     expect(screen.getByTestId('settings_tab_garden').className).toContain('kulv-spring-press');
     expect(screen.getByTestId('settings_tab_data').className).toContain('kulv-spring-press');
@@ -257,18 +257,18 @@ describe('Round 20 — Navigation Shell, Modals & Quick-Add Sheets Craft Polish'
 
     expect(screen.getByTestId('plant_detail_add_seed_vault_btn').className).toContain('kulv-spring-press');
     expect(screen.getByTestId('plant_detail_add_seed_vault_btn').className).toContain(
-      'dark:text-[var(--kulv-primary,#A7C080)]'
+      'text-[var(--kulv-primary-strong,#243D2B)]'
     );
     const tabs = screen.getAllByRole('tab');
     expect(tabs.length).toBeGreaterThanOrEqual(10);
     expect(tabs[0].className).toContain('kulv-spring-press');
-    expect(tabs[0].className).toContain('dark:text-[var(--kulv-primary,#A7C080)]');
+    expect(tabs[0].className).toContain('text-[var(--kulv-primary-strong,#243D2B)]');
 
     // Trigger weather-aware quick action to verify organic toast reveal
     fireEvent.click(screen.getByTestId('quick_action_water'));
     const toast = screen.getByTestId('plant_detail_feedback_toast');
     expect(toast.className).toContain('kulv-organic-enter');
-    expect(toast.className).toContain('dark:text-[var(--kulv-primary,#A7C080)]');
+    expect(toast.className).toContain('text-[var(--kulv-primary-strong,#243D2B)]');
 
     const results = await axe(container);
     expect(results.violations).toHaveLength(0);
