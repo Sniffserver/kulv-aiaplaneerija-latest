@@ -411,7 +411,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
     if (status === 'degraded') {
       return {
         label: isEn ? 'Degraded' : 'Häiritud',
-        colorClass: 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]',
+        colorClass: 'text-[var(--kulv-danger-text,#8C1D18)]',
         icon: <AlertTriangle size={14} aria-hidden="true" />
       };
     }
@@ -497,7 +497,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
         state: 'degraded' as const,
         label: isEn ? `Degraded · ${pollIntervalSeconds}s` : `Häiritud · ${pollIntervalSeconds}s`,
         dotClass: 'bg-[var(--kulv-danger,#B85C33)]',
-        textClass: 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]',
+        textClass: 'text-[var(--kulv-danger-text,#8C1D18)]',
         pulse: false
       };
     }
@@ -694,7 +694,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
           data-testid="admin_metrics_error"
           className="p-3 sm:p-3.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-wrap items-center justify-between gap-2.5 sm:gap-3"
         >
-          <div className="flex items-start gap-2 min-w-0 flex-1 text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+          <div className="flex items-start gap-2 min-w-0 flex-1 text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)]">
             <AlertCircle size={15} className="shrink-0 mt-0.5" aria-hidden="true" />
             <span>{errorMessage}</span>
           </div>
@@ -704,7 +704,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
             onClick={() => {
               void loadMetrics('manual');
             }}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-transparent text-xs font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-transparent text-xs font-bold text-[var(--kulv-danger-text,#8C1D18)] cursor-pointer whitespace-nowrap"
           >
             {isEn ? 'Try again' : 'Proovi uuesti'}
           </button>
@@ -1178,7 +1178,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
               <div
                 role="alert"
                 data-testid="admin_snapshot_export_error"
-                className="p-3 rounded-lg border border-[var(--kulv-danger,#B85C33)] text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] flex items-start gap-2"
+                className="p-3 rounded-lg border border-[var(--kulv-danger,#B85C33)] text-xs text-[var(--kulv-danger-text,#8C1D18)] flex items-start gap-2"
               >
                 <AlertCircle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{exportError}</span>
@@ -1330,7 +1330,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
                 <div
                   role="alert"
                   data-testid="admin_snapshot_verify_error"
-                  className="p-3 rounded-lg border border-[var(--kulv-danger,#B85C33)] text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] flex items-start gap-2"
+                  className="p-3 rounded-lg border border-[var(--kulv-danger,#B85C33)] text-xs text-[var(--kulv-danger-text,#8C1D18)] flex items-start gap-2"
                 >
                   <ShieldAlert size={15} className="shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{verifyParseError}</span>
@@ -1345,7 +1345,7 @@ export const AdminMetricsWidget: React.FC<AdminMetricsWidgetProps> = ({
                   className={`p-3 rounded-lg border text-xs flex flex-col gap-1.5 ${
                     verificationResult.valid
                       ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface-muted,#EFE6D4)]/35 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
-                      : 'border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
+                      : 'border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-danger-text,#8C1D18)]'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 font-bold">

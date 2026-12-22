@@ -160,7 +160,7 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
             <div
               role="status"
               data-testid="inspector_overlap_warning"
-              className="kulv-organic-enter flex items-start gap-2 rounded-lg border border-[var(--kulv-warning,#B8761B)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65 px-2.5 py-2 text-[11px] leading-snug text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]"
+              className="kulv-organic-enter flex items-start gap-2 rounded-lg border border-[var(--kulv-warning,#B8761B)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65 px-2.5 py-2 text-[11px] leading-snug text-[var(--kulv-warning-text,#7A4B00)]"
             >
               <AlertTriangle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
               <span>
@@ -223,7 +223,7 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                   : 'Kustuta objekt (saad hiljem prügikastist taastada)'
               }
               aria-label={isEn ? `Delete ${selectedEntity.name}` : `Kustuta ${selectedEntity.name}`}
-              className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/60 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+              className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/60 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
             >
               <Trash2 size={15} aria-hidden="true" />
             </button>
@@ -296,8 +296,8 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                             harmony.harmonyPercentage >= 80
                               ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                               : harmony.harmonyPercentage >= 50
-                                ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
-                                : 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+                                ? 'text-[var(--kulv-warning-text,#7A4B00)]'
+                                : 'text-[var(--kulv-danger-text,#8C1D18)]'
                           }`}
                         >
                           {harmony.harmonyPercentage}%
@@ -322,7 +322,7 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                           })}
                         </span>
                         {harmony.negativePairs > 0 && (
-                          <span className="font-mono tabular-nums font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] ml-1">
+                          <span className="font-mono tabular-nums font-bold text-[var(--kulv-danger-text,#8C1D18)] ml-1">
                             -{formatLocalizedCount(harmony.negativePairs, language, {
                               etSingular: 'hoiatus',
                               etPartitive: 'hoiatust',

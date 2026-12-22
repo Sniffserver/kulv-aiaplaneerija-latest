@@ -119,13 +119,13 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
             {isEn ? 'Night low' : 'Öine miinimum'}: {data.min}°C
           </div>
           {data.sademed > 0 && (
-            <div className="font-mono tabular-nums text-[11px] text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] mt-0.5">
+            <div className="font-mono tabular-nums text-[11px] text-[var(--kulv-info-text,#0F556D)] mt-0.5">
               {isEn ? 'Precipitation' : 'Sademed'}: {data.sademed} mm
             </div>
           )}
           <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5">{data.kirjeldus}</div>
           {data.onKülmaoht && (
-            <div className="mt-1 text-[11px] font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] flex items-center gap-1">
+            <div className="mt-1 text-[11px] font-bold text-[var(--kulv-danger-text,#8C1D18)] flex items-center gap-1">
               <AlertTriangle size={12} aria-hidden="true" />
               <span>{isEn ? 'Frost risk!' : 'Öökülmaoht!'}</span>
             </div>
@@ -377,7 +377,7 @@ export const WeatherChart: React.FC<WeatherChartProps> = ({ weather, language: l
           <div
             className={`font-mono tabular-nums inline-flex items-center gap-1 font-bold text-xs ${
               hasFrostRisk
-                ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
+                ? 'text-[var(--kulv-danger-text,#8C1D18)]'
                 : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
             }`}
           >

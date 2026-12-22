@@ -946,8 +946,8 @@ export const AppShell: React.FC = () => {
             data-save-state={honestSave.key}
             className={`px-3 sm:px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs ${
               honestSave.key === 'failed'
-                ? 'border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-danger-text,#8C1D18)] dark:bg-[#3A221B] dark:text-[#FCA5A5]'
-                : 'border-[var(--kulv-warning,#B8761B)]/40 bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+                ? 'border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-danger-text,#8C1D18)]'
+                : 'border-[var(--kulv-warning,#B8761B)]/40 bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-warning-text,#7A4B00)]'
             }`}
           >
             <div className="flex items-center gap-2 min-w-0">

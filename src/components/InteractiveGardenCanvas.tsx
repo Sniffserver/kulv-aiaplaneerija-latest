@@ -1734,7 +1734,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                             onRemoveFromCell(bed.id, inspectingCell.x, inspectingCell.y, writeWave);
                             setInspectingCell(null);
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] text-xs font-bold cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-danger,#B85C33)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-danger-text,#8C1D18)] text-xs font-bold cursor-pointer whitespace-nowrap"
                         >
                           <Trash2 size={13} aria-hidden="true" />
                           <span>{language === 'en' ? 'Remove' : 'Eemalda'}</span>

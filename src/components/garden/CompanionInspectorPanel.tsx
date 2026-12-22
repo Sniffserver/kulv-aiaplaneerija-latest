@@ -226,7 +226,7 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
 
           <div className="flex flex-col gap-1.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
             <div>
-              <strong className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
+              <strong className="text-[var(--kulv-primary-strong,#243D2B)]">
                 {language === 'en' ? 'Beneficial (+): ' : 'Soodne (+): '}
               </strong>
               {language === 'en'
@@ -234,7 +234,7 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                 : 'Kahjuripeletus, tolmeldajate ligimeelitamine või erinevad juurekihid.'}
             </div>
             <div>
-              <strong className="text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+              <strong className="text-[var(--kulv-danger-text,#8C1D18)]">
                 {language === 'en' ? 'Conflict (!): ' : 'Konflikt (!): '}
               </strong>
               {language === 'en'
@@ -277,7 +277,7 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
               className={`px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer border inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                 active
                   ? tab.id === 'incompatible'
-                    ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] border-[var(--kulv-danger,#B85C33)]'
+                    ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] border-[var(--kulv-danger,#B85C33)]'
                     : 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-[var(--kulv-primary,#4F6B45)]'
                   : 'bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)]'
               }`}
@@ -301,10 +301,10 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                 <span
                   className={`font-extrabold text-xs font-mono tabular-nums ${
                     bedHarmony.harmonyPercentage >= 80
-                      ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+                      ? 'text-[var(--kulv-primary-strong,#243D2B)]'
                       : bedHarmony.harmonyPercentage >= 50
-                        ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
-                        : 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
+                        ? 'text-[var(--kulv-warning-text,#7A4B00)]'
+                        : 'text-[var(--kulv-danger-text,#8C1D18)]'
                   }`}
                 >
                   {bedHarmony.harmonyPercentage}% · +{bedHarmony.positivePairs} / -{bedHarmony.negativePairs}
@@ -397,9 +397,9 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                     <div className="flex items-center justify-between gap-2">
                       <div className="font-bold text-xs flex items-center gap-1.5 min-w-0">
                         {isBad ? (
-                          <AlertTriangle size={14} className="text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] shrink-0" aria-hidden="true" />
+                          <AlertTriangle size={14} className="text-[var(--kulv-danger-text,#8C1D18)] shrink-0" aria-hidden="true" />
                         ) : isGood ? (
-                          <CheckCircle2 size={14} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0" aria-hidden="true" />
+                          <CheckCircle2 size={14} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
                         ) : (
                           <MinusCircle size={14} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
                         )}
@@ -411,9 +411,9 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                       <span
                         className={`text-[11px] font-bold whitespace-nowrap ${
                           isBad
-                            ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
+                            ? 'text-[var(--kulv-danger-text,#8C1D18)]'
                             : isGood
-                              ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+                              ? 'text-[var(--kulv-primary-strong,#243D2B)]'
                               : 'text-[var(--kulv-text-muted,#5F675A)]'
                         }`}
                       >
@@ -432,7 +432,7 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                     </div>
 
                     {isCrossBed && neighborBedName && (
-                      <div className="flex items-center gap-1 text-[11px] text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#E59B6E] font-semibold flex-wrap">
+                      <div className="flex items-center gap-1 text-[11px] text-[var(--kulv-accent-strong,#8F3E14)] font-semibold flex-wrap">
                         <Compass size={12} aria-hidden="true" />
                         <span>
                           {language === 'en'
@@ -457,15 +457,15 @@ export const CompanionInspectorPanel: React.FC<CompanionInspectorPanelProps> = (
                       <span className="inline-flex items-center gap-1 font-semibold">
                         {rec.confidence === 'established' ? (
                           <>
-                            <ShieldCheck size={12} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080]" aria-hidden="true" />
-                            <span className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
+                            <ShieldCheck size={12} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                            <span className="text-[var(--kulv-primary-strong,#243D2B)]">
                               {language === 'en' ? 'Established Science' : 'Teaduslikult kinnitatud'}
                             </span>
                           </>
                         ) : rec.confidence === 'traditional' ? (
                           <>
-                            <BookOpen size={12} className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]" aria-hidden="true" />
-                            <span className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]">
+                            <BookOpen size={12} className="text-[var(--kulv-warning-text,#7A4B00)]" aria-hidden="true" />
+                            <span className="text-[var(--kulv-warning-text,#7A4B00)]">
                               {language === 'en' ? 'Traditional Lore' : 'Rahvatarkus'}
                             </span>
                           </>

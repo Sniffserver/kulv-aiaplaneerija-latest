@@ -384,7 +384,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                       onClick={() => handleSeasonChange(item.id)}
                       className={`min-h-[44px] px-2 rounded-lg border-none text-xs cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                         active
-                          ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold shadow-xs'
+                          ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] font-bold shadow-xs'
                           : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] font-medium hover:text-[var(--kulv-text,#2A2E24)]'
                       }`}
                     >
@@ -400,7 +400,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
           {successorRecs.length > 0 && (
             <div className="rounded-xl border border-[var(--kulv-primary,#4F6B45)]/30 bg-[var(--kulv-primary-soft,#E2ECE3)]/55 p-3 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center gap-1.5">
+                <span className="text-[11px] font-bold text-[var(--kulv-primary-strong,#243D2B)] inline-flex items-center gap-1.5">
                   <Sparkles size={13} aria-hidden="true" />
                   <span>
                     {isEn
@@ -449,7 +449,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                         className={`text-[10px] font-mono tabular-nums ${
                           isCurrent
                             ? 'opacity-90'
-                            : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                            : 'text-[var(--kulv-primary-strong,#243D2B)]'
                         }`}
                       >
                         · {rec.synergyBadge}
@@ -489,10 +489,10 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                   const recName = isEn && rec.plant.nameEn ? rec.plant.nameEn : rec.plant.name;
                   const scoreTone =
                     rec.suitabilityScore >= 80
-                      ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                      ? 'text-[var(--kulv-primary-strong,#243D2B)]'
                       : rec.suitabilityScore >= 60
-                        ? 'text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]'
-                        : 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]';
+                        ? 'text-[var(--kulv-info-text,#0F556D)]'
+                        : 'text-[var(--kulv-warning-text,#7A4B00)]';
                   return (
                     <div
                       key={rec.plant.id}
@@ -528,7 +528,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                           className={`kulv-spring-press min-h-[44px] px-3 rounded-xl text-xs font-bold cursor-pointer border whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                             isCurrent
                               ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                              : 'border-[var(--kulv-primary,#4F6B45)] bg-transparent text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)]'
+                              : 'border-[var(--kulv-primary,#4F6B45)] bg-transparent text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)]'
                           }`}
                         >
                           {isCurrent
@@ -559,7 +559,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                           <span>{rec.daysOccupyingBed}{isEn ? 'd' : 'p'}</span>
                         </span>
                         {rec.rotationCompatibility === 'warning' && (
-                          <span className="font-sans font-semibold text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24] inline-flex items-center gap-1">
+                          <span className="font-sans font-semibold text-[var(--kulv-warning-text,#7A4B00)] inline-flex items-center gap-1">
                             <AlertTriangle size={12} aria-hidden="true" className="shrink-0" />
                             <span>{isEn ? 'Rotation Note' : 'Külvikorra hoiatus'}</span>
                           </span>
@@ -588,7 +588,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
               id="succession-plant-select"
               value={plantId}
               onChange={(e) => handlePlantChange(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-bg,#FAF6ED)] text-base sm:text-sm font-semibold text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               {plants.map((p) => {
                 const fam = CropRotationEngine.resolveFamilyId(p);
@@ -605,7 +605,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
           <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3.5 py-2.5 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-baseline gap-1.5">
-                <span className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                <span className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)]">
                   {isEn ? familyInfo.nameEn : familyInfo.nameEt}
                 </span>
                 <span className="text-[11px] italic text-[var(--kulv-text-muted,#5F675A)]">
@@ -620,7 +620,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
               <div className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
                 {isEn ? 'Minimum break' : 'Min. puhkevahe'}
               </div>
-              <div className="text-xs font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+              <div className="text-xs font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)]">
                 {familyInfo.minimumRotationYears} {isEn ? 'years' : 'aastat'}
               </div>
             </div>
@@ -641,7 +641,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
               <div className="flex flex-col gap-2 text-xs">
                 {suggestedCompanions.good.length > 0 && (
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[11px] font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                    <span className="text-[11px] font-bold text-[var(--kulv-primary-strong,#243D2B)]">
                       {isEn ? 'Good with:' : 'Hea naaber:'}
                     </span>
                     {suggestedCompanions.good.slice(0, 3).map((gp) => {
@@ -656,7 +656,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                               ? `Switch to companion ${gpName}`
                               : `Klõpsa seltsilise ${gpName} valimiseks`
                           }
-                          className="kulv-spring-press min-h-[44px] px-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/35 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                          className="kulv-spring-press min-h-[44px] px-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/35 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                         >
                           <BotanicalPlantIcon plantId={gp.id} plantName={gp.name} size={15} ariaHidden />
                           <span>{gpName}</span>
@@ -668,7 +668,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
 
                 {suggestedCompanions.bad.length > 0 && (
                   <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
-                    <span className="font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+                    <span className="font-bold text-[var(--kulv-danger-text,#8C1D18)]">
                       {isEn ? 'Avoid with:' : 'Väldi kõrval:'}
                     </span>
                     <span className="text-[var(--kulv-text-muted,#5F675A)]">
@@ -701,7 +701,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                   setSowDate(e.target.value);
                   setDateError(null);
                 }}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-bg,#FAF6ED)] text-base sm:text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               />
             </div>
 
@@ -721,7 +721,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                   setHarvestDate(e.target.value);
                   setDateError(null);
                 }}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-bg,#FAF6ED)] text-base sm:text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               />
             </div>
 
@@ -740,7 +740,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                 step={1}
                 value={daysToMaturity}
                 onChange={(e) => setDaysToMaturity(parseInt(e.target.value, 10) || 60)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-bg,#FAF6ED)] text-base sm:text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               />
             </div>
           </div>
@@ -749,7 +749,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
             <div
               role="alert"
               data-testid="add_succession_date_error"
-              className="px-3 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
+              className="px-3 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]"
             >
               {dateError}
             </div>
@@ -767,7 +767,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
               id="succession-protection-select"
               value={protectionType}
               onChange={(e) => setProtectionType(e.target.value as CropProtectionType)}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-bg,#FAF6ED)] text-base sm:text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               {Object.entries(PROTECTION_OFFSETS).map(([key, val]) => (
                 <option key={key} value={key}>
@@ -790,10 +790,10 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
                   role={alt.severity === 'danger' ? 'alert' : 'status'}
                   className={`px-3 py-2.5 rounded-xl border text-xs ${
                     alt.severity === 'danger'
-                      ? 'border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
+                      ? 'border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-[var(--kulv-danger-text,#8C1D18)]'
                       : alt.severity === 'good'
-                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
-                        : 'border-[var(--kulv-warning,#B8761B)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)]'
+                        : 'border-[var(--kulv-warning,#B8761B)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-warning-text,#7A4B00)]'
                   }`}
                 >
                   <div className="font-bold flex items-center gap-1.5">
@@ -815,8 +815,8 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
               role="alert"
               className={`px-3 py-2.5 rounded-xl border text-xs ${
                 frostAlert.severity === 'danger'
-                  ? 'border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
-                  : 'border-[var(--kulv-warning,#B8761B)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+                  ? 'border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-[var(--kulv-danger-text,#8C1D18)]'
+                  : 'border-[var(--kulv-warning,#B8761B)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-warning-text,#7A4B00)]'
               }`}
             >
               <div className="font-bold flex items-center gap-1.5">
@@ -849,7 +849,7 @@ export const AddSuccessionDialog: React.FC<AddSuccessionDialogProps> = ({
               }
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-bg,#FAF6ED)] text-base sm:text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             />
           </div>
         </form>

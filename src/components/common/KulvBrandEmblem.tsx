@@ -31,7 +31,7 @@ export const KulvBrandEmblem: React.FC<KulvBrandEmblemProps> = ({
       aria-hidden={decorative || undefined}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={`shrink-0 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[#F7F1E8] dark:bg-[#212920] ${className}`}
+      className={`shrink-0 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#F7F1E8)] ${className}`}
     >
       {/* Subtle botanical arch framing */}
       <circle

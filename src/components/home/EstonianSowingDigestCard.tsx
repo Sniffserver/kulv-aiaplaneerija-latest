@@ -392,7 +392,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
             {digest.missingSeedsCount > 0 && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24] font-semibold">
+                <span className="text-[var(--kulv-warning-text,#7A4B00)] font-semibold">
                   {digest.missingSeedsCount} {isEn ? 'seeds to buy' : 'seemet vaja osta'}
                 </span>
               </>
@@ -671,7 +671,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
                     {isFrost ? (
                       <Snowflake
                         size={18}
-                        className="text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]"
+                        className="text-[var(--kulv-danger-text,#8C1D18)]"
                         aria-hidden="true"
                       />
                     ) : (
@@ -689,7 +689,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
                     <div
                       className={`text-xs sm:text-sm font-bold leading-snug ${
                         isFrost
-                          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+                          ? 'text-[var(--kulv-danger-text,#8C1D18)]'
                           : 'text-[var(--kulv-text,#2A2E24)]'
                       }`}
                     >
@@ -715,7 +715,7 @@ export const EstonianSowingDigestCard: React.FC<EstonianSowingDigestCardProps> =
                       {item.seedVaultStatus === 'need_to_buy' && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="font-sans font-semibold text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]">
+                          <span className="font-sans font-semibold text-[var(--kulv-warning-text,#7A4B00)]">
                             {isEn ? 'Seeds needed' : 'Vaja seemet osta'}
                           </span>
                         </>

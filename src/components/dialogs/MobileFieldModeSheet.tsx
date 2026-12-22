@@ -585,7 +585,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
                   <div
                     role="alert"
                     data-testid="field_mode_photo_error"
-                    className="text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
+                    className="text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]"
                   >
                     {photoError}
                   </div>

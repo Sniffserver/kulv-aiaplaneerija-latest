@@ -395,7 +395,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
 
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] inline-flex items-center justify-center shrink-0">
                 <Share2 size={18} aria-hidden="true" />
               </div>
               <div className="min-w-0">
@@ -422,7 +422,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label={isEn ? 'Close dialog' : 'Sulge aken'}
-              className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/80 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+              className="kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/80 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <X size={20} aria-hidden="true" />
             </button>
@@ -435,7 +435,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
           <div className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex items-start gap-2.5">
             <Lock
               size={16}
-              className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0 mt-0.5"
+              className="text-[var(--kulv-primary-strong,#243D2B)] shrink-0 mt-0.5"
               aria-hidden="true"
             />
             <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
@@ -491,13 +491,13 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
                     onChange={(e) => setTitle(e.target.value)}
                     data-testid="share_garden_title_input"
                     placeholder={defaultTitle}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   />
                 </label>
                 {isTitleDirty && (
                   <p
                     data-testid="share_garden_title_dirty_notice"
-                    className="kulv-organic-enter m-0 text-[11px] font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
+                    className="kulv-organic-enter m-0 text-[11px] font-medium text-[var(--kulv-primary-strong,#243D2B)]"
                   >
                     {isEn
                       ? 'Title edited — press Update shared snapshot below to publish the new title.'
@@ -531,7 +531,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
                       ? 'e.g., Water greenhouse tomatoes every morning and open roof vents if sunny.'
                       : 'nt Kasta kasvuhoone tomateid igal hommikul ja ava tuulutusluuk päikselise ilmaga.'
                   }
-                  className="w-full px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] resize-y leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] resize-y leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 />
               </div>
 
@@ -585,7 +585,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
               {isConfigDirty && !isTitleDirty && (
                 <p
                   data-testid="share_garden_config_dirty_notice"
-                  className="kulv-organic-enter m-0 text-[11px] font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
+                  className="kulv-organic-enter m-0 text-[11px] font-medium text-[var(--kulv-primary-strong,#243D2B)]"
                 >
                   {isEn
                     ? 'Sharing options updated — press Update shared snapshot below to sync changes.'
@@ -632,7 +632,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
                   className="kulv-organic-enter p-3.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/45 bg-[var(--kulv-primary-soft,#E2ECE3)]/45 flex flex-col gap-2.5"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                    <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)]">
                       {isEn ? 'Active family link' : 'Aktiivne pere jagamislink'}
                     </div>
                     {lastPublishedAt && (
@@ -658,7 +658,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
                       value={shareUrl}
                       aria-label={isEn ? 'Shareable garden plan URL' : 'Jagatava aiaplaani aadress'}
                       onFocus={(e) => e.currentTarget.select()}
-                      className="flex-1 min-w-0 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-mono text-[var(--kulv-text,#2A2E24)]"
+                      className="flex-1 min-w-0 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-xs font-mono text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                     />
                     <button
                       type="button"
@@ -666,7 +666,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
                         void handleCopyLink();
                       }}
                       data-testid="share_garden_copy_btn"
-                      className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                      className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                     >
                       {copied ? (
                         <Check size={14} aria-hidden="true" />
@@ -741,7 +741,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
                         disabled={busy}
                         data-testid="share_garden_revoke_btn"
                         onClick={() => setConfirmRevoke(true)}
-                        className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)]/50 bg-transparent text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                        className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)]/50 bg-transparent text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                       >
                         <Trash2 size={14} aria-hidden="true" />
                         <span>{isEn ? 'Revoke link' : 'Tühista link'}</span>
@@ -779,8 +779,8 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
               role="status"
               className={`kulv-organic-enter p-3 rounded-xl border text-xs font-medium ${
                 statusMessage.type === 'success'
-                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
-                  : 'border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)]'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                  : 'border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)]'
               }`}
             >
               {statusMessage.text}

@@ -299,7 +299,7 @@ export const GardenGlanceRail: React.FC<GardenGlanceRailProps> = ({
             >
               <Droplets
                 size={15}
-                className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0"
+                className="text-[var(--kulv-info-text,#0F556D)] shrink-0"
                 aria-hidden="true"
               />
               <span className="truncate">{isEn ? 'Water Plants' : 'Kasta taimi'}</span>

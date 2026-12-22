@@ -458,10 +458,10 @@ export const JournalTimelineChart: React.FC<JournalTimelineChartProps> = ({
           <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]">
             {isEn ? 'Harvests' : 'Saagikorjeid'}: {data.saak}
           </div>
-          <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+          <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-danger-text,#8C1D18)]">
             {isEn ? 'Issues' : 'Probleeme'}: {data.probleem}
           </div>
-          <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
+          <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-info-text,#0F556D)]">
             {isEn ? 'Weather notes' : 'Ilmamärkmeid'}: {data.ilm}
           </div>
           <div className="text-[11px] font-mono tabular-nums font-bold mt-1 pt-1 border-t border-[var(--kulv-border,#C9BFA9)]">

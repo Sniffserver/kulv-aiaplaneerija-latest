@@ -184,7 +184,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div
               aria-hidden="true"
-              className="w-10 h-10 rounded-xl bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#E59B6E] flex items-center justify-center shrink-0"
+              className="w-10 h-10 rounded-xl bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-accent-strong,#8F3E14)] flex items-center justify-center shrink-0"
             >
               <Sparkles size={20} />
             </div>
@@ -293,8 +293,8 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
                 <div
                   className={`text-xs font-semibold mb-1 ${
                     activeRecipe.category === 'muld'
-                      ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
-                      : 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#E59B6E]'
+                      ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+                      : 'text-[var(--kulv-accent-strong,#8F3E14)]'
                   }`}
                 >
                   {activeRecipe.category === 'muld'
@@ -324,7 +324,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
                   {isEn ? 'Target batch volume:' : 'Valmista kogus:'}{' '}
                   <span
                     data-testid="soil_batch_volume_readout"
-                    className="font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]"
+                    className="font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)]"
                   >
                     {batchVolumeL} L
                   </span>
@@ -334,7 +334,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
                   data-testid="soil_toggle_bed_calc_btn"
                   aria-expanded={showBedCalculator}
                   onClick={() => setShowBedCalculator((prev) => !prev)}
-                  className="min-h-[44px] px-2.5 py-1.5 rounded-lg bg-transparent border-none inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#E59B6E] hover:bg-[var(--kulv-surface,#FFFDF8)]/60 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  className="min-h-[44px] px-2.5 py-1.5 rounded-lg bg-transparent border-none inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)] hover:bg-[var(--kulv-surface,#FFFDF8)]/60 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <Calculator size={14} aria-hidden="true" />
                   <span>
@@ -424,7 +424,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
                       {isEn ? 'Calculated:' : 'Vajalik kogus:'}{' '}
-                      <strong className="font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
+                      <strong className="font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)]">
                         {calculatedBedVolume} L
                       </strong>
                     </span>
@@ -467,12 +467,12 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
                   <div className="flex items-center gap-1.5 font-semibold text-[var(--kulv-text,#2A2E24)]">
                     <Package
                       size={15}
-                      className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] shrink-0"
+                      className="text-[var(--kulv-primary-strong,#243D2B)] shrink-0"
                       aria-hidden="true"
                     />
                     <span>{isEn ? 'Store bag estimate:' : 'Ostunimekiri poest:'}</span>
                   </div>
-                  <div className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
+                  <div className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)]">
                     ~{Math.ceil(batchVolumeL / 50)} {isEn ? 'bags (50L)' : 'kotti (50L)'} · ~
                     {Math.ceil(batchVolumeL / 60)} {isEn ? 'bags (60L)' : 'kotti (60L)'}
                   </div>
@@ -544,7 +544,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
                         {item.note}
                       </div>
                     </div>
-                    <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] whitespace-nowrap shrink-0">
+                    <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] whitespace-nowrap shrink-0">
                       {item.parts}{' '}
                       {item.parts === 1 ? (isEn ? 'part' : 'osa') : isEn ? 'parts' : 'osa'}
                     </span>
@@ -573,7 +573,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
                           {amendment.purpose}
                         </div>
                       </div>
-                      <span className="font-mono tabular-nums font-bold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#E59B6E] whitespace-nowrap shrink-0">
+                      <span className="font-mono tabular-nums font-bold text-[var(--kulv-accent-strong,#8F3E14)] whitespace-nowrap shrink-0">
                         {scaleAmount(amendment.amount)}
                       </span>
                     </div>
@@ -585,7 +585,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
             {/* Tea Brewing & Fermentation Guide Card */}
             {activeRecipe.category === 'vaetistee' && (
               <div className="rounded-xl border border-[var(--kulv-accent,#D97A3D)]/60 bg-[var(--kulv-accent-soft,#F3D8C2)]/40 p-3.5 text-xs flex flex-col gap-2">
-                <div className="flex items-center gap-1.5 font-bold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#E59B6E]">
+                <div className="flex items-center gap-1.5 font-bold text-[var(--kulv-accent-strong,#8F3E14)]">
                   <Clock size={15} aria-hidden="true" />
                   <span>{t('soil_tea_ferment_title')}</span>
                 </div>
@@ -616,7 +616,7 @@ export const SoilRecipesDialog: React.FC<SoilRecipesDialogProps> = ({
 
             {/* Step-by-Step Instructions */}
             <div className="rounded-xl border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-primary-soft,#E2ECE3)]/45 p-3.5 text-xs leading-relaxed text-[var(--kulv-text,#2A2E24)]">
-              <div className="flex items-center gap-1.5 font-bold mb-1 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
+              <div className="flex items-center gap-1.5 font-bold mb-1 text-[var(--kulv-primary-strong,#243D2B)]">
                 <Info size={15} aria-hidden="true" />
                 <span>{t('soil_instructions')}:</span>
               </div>

@@ -196,7 +196,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
               <div
                 className={`w-12 h-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)] flex items-center justify-center shrink-0 ${
                   cell
-                    ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] dark:bg-[#3A2518]/75'
+                    ? 'bg-[var(--kulv-accent-soft,#F3D8C2)]'
                     : 'bg-[var(--kulv-surface-muted,#EFE6D4)]'
                 }`}
               >
@@ -292,7 +292,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                     synergyDetails.status === 'positive'
                       ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 dark:bg-[var(--kulv-primary-soft,#1E3024)]'
                       : synergyDetails.status === 'negative'
-                        ? 'border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65 dark:bg-[#3A2518]/70'
+                        ? 'border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45'
                   }`}
                 >
@@ -446,7 +446,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                     onRemove(cell);
                     onClose();
                   }}
-                  className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent hover:border-[var(--kulv-danger,#B85C33)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer mt-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent hover:border-[var(--kulv-danger,#B85C33)] text-[var(--kulv-danger-text,#8C1D18)] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer mt-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <Trash2 size={15} aria-hidden="true" />
                   <span>{isEn ? 'Remove plant from cell' : 'Eemalda taim peenrast'}</span>
@@ -651,7 +651,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
               type="button"
               data-testid="mobile_cell_water"
               onClick={handleWaterClick}
-              className="kulv-spring-press min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="kulv-spring-press min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-info-text,#0F556D)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <Droplets size={16} className="shrink-0" aria-hidden="true" />
               <span>{isEn ? 'Mark watered' : 'Kasta'}</span>

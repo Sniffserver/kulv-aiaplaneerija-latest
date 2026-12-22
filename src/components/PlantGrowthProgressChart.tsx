@@ -261,7 +261,7 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
         <div
           className={`px-2.5 py-1.5 rounded-xl border text-xs ${
             progressPct >= 100
-              ? 'border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65 dark:bg-[#3A2518]/70 text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]'
+              ? 'border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65 text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]'
               : 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 dark:bg-[var(--kulv-primary-soft,#1E3024)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
           }`}
         >
@@ -442,7 +442,7 @@ export const PlantGrowthProgressChart: React.FC<PlantGrowthProgressChartProps> =
                     isSelected
                       ? 'border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-accent-soft,#F3D8C2)]/70 dark:bg-[var(--kulv-primary-soft,#24382A)] shadow-xs'
                       : isCurrent
-                        ? 'border border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/55 dark:bg-[#3A2518]/65'
+                        ? 'border border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/55'
                         : isPast
                           ? 'border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-primary-soft,#E2ECE3)]/55 dark:bg-[var(--kulv-primary-soft,#1E3024)]'
                           : 'border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 hover:border-[var(--kulv-primary,#4F6B45)]'

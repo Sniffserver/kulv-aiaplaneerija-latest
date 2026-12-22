@@ -130,12 +130,12 @@ function getSeverityMeta(severity: DiagnosisSeverity, isEn: boolean): {
     case 'urgent':
       return {
         label: isEn ? 'Urgent action' : 'Kiire sekkumine',
-        colorClass: 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
+        colorClass: 'text-[var(--kulv-danger-text,#8C1D18)]'
       };
     case 'high':
       return {
         label: isEn ? 'High priority' : 'Kõrge risk',
-        colorClass: 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
+        colorClass: 'text-[var(--kulv-danger-text,#8C1D18)]'
       };
     case 'moderate':
       return {
@@ -506,7 +506,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                 size={14}
                 className={
                   isQuotaExhausted
-                    ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
+                    ? 'text-[var(--kulv-danger-text,#8C1D18)]'
                     : 'text-[var(--kulv-primary,#4F6B45)]'
                 }
                 aria-hidden="true"
@@ -528,7 +528,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
               data-testid="plant_clinic_quota_count"
               className={`font-mono tabular-nums font-semibold ${
                 isQuotaExhausted
-                  ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
+                  ? 'text-[var(--kulv-danger-text,#8C1D18)]'
                   : 'text-[var(--kulv-text,#2A2E24)]'
               }`}
             >
@@ -716,7 +716,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                     onClick={handleResetPhoto}
                     disabled={phase === 'analyzing'}
                     aria-label={isEn ? 'Remove photo' : 'Eemalda foto'}
-                    className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] inline-flex items-center justify-center cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                    className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-danger-text,#8C1D18)] inline-flex items-center justify-center cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     <Trash2 size={15} aria-hidden="true" />
                   </button>
@@ -829,7 +829,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                     }}
                     className={`min-h-[36px] px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                       isIncluded
-                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#E8F2E4] font-bold'
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:border-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-text,#2A2E24)]'
                     }`}
                   >
@@ -849,7 +849,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
             >
               <WifiOff
                 size={15}
-                className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#FBBF24] shrink-0 mt-0.5"
+                className="text-[var(--kulv-accent-strong,#8F3E14)] shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <span className="leading-relaxed">
@@ -1005,7 +1005,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
               data-testid="plant_clinic_error_banner"
               className="rounded-xl border border-[var(--kulv-danger-border,#D9534F)] bg-[var(--kulv-accent-soft,rgba(169,92,68,0.14))] p-4 flex flex-col gap-3"
             >
-              <div className="flex items-start gap-2.5 text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+              <div className="flex items-start gap-2.5 text-[var(--kulv-danger-text,#8C1D18)]">
                 <AlertTriangle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1">
                   <div className="text-sm font-bold">
@@ -1360,7 +1360,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                     className="w-12 h-12 rounded-xl object-cover border border-[var(--kulv-border,#C9BFA9)] shrink-0"
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] flex items-center justify-center text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] shrink-0">
+                  <div className="w-12 h-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] flex items-center justify-center text-[var(--kulv-danger-text,#8C1D18)] shrink-0">
                     <Stethoscope size={18} aria-hidden="true" />
                   </div>
                 )}

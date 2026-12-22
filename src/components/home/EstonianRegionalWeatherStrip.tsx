@@ -41,7 +41,7 @@ function renderForecastIcon(iconStr: string | undefined, size: number, animated 
       <CloudLightning
         size={size}
         aria-hidden="true"
-        className={`text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#FBBF24] shrink-0 ${animated ? 'kulv-weather-rain' : ''}`}
+        className={`text-[var(--kulv-accent-strong,#8F3E14)] shrink-0 ${animated ? 'kulv-weather-rain' : ''}`}
       />
     );
   }
@@ -50,7 +50,7 @@ function renderForecastIcon(iconStr: string | undefined, size: number, animated 
       <Snowflake
         size={size}
         aria-hidden="true"
-        className={`text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0 ${animated ? 'kulv-weather-frost' : ''}`}
+        className={`text-[var(--kulv-info-text,#0F556D)] shrink-0 ${animated ? 'kulv-weather-frost' : ''}`}
       />
     );
   }
@@ -59,7 +59,7 @@ function renderForecastIcon(iconStr: string | undefined, size: number, animated 
       <CloudRain
         size={size}
         aria-hidden="true"
-        className={`text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0 ${animated ? 'kulv-weather-rain' : ''}`}
+        className={`text-[var(--kulv-info-text,#0F556D)] shrink-0 ${animated ? 'kulv-weather-rain' : ''}`}
       />
     );
   }
@@ -320,7 +320,7 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
                   ) : (
                     <span
                       data-testid="home_weather_data_unavailable"
-                      className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24] font-semibold"
+                      className="text-[var(--kulv-warning-text,#7A4B00)] font-semibold"
                     >
                       {isEn ? provenance.noAlertLabelEn : provenance.noAlertLabelEt}
                     </span>
@@ -423,8 +423,8 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
             aria-label={isEn ? 'Regional frost warning' : 'Piirkondlik öökülma hoiatus'}
             className={`rounded-xl border px-3 py-2 sm:px-3.5 sm:py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2 text-xs ${
               isSevereFrost
-                ? 'border-[var(--kulv-danger,#B85C33)]/60 bg-[var(--kulv-accent-soft,#F3D8C2)]/65 dark:bg-[#3A221B]/75'
-                : 'border-[var(--kulv-info-text,#0F556D)]/40 bg-[var(--kulv-info-soft,#E0F2FE)]/60 dark:bg-[#17253B]/80'
+                ? 'border-[var(--kulv-danger,#B85C33)]/60 bg-[var(--kulv-accent-soft,#F3D8C2)]/65'
+                : 'border-[var(--kulv-info-text,#0F556D)]/40 bg-[var(--kulv-info-bg,#E7F2F6)]/80'
             }`}
           >
             <div className="flex items-start gap-2.5 min-w-0">
@@ -432,13 +432,13 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
                 <Snowflake
                   size={16}
                   aria-hidden="true"
-                  className="kulv-weather-frost text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] shrink-0 mt-0.5"
+                  className="kulv-weather-frost text-[var(--kulv-danger-text,#8C1D18)] shrink-0 mt-0.5"
                 />
               ) : (
                 <AlertTriangle
                   size={16}
                   aria-hidden="true"
-                  className="kulv-weather-frost text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0 mt-0.5"
+                  className="kulv-weather-frost text-[var(--kulv-info-text,#0F556D)] shrink-0 mt-0.5"
                 />
               )}
               <div className="min-w-0">
@@ -446,8 +446,8 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
                   <span
                     className={`font-bold ${
                       isSevereFrost
-                        ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
-                        : 'text-[var(--kulv-info-text,#0F556D)] dark:text-[#BFDBFE]'
+                        ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                        : 'text-[var(--kulv-info-text,#0F556D)]'
                     }`}
                   >
                     {isSevereFrost
@@ -607,14 +607,14 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
                   <AlertTriangle
                     size={15}
                     aria-hidden="true"
-                    className="text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24] shrink-0"
+                    className="text-[var(--kulv-warning-text,#7A4B00)] shrink-0"
                   />
                 )}
                 <span
                   className={`font-semibold ${
                     provenance.isDataReliable
                       ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
-                      : 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+                      : 'text-[var(--kulv-warning-text,#7A4B00)]'
                   }`}
                 >
                   {isEn ? provenance.noAlertLabelEn : provenance.noAlertLabelEt}
@@ -705,7 +705,7 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
                         isSelected
                           ? 'border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 dark:bg-[var(--kulv-primary-soft,#24382A)] shadow-xs'
                           : freezing
-                            ? 'border border-[var(--kulv-danger,#B85C33)]/70 bg-[var(--kulv-accent-soft,#F3D8C2)]/45 dark:bg-[#3A221B]/65'
+                            ? 'border border-[var(--kulv-danger,#B85C33)]/70 bg-[var(--kulv-accent-soft,#F3D8C2)]/45'
                             : frostWatch
                               ? 'border border-[var(--kulv-accent,#D97A3D)]/70 bg-[var(--kulv-surface-muted,#EFE6D4)]/65'
                               : 'border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -723,7 +723,7 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
                       <span
                         className={`inline-flex items-center gap-0.5 text-[10px] ${
                           freezing
-                            ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] font-bold'
+                            ? 'text-[var(--kulv-danger-text,#8C1D18)] font-bold'
                             : frostWatch
                               ? 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold'
                               : 'text-[var(--kulv-text-muted,#5F675A)] font-medium'
@@ -737,12 +737,12 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
                         ) : null}
                       </span>
                       {day.precipitationProbability !== undefined && day.precipitationProbability > 20 ? (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)]">
                           <CloudRain size={10} aria-hidden="true" className="shrink-0" />
                           <span>{day.precipitationProbability}%</span>
                         </span>
                       ) : day.precipitationSum > 0 ? (
-                        <span className="text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
+                        <span className="text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)]">
                           {day.precipitationSum}mm
                         </span>
                       ) : (
@@ -772,7 +772,7 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
                       {selectedDay.tempMax}° / {selectedDay.tempMin}°C
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] font-semibold">
+                    <span className="text-[var(--kulv-info-text,#0F556D)] font-semibold">
                       {selectedDay.precipitationSum} mm
                       {selectedDay.precipitationProbability !== undefined
                         ? ` (${selectedDay.precipitationProbability}%)`

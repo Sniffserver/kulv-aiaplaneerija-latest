@@ -23,7 +23,7 @@ const CATEGORY_META: Record<Task['category'], { et: string; en: string; colorCla
   water: {
     et: 'Kastmine',
     en: 'Water',
-    colorClass: 'text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]'
+    colorClass: 'text-[var(--kulv-info-text,#0F556D)]'
   },
   feed: {
     et: 'Väetamine',
@@ -38,7 +38,7 @@ const CATEGORY_META: Record<Task['category'], { et: string; en: string; colorCla
   harvest: {
     et: 'Koristus',
     en: 'Harvest',
-    colorClass: 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+    colorClass: 'text-[var(--kulv-warning-text,#7A4B00)]'
   },
   general: { et: 'Üldine', en: 'Care', colorClass: 'text-[var(--kulv-text-muted,#5F675A)]' }
 };

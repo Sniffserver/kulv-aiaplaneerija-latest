@@ -381,7 +381,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
 
           <div className="flex items-center justify-between gap-2.5 sm:gap-3 px-3.5 sm:px-5 py-2.5 sm:py-3.5">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] inline-flex items-center justify-center shrink-0">
                 <Compass size={19} aria-hidden="true" />
               </div>
               <div className="min-w-0">
@@ -424,7 +424,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
             >
               <WifiOff
                 size={15}
-                className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#FBBF24] shrink-0 mt-0.5"
+                className="text-[var(--kulv-accent-strong,#8F3E14)] shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <span className="leading-relaxed">
@@ -475,7 +475,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                     ? 'e.g. Should I cover my tomatoes tonight?'
                     : 'nt Kas peaksin tomatid täna ööseks kattelooriga katma?'
                 }
-                className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-sm text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+                className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-bg,#FAF6ED)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               />
               <button
                 type="submit"
@@ -543,7 +543,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                       }}
                       className={`min-h-[44px] max-w-full px-2.5 py-1 rounded-lg border text-xs truncate cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                         isActive
-                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#E8F2E4] font-bold'
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
                           : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:border-[var(--kulv-primary,#4F6B45)]'
                       }`}
                     >
@@ -638,7 +638,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
             <div
               role="alert"
               data-testid="garden_advisor_error"
-              className="px-3.5 py-3 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] flex items-start justify-between gap-3"
+              className="px-3.5 py-3 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-xs text-[var(--kulv-danger-text,#8C1D18)] flex items-start justify-between gap-3"
             >
               <div className="flex items-start gap-2 min-w-0">
                 <AlertTriangle size={15} className="shrink-0 mt-0.5" aria-hidden="true" />
@@ -648,7 +648,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                 <button
                   type="button"
                   onClick={() => void submitQuestion(lastAsked)}
-                  className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <RefreshCw size={12} aria-hidden="true" />
                   <span>{isEn ? 'Retry' : 'Proovi uuesti'}</span>
@@ -663,7 +663,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
               role="status"
               aria-live="polite"
               data-testid="garden_advisor_task_notice"
-              className="kulv-organic-enter px-3 py-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold flex items-center gap-2"
+              className="kulv-organic-enter px-3 py-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-semibold flex items-center gap-2"
             >
               <Check size={15} className="shrink-0" aria-hidden="true" />
               <span>{taskNotice}</span>
@@ -703,7 +703,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                           (action, idx) => Boolean(addedTaskKeys[`${idx}:${action.title}`])
                         )}
                         onClick={handleAddAllActionsAsTasks}
-                        className="min-h-[44px] px-2.5 py-1 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                        className="min-h-[44px] px-2.5 py-1 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                       >
                         <Plus size={13} aria-hidden="true" />
                         <span>{isEn ? 'Add all steps' : 'Lisa kõik sammud'}</span>
@@ -742,7 +742,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                               </p>
                             )}
                             <div className="mt-1 text-[11px] text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums flex flex-wrap items-center gap-1.5">
-                              <span className="font-sans font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                              <span className="font-sans font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
                                 {catLabel}
                               </span>
                               <span aria-hidden="true">·</span>
@@ -763,7 +763,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
                             onClick={() => handleAddActionAsTask(action, idx)}
                             className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                               isAdded
-                                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] cursor-default'
+                                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] cursor-default'
                                 : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
                             }`}
                           >
@@ -788,7 +788,7 @@ export const GardenAdvisorDialog: React.FC<GardenAdvisorDialogProps> = ({
 
               {result.cautions.length > 0 && (
                 <div className="px-3.5 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 flex flex-col gap-1">
-                  <div className="text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]">
+                  <div className="text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)]">
                     {isEn ? 'Things to watch' : 'Mida silmas pidada'}
                   </div>
                   <ul className="m-0 pl-4 flex flex-col gap-1 text-xs text-[var(--kulv-text,#2A2E24)]">

@@ -57,7 +57,7 @@ export const YardTrashDrawer: React.FC<YardTrashDrawerProps> = ({
           onClick={onEmptyTrash}
           data-testid="empty_trash_btn"
           title={isEn ? 'Permanently delete all items in Trash' : 'Kustuta kõik prügikasti objektid lõplikult'}
-          className={`min-h-[44px] w-full px-3 py-2 rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-transparent hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-xs font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+          className={`min-h-[44px] w-full px-3 py-2 rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-transparent hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-xs font-bold text-[var(--kulv-danger-text,#8C1D18)] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
         >
           <Trash2 size={14} aria-hidden="true" />
           <span>{isEn ? 'Empty trash' : 'Tühjenda'}</span>
@@ -99,7 +99,7 @@ export const YardTrashDrawer: React.FC<YardTrashDrawerProps> = ({
                 onClick={() => onPermanentlyDeleteEntity(item.id)}
                 title={isEn ? 'Delete permanently' : 'Kustuta lõplikult'}
                 aria-label={isEn ? `Permanently delete ${item.name}` : `Kustuta lõplikult ${item.name}`}
-                className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg bg-transparent text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] border border-[var(--kulv-danger,#B85C33)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/60 inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+                className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg bg-transparent text-[var(--kulv-danger-text,#8C1D18)] border border-[var(--kulv-danger,#B85C33)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/60 inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
               >
                 <Trash2 size={14} aria-hidden="true" />
               </button>
@@ -340,7 +340,7 @@ export const YardPresetsModal: React.FC<YardPresetsModalProps> = ({
 
                 {presetToConfirm?.id === preset.id ? (
                   <div className="kulv-organic-enter flex flex-col gap-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65 p-2.5">
-                    <div className="text-[11px] font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]">
+                    <div className="text-[11px] font-bold text-[var(--kulv-danger-text,#8C1D18)]">
                       {isEn
                         ? 'Replace current plan and entities?'
                         : 'Asenda praegune plaan ja objektid?'}
@@ -349,7 +349,7 @@ export const YardPresetsModal: React.FC<YardPresetsModalProps> = ({
                       <button
                         type="button"
                         onClick={() => onApplyPreset(buildPlanFromPreset(preset, title), title)}
-                        className={`flex-1 min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] font-bold text-xs cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+                        className={`flex-1 min-h-[44px] px-3 py-2 rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-danger-text,#8C1D18)] font-bold text-xs cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
                       >
                         {isEn ? 'Yes, Replace' : 'Jah, asenda'}
                       </button>

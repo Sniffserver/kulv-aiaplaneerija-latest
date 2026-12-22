@@ -95,7 +95,7 @@ export const YardDrawingStatusBanners: React.FC<YardDrawingStatusBannersProps> =
         <div
           role="alert"
           data-testid="yard_draw_error_banner"
-          className="kulv-organic-enter flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65 text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]"
+          className="kulv-organic-enter flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/65 text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)]"
         >
           <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />
           <span>{drawError}</span>
@@ -107,7 +107,7 @@ export const YardDrawingStatusBanners: React.FC<YardDrawingStatusBannersProps> =
         <div
           role="status"
           data-testid="yard_overlap_warning_banner"
-          className="kulv-organic-enter flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--kulv-warning,#B8761B)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-xs font-medium text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]"
+          className="kulv-organic-enter flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--kulv-warning,#B8761B)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 text-xs font-medium text-[var(--kulv-warning-text,#7A4B00)]"
         >
           <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />
           <span>
@@ -339,7 +339,7 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
               onClick={onDeleteSelected}
               title={isEn ? 'Delete selected item' : 'Kustuta valitud objekt'}
               aria-label={isEn ? 'Delete selected' : 'Kustuta'}
-              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
             >
               <Trash2 size={18} aria-hidden="true" />
             </button>

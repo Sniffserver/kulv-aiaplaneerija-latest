@@ -303,7 +303,7 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                         data-testid={`yard_list_delete_bed_${bed.id}`}
                         onClick={() => onRequestDeleteBed(bed)}
                         aria-label={isEn ? `Delete ${bed.name}` : `Kustuta ${bed.name}`}
-                        className={`min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] hover:border-[var(--kulv-danger,#B85C33)] text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                        className={`min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-danger-text,#8C1D18)] hover:border-[var(--kulv-danger,#B85C33)] text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
                       >
                         <Trash2 size={14} aria-hidden="true" />
                         <span className="sr-only sm:not-sr-only">
@@ -365,7 +365,7 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                     {editError && (
                       <p
                         role="alert"
-                        className="m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
+                        className="m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]"
                       >
                         {editError}
                       </p>

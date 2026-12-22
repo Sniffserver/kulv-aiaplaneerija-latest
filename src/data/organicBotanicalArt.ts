@@ -1,7 +1,7 @@
-import kulvDailyWreathUrl from '../assets/images/kulv_daily_wreath_1797545295452.jpg';
-import kulvEstonianWeatherUrl from '../assets/images/kulv_estonian_weather_1797545295761.jpg';
-import kulvGardenSproutsUrl from '../assets/images/kulv_garden_sprouts_1797545296457.jpg';
-import kulvFieldNotebookUrl from '../assets/images/kulv_field_notebook_1797545297515.jpg';
+import kulvDailyWreathUrl from '../assets/images/kulv_daily_wreath_1797545295452.webp';
+import kulvEstonianWeatherUrl from '../assets/images/kulv_estonian_weather_1797545295761.webp';
+import kulvGardenSproutsUrl from '../assets/images/kulv_garden_sprouts_1797545296457.webp';
+import kulvFieldNotebookUrl from '../assets/images/kulv_field_notebook_1797545297515.webp';
 
 export type OrganicBotanicalArtKey =
   | 'dailyWreath'

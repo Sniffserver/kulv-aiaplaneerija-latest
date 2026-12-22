@@ -1,9 +1,9 @@
-import hardinessZoneImg from '../assets/images/blog_hardiness_zone_1797586553053.jpg';
-import knowYourSoilImg from '../assets/images/blog_know_your_soil_1797586556508.jpg';
-import soilLifeImg from '../assets/images/blog_soil_life_1797586554773.jpg';
-import winterColdFrameImg from '../assets/images/blog_winter_coldframe_1797586555611.jpg';
-import hotCompostNoDigImg from '../assets/images/blog_hot_compost_nodig_1797586554688.jpg';
-import carrotSageTrialImg from '../assets/images/blog_carrot_sage_trial_1797586557548.jpg';
+import hardinessZoneImg from '../assets/images/blog_hardiness_zone_1797586553053.webp';
+import knowYourSoilImg from '../assets/images/blog_know_your_soil_1797586556508.webp';
+import soilLifeImg from '../assets/images/blog_soil_life_1797586554773.webp';
+import winterColdFrameImg from '../assets/images/blog_winter_coldframe_1797586555611.webp';
+import hotCompostNoDigImg from '../assets/images/blog_hot_compost_nodig_1797586554688.webp';
+import carrotSageTrialImg from '../assets/images/blog_carrot_sage_trial_1797586557548.webp';
 import type { BlogArticle } from './blogArticles';
 
 /**

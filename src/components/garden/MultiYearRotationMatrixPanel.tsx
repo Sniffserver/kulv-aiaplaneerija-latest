@@ -60,7 +60,7 @@ function familyDisplayName(family: BotanicalFamilyId, isEn: boolean): string {
 const StatusDisplay: React.FC<{ status: BedRotationStatus; isEn: boolean }> = ({ status, isEn }) => {
   if (status === 'conflict') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-danger-text,#8C1D18)] whitespace-nowrap">
         <AlertTriangle size={14} aria-hidden="true" className="shrink-0" />
         <span>{isEn ? 'Conflict' : 'Konflikt'}</span>
       </span>
@@ -68,7 +68,7 @@ const StatusDisplay: React.FC<{ status: BedRotationStatus; isEn: boolean }> = ({
   }
   if (status === 'caution') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-warning-text,#92400E)] dark:text-[#FBBF24] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-warning-text,#92400E)] whitespace-nowrap">
         <ShieldAlert size={14} aria-hidden="true" className="shrink-0" />
         <span>{isEn ? 'Caution' : 'Ettevaatust'}</span>
       </span>
@@ -116,9 +116,9 @@ const AlertDetailList: React.FC<{ alerts: RotationConflictAlert[]; isEn: boolean
         const isWarn = alert.severity === 'warning';
         const isGood = alert.severity === 'good';
         const headingClass = isDanger
-          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+          ? 'text-[var(--kulv-danger-text,#8C1D18)]'
           : isWarn
-            ? 'text-[var(--kulv-warning-text,#92400E)] dark:text-[#FBBF24]'
+            ? 'text-[var(--kulv-warning-text,#92400E)]'
             : isGood
               ? 'text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]'
               : 'text-[var(--kulv-text,#2A2E24)]';
@@ -530,7 +530,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
                 type="button"
                 data-testid="rotation_plan_all_conflicts_btn"
                 onClick={handlePlanAllConflictsSafeNextYear}
-                className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#E8F2E4] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:opacity-95 transition-opacity"
+                className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:opacity-95 transition-opacity"
               >
                 <Sparkles size={14} aria-hidden="true" />
                 <span>
@@ -576,7 +576,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
               data-testid="rotation_kpi_conflicts"
               className={`mt-1 text-2xl font-bold font-mono tabular-nums ${
                 summary.conflictBeds > 0
-                  ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+                  ? 'text-[var(--kulv-danger-text,#8C1D18)]'
                   : 'text-[var(--kulv-text,#2A2E24)]'
               }`}
             >

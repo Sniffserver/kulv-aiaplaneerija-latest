@@ -152,7 +152,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
     if (!provenance.isDataReliable && level === 'none') {
       return {
         label: isEn ? provenance.noAlertLabelEn : provenance.noAlertLabelEt,
-        textClass: 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]',
+        textClass: 'text-[var(--kulv-warning-text,#7A4B00)]',
         icon: <ShieldAlert size={15} className="shrink-0" aria-hidden="true" />
       };
     }
@@ -160,25 +160,25 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
       case 'severe':
         return {
           label: isEn ? 'Severe Frost Risk' : 'Tugev öökülmarisk',
-          textClass: 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]',
+          textClass: 'text-[var(--kulv-danger-text,#8C1D18)]',
           icon: <ShieldAlert size={15} className="shrink-0" aria-hidden="true" />
         };
       case 'moderate':
         return {
           label: isEn ? 'Moderate Frost Risk' : 'Mõõdukas öökülmaoht',
-          textClass: 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]',
+          textClass: 'text-[var(--kulv-danger-text,#8C1D18)]',
           icon: <Snowflake size={15} className="shrink-0" aria-hidden="true" />
         };
       case 'light':
         return {
           label: isEn ? 'Light Ground Frost' : 'Kerge maapinnakülm',
-          textClass: 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]',
+          textClass: 'text-[var(--kulv-warning-text,#7A4B00)]',
           icon: <Snowflake size={15} className="shrink-0" aria-hidden="true" />
         };
       case 'watch':
         return {
           label: isEn ? 'Chilly Night Watch' : 'Jahe öö · jälgi õrnu',
-          textClass: 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]',
+          textClass: 'text-[var(--kulv-warning-text,#7A4B00)]',
           icon: <Thermometer size={15} className="shrink-0" aria-hidden="true" />
         };
       default:
@@ -415,7 +415,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
               data-testid="frost_forecast_timestamp"
               className={`font-mono tabular-nums ${
                 !provenance.isDataReliable
-                  ? 'font-semibold text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+                  ? 'font-semibold text-[var(--kulv-warning-text,#7A4B00)]'
                   : ''
               }`}
             >
@@ -568,7 +568,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
             data-testid="frost_at_risk_beds_count"
             className={`font-mono tabular-nums text-base font-bold mt-0.5 ${
               advisory.atRiskBeds.length > 0
-                ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+                ? 'text-[var(--kulv-danger-text,#8C1D18)]'
                 : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
             }`}
           >
@@ -797,7 +797,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-bold text-[var(--kulv-text,#2A2E24)]">{bed.bedName}</span>
                   <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">·</span>
-                  <span className="font-mono tabular-nums font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]">
+                  <span className="font-mono tabular-nums font-bold text-[var(--kulv-danger-text,#8C1D18)]">
                     {formatTemp(bed.projectedMinC)}
                   </span>
                   <span aria-hidden="true" className="text-[var(--kulv-text-muted,#5F675A)]">·</span>
@@ -837,9 +837,9 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
             const isDanger = item.evaluation.status === 'frost_danger';
             const isChilly = item.evaluation.status === 'chilly_tender';
             const statusClass = isDanger
-              ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+              ? 'text-[var(--kulv-danger-text,#8C1D18)]'
               : isChilly
-                ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
+                ? 'text-[var(--kulv-warning-text,#7A4B00)]'
                 : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]';
             return (
               <div
@@ -920,7 +920,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
               type="button"
               data-testid="frost_schedule_all_beds_btn"
               onClick={handleScheduleAllAtRiskBeds}
-              className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#E8F2E4] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
+              className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1"
             >
               <CheckCircle2 size={14} aria-hidden="true" />
               <span>
@@ -1063,7 +1063,7 @@ export const EstonianFrostMicroclimateWidget: React.FC<EstonianFrostMicroclimate
           </form>
 
           {calibrationError && (
-            <div role="alert" className="text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]">
+            <div role="alert" className="text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]">
               {calibrationError}
             </div>
           )}

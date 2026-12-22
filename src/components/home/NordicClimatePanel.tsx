@@ -544,7 +544,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
                 <span
                   className={`font-mono tabular-nums font-bold ${
                     liveDeltaPreview < -0.2
-                      ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+                      ? 'text-[var(--kulv-danger-text,#8C1D18)]'
                       : liveDeltaPreview > 0.2
                         ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                         : 'text-[var(--kulv-text,#2A2E24)]'
@@ -571,7 +571,7 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
             )}
 
             {formError && (
-              <div role="alert" className="text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]">
+              <div role="alert" className="text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]">
                 {formError}
               </div>
             )}

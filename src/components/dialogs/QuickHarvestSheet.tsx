@@ -395,7 +395,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
               role="status"
               aria-live="polite"
               data-testid="quick_harvest_saved_banner"
-              className="kulv-organic-enter px-3 py-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold flex items-center gap-2"
+              className="kulv-organic-enter px-3 py-2.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-semibold flex items-center gap-2"
             >
               <Check size={15} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{loggedBanner}</span>
@@ -425,7 +425,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                       aria-pressed={active}
                       data-testid={`quick_harvest_bed_${bed.id}`}
                       onClick={() => handleSelectBed(bed.id)}
-                      className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl border text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl border text-xs whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                         active
                           ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                           : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -467,9 +467,9 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                       aria-pressed={active}
                       data-testid={`quick_harvest_crop_${crop.id}`}
                       onClick={() => setSelectedPlantId(crop.id)}
-                      className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl border text-xs whitespace-nowrap cursor-pointer ${
+                      className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl border text-xs whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                         active
-                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold'
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
                           : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-semibold'
                       }`}
                     >
@@ -496,7 +496,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                 data-testid="quick_harvest_plant_select"
                 value={selectedPlantId}
                 onChange={(e) => setSelectedPlantId(e.target.value)}
-                className="flex-1 min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+                className="flex-1 min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-bg,#FAF6ED)] text-base sm:text-xs font-semibold text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 {bedCrops.length > 0 && (
                   <optgroup label={isEn ? 'In this bed' : 'Selles peenras'}>
@@ -561,7 +561,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                   onClick={handleDecrementQty}
                   aria-label={isEn ? 'Decrease harvest quantity' : 'Vähenda saagikogust'}
                   title={isEn ? `-${UNIT_STEP_DELTA[unit]} ${unit}` : `-${UNIT_STEP_DELTA[unit]} ${unit}`}
-                  className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center cursor-pointer"
+                  className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <Minus size={16} aria-hidden="true" />
                 </button>
@@ -578,7 +578,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                     setQuantityStr(e.target.value);
                     setErrorMsg(null);
                   }}
-                  className="w-24 min-h-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-base font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] text-center"
+                  className="w-24 min-h-[44px] px-2.5 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-bg,#FAF6ED)] text-base font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 />
                 <button
                   type="button"
@@ -586,7 +586,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                   onClick={handleResetQty}
                   aria-label={isEn ? 'Reset quantity to default' : 'Lähtesta kogus vaikeväärtusele'}
                   title={isEn ? 'Reset quantity' : 'Lähtesta kogus'}
-                  className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center cursor-pointer"
+                  className="kulv-spring-press w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <RotateCcw size={15} aria-hidden="true" />
                 </button>
@@ -599,7 +599,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                     type="button"
                     data-testid={`quick_harvest_step_${delta}`}
                     onClick={() => handleAddPreset(delta)}
-                    className="kulv-spring-press flex-1 min-h-[44px] px-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-xs font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap"
+                    className="kulv-spring-press flex-1 min-h-[44px] px-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 text-xs font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     +{delta}
                   </button>
@@ -623,7 +623,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                   data-testid="quick_harvest_weight_kg_input"
                   value={optionalWeightKgStr}
                   onChange={(e) => setOptionalWeightKgStr(e.target.value)}
-                  className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                  className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-bg,#FAF6ED)] text-base sm:text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 />
               </label>
             )}
@@ -648,9 +648,9 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                     aria-pressed={active}
                     data-testid={`quick_harvest_quality_${opt.value}`}
                     onClick={() => setQuality(opt.value)}
-                    className={`kulv-spring-press min-h-[44px] px-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer truncate ${
+                    className={`kulv-spring-press min-h-[44px] px-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                       active
-                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold'
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text-muted,#5F675A)]'
                     }`}
                   >
@@ -667,7 +667,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                 data-testid="quick_harvest_date_input"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-bg,#FAF6ED)] text-base sm:text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               />
               <input
                 type="text"
@@ -676,7 +676,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={isEn ? 'Note (optional)...' : 'Märge (valikuline)...'}
-                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)]"
+                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-bg,#FAF6ED)] text-base sm:text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               />
             </div>
           </div>
@@ -727,7 +727,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                     setPhotoError(null);
                   }}
                   aria-label={isEn ? 'Remove harvest photo' : 'Eemalda saagi foto'}
-                  className="absolute top-1.5 right-1.5 min-w-[44px] min-h-[44px] rounded-full border-none bg-black/75 text-white inline-flex items-center justify-center cursor-pointer"
+                  className="absolute top-1.5 right-1.5 min-w-[44px] min-h-[44px] rounded-full border-none bg-black/75 text-white inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   <Trash2 size={15} aria-hidden="true" />
                 </button>
@@ -739,7 +739,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                   data-testid="quick_harvest_take_photo_btn"
                   disabled={isCompressingPhoto}
                   onClick={() => cameraInputRef.current?.click()}
-                  className="kulv-spring-press min-h-[44px] px-3 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="kulv-spring-press min-h-[44px] px-3 rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <Camera size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
                   <span className="truncate">
@@ -757,7 +757,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
                   data-testid="quick_harvest_choose_photo_btn"
                   disabled={isCompressingPhoto}
                   onClick={() => galleryInputRef.current?.click()}
-                  className="kulv-spring-press min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="kulv-spring-press min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <ImagePlus size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
                   <span className="truncate">{isEn ? 'Choose photo' : 'Vali galeriist'}</span>
@@ -765,7 +765,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
               </div>
             )}
             {photoError && (
-              <div role="alert" data-testid="quick_harvest_photo_error" className="text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+              <div role="alert" data-testid="quick_harvest_photo_error" className="text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)]">
                 {photoError}
               </div>
             )}
@@ -775,7 +775,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
             <div
               role="alert"
               data-testid="quick_harvest_error"
-              className="px-3 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
+              className="px-3 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]"
             >
               {errorMsg}
             </div>
@@ -788,7 +788,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
             type="button"
             data-testid="quick_harvest_save_another_btn"
             onClick={() => buildAndSubmit(true)}
-            className="kulv-spring-press min-h-[48px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
+            className="kulv-spring-press min-h-[48px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             {isEn ? 'Save & +1' : 'Salvesta ja lisa veel'}
           </button>
@@ -797,7 +797,7 @@ export const QuickHarvestSheet: React.FC<QuickHarvestSheetProps> = ({
             type="submit"
             form="quick-harvest-form"
             data-testid="quick_harvest_submit_btn"
-            className="kulv-spring-press flex-1 min-h-[48px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)]"
+            className="kulv-spring-press flex-1 min-h-[48px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1"
           >
             <Plus size={16} aria-hidden="true" />
             <span>{isEn ? 'Save Harvest' : 'Salvesta saak'}</span>

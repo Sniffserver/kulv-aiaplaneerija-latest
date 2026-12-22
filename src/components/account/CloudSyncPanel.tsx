@@ -424,7 +424,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
             type="button"
             data-testid="cloud_upgrade_pro_btn"
             onClick={onOpenPricing}
-            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             <span>{isEn ? 'Upgrade to KÜLV Pro' : 'Uuenda KÜLV Pro paketile'}</span>
             <ArrowRight size={13} aria-hidden="true" />
@@ -437,7 +437,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
             data-testid="cloud_open_vat_receipt_btn"
             disabled={loadingReceipt}
             onClick={() => void handleOpenVatReceipt()}
-            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/70 hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             {loadingReceipt ? (
               <Loader2 size={13} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -524,8 +524,8 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
               data-testid="cloud_restore_order_feedback"
               className={`kulv-organic-enter p-2.5 rounded-lg text-xs font-medium flex items-center gap-2 ${
                 restoreFeedback.ok
-                  ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
-                  : 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
+                  ? 'bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
+                  : 'bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)]'
               }`}
             >
               {restoreFeedback.ok ? (
@@ -640,7 +640,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
         {authError && (
           <div
             role="alert"
-            className="kulv-organic-enter p-2.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] text-xs font-medium flex items-center gap-2"
+            className="kulv-organic-enter p-2.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] text-xs font-medium flex items-center gap-2"
           >
             <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
             <span>{authError}</span>
@@ -706,10 +706,10 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
           data-testid="cloud_sync_status_text"
           className={`text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 ${
             status === 'error'
-              ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
+              ? 'text-[var(--kulv-danger-text,#8C1D18)]'
               : status === 'offline' || status === 'needs_choice'
-                ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]'
-                : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+                ? 'text-[var(--kulv-warning-text,#7A4B00)]'
+                : 'text-[var(--kulv-primary-strong,#243D2B)]'
           }`}
         >
           {status === 'synced' && <CheckCircle2 size={14} aria-hidden="true" />}
@@ -812,7 +812,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
       {syncError && (
         <div
           role="alert"
-          className="kulv-organic-enter p-2.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] text-xs font-medium flex flex-wrap items-center justify-between gap-2"
+          className="kulv-organic-enter p-2.5 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] text-xs font-medium flex flex-wrap items-center justify-between gap-2"
         >
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
@@ -826,7 +826,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
                 setCloudCheckNote(null);
                 void syncNow();
               }}
-              className="kulv-spring-press min-h-[36px] px-3 py-1 rounded-lg border border-current/35 bg-[var(--kulv-surface,#FFFDF8)]/85 text-[var(--kulv-danger-text,#8C1D18)] dark:bg-black/25 dark:text-[#FCA5A5] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              className="kulv-spring-press min-h-[36px] px-3 py-1 rounded-lg border border-current/35 bg-[var(--kulv-surface,#FFFDF8)]/85 text-[var(--kulv-danger-text,#8C1D18)] dark:bg-black/25 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             >
               <RefreshCw size={13} aria-hidden="true" />
               <span>{isEn ? 'Retry' : 'Proovi uuesti'}</span>
@@ -839,7 +839,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
         <p
           role="status"
           data-testid="cloud_check_feedback"
-          className="kulv-organic-enter m-0 text-xs font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]"
+          className="kulv-organic-enter m-0 text-xs font-medium text-[var(--kulv-primary-strong,#243D2B)]"
         >
           {cloudCheckNote}
         </p>
@@ -856,7 +856,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
                 setCloudCheckNote(null);
                 void syncNow();
               }}
-              className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] disabled:opacity-60 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] disabled:opacity-60 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <RefreshCw
                 size={14}

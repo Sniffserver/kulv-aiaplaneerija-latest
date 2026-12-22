@@ -26,7 +26,7 @@ function renderWeatherIcon(iconStr: string | undefined, size: number) {
       <CloudLightning
         size={size}
         aria-hidden="true"
-        className="text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#FBBF24] shrink-0"
+        className="text-[var(--kulv-accent-strong,#8F3E14)] shrink-0"
       />
     );
   }
@@ -35,7 +35,7 @@ function renderWeatherIcon(iconStr: string | undefined, size: number) {
       <Snowflake
         size={size}
         aria-hidden="true"
-        className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0"
+        className="text-[var(--kulv-info-text,#0F556D)] shrink-0"
       />
     );
   }
@@ -44,7 +44,7 @@ function renderWeatherIcon(iconStr: string | undefined, size: number) {
       <CloudRain
         size={size}
         aria-hidden="true"
-        className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] shrink-0"
+        className="text-[var(--kulv-info-text,#0F556D)] shrink-0"
       />
     );
   }
@@ -349,7 +349,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                       isSelected
                         ? 'border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-accent-soft,#F3D8C2)]/75 dark:bg-[var(--kulv-primary-soft,#24382A)] shadow-xs'
                         : isFreezing
-                          ? 'border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/55 dark:bg-[#3A221B]/70'
+                          ? 'border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/55'
                           : hasFrostRisk
                             ? 'border border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-surface-muted,#EFE6D4)]'
                             : 'border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -367,7 +367,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                     <span
                       className={`inline-flex items-center gap-0.5 text-[10px] ${
                         isFreezing
-                          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] font-bold'
+                          ? 'text-[var(--kulv-danger-text,#8C1D18)] font-bold'
                           : hasFrostRisk
                             ? 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold'
                             : isSelected
@@ -385,12 +385,12 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                       ) : null}
                     </span>
                     {day.precipitationProbability !== undefined && day.precipitationProbability > 20 ? (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)]">
                         <CloudRain size={10} aria-hidden="true" className="shrink-0" />
                         <span>{day.precipitationProbability}%</span>
                       </span>
                     ) : day.precipitationSum > 0 ? (
-                      <span className="text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]">
+                      <span className="text-[10px] font-semibold text-[var(--kulv-info-text,#0F556D)]">
                         {day.precipitationSum}mm
                       </span>
                     ) : null}
@@ -432,7 +432,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                     <span className="font-bold text-[var(--kulv-text,#2A2E24)]">
                       {selectedDay.tempMax}° / {selectedDay.tempMin}°C
                     </span>
-                    <span className="text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC] font-semibold">
+                    <span className="text-[var(--kulv-info-text,#0F556D)] font-semibold">
                       {selectedDay.precipitationSum} mm
                       {selectedDay.precipitationProbability !== undefined
                         ? ` (${selectedDay.precipitationProbability}%)`
@@ -441,7 +441,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                     <span
                       className={`inline-flex items-center gap-1 font-sans font-bold ${
                         selectedDayIsFreezing
-                          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
+                          ? 'text-[var(--kulv-danger-text,#8C1D18)]'
                           : selectedDayHasFrostRisk
                             ? 'text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]'
                             : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
@@ -489,7 +489,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
               <div
                 key={alert.id}
                 role="alert"
-                className="rounded-xl border border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/70 dark:bg-[#3A2518]/70 px-3.5 py-2.5 flex items-start gap-2.5"
+                className="rounded-xl border border-[var(--kulv-accent,#D97A3D)] bg-[var(--kulv-accent-soft,#F3D8C2)]/70 px-3.5 py-2.5 flex items-start gap-2.5"
               >
                 <AlertTriangle
                   size={18}

@@ -390,7 +390,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
             data-testid={`preset_companion_hint_${preset.id}`}
             className={`mx-2.5 mb-2 px-2 py-1 rounded-md flex items-center gap-1.5 text-[11px] font-semibold leading-snug ${
               liveFeedback.status === 'incompatible'
-                ? 'bg-[var(--kulv-accent-soft,#F3D8C2)]/65 text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171]'
+                ? 'bg-[var(--kulv-accent-soft,#F3D8C2)]/65 text-[var(--kulv-danger-text,#8C1D18)]'
                 : 'bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
             }`}
           >

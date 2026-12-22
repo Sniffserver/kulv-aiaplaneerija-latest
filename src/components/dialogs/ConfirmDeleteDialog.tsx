@@ -55,7 +55,7 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="w-10 h-10 rounded-full bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-full bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] flex items-center justify-center shrink-0">
               <AlertTriangle size={20} aria-hidden="true" />
             </div>
             <h2

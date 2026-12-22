@@ -380,7 +380,7 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
               data-testid="cadastral_tab_official"
               className={`min-h-[44px] px-3.5 py-2 rounded-lg border-none text-xs sm:text-sm cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                 !isCustomMode
-                  ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] font-bold shadow-xs'
+                  ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] font-bold shadow-xs'
                   : 'bg-transparent text-[var(--kulv-text,#252A22)] font-medium'
               }`}
             >
@@ -397,7 +397,7 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
               data-testid="cadastral_tab_custom"
               className={`min-h-[44px] px-3.5 py-2 rounded-lg border-none text-xs sm:text-sm cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                 isCustomMode
-                  ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] font-bold shadow-xs'
+                  ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] font-bold shadow-xs'
                   : 'bg-transparent text-[var(--kulv-text,#252A22)] font-medium'
               }`}
             >
@@ -474,7 +474,7 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
                           <span
                             className={`font-mono tabular-nums text-xs font-bold ${
                               isSelected
-                                ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+                                ? 'text-[var(--kulv-primary-strong,#243D2B)]'
                                 : 'text-[var(--kulv-text,#252A22)]'
                             }`}
                           >
@@ -509,7 +509,7 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
                     <span className="font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                       {isEn ? 'Parcel polygon preview' : 'Krundi geomeetria'}
                     </span>
-                    <span className="font-mono text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
+                    <span className="font-mono text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)]">
                       Maa-amet WFS
                     </span>
                   </div>
@@ -616,7 +616,7 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
                           onClick={() => setCustomShape(s)}
                           className={`kulv-spring-press min-h-[44px] px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                             active
-                              ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] font-bold'
+                              ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
                               : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#252A22)] font-medium'
                           }`}
                         >
@@ -721,7 +721,7 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
             <ShieldCheck
               size={18}
               aria-hidden="true"
-              className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] shrink-0 mt-0.5"
+              className="text-[var(--kulv-primary-strong,#243D2B)] shrink-0 mt-0.5"
             />
             <span>
               {isEn
@@ -738,7 +738,7 @@ export const CadastralPlotSearchDialog: React.FC<CadastralPlotSearchDialogProps>
               type="button"
               onClick={handleClear}
               data-testid="cadastral_clear_btn"
-              className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <RotateCcw size={15} aria-hidden="true" />
               <span>{isEn ? 'Reset to default yard' : 'Eemalda krundipiir'}</span>

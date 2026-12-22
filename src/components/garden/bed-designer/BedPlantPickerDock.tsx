@@ -319,7 +319,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                 {compat?.status === 'caution' && (
                   <span
                     data-testid={`plant_compat_caution_${plant.id}`}
-                    className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
+                    className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--kulv-danger-text,#8C1D18)]"
                   >
                     <AlertTriangle size={10} aria-hidden="true" />
                     <span>{isEn ? 'Caution' : 'Väldi'}</span>
@@ -357,7 +357,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
             </div>
           )}
           {suggestedCompanions.bad.length > 0 && (
-            <div className="flex items-center gap-1.5 flex-wrap text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+            <div className="flex items-center gap-1.5 flex-wrap text-[var(--kulv-danger-text,#8C1D18)]">
               <span className="inline-flex items-center gap-1 font-bold">
                 <AlertTriangle size={12} aria-hidden="true" />
                 <span>{isEn ? 'Avoid next to:' : 'Väldi kõrval:'}</span>

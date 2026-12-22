@@ -83,7 +83,7 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
               {language === 'en' ? 'Bed Harmony Scores' : 'Peenra sobivuse tase'}
             </span>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 min-w-[60px] text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
+              <span className="inline-flex items-center gap-1 min-w-[60px] text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)]">
                 <Leaf size={12} aria-hidden="true" />
                 <span>80%+</span>
               </span>
@@ -92,7 +92,7 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 min-w-[60px] text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]">
+              <span className="inline-flex items-center gap-1 min-w-[60px] text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-warning-text,#7A4B00)]">
                 <Scale size={12} aria-hidden="true" />
                 <span>50–79%</span>
               </span>
@@ -101,7 +101,7 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 min-w-[60px] text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+              <span className="inline-flex items-center gap-1 min-w-[60px] text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-danger-text,#8C1D18)]">
                 <AlertTriangle size={12} aria-hidden="true" />
                 <span>&lt;50%</span>
               </span>
@@ -141,7 +141,7 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
           <div className="pt-1.5 border-t border-[var(--kulv-border,#C9BFA9)]/50 text-[10.5px] text-[var(--kulv-text-muted,#5F675A)] flex items-center gap-1">
             <ShieldCheck
               size={12}
-              className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0"
+              className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
               aria-hidden="true"
             />
             <span>

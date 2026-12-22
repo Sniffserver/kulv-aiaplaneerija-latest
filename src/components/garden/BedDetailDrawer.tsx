@@ -302,7 +302,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
               data-testid="delete_current_bed_btn"
               title={language === 'en' ? 'Delete active bed' : 'Kustuta aktiivne peenar'}
               aria-label={`${language === 'en' ? 'Delete bed' : 'Kustuta peenar'} ${currentBed.name}`}
-              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/60 flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/60 flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
             >
               <Trash2 size={16} aria-hidden="true" />
             </button>

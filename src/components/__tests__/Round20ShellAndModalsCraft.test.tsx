@@ -301,7 +301,7 @@ describe('Round 20 — Navigation Shell, Modals & Quick-Add Sheets Craft Polish'
     expect(onSaveHarvest).toHaveBeenCalledTimes(1);
     const savedBanner = screen.getByTestId('quick_harvest_saved_banner');
     expect(savedBanner.className).toContain('kulv-organic-enter');
-    expect(savedBanner.className).toContain('dark:text-[var(--kulv-primary,#A7C080)]');
+    expect(savedBanner.className).toContain('text-[var(--kulv-primary-strong,#243D2B)]');
 
     const results = await axe(container);
     expect(results.violations).toHaveLength(0);

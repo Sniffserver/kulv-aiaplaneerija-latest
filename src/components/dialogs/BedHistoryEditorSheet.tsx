@@ -320,7 +320,7 @@ export const BedHistoryEditorSheet: React.FC<BedHistoryEditorSheetProps> = ({
                   type="button"
                   data-testid="bed_history_clear_year_btn"
                   onClick={() => setSelectedPlantIds([])}
-                  className="min-h-[44px] px-2.5 text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] bg-transparent border-none cursor-pointer inline-flex items-center gap-1 hover:underline rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  className="min-h-[44px] px-2.5 text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)] bg-transparent border-none cursor-pointer inline-flex items-center gap-1 hover:underline rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <Trash2 size={13} aria-hidden="true" />
                   <span>{isEn ? 'Clear year' : 'Tühjenda aasta'}</span>

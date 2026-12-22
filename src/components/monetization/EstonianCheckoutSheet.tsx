@@ -497,7 +497,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
               <p
                 role="alert"
                 data-testid="checkout_referral_error"
-                className="kulv-organic-enter m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] inline-flex items-center gap-1.5"
+                className="kulv-organic-enter m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] inline-flex items-center gap-1.5"
               >
                 <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
                 <span>{referralError}</span>
@@ -549,7 +549,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                   id="checkout-email-error"
                   role="alert"
                   data-testid="checkout_email_inline_error"
-                  className="m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] inline-flex items-center gap-1.5"
+                  className="m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] inline-flex items-center gap-1.5"
                 >
                   <AlertCircle size={13} className="shrink-0" aria-hidden="true" />
                   <span>{emailError}</span>
@@ -753,7 +753,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                 <p
                   role="alert"
                   data-testid="checkout_consent_inline_error"
-                  className="m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] inline-flex items-center gap-1.5"
+                  className="m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] inline-flex items-center gap-1.5"
                 >
                   <AlertCircle size={13} className="shrink-0" aria-hidden="true" />
                   <span>{consentError}</span>
@@ -766,7 +766,7 @@ export const EstonianCheckoutSheet: React.FC<EstonianCheckoutSheetProps> = ({
                 <div
                   role="alert"
                   data-testid="checkout_error_banner"
-                  className="rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 p-3.5 text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] flex items-start gap-2.5"
+                  className="rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)]/60 p-3.5 text-xs text-[var(--kulv-danger-text,#8C1D18)] flex items-start gap-2.5"
                 >
                   <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
                   <span className="leading-relaxed font-medium">{checkoutError.message}</span>

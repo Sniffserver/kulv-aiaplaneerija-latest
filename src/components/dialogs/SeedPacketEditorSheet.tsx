@@ -413,7 +413,7 @@ export const SeedPacketEditorSheet: React.FC<SeedPacketEditorSheetProps> = ({
                   ? 'text-red-700 dark:text-red-300'
                   : previewViability.status === 'expiring_soon'
                     ? 'text-amber-700 dark:text-amber-300'
-                    : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]'
+                    : 'text-[var(--kulv-primary-strong,#243D2B)]'
               }`}
             >
               <Sprout size={14} className="shrink-0" aria-hidden="true" />

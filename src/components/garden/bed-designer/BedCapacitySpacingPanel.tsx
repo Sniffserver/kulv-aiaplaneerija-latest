@@ -133,7 +133,7 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
             {spacingAnalysis.overlaps.map((ov) => (
               <div
                 key={`${ov.idA}_${ov.idB}`}
-                className="flex items-start gap-2 rounded-lg border border-[var(--kulv-danger,#B85C33)]/35 bg-[var(--kulv-accent-soft,#F3D8C2)]/60 px-2.5 py-2 text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
+                className="flex items-start gap-2 rounded-lg border border-[var(--kulv-danger,#B85C33)]/35 bg-[var(--kulv-accent-soft,#F3D8C2)]/60 px-2.5 py-2 text-xs text-[var(--kulv-danger-text,#8C1D18)]"
               >
                 <AlertTriangle size={14} aria-hidden="true" className="shrink-0 mt-0.5" />
                 <span className="tabular-nums">

@@ -745,7 +745,7 @@ export const HomeMoreDrawerSection: React.FC<HomeMoreDrawerSectionProps> = ({
                             {conflictBedsCount > 0 && (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span className="font-mono tabular-nums font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+                                <span className="font-mono tabular-nums font-semibold text-[var(--kulv-danger-text,#8C1D18)]">
                                   {isEn
                                     ? `${conflictBedsCount} rotation alerts`
                                     : formatEtCount(conflictBedsCount, 'külvikorra konflikt', 'külvikorra konflikti')}

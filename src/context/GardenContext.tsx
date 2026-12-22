@@ -30,6 +30,7 @@ import {
   TaskReconciliationSummary
 } from '../types';
 import { useGardenGrowingCycles } from '../hooks/useGardenGrowingCycles';
+import { useGardenTasks } from '../hooks/useGardenTasks';
 import {
   appendAutomationLog,
   dispatchGardenEvent
@@ -45,12 +46,7 @@ import {
 import { fetchLiveWeather, getFallbackWeather, localizeWeatherInfo } from '../logic/weatherService';
 import { readStoredEntry, runStorageMigrationAndRecovery } from '../logic/storageDb';
 import { formatTimeInTimeZone, getTodayInTimeZone } from '../logic/dateTime';
-import {
-  applyBatchComplete,
-  applyBatchDefer,
-  applyTasksSnapshotRestore,
-  TaskBatchSnapshot
-} from '../logic/taskBatchEngine';
+import type { TaskBatchSnapshot } from '../logic/taskBatchEngine';
 import { MicroclimateEngine, MicroclimateProfile } from '../logic/microclimateEngine';
 import { migratePlan } from '../lib/migrations';
 import { syncThemeColorMeta } from '../lib/theme';
@@ -1605,156 +1601,23 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setPlants((prev) => [newPlant, ...prev]);
   };
 
-  const addTask = (
-    title: string,
-    dueDate: string,
-    category: 'sow' | 'water' | 'plant' | 'feed' | 'harvest' | 'general',
-    meta?: {
-      plantId?: string | null;
-      bedId?: string | null;
-      bedName?: string | null;
-      milestoneKey?: string | null;
-      source?: 'manual' | 'milestone';
-      scheduleSource?: ScheduleSource;
-    }
-  ): string => {
-    const existingByKey = meta?.milestoneKey
-      ? tasks.find((t) => t.milestoneKey === meta.milestoneKey)
-      : undefined;
-    if (existingByKey) {
-      return existingByKey.id;
-    }
-
-    const id = generateSafeId('task');
-    const resolvedSource = meta?.source ?? 'manual';
-    const newTask: Task = {
-      id,
-      title,
-      completed: false,
-      dueDate,
-      category,
-      plantId: meta?.plantId ?? null,
-      bedId: meta?.bedId ?? null,
-      bedName: meta?.bedName ?? null,
-      milestoneKey: meta?.milestoneKey ?? null,
-      source: resolvedSource,
-      scheduleSource: meta?.scheduleSource ?? (resolvedSource === 'milestone' ? 'relative_to_event' : 'user_fixed'),
-      createdAt: getTodayInTimeZone(weather.timezone)
-    };
-    setTasks((prev) => [newTask, ...prev]);
-    return id;
-  };
-
-  const addTasksBatch = (
-    items: Array<{
-      title: string;
-      dueDate: string;
-      category: 'sow' | 'water' | 'plant' | 'feed' | 'harvest' | 'general';
-      plantId?: string | null;
-      bedId?: string | null;
-      bedName?: string | null;
-      milestoneKey?: string | null;
-      source?: 'manual' | 'milestone';
-    }>
-  ): string[] => {
-    if (items.length === 0) return [];
-    const createdAt = getTodayInTimeZone(weather.timezone);
-    const existingKeys = new Set(tasks.map((t) => t.milestoneKey).filter(Boolean) as string[]);
-    const newTasks: Task[] = [];
-
-    for (const item of items) {
-      if (item.milestoneKey && existingKeys.has(item.milestoneKey)) continue;
-      if (item.milestoneKey) existingKeys.add(item.milestoneKey);
-      const resolvedSource = item.source ?? 'milestone';
-      newTasks.push({
-        id: generateSafeId('task'),
-        title: item.title,
-        completed: false,
-        dueDate: item.dueDate,
-        category: item.category,
-        plantId: item.plantId ?? null,
-        bedId: item.bedId ?? null,
-        bedName: item.bedName ?? null,
-        milestoneKey: item.milestoneKey ?? null,
-        source: resolvedSource,
-        scheduleSource: resolvedSource === 'milestone' ? 'relative_to_event' : 'user_fixed',
-        createdAt
-      });
-    }
-
-    if (newTasks.length > 0) {
-      setTasks((prev) => [...newTasks, ...prev]);
-    }
-    return newTasks.map((t) => t.id);
-  };
-
-  const rescheduleTask = (taskId: string, newDueDate: string) => {
-    // User explicitly chose a date -> lock as user_fixed so automation never overrides it
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id === taskId ? { ...t, dueDate: newDueDate, scheduleSource: 'user_fixed', userEdited: true } : t
-      )
-    );
-  };
-
-  const updateTaskReminder = useCallback(
-    (taskId: string, enabled: boolean, time: string | null) => {
-      setTasks((prev) =>
-        prev.map((t) =>
-          t.id === taskId
-            ? {
-                ...t,
-                reminderEnabled: enabled,
-                reminderTime: enabled ? time : null
-              }
-            : t
-        )
-      );
-    },
-    []
-  );
-
-  const removeTasksByIds = useCallback((taskIds: string[]) => {
-    if (taskIds.length === 0) return;
-    const idSet = new Set(taskIds);
-    setTasks((prev) => prev.filter((t) => !idSet.has(t.id)));
-  }, []);
-
-  const completeTasksBatch = useCallback(
-    (taskIds: string[]): TaskBatchSnapshot[] => {
-      const { nextTasks, snapshots } = applyBatchComplete(tasks, taskIds);
-      if (snapshots.length > 0) {
-        setTasks(nextTasks);
-      }
-      return snapshots;
-    },
-    [tasks]
-  );
-
-  const deferTasksBatch = useCallback(
-    (taskIds: string[], days: number): TaskBatchSnapshot[] => {
-      const fallbackDate = getTodayInTimeZone(weather.timezone);
-      const { nextTasks, snapshots } = applyBatchDefer(tasks, taskIds, days, fallbackDate);
-      if (snapshots.length > 0) {
-        setTasks(nextTasks);
-      }
-      return snapshots;
-    },
-    [tasks, weather.timezone]
-  );
-
-  const restoreTasksSnapshot = useCallback((snapshots: TaskBatchSnapshot[]) => {
-    if (snapshots.length === 0) return;
-    setTasks((prev) => applyTasksSnapshotRestore(prev, snapshots));
-  }, []);
-
-  const toggleTask = useCallback((taskId: string) => {
-    setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, completed: !t.completed } : t)));
-  }, []);
-
-  const deleteTask = useCallback((taskId: string) => {
-    setTasks((prev) => prev.filter((t) => t.id !== taskId));
-  }, []);
+  const {
+    addTask,
+    addTasksBatch,
+    rescheduleTask,
+    updateTaskReminder,
+    removeTasksByIds,
+    completeTasksBatch,
+    deferTasksBatch,
+    restoreTasksSnapshot,
+    toggleTask,
+    deleteTask
+  } = useGardenTasks({
+    tasksRef,
+    setTasks,
+    timezone: weather.timezone,
+    createId: generateSafeId
+  });
 
   const {
     addGrowingCycle,
