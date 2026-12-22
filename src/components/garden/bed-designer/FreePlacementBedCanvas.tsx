@@ -833,7 +833,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
         <div
           role="status"
           data-testid="planting_boundary_feedback"
-          className="flex items-center gap-2 rounded-lg border border-[var(--kulv-danger,#B85C33)]/40 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 px-3 py-2 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
+          className="flex items-center gap-2 rounded-lg border border-[var(--kulv-danger,#B85C33)]/40 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 px-3 py-2 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]"
         >
           <Ban size={14} className="shrink-0" aria-hidden="true" />
           <span>{activeBoundaryBanner}</span>
@@ -849,7 +849,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
             : 'Puuduta mulda taime istutamiseks · Lohista täpseks paigutuseks (cm).'}
         </span>
         {spacingAnalysis.overlaps.length > 0 && (
-          <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+          <span className="inline-flex items-center gap-1 font-semibold font-mono tabular-nums text-[var(--kulv-danger-text,#8C1D18)]">
             <AlertTriangle size={13} aria-hidden="true" />
             {spacingAnalysis.overlaps.length}{' '}
             {language === 'en' ? 'crowded pair(s)' : 'kitsast paari'}
@@ -896,7 +896,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
             type="button"
             onClick={() => onRemovePlanting(inspectedNode.planting.id)}
             data-testid="free_remove_selected_btn"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             <Trash2 size={14} aria-hidden="true" />
             <span>{language === 'en' ? 'Remove' : 'Eemalda'}</span>

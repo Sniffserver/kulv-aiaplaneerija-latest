@@ -67,6 +67,7 @@ export class GardenPersistenceCoordinator {
   private channel: BroadcastChannel | null = null;
   private onPageHide: (() => void) | null = null;
   private onVisibilityChange: (() => void) | null = null;
+  private onOnline: (() => void) | null = null;
   private lastEmittedSnapshot: SaveStateSnapshot | null = null;
 
   public bindLifecycle(): void {
@@ -76,16 +77,25 @@ export class GardenPersistenceCoordinator {
     const flush = () => {
       void this.flushAll();
     };
+    const retryIfNeeded = () => {
+      if (this.failedWrites.size > 0 || this.degradedWrites.size > 0) {
+        void this.retryFailed();
+      }
+    };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
         flush();
+      } else if (document.visibilityState === 'visible') {
+        retryIfNeeded();
       }
     };
 
     this.onPageHide = flush;
     this.onVisibilityChange = onVisibility;
+    this.onOnline = retryIfNeeded;
 
     window.addEventListener('pagehide', flush);
+    window.addEventListener('online', retryIfNeeded);
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', onVisibility);
     }
@@ -426,6 +436,10 @@ export class GardenPersistenceCoordinator {
     if (typeof window !== 'undefined' && this.onPageHide) {
       window.removeEventListener('pagehide', this.onPageHide);
       this.onPageHide = null;
+    }
+    if (typeof window !== 'undefined' && this.onOnline) {
+      window.removeEventListener('online', this.onOnline);
+      this.onOnline = null;
     }
     if (typeof document !== 'undefined' && this.onVisibilityChange) {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);

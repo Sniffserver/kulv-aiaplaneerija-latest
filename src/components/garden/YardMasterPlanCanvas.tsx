@@ -1,18 +1,4 @@
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
-import {
-  Sprout,
-  RotateCw,
-  Copy,
-  Trash2,
-  Compass,
-  Pentagon,
-  Pencil,
-  Move,
-  ArrowUp,
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight
-} from 'lucide-react';
 import { YardPlan, GardenEntity, Point2D } from '../../types';
 import { SolarEngine } from '../../logic/solarEngine';
 import { useGarden } from '../../context/GardenContext';
@@ -50,6 +36,7 @@ const CompanionLegend = lazyWithRetry(() =>
   import('./CompanionLegend').then((m) => ({ default: m.CompanionLegend }))
 );
 import { YardPlanToolbar } from './YardPlanToolbar';
+import { YardCanvasSelectionBar } from './YardCanvasSelectionBar';
 import { BedInspector } from './BedInspector';
 import { YardShortcutsModal, YardPresetsModal, YardPresetToast } from './YardPlanModals';
 import { YardDrawingStatusBanners, YardCanvasOverlayChrome } from './YardCanvasHud';
@@ -764,220 +751,38 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
 
       {/* Contextual 1-Line Guided Action Strip (Idle / Selected Bed CTA) */}
       {toolMode === 'select' && (
-        <div
-          data-testid="yard_contextual_guide_strip"
-          className="flex items-center justify-between gap-2.5 flex-wrap rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/55 px-3 py-2 text-xs text-[var(--kulv-text,#2A2E24)]"
-        >
-          {selection.selectedEntity ? (
-            <>
-              <div className="flex items-center gap-2 min-w-0">
-                <Sprout size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-                <span className="truncate">
-                  <strong className="font-bold">{selection.selectedEntity.name}</strong>
-                  {selectedMatchedBed ? (
-                    <span className="text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
-                      {' · '}
-                      {selectedMatchedBed.plantings.length}/{selectedBedSlotCount}{' '}
-                      {language === 'en' ? 'slots planted' : 'pesa istutatud'}
-                    </span>
-                  ) : (
-                    <span className="text-[var(--kulv-text-muted,#5F675A)]">
-                      {' · '}
-                      {language === 'en' ? 'Drag to reposition on the map' : 'Lohista kaardil ümber paigutamiseks'}
-                    </span>
-                  )}
-                </span>
-              </div>
-
-              <div
-                data-testid="canvas_selected_object_actions"
-                className="flex items-center gap-1.5 flex-wrap shrink-0"
-              >
-                {selectedMatchedBed && onSelectBedDetail && (
-                  <button
-                    type="button"
-                    data-testid="contextual_plant_in_bed_btn"
-                    onClick={() => onSelectBedDetail(selectedMatchedBed.id)}
-                    className="min-h-[44px] px-3.5 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5436)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                  >
-                    <Sprout size={14} aria-hidden="true" />
-                    <span>{language === 'en' ? 'Add plant' : 'Lisa taim'}</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  data-testid="canvas_selected_edit_btn"
-                  onClick={() => {
-                    if (selectedMatchedBed && onSelectBedDetail) {
-                      onSelectBedDetail(selectedMatchedBed.id);
-                    } else if (canEditSelectedShape) {
-                      setIsEditingShape((prev) => !prev);
-                      setDraggingVertexIdx(null);
-                      setDrawError(null);
-                    } else {
-                      selection.setSelectedEntityId(selection.selectedEntity!.id);
-                    }
-                  }}
-                  className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                >
-                  <Pencil size={14} aria-hidden="true" />
-                  <span>{language === 'en' ? 'Edit' : 'Muuda'}</span>
-                </button>
-
-                {!selection.selectedEntity.locked && (
-                  <>
-                    <button
-                      type="button"
-                      data-testid="canvas_selected_move_btn"
-                      aria-expanded={showMoveNudgePad}
-                      onClick={() => setShowMoveNudgePad((prev) => !prev)}
-                      className={`min-h-[44px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
-                        showMoveNudgePad
-                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
-                          : 'border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
-                      }`}
-                    >
-                      <Move size={14} aria-hidden="true" />
-                      <span>{language === 'en' ? 'Move' : 'Liiguta'}</span>
-                    </button>
-
-                    {canEditSelectedShape && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsEditingShape((prev) => !prev);
-                          setDraggingVertexIdx(null);
-                          setDrawError(null);
-                        }}
-                        aria-pressed={isEditingShape}
-                        className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                      >
-                        <Pentagon size={14} aria-hidden="true" />
-                        <span>{language === 'en' ? 'Reshape' : 'Muuda kuju'}</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={handleRotateSelected}
-                      aria-label={language === 'en' ? 'Rotate 45 degrees' : 'Pööra 45 kraadi'}
-                      className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                    >
-                      <RotateCw size={14} aria-hidden="true" />
-                      <span className="hidden sm:inline">{language === 'en' ? 'Rotate' : 'Pööra'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="contextual_duplicate_entity_btn"
-                      onClick={handleDuplicateSelected}
-                      aria-label={language === 'en' ? 'Duplicate selected item' : 'Dubleeri valitud objekt'}
-                      className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                    >
-                      <Copy size={14} aria-hidden="true" />
-                      <span className="hidden sm:inline">{language === 'en' ? 'Duplicate' : 'Dubleeri'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="canvas_selected_delete_btn"
-                      onClick={handleDeleteSelected}
-                      aria-label={language === 'en' ? 'Delete selected item' : 'Kustuta valitud objekt'}
-                      className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F87171] hover:border-[var(--kulv-danger,#B85C33)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                    >
-                      <Trash2 size={14} aria-hidden="true" />
-                      <span>{language === 'en' ? 'Delete' : 'Kustuta'}</span>
-                    </button>
-                  </>
-                )}
-              </div>
-
-              {showMoveNudgePad && !selection.selectedEntity.locked && (
-                <div
-                  data-testid="canvas_move_nudge_controls"
-                  role="group"
-                  aria-label={
-                    language === 'en'
-                      ? 'Move selected object in 0.25 metre steps'
-                      : 'Liiguta valitud objekti 0,25 m sammudega'
-                  }
-                  className="w-full pt-2 mt-1 border-t border-[var(--kulv-border,#C9BFA9)]/70 flex flex-wrap items-center justify-between gap-2"
-                >
-                  <span className="text-xs font-mono text-[var(--kulv-text-muted,#5F675A)]">
-                    {language === 'en'
-                      ? `Position: ${selection.selectedEntity.x.toFixed(2)} m, ${selection.selectedEntity.y.toFixed(2)} m (or use arrow keys)`
-                      : `Asukoht: ${selection.selectedEntity.x.toFixed(2).replace('.', ',')} m, ${selection.selectedEntity.y.toFixed(2).replace('.', ',')} m (või kasuta nooleklahve)`}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      data-testid="canvas_nudge_left_btn"
-                      onClick={() => handleNudgeSelected(-0.25, 0)}
-                      aria-label={language === 'en' ? 'Move left 0.25 m' : 'Liiguta vasakule 0,25 m'}
-                      className="min-h-[44px] min-w-[44px] px-2.5 rounded-lg border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                    >
-                      <ArrowLeft size={14} aria-hidden="true" />
-                      <span>{language === 'en' ? 'Left' : 'Vasakule'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="canvas_nudge_up_btn"
-                      onClick={() => handleNudgeSelected(0, -0.25)}
-                      aria-label={language === 'en' ? 'Move up 0.25 m' : 'Liiguta üles 0,25 m'}
-                      className="min-h-[44px] min-w-[44px] px-2.5 rounded-lg border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                    >
-                      <ArrowUp size={14} aria-hidden="true" />
-                      <span>{language === 'en' ? 'Up' : 'Üles'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="canvas_nudge_down_btn"
-                      onClick={() => handleNudgeSelected(0, 0.25)}
-                      aria-label={language === 'en' ? 'Move down 0.25 m' : 'Liiguta alla 0,25 m'}
-                      className="min-h-[44px] min-w-[44px] px-2.5 rounded-lg border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                    >
-                      <ArrowDown size={14} aria-hidden="true" />
-                      <span>{language === 'en' ? 'Down' : 'Alla'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="canvas_nudge_right_btn"
-                      onClick={() => handleNudgeSelected(0.25, 0)}
-                      aria-label={language === 'en' ? 'Move right 0.25 m' : 'Liiguta paremale 0,25 m'}
-                      className="min-h-[44px] min-w-[44px] px-2.5 rounded-lg border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-                    >
-                      <ArrowRight size={14} aria-hidden="true" />
-                      <span>{language === 'en' ? 'Right' : 'Paremale'}</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="flex items-center gap-2 min-w-0 text-[var(--kulv-text-muted,#5F675A)]">
-                <Compass size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-                <span>
-                  {language === 'en'
-                    ? 'Tap any bed to move it or plant inside · Drag or tap + above to place new beds.'
-                    : 'Puuduta peenart, et seda liigutada või taimi istutada · Lisa uusi peenraid ülemiselt ribalt.'}
-                </span>
-              </div>
-              {beds.length > 0 && onSelectBedDetail && (
-                <button
-                  type="button"
-                  data-testid="contextual_quick_open_bed_btn"
-                  onClick={() => onSelectBedDetail(beds[0].id)}
-                  className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
-                >
-                  <Sprout size={14} aria-hidden="true" />
-                  <span>
-                    {language === 'en' ? `Plant in ${beds[0].name}` : `Istuta: ${beds[0].name}`}
-                  </span>
-                </button>
-              )}
-            </>
-          )}
-        </div>
+        <YardCanvasSelectionBar
+          language={language}
+          selectedEntity={selection.selectedEntity}
+          selectedMatchedBed={selectedMatchedBed}
+          selectedBedSlotCount={selectedBedSlotCount}
+          beds={beds}
+          showMoveNudgePad={showMoveNudgePad}
+          canEditSelectedShape={canEditSelectedShape}
+          isEditingShape={isEditingShape}
+          onSelectBedDetail={onSelectBedDetail}
+          onEditSelected={() => {
+            if (selectedMatchedBed && onSelectBedDetail) {
+              onSelectBedDetail(selectedMatchedBed.id);
+            } else if (canEditSelectedShape) {
+              setIsEditingShape((prev) => !prev);
+              setDraggingVertexIdx(null);
+              setDrawError(null);
+            } else if (selection.selectedEntity) {
+              selection.setSelectedEntityId(selection.selectedEntity.id);
+            }
+          }}
+          onToggleMoveNudgePad={() => setShowMoveNudgePad((prev) => !prev)}
+          onToggleEditShape={() => {
+            setIsEditingShape((prev) => !prev);
+            setDraggingVertexIdx(null);
+            setDrawError(null);
+          }}
+          onRotateSelected={handleRotateSelected}
+          onDuplicateSelected={handleDuplicateSelected}
+          onDeleteSelected={handleDeleteSelected}
+          onNudgeSelected={handleNudgeSelected}
+        />
       )}
 
       {/* Drawing Helper, Error & Non-Blocking Overlap Banners */}

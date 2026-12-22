@@ -879,7 +879,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         data-testid={item.testId}
                         aria-label={item.title}
                         onClick={() => toggleComfortSetting(item.key)}
-                        className={`kulv-spring-press min-h-[44px] min-w-[60px] px-2.5 rounded-lg border text-xs font-semibold cursor-pointer shrink-0 ${
+                        className={`kulv-spring-press min-h-[44px] min-w-[60px] px-2.5 rounded-lg border text-xs font-semibold cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1 ${
                           active
                             ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                             : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -911,18 +911,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   aria-label={isEn ? 'Toggle Advanced Mode' : 'Lülita Täiustatud režiim'}
                   data-testid="settings_advanced_mode_toggle"
                   onClick={() => setIsAdvancedMode((prev) => !prev)}
-                  className={`relative w-12 h-7 min-w-[48px] rounded-full border-none cursor-pointer transition-colors shrink-0 p-0 ${
-                    isAdvancedMode
-                      ? 'bg-[var(--kulv-primary,#4F6B45)]'
-                      : 'bg-[var(--kulv-border,#C9BFA9)]'
-                  }`}
+                  className="inline-flex items-center justify-center min-w-[48px] min-h-[44px] rounded-xl bg-transparent border-none cursor-pointer shrink-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1"
                 >
                   <span
                     aria-hidden="true"
-                    className={`block w-5 h-5 rounded-full bg-[var(--kulv-surface,#FFFDF8)] shadow-xs transition-transform ${
-                      isAdvancedMode ? 'translate-x-6' : 'translate-x-1'
+                    className={`relative flex items-center w-12 h-7 rounded-full transition-colors ${
+                      isAdvancedMode
+                        ? 'bg-[var(--kulv-primary,#4F6B45)]'
+                        : 'bg-[var(--kulv-border,#C9BFA9)]'
                     }`}
-                  />
+                  >
+                    <span
+                      className={`block w-5 h-5 rounded-full bg-[var(--kulv-surface,#FFFDF8)] shadow-xs transition-transform ${
+                        isAdvancedMode ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </span>
                 </button>
               </section>
 
@@ -951,7 +955,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onClose();
                           onLaunchTour();
                         }}
-                        className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold cursor-pointer whitespace-nowrap hover:bg-[var(--kulv-primary-soft,#E2ECE3)]"
+                        className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold cursor-pointer whitespace-nowrap hover:bg-[var(--kulv-primary-soft,#E2ECE3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                       >
                         {isEn ? 'Start Quick Tour' : 'Ava kiirtutvustus'}
                       </button>
@@ -1171,18 +1175,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     aria-label={isEn ? 'Toggle frost alerts' : 'Lülita öökülma meelespead'}
                     data-testid="settings_frost_alerts_switch"
                     onClick={() => updateReminderPrefs({ enabled: !reminderPrefs.enabled })}
-                    className={`relative w-12 h-7 min-w-[48px] rounded-full border-none cursor-pointer transition-colors shrink-0 p-0 ${
-                      reminderPrefs.enabled
-                        ? 'bg-[var(--kulv-primary,#4F6B45)]'
-                        : 'bg-[var(--kulv-border,#C9BFA9)]'
-                    }`}
+                    className="inline-flex items-center justify-center min-w-[48px] min-h-[44px] rounded-xl bg-transparent border-none cursor-pointer shrink-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1"
                   >
                     <span
                       aria-hidden="true"
-                      className={`block w-5 h-5 rounded-full bg-[var(--kulv-surface,#FFFDF8)] shadow-xs transition-transform ${
-                        reminderPrefs.enabled ? 'translate-x-6' : 'translate-x-1'
+                      className={`relative flex items-center w-12 h-7 rounded-full transition-colors ${
+                        reminderPrefs.enabled
+                          ? 'bg-[var(--kulv-primary,#4F6B45)]'
+                          : 'bg-[var(--kulv-border,#C9BFA9)]'
                       }`}
-                    />
+                    >
+                      <span
+                        className={`block w-5 h-5 rounded-full bg-[var(--kulv-surface,#FFFDF8)] shadow-xs transition-transform ${
+                          reminderPrefs.enabled ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </span>
                   </button>
                 </div>
 
@@ -1205,7 +1213,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           aria-pressed={active}
                           data-testid={`frost_threshold_${temp}`}
                           onClick={() => updateReminderPrefs({ frostThresholdC: temp })}
-                          className={`kulv-spring-press min-h-[44px] px-3 py-1 rounded-lg border-none text-xs font-mono tabular-nums cursor-pointer ${
+                          className={`kulv-spring-press min-h-[44px] px-3 py-1 rounded-lg border-none text-xs font-mono tabular-nums cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                             active
                               ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                               : 'bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
@@ -1541,7 +1549,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="button"
                     data-testid="reset_data_defaults_btn"
                     onClick={() => setShowResetConfirm(true)}
-                    className="kulv-spring-press self-start min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)] text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+                    className="kulv-spring-press self-start min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-danger,#B85C33)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)] text-xs font-bold inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     <RotateCcw size={14} aria-hidden="true" />
                     <span>{isEn ? 'Reset to starter garden' : 'Taasta algandmed'}</span>
@@ -1561,14 +1569,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             : 'Aia algandmed on taastatud.'
                         });
                       }}
-                      className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-danger,#B85C33)] text-[var(--kulv-danger-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                      className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border-none bg-[var(--kulv-danger,#B85C33)] text-[var(--kulv-danger-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                     >
                       {isEn ? 'Reset garden' : 'Taasta aed'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowResetConfirm(false)}
-                      className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                      className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                     >
                       {isEn ? 'Cancel' : 'Loobu'}
                     </button>
@@ -1602,7 +1610,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap"
+              className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               {isEn ? 'Close' : 'Sulge'}
             </button>
@@ -1623,7 +1631,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }
                 onClose();
               }}
-              className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap"
+              className="kulv-spring-press min-h-[44px] px-5 py-2 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               {isEn ? 'Save settings' : 'Salvesta seaded'}
             </button>

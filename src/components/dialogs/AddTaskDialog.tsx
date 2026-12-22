@@ -132,7 +132,7 @@ export const AddTaskDialog: React.FC<AddTaskDialogProps> = ({ isOpen, onDismiss,
               onChange={(e) => setTitle(e.target.value)}
               data-testid="add_task_title_input"
               required
-              className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+              className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
             />
           </label>
 
@@ -147,7 +147,7 @@ export const AddTaskDialog: React.FC<AddTaskDialogProps> = ({ isOpen, onDismiss,
                 onChange={(e) => setDueDate(e.target.value)}
                 data-testid="add_task_due_date_input"
                 required
-                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
               />
             </label>
             <div

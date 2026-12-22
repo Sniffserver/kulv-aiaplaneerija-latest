@@ -60,13 +60,13 @@ interface IllustrationFrameProps {
 function getEvidenceToneClasses(tone: EvidenceTone): string {
   switch (tone) {
     case 'folk':
-      return 'font-bold text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FBBF24]';
+      return 'font-bold text-[var(--kulv-warning-text,#7A4B00)]';
     case 'guide':
-      return 'font-semibold text-[var(--kulv-info-text,#0F556D)] dark:text-[#7DD3FC]';
+      return 'font-semibold text-[var(--kulv-info-text,#0F556D)]';
     case 'practice':
-      return 'font-semibold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#FDBA74]';
+      return 'font-semibold text-[var(--kulv-accent-strong,#8F3E14)]';
     default:
-      return 'font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]';
+      return 'font-semibold text-[var(--kulv-primary-strong,#243D2B)]';
   }
 }
 
@@ -107,7 +107,7 @@ const IllustrationFrame: React.FC<IllustrationFrameProps> = ({
         className={`relative ${aspectClass} w-full overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] ${
           isCutout
             ? 'bg-[var(--kulv-bg,#F7F1E8)]/80 dark:bg-[var(--kulv-surface,#1A221B)]/85 p-3'
-            : 'bg-[var(--kulv-surface-muted,#EFE6D4)] dark:bg-[#19221A]'
+            : 'bg-[var(--kulv-surface-muted,#EFE6D4)]'
         } flex items-center justify-center`}
       >
         {svgPlateId ? (
@@ -507,7 +507,7 @@ export const BlogScreen: React.FC = () => {
             className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)]/45 p-4 sm:p-5 flex flex-col gap-3"
           >
             <div className="flex items-center gap-2">
-              <Sparkles size={16} className="text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] shrink-0" aria-hidden="true" />
+              <Sparkles size={16} className="text-[var(--kulv-primary-strong,#243D2B)] shrink-0" aria-hidden="true" />
               <h2
                 id="blog-takeaways-heading"
                 className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]"
@@ -518,7 +518,7 @@ export const BlogScreen: React.FC = () => {
             <ol className="m-0 p-0 list-none flex flex-col gap-2.5">
               {takeaways.map((point, idx) => (
                 <li key={idx} className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--kulv-text,#2A2E24)]">
-                  <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] pt-0.5 shrink-0">
+                  <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] pt-0.5 shrink-0">
                     0{idx + 1}.
                   </span>
                   <span>{point}</span>
@@ -533,7 +533,7 @@ export const BlogScreen: React.FC = () => {
               {sections.map((section, idx) => (
                 <section key={idx} className="flex flex-col gap-2">
                   <h2 className="font-serif-display m-0 text-lg sm:text-xl font-bold text-[var(--kulv-text,#2A2E24)] flex items-baseline gap-2">
-                    <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
+                    <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)]">
                       0{idx + 1}
                     </span>
                     <span>{section.heading}</span>
@@ -563,7 +563,7 @@ export const BlogScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setReadingMode('full')}
-                  className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] underline bg-transparent border-none cursor-pointer px-2 min-h-[44px] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+                  className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] underline bg-transparent border-none cursor-pointer px-2 min-h-[44px] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   {language === 'en' ? 'Expand full text' : 'Ava täisartikkel'}
                 </button>
@@ -574,7 +574,7 @@ export const BlogScreen: React.FC = () => {
                     key={idx}
                     className="flex items-center gap-2 text-sm font-medium text-[var(--kulv-text,#2A2E24)]"
                   >
-                    <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
+                    <span className="font-mono tabular-nums text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)]">
                       0{idx + 1}.
                     </span>
                     <span>{section.heading}</span>
@@ -620,7 +620,7 @@ export const BlogScreen: React.FC = () => {
                       : `Lisatud ${drafts.length} praktilist tööd sinu aiatööde nimekirja.`
                   );
                 }}
-                className="kulv-spring-press print:hidden min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] text-xs font-bold cursor-pointer disabled:opacity-60 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
+                className="kulv-spring-press print:hidden min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold cursor-pointer disabled:opacity-60 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <CalendarPlus size={14} aria-hidden="true" />
                 <span>
@@ -638,7 +638,7 @@ export const BlogScreen: React.FC = () => {
               <div
                 role="status"
                 data-testid="blog_tips_added_notice"
-                className="text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]"
+                className="text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)]"
               >
                 {taskActionNotice}
               </div>
@@ -687,9 +687,9 @@ export const BlogScreen: React.FC = () => {
                         data-testid={`blog_related_crop_${plant.id}`}
                         aria-expanded={isExpanded}
                         onClick={() => setPreviewPlantId(isExpanded ? null : plant.id)}
-                        className={`min-h-[44px] inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
+                        className={`min-h-[44px] inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                           isExpanded
-                            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#E8F2E4]'
+                            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)]'
                             : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
                         }`}
                       >
@@ -795,7 +795,7 @@ export const BlogScreen: React.FC = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         data-testid="blog_source_domain_link"
-                        className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] rounded"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] rounded"
                       >
                         <span>{evidence.domain}</span>
                         <ExternalLink size={11} aria-hidden="true" />
@@ -973,9 +973,9 @@ export const BlogScreen: React.FC = () => {
               data-testid={season.testId}
               aria-pressed={isSelected}
               onClick={() => setSelectedSeason(season.id)}
-              className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl text-xs cursor-pointer border whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
+              className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl text-xs cursor-pointer border whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                 isSelected
-                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#E8F2E4] font-bold'
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] font-medium hover:border-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-text,#2A2E24)]'
               }`}
             >
@@ -1079,7 +1079,7 @@ export const BlogScreen: React.FC = () => {
                     <span className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
                       {article.publishedDate}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)]">
                       <span>{language === 'en' ? 'Read article' : 'Loe edasi'}</span>
                       <ArrowRight size={14} aria-hidden="true" />
                     </span>

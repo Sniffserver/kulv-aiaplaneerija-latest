@@ -218,11 +218,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               </p>
 
               <h1
-                className="font-serif-display m-0 font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] leading-[1.12]"
-                style={{
-                  fontSize: 'clamp(2.25rem, 4vw, 3.5rem)',
-                  textWrap: 'balance'
-                }}
+                className="font-serif-display m-0 font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] leading-[1.12] text-[clamp(2.25rem,4vw,3.5rem)] text-balance"
               >
                 {isEn
                   ? 'Plan a calm, resilient kitchen garden for Estonia’s short season.'
@@ -337,8 +333,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
         >
           <div className="max-w-[680px] mb-8">
             <h2
-              className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)]"
-              style={{ textWrap: 'balance' }}
+              className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)] text-balance"
             >
               {isEn
                 ? 'Built around real Estonian garden seasons'
@@ -475,8 +470,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8">
             <div className="max-w-[580px]">
               <h2
-                className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)]"
-                style={{ textWrap: 'balance' }}
+                className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)] text-balance"
               >
                 {isEn ? 'Simple Estonian pricing, no surprises' : 'Selge hinnakiri Eesti aednikule'}
               </h2>

@@ -255,7 +255,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
               onChange={(e) => setTitle(e.target.value)}
               data-testid="add_journal_title_input"
               required
-              className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+              className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
             />
           </label>
 
@@ -269,7 +269,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 required
-                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
               />
             </label>
 
@@ -296,7 +296,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
                       setTitle(isEn ? `${p.name} observation` : `${p.name} vaatlus`);
                     }
                   }}
-                  className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                  className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
                 >
                   <option value="">{isEn ? '-- General / Unlinked --' : '-- Üldine / Seostamata --'}</option>
                   {plantOptions.map((p) => (
@@ -318,7 +318,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
                 data-testid="add_journal_bed_select"
                 value={selectedBedId}
                 onChange={(e) => setSelectedBedId(e.target.value)}
-                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
               >
                 <option value="">{isEn ? '-- General / Any bed --' : '-- Üldine / Määramata peenar --'}</option>
                 {beds.map((b) => (
@@ -359,7 +359,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
 
           {category === 'harvest' && (
             <div className="kulv-organic-enter p-3.5 rounded-xl border border-[var(--kulv-accent,#E08A3C)]/50 bg-[var(--kulv-accent-soft,#F3D8C2)]/40 flex flex-col gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[#E59B6E]">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-accent-strong,#8F3E14)]">
                 <Scale size={15} aria-hidden="true" />
                 <span>{isEn ? 'Harvest yield amount' : 'Saagikuse kogus ajatelje graafikule'}</span>
               </div>
@@ -373,14 +373,14 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
                   data-testid="add_journal_yield_amount_input"
                   placeholder={isEn ? 'e.g. 2.4' : 'nt. 2.4'}
                   onChange={(e) => setYieldAmount(e.target.value)}
-                  className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-mono tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                  className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm font-mono tabular-nums font-semibold text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
                 />
                 <select
                   value={yieldUnit}
                   aria-label={isEn ? 'Harvest yield unit' : 'Saagikuse ühik'}
                   data-testid="add_journal_yield_unit_select"
                   onChange={(e) => setYieldUnit(e.target.value as 'kg' | 'g' | 'tk')}
-                  className={`min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm font-semibold text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+                  className={`min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm font-semibold text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
                 >
                   <option value="kg">kg</option>
                   <option value="g">g</option>
@@ -394,10 +394,10 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
             <div className="p-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/65 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
-                  <Sprout size={15} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080]" aria-hidden="true" />
+                  <Sprout size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
                   <span>{isEn ? 'Growth stage' : 'Arengustaadium'}</span>
                 </div>
-                <span className="text-xs font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[#A7C080]">
+                <span className="text-xs font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)]">
                   {growthProgressPct}%
                 </span>
               </div>
@@ -444,7 +444,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
               onChange={(e) => setContent(e.target.value)}
               data-testid="add_journal_content_input"
               required
-              className={`w-full px-3 py-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-sm leading-relaxed text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
+              className={`w-full px-3 py-2.5 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm leading-relaxed text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING_CLASS}`}
             />
           </label>
 
@@ -527,7 +527,7 @@ export const AddJournalDialog: React.FC<AddJournalDialogProps> = ({
               </div>
             )}
             {photoError && (
-              <div role="alert" className="text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+              <div role="alert" className="text-xs font-medium text-[var(--kulv-danger-text,#8C1D18)]">
                 {photoError}
               </div>
             )}

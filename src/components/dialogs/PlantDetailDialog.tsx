@@ -272,7 +272,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                       vaultSummary && vaultSummary.usablePackets > 0
                         ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                         : vaultSummary && vaultSummary.expiredPackets > 0
-                          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
+                          ? 'text-[var(--kulv-danger-text,#8C1D18)]'
                           : 'text-[var(--kulv-text-muted,#5F675A)]'
                     }`}
                   >
@@ -670,7 +670,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
               </div>
 
               <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-accent-soft,#F3D8C2)]/40">
-                <div className="text-xs font-bold text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FCD34D] mb-1">
+                <div className="text-xs font-bold text-[var(--kulv-warning-text,#7A4B00)] mb-1">
                   {isEn ? '5. Optimal seed-saving window' : '5. Seemnete kogumise optimaalne aeg'}
                 </div>
                 <div className="text-[13px]">{entry.growthCycle.seedSavingTime}</div>
@@ -804,7 +804,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
               </div>
 
               <div>
-                <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] mb-2">
+                <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--kulv-danger-text,#8C1D18)] mb-2">
                   <AlertTriangle size={16} aria-hidden="true" />
                   <span>
                     {isEn
@@ -820,7 +820,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                         className="p-3 rounded-xl border border-[var(--kulv-danger,#B85C33)]/35 bg-[var(--kulv-accent-soft,#F3D8C2)]/35"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                          <span className="inline-flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]">
+                          <span className="inline-flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-danger-text,#8C1D18)]">
                             <BotanicalPlantIcon plantName={c.plantName} size={18} />
                             <AlertTriangle size={13} aria-hidden="true" className="shrink-0" />
                             <span>
@@ -869,8 +869,8 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                     <div
                       className={`inline-flex items-center gap-1.5 font-bold text-sm ${
                         hp.type === 'disease'
-                          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]'
-                          : 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[#FCD34D]'
+                          ? 'text-[var(--kulv-danger-text,#8C1D18)]'
+                          : 'text-[var(--kulv-warning-text,#7A4B00)]'
                       }`}
                     >
                       {hp.type === 'disease' ? (
@@ -931,7 +931,7 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
               </div>
 
               <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60">
-                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5] mb-1">
+                <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-danger-text,#8C1D18)] mb-1">
                   <PawPrint size={14} aria-hidden="true" className="shrink-0" />
                   <span>{isEn ? 'Pet safety (dogs, cats):' : 'Lemmikloomade ohutus (koerad, kassid):'}</span>
                 </div>

@@ -275,7 +275,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
               <div className="rounded-xl border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-bg,#F7F1E8)] p-4 flex items-start gap-3">
                 <Sparkles
                   size={20}
-                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0 mt-0.5"
+                  className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
                 <div className="space-y-1">
@@ -297,7 +297,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   <span className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
                     {isEn ? 'KÜLV Season Pass (Pro)' : 'KÜLV Hooajapass (Pro)'}
                   </span>
-                  <span className="text-xs font-mono tabular-nums font-semibold text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080]">
+                  <span className="text-xs font-mono tabular-nums font-semibold text-[var(--kulv-primary,#4F6B45)]">
                     {isEn ? '€29/year · or €5.90/mo' : '29 € / aasta · või 5,90 € / kuu'}
                   </span>
                 </div>
@@ -305,7 +305,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   <li className="flex items-start gap-2">
                     <CheckCircle2
                       size={15}
-                      className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0 mt-0.5"
+                      className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
                     <span>
@@ -317,7 +317,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   <li className="flex items-start gap-2">
                     <CheckCircle2
                       size={15}
-                      className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0 mt-0.5"
+                      className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
                     <span>
@@ -329,7 +329,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   <li className="flex items-start gap-2">
                     <CheckCircle2
                       size={15}
-                      className="text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080] shrink-0 mt-0.5"
+                      className="text-[var(--kulv-primary,#4F6B45)] shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
                     <span>
@@ -537,7 +537,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   <p
                     role="alert"
                     data-testid="add_bed_dimension_error"
-                    className="m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#FCA5A5]"
+                    className="m-0 text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]"
                   >
                     {dimensionError}
                   </p>
@@ -547,7 +547,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-[var(--kulv-border,#C9BFA9)]/70 text-xs text-[var(--kulv-text-muted,#5F675A)]"
                 >
                   <span>{isEn ? 'Estimated planting area' : 'Hinnanguline kasvupind'}</span>
-                  <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary,#4F6B45)] dark:text-[#A7C080]">
+                  <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary,#4F6B45)]">
                     ~{formatEstonianDecimal(Number(approxArea.toFixed(1)), isEn ? 'en' : 'et')} m²
                   </span>
                 </div>

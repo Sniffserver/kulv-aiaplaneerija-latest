@@ -61,6 +61,100 @@ describe('GardenPersistenceCoordinator', () => {
     expect(statuses[statuses.length - 1]).toBe('saved');
 
     unsubscribe();
+    coordinator.dispose();
+  });
+
+  it('tracks failed writes and automatically retries when the browser comes back online', async () => {
+    const setSpy = vi
+      .spyOn(storageDb, 'setStoredItem')
+      .mockRejectedValueOnce(new Error('QuotaExceededError'))
+      .mockResolvedValueOnce(mockCommitResult);
+    const coordinator = new GardenPersistenceCoordinator();
+
+    coordinator.schedulePersist('beds', [{ id: 'bed-1' }], 100);
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(coordinator.getStatus()).toBe('error');
+    expect(coordinator.getSnapshot().failedKeys).toEqual(['beds']);
+
+    window.dispatchEvent(new Event('online'));
+    await vi.runAllTimersAsync();
+
+    expect(setSpy).toHaveBeenCalledTimes(2);
+    expect(coordinator.getStatus()).toBe('saved');
+    expect(coordinator.getSnapshot().failedKeys).toEqual([]);
+    expect(coordinator.getSnapshot().lastError).toBeNull();
+
+    coordinator.dispose();
+  });
+
+  it('recovers degraded fallback writes back to IndexedDB via retryFailed', async () => {
+    const fallbackResult: storageDb.StorageCommitResult = {
+      storageMode: 'fallback',
+      committedAt: '2026-05-15T10:01:00.000Z',
+      fallbackReason: 'IndexedDB blocked'
+    };
+    const setSpy = vi
+      .spyOn(storageDb, 'setStoredItem')
+      .mockResolvedValueOnce(fallbackResult)
+      .mockResolvedValueOnce(mockCommitResult);
+    const coordinator = new GardenPersistenceCoordinator();
+
+    coordinator.schedulePersist('tasks', [{ id: 't1' }], 50);
+    await vi.advanceTimersByTimeAsync(50);
+
+    expect(coordinator.getStatus()).toBe('degraded');
+    expect(coordinator.getSnapshot().degradedKeys).toEqual(['tasks']);
+    expect(coordinator.getSnapshot().storageMode).toBe('fallback');
+
+    const recovered = await coordinator.retryFailed();
+    expect(recovered).toBe(true);
+    expect(setSpy).toHaveBeenCalledTimes(2);
+    expect(coordinator.getStatus()).toBe('saved');
+    expect(coordinator.getSnapshot().storageMode).toBe('indexeddb');
+    expect(coordinator.getSnapshot().degradedKeys).toEqual([]);
+
+    coordinator.dispose();
+  });
+
+  it('drains in-flight writes and ignores stale completions on quiesceAndCancelPending', async () => {
+    let resolveWrite!: (val: storageDb.StorageCommitResult) => void;
+    const inFlightPromise = new Promise<storageDb.StorageCommitResult>((resolve) => {
+      resolveWrite = resolve;
+    });
+    vi.spyOn(storageDb, 'setStoredItem').mockReturnValueOnce(inFlightPromise);
+    const coordinator = new GardenPersistenceCoordinator();
+
+    coordinator.schedulePersist('journal', [{ id: 'j1' }], 10);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(coordinator.getSnapshot().pendingCount).toBe(1);
+
+    const quiescePromise = coordinator.quiesceAndCancelPending();
+    resolveWrite(mockCommitResult);
+    await quiescePromise;
+
+    expect(coordinator.getStatus()).toBe('saved');
+    expect(coordinator.getSnapshot().pendingCount).toBe(0);
+    expect(coordinator.getSnapshot().lastCommittedAt).toBeNull();
+
+    coordinator.dispose();
+  });
+
+  it('removes online lifecycle listener on dispose so stale instances do not retry', async () => {
+    const setSpy = vi
+      .spyOn(storageDb, 'setStoredItem')
+      .mockRejectedValueOnce(new Error('Offline'));
+    const coordinator = new GardenPersistenceCoordinator();
+
+    coordinator.schedulePersist('settings', { theme: 'meadow' }, 50);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(coordinator.getStatus()).toBe('error');
+
+    coordinator.dispose();
+    window.dispatchEvent(new Event('online'));
+    await vi.runAllTimersAsync();
+
+    expect(setSpy).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -26,7 +26,7 @@ import { SOLAR_SEASON_PRESETS, SolarSeasonPresetId } from '../../logic/solarEngi
 import { useComfortPreferences } from '../../hooks/useComfortPreferences';
 
 const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] focus-visible:ring-offset-1';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1';
 
 interface YardPlanToolbarProps {
   language: 'et' | 'en';
