@@ -68,6 +68,18 @@ import {
   type YardEntityPresetInput
 } from '../logic/gardenEntityFactory';
 import {
+  buildGardenBackupPayload,
+  downloadGardenBackupJson,
+  formatBackupRestoredSummary
+} from '../logic/gardenBackupHelpers';
+import {
+  buildClonedGardenBed,
+  buildClonedGardenEntity,
+  buildResizedNextBed,
+  buildUpdatedYardEntityPatch,
+  hasBedDimensionChanged
+} from '../logic/gardenBedMutationHelpers';
+import {
   useYardStore,
   readLegacyYardStorePlan,
   clearLegacyYardStorePlan
@@ -97,7 +109,6 @@ import {
   SaveStateSnapshot
 } from '../services/persistenceCoordinator';
 import { Language, getTranslation } from '../i18n/translations';
-import { formatLocalizedCount } from '../i18n/localeFormat';
 
 interface GardenContextType {
   plants: Plant[];
@@ -1107,38 +1118,20 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // JSON Export for complete garden configuration, yard plan, crop rotation, microclimate & journal
   const exportBackup = useCallback(() => {
-    const currentYardPlan = useYardStore.getState().plan;
-    const cropRotation = useCropRotationStore.getState().getRotationSnapshot();
-    const seedInventory = useSeedInventoryStore.getState().getSeedInventorySnapshot();
-    const soilCare = useSoilCareStore.getState().getSoilCareSnapshot();
-    const backupData: GardenBackup = {
-      version: '2.0.0',
-      exportedAt: new Date().toISOString(),
-      appName: 'KÜLV – Aia- ja taimekasvatuse planeerija',
+    const backupData = buildGardenBackupPayload({
       settings,
       beds,
       journal,
       tasks,
-      customPlants: plants.filter((p) => p.isCustom),
-      yardPlan: currentYardPlan,
-      cropRotation,
+      plants,
+      yardPlan: useYardStore.getState().plan,
+      cropRotation: useCropRotationStore.getState().getRotationSnapshot(),
       microclimateProfile,
-      seedInventory,
-      soilCare,
+      seedInventory: useSeedInventoryStore.getState().getSeedInventorySnapshot(),
+      soilCare: useSoilCareStore.getState().getSoilCareSnapshot(),
       growingCycles
-    };
-
-    const jsonString = JSON.stringify(backupData, null, 2);
-    const blob = new Blob([jsonString], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    const dateStamp = getTodayInTimeZone(weather.timezone);
-    link.href = url;
-    link.download = `kulv_varukoopia_${(settings.locationName || 'aed').toLowerCase()}_${dateStamp}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    });
+    downloadGardenBackupJson(backupData, settings.locationName, getTodayInTimeZone(weather.timezone));
   }, [settings, beds, journal, tasks, plants, microclimateProfile, growingCycles, weather.timezone]);
 
   // Subscribe to atomic garden replacements (from import, sync-pull, or restore)
@@ -1221,30 +1214,16 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const lang: Language = settings.language === 'en' ? 'en' : 'et';
     const result = await replaceGardenState(jsonString, { source: 'import', language: lang });
     if (result.ok) {
-      const bedsLabel = formatLocalizedCount(result.snapshot.beds.length, lang, {
-        etSingular: 'peenar',
-        etPartitive: 'peenart',
-        enSingular: 'bed',
-        enPlural: 'beds'
-      });
-      const tasksLabel = formatLocalizedCount(result.snapshot.tasks.length, lang, {
-        etSingular: 'aiatöö',
-        etPartitive: 'aiatööd',
-        enSingular: 'task',
-        enPlural: 'tasks'
-      });
-      const journalLabel = formatLocalizedCount(result.snapshot.journal.length, lang, {
-        etSingular: 'päevikukirje',
-        etPartitive: 'päevikukirjet',
-        enSingular: 'journal entry',
-        enPlural: 'journal entries'
-      });
       return {
         success: true,
-        message:
-          lang === 'en'
-            ? `Backup restored (${bedsLabel}, ${tasksLabel}, ${journalLabel}).`
-            : `Varukoopia taastatud (${bedsLabel}, ${tasksLabel}, ${journalLabel}).`
+        message: formatBackupRestoredSummary(
+          {
+            beds: result.snapshot.beds.length,
+            tasks: result.snapshot.tasks.length,
+            journal: result.snapshot.journal.length
+          },
+          lang
+        )
       };
     }
     return {
@@ -1298,101 +1277,19 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const storeEnt = useYardStore.getState().plan.entities.find((e) => e.id === bedId);
 
       if (storeEnt) {
-        const prevBedData = storeEnt.bedData || {
-          type: 'raisedBed' as const,
-          coverType: 'none' as const,
-          plantings: [],
-          calculatedSunHours: 7.5
-        };
-
-        const nextGeom = patch.geometry !== undefined ? patch.geometry : prevBedData.geometry;
-        let nextShapeType = storeEnt.shapeType;
-        let nextCustomPolygon = storeEnt.customPolygon;
-
-        if (patch.geometry !== undefined) {
-          if (patch.geometry.type === 'circle') {
-            nextShapeType = 'circle';
-            nextCustomPolygon = undefined;
-          } else if (patch.geometry.type === 'polygon' || patch.geometry.type === 'freeform') {
-            nextShapeType = 'polygon';
-            nextCustomPolygon = patch.geometry.points;
-          } else {
-            nextShapeType = 'rectangle';
-            nextCustomPolygon = undefined;
-          }
-        }
-
-        const nextDimensions = patch.dimensions !== undefined ? patch.dimensions : prevBedData.dimensions;
-        const nextHeightM =
-          patch.height !== undefined
-            ? patch.height
-            : nextDimensions
-              ? Math.max(0.05, (nextDimensions.wallHeightCm + (nextDimensions.legHeightCm || 0)) / 100)
-              : storeEnt.heightM;
-
-        const nextFeatures = patch.features !== undefined ? patch.features : prevBedData.features;
-        const nextStructure = patch.structure !== undefined ? patch.structure : prevBedData.structure;
-
-        useYardStore.getState().updateEntity(bedId, {
-          ...(patch.name !== undefined ? { name: patch.name } : {}),
-          ...(patch.x !== undefined ? { x: patch.x } : {}),
-          ...(patch.y !== undefined ? { y: patch.y } : {}),
-          ...(patch.width !== undefined ? { width: patch.width } : {}),
-          ...(patch.length !== undefined ? { length: patch.length } : {}),
-          ...(patch.rotation !== undefined ? { rotation: ((patch.rotation % 360) + 360) % 360 } : {}),
-          ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
-          ...(nextStructure ? { subType: nextStructure } : {}),
-          ...(nextFeatures?.material ? { materialType: nextFeatures.material } : {}),
-          shapeType: nextShapeType,
-          customPolygon: nextCustomPolygon,
-          heightM: nextHeightM,
-          bedData: {
-            ...prevBedData,
-            ...(patch.type !== undefined ? { type: patch.type } : {}),
-            ...(patch.coverType !== undefined ? { coverType: patch.coverType } : {}),
-            ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
-            ...(patch.plantings !== undefined ? { plantings: patch.plantings } : {}),
-            ...(patch.layoutMode !== undefined ? { layoutMode: patch.layoutMode } : {}),
-            ...(patch.geometry !== undefined ? { geometry: nextGeom } : {}),
-            ...(patch.structure !== undefined ? { structure: patch.structure } : {}),
-            ...(patch.growingMethod !== undefined ? { growingMethod: patch.growingMethod } : {}),
-            ...(patch.dimensions !== undefined ? { dimensions: patch.dimensions } : {}),
-            ...(patch.soilLayers !== undefined ? { soilLayers: patch.soilLayers } : {}),
-            ...(patch.features !== undefined ? { features: patch.features } : {})
-          }
-        });
+        useYardStore.getState().updateEntity(bedId, buildUpdatedYardEntityPatch(storeEnt, patch));
       } else {
         setBeds((prev) => prev.map((b) => (b.id === bedId ? { ...b, ...patch } : b)));
       }
 
       // Trigger dimension/geometry impact automation without ever silently moving/deleting plantings
-      const dimensionChanged =
-        prevBed &&
-        ((patch.width !== undefined && patch.width !== prevBed.width) ||
-          (patch.length !== undefined && patch.length !== prevBed.length) ||
-          (patch.height !== undefined && patch.height !== prevBed.height) ||
-          patch.dimensions !== undefined ||
-          patch.geometry !== undefined);
-
-      if (dimensionChanged && prevBed) {
-        const nextBed: GardenBed = {
-          ...prevBed,
-          ...patch,
-          width: patch.width ?? prevBed.width,
-          length: patch.length ?? prevBed.length,
-          height:
-            patch.height ??
-            (patch.dimensions
-              ? Math.max(0.05, (patch.dimensions.wallHeightCm + (patch.dimensions.legHeightCm || 0)) / 100)
-              : prevBed.height),
-          plantings: patch.plantings ?? prevBed.plantings
-        };
+      if (hasBedDimensionChanged(prevBed, patch) && prevBed) {
         dispatchDomainEvent({
           id: generateSafeId('evt_bed_resize'),
           type: 'bed.dimensions.changed',
           occurredAt: new Date().toISOString(),
           prevBed,
-          nextBed
+          nextBed: buildResizedNextBed(prevBed, patch)
         });
       }
     },
@@ -1410,37 +1307,16 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const now = new Date().toISOString();
 
       if (sourceEnt) {
-        const nextX = Math.max(0, Math.min(storePlan.widthM - sourceEnt.width, Math.round((sourceEnt.x + 0.6) * 100) / 100));
-        const nextY = Math.max(0, Math.min(storePlan.lengthM - sourceEnt.length, Math.round((sourceEnt.y + 0.6) * 100) / 100));
-        const clonedEntity: GardenEntity = {
-          ...sourceEnt,
-          id: cloneId,
-          name: `${sourceEnt.name} (${language === 'en' ? 'copy' : 'koopia'})`,
-          x: nextX,
-          y: nextY,
-          customPolygon: sourceEnt.customPolygon ? sourceEnt.customPolygon.map((p) => ({ ...p })) : undefined,
-          bedData: sourceEnt.bedData
-            ? {
-                ...sourceEnt.bedData,
-                plantings: []
-              }
-            : undefined,
-          createdAt: now,
-          updatedAt: now
-        };
-        useYardStore.getState().addEntity(clonedEntity);
+        useYardStore
+          .getState()
+          .addEntity(
+            buildClonedGardenEntity(sourceEnt, cloneId, storePlan.widthM, storePlan.lengthM, language, now)
+          );
         return cloneId;
       }
 
       if (sourceBed) {
-        const clonedBed: GardenBed = {
-          ...sourceBed,
-          id: cloneId,
-          name: `${sourceBed.name} (${language === 'en' ? 'copy' : 'koopia'})`,
-          x: Math.round((sourceBed.x + 0.6) * 100) / 100,
-          y: Math.round((sourceBed.y + 0.6) * 100) / 100,
-          plantings: []
-        };
+        const clonedBed = buildClonedGardenBed(sourceBed, cloneId, language);
         if (storePlan.entities.length > 0) {
           useYardStore.getState().addEntity(convertBedToGardenEntity(clonedBed));
         } else {

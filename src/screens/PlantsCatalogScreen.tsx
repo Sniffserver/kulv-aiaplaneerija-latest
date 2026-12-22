@@ -451,7 +451,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                       : 'Otsi taime nime, sordi (nt Malle, Peipsi, Jõgeva) või sugukonna järgi...'
                   }
                   data-testid="plant_search_field"
-                  className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px]"
+                  className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 />
                 {searchQuery.length > 0 && (
                   <button
@@ -459,7 +459,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                     data-testid="plant_search_clear_btn"
                     onClick={() => setSearchQuery('')}
                     aria-label={language === 'en' ? 'Clear search' : 'Tühjenda otsing'}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     <X size={16} aria-hidden="true" />
                   </button>
@@ -468,7 +468,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
 
               {/* Sort Select + Filters Toggle */}
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-                <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3 min-h-[44px] flex-1 sm:flex-initial">
+                <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3 min-h-[44px] flex-1 sm:flex-initial focus-within:ring-2 focus-within:ring-[var(--kulv-focus,#4F6B45)]">
                   <ArrowUpDown
                     size={14}
                     className="text-[var(--kulv-text-muted,#5F675A)] shrink-0"
@@ -499,7 +499,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   aria-expanded={showAdvancedFilters}
                   onClick={() => setShowAdvancedFilters((prev) => !prev)}
                   data-testid="toggle_advanced_filters"
-                  className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                     showAdvancedFilters || activeFilterCount > 0
                       ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
                       : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -866,7 +866,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   type="button"
                   data-testid="plants_catalog_clear_all_btn"
                   onClick={handleResetFilters}
-                  className="min-h-[44px] px-2 rounded-lg bg-transparent border-0 text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] hover:underline cursor-pointer"
+                  className="min-h-[44px] px-2.5 rounded-lg bg-transparent border-0 text-xs font-semibold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   {language === 'en' ? 'Clear all' : 'Puhasta kõik'}
                 </button>

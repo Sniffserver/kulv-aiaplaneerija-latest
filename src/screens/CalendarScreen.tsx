@@ -1,13 +1,15 @@
 import React, { Suspense, useState, useMemo, useEffect } from 'react';
 import { useGarden } from '../context/GardenContext';
-import { PlantingCalendar, PlantTimeline } from '../logic/plantingCalendar';
+import { PlantingCalendar } from '../logic/plantingCalendar';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import type { SeedPlannerTab } from '../components/garden/bed-designer/SeedTransplantShoppingPanel';
 import { SoilType } from '../logic/irrigationAdvisor';
-import { GardenBed, Plant } from '../types';
+import { Plant } from '../types';
 import { formatEtDecimal } from '../i18n/estonianGrammar';
 import { CalendarUpcomingTasksPanel } from '../components/calendar/CalendarUpcomingTasksPanel';
 import { GrowingCyclesPanel } from '../components/calendar/GrowingCyclesPanel';
+import { CalendarGanttView, type TimelineRowEntry } from '../components/calendar/CalendarGanttView';
+import { CalendarCardsView } from '../components/calendar/CalendarCardsView';
 import { useTablistNavigation } from '../hooks/useTablistNavigation';
 
 const PlantDetailDialog = lazyWithRetry(() =>
@@ -52,7 +54,6 @@ import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateT
 import {
   buildCropMilestones,
   CropMilestone,
-  getCoverLabel,
   milestoneToTaskPayload
 } from '../logic/plantingTimelineScheduler';
 import { getProvenanceAssumption, getProvenanceLabel, NORDIC_PROVENANCE } from '../logic/nordicProvenance';
@@ -60,13 +61,11 @@ import {
   CalendarRange,
   LayoutGrid,
   ListChecks,
-  Plus,
   Search,
   Filter,
   Info,
   Calendar as CalendarIcon,
   Snowflake,
-  Sun,
   Sprout,
   CheckCircle2,
   RefreshCw,
@@ -76,7 +75,6 @@ import {
   CloudSun,
   Droplets,
   FlaskConical,
-  Thermometer,
   ChevronDown,
   ChevronUp,
   Sparkles,
@@ -85,7 +83,6 @@ import {
   X
 } from 'lucide-react';
 import { GddEngine } from '../logic/gddEngine';
-import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
 import { EmptyState } from '../components/common/EmptyState';
 import { CalendarEmptyIllustration } from '../components/common/EmptyStateIllustrations';
 import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
@@ -130,14 +127,6 @@ interface CalendarScreenProps {
   weeklyFocusRequest?: CalendarWeeklyFocusRequest | null;
   careFocusRequest?: CalendarCareFocusRequest | null;
   sampleGardenMode?: boolean;
-}
-
-interface TimelineRowEntry {
-  rowKey: string;
-  timeline: PlantTimeline;
-  bedId: string | null;
-  bedName: string | null;
-  coverType: GardenBed['coverType'];
 }
 
 export const CalendarScreen: React.FC<CalendarScreenProps> = ({
@@ -1109,7 +1098,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 data-testid="calendar_window_all"
                 aria-pressed={monthWindow === 'all'}
                 onClick={() => setMonthWindow('all')}
-                className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer border-0 transition-colors ${
+                className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer border-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                   monthWindow === 'all'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-primary,#4F6B45)]'
@@ -1122,7 +1111,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 data-testid="calendar_window_this_month"
                 aria-pressed={monthWindow === 'this_month'}
                 onClick={() => setMonthWindow('this_month')}
-                className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer border-0 transition-colors ${
+                className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer border-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                   monthWindow === 'this_month'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-primary,#4F6B45)]'
@@ -1135,7 +1124,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 data-testid="calendar_window_next_month"
                 aria-pressed={monthWindow === 'next_month'}
                 onClick={() => setMonthWindow('next_month')}
-                className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer border-0 transition-colors ${
+                className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer border-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                   monthWindow === 'next_month'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-primary,#4F6B45)]'
@@ -1158,7 +1147,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 data-testid="gantt_scope_all_btn"
                 aria-pressed={ganttScope === 'all'}
                 onClick={() => setGanttScope('all')}
-                className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer border-0 transition-colors ${
+                className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer border-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                   ganttScope === 'all'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-primary,#4F6B45)]'
@@ -1171,7 +1160,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 data-testid="gantt_scope_beds_btn"
                 aria-pressed={ganttScope === 'beds'}
                 onClick={() => setGanttScope('beds')}
-                className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer border-0 transition-colors ${
+                className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer border-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)] ${
                   ganttScope === 'beds'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-primary,#4F6B45)]'
@@ -1198,7 +1187,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                   placeholder={isEn ? 'Search crop or family...' : 'Otsi taime või sugukonda...'}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px]"
+                  className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
                 />
                 {searchQuery.length > 0 && (
                   <button
@@ -1206,14 +1195,14 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                     data-testid="calendar_search_clear_btn"
                     onClick={() => setSearchQuery('')}
                     aria-label={isEn ? 'Clear search' : 'Tühjenda otsing'}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-primary,#4F6B45)]"
                   >
                     <X size={16} aria-hidden="true" />
                   </button>
                 )}
               </div>
 
-              <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3 min-h-[44px]">
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 px-3 min-h-[44px] focus-within:ring-2 focus-within:ring-[var(--kulv-primary,#4F6B45)]">
                 <Filter
                   size={14}
                   className="text-[var(--kulv-text-muted,#5F675A)] shrink-0"
@@ -1520,415 +1509,40 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
         <>
           {/* VIEW 1: GANTT VISUAL TIMELINE */}
           {viewMode === 'gantt' && (
-            <div
-              data-testid="gantt_calendar_view"
-              className="kulv-organic-enter rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] overflow-hidden"
-            >
-              {/* Scrollable Container */}
-              <div className="overflow-x-auto w-full">
-                <div className="min-w-[880px]">
-                  {/* Timeline Month Header */}
-                  <div className="grid grid-cols-[216px_repeat(12,minmax(0,1fr))_128px] bg-[var(--kulv-surface-muted,#EFE6D4)] border-b-2 border-[var(--kulv-border,#C9BFA9)] text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] text-center py-2">
-                    <div className="text-left pl-3.5">
-                      {language === 'en' ? 'Crop & bed' : 'Taim ja peenar'}
-                    </div>
-                    {monthNames.map((mName, i) => {
-                      const isFocused = monthWindow !== 'all' && i === activeFocusMonthIdx;
-                      const isCurrent = i === currentMonthIdx;
-                      return (
-                        <div
-                          key={mName}
-                          className={`rounded py-0.5 transition-colors ${
-                            isFocused
-                              ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                              : isCurrent
-                                ? 'bg-[var(--kulv-primary,#4F6B45)]/20 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
-                                : ''
-                          }`}
-                        >
-                          {mName}
-                        </div>
-                      );
-                    })}
-                    <div className="text-center pr-2">
-                      {isEn ? 'Tasks' : 'Tööd'}
-                    </div>
-                  </div>
-
-                  {/* Plant Rows */}
-                  <div className="flex flex-col">
-                    {filteredTimelines.map((entry, idx) => {
-                      const { timeline, rowKey, bedName, coverType } = entry;
-                      const { plant, indoorSowStart, greenhousePlantStart, outdoorPlantStart, harvestStart } = timeline;
-
-                      // Calculate percentage zones along 365-day year
-                      const indoorDay = indoorSowStart ? dateToDayOfYear(indoorSowStart) : null;
-                      const ghDay = greenhousePlantStart ? dateToDayOfYear(greenhousePlantStart) : null;
-                      const outdoorDay = dateToDayOfYear(outdoorPlantStart);
-                      const harvestDay = dateToDayOfYear(harvestStart);
-                      const harvestEndDay = Math.min(365, harvestDay + 28);
-
-                      const indoorStartPct = indoorDay ? dayToPercent(indoorDay) : 0;
-                      const ghStartPct = ghDay ? dayToPercent(ghDay) : 0;
-                      const outdoorStartPct = dayToPercent(outdoorDay);
-                      const harvestStartPct = dayToPercent(harvestDay);
-                      const harvestEndPct = dayToPercent(harvestEndDay);
-
-                      const nextMilestone = rowNextMilestoneMap.get(rowKey) ?? null;
-                      const isRowScheduled = Boolean(nextMilestone && syncedMilestoneKeys.has(nextMilestone.milestoneKey));
-
-                      return (
-                        <div
-                          key={rowKey}
-                          className={`grid grid-cols-[216px_1fr_128px] border-b border-[var(--kulv-border,#C9BFA9)]/80 items-center min-h-[54px] relative ${
-                            idx % 2 === 0
-                              ? 'bg-[var(--kulv-surface,#FFFDF8)]'
-                              : 'bg-[var(--kulv-bg,#FAF6ED)]'
-                          }`}
-                        >
-                          {/* Left: Plant Name & Metadata (Clickable) */}
-                          <button
-                            type="button"
-                            onClick={() => setInspectingPlant(plant)}
-                            title={
-                              isEn
-                                ? `Open details for ${plant.nameEn || plant.name}`
-                                : `Klõpsa ${plant.name} detailide avamiseks`
-                            }
-                            className="flex items-center gap-2 px-3.5 py-1.5 min-h-[48px] w-full text-left bg-transparent border-0 cursor-pointer hover:bg-[var(--kulv-primary-soft,#E2ECE3)]/35 transition-colors"
-                          >
-                            <span className="inline-flex items-center justify-center shrink-0" aria-hidden="true">
-                              <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} plantIcon={plant.icon} size={24} ariaHidden />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] truncate">
-                                {isEn ? plant.nameEn || plant.name : plant.name}
-                              </div>
-                              <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] tabular-nums truncate">
-                                {bedName
-                                  ? `${bedName} · ${getCoverLabel(coverType, language)}`
-                                  : `${plant.family} · ~${plant.daysToMaturity}${isEn ? 'd' : 'p'}`}
-                              </div>
-                            </div>
-                          </button>
-
-                          {/* Middle: Gantt Track Bar Container */}
-                          <div className="relative h-6 mx-2.5 rounded-md bg-[var(--kulv-border,#C9BFA9)]/20 flex items-center">
-                            {/* Month grid column markers */}
-                            {monthNames.map((_, i) => (
-                              <div
-                                key={i}
-                                style={{ left: `${(i / 12) * 100}%` }}
-                                className="absolute top-0 bottom-0 w-px bg-[var(--kulv-border,#C9BFA9)]/40 pointer-events-none"
-                              />
-                            ))}
-
-                            {/* Spring Frost Guideline */}
-                            <div
-                              title={
-                                isEn
-                                  ? `Spring last frost threshold (${settings.springFrostDate})`
-                                  : `Kevadine öökülmavaba piir (${settings.springFrostDate})`
-                              }
-                              style={{ left: `${springFrostPct}%` }}
-                              className="absolute -top-1 -bottom-1 w-0.5 bg-[#2A6F97] z-10 pointer-events-none"
-                            />
-
-                            {/* Autumn Frost Guideline */}
-                            <div
-                              title={
-                                isEn
-                                  ? `Autumn first frost (${settings.autumnFrostDate})`
-                                  : `Sügisene öökülm (${settings.autumnFrostDate})`
-                              }
-                              style={{ left: `${autumnFrostPct}%` }}
-                              className="absolute -top-1 -bottom-1 w-0.5 bg-[var(--kulv-accent,#D97A3D)] z-10 pointer-events-none"
-                            />
-
-                            {/* Live 7-day Forecast Window on Gantt */}
-                            <div
-                              title={
-                                isEn
-                                  ? `Current 7-day forecast window (night low ${lowestNightTemp}°C)`
-                                  : `Praegune 7-päevane ilmaprognoosi aken (min öösel ${lowestNightTemp}°C)`
-                              }
-                              style={{
-                                left: `${todayPct}%`,
-                                width: `${Math.max(1.8, forecast7DaysPct - todayPct)}%`
-                              }}
-                              className={`absolute -top-0.5 -bottom-0.5 z-[8] pointer-events-none border-l-2 ${
-                                hasSevereFrost
-                                  ? 'bg-[#B85C33]/20 border-[var(--kulv-danger,#B85C33)]'
-                                  : hasLightFrost
-                                    ? 'bg-[#D97A3D]/20 border-[var(--kulv-accent,#D97A3D)]'
-                                    : 'bg-[#4F6B45]/20 border-[var(--kulv-primary,#4F6B45)]'
-                              }`}
-                            />
-
-                            {/* Phase 1: Indoor Sowing Bar */}
-                            {indoorDay && (
-                              <div
-                                title={
-                                  isEn
-                                    ? `Indoor start: ${formatDateDisplay(indoorSowStart!)} to ${formatDateDisplay(ghDay ? greenhousePlantStart! : outdoorPlantStart)}`
-                                    : `Ettekülv toas: ${formatDateDisplay(indoorSowStart!)} kuni ${formatDateDisplay(ghDay ? greenhousePlantStart! : outdoorPlantStart)}`
-                                }
-                                style={{
-                                  left: `${indoorStartPct}%`,
-                                  width: `${Math.max(1.5, (ghDay ? ghStartPct : outdoorStartPct) - indoorStartPct)}%`
-                                }}
-                                className="absolute h-4 bg-[#2E5A36] dark:bg-[#6E9C6B] rounded-l z-[2]"
-                              />
-                            )}
-
-                            {/* Phase 2: Greenhouse Shift Bar */}
-                            {ghDay && (
-                              <div
-                                title={
-                                  isEn
-                                    ? `Greenhouse: ${formatDateDisplay(greenhousePlantStart!)} to ${formatDateDisplay(outdoorPlantStart)}`
-                                    : `Kasvuhoonesse: ${formatDateDisplay(greenhousePlantStart!)} kuni ${formatDateDisplay(outdoorPlantStart)}`
-                                }
-                                style={{
-                                  left: `${ghStartPct}%`,
-                                  width: `${Math.max(1.5, outdoorStartPct - ghStartPct)}%`
-                                }}
-                                className="absolute h-4 bg-[#70856A] dark:bg-[#95AE8D] z-[3]"
-                              />
-                            )}
-
-                            {/* Phase 3: Outdoor Vegetative Growth Bar */}
-                            <div
-                              title={
-                                isEn
-                                  ? `Outdoor planting: ${formatDateDisplay(outdoorPlantStart)} until harvest ${formatDateDisplay(harvestStart)}`
-                                  : `Avamaale istutus: ${formatDateDisplay(outdoorPlantStart)} kuni valmimiseni ${formatDateDisplay(harvestStart)}`
-                              }
-                              style={{
-                                left: `${outdoorStartPct}%`,
-                                width: `${Math.max(2, harvestStartPct - outdoorStartPct)}%`
-                              }}
-                              className={`absolute h-4 bg-[var(--kulv-primary,#4F6B45)] z-[4] ${
-                                !indoorDay && !ghDay ? 'rounded-l' : ''
-                              }`}
-                            />
-
-                            {/* Phase 4: Harvest Period Bar */}
-                            <div
-                              title={
-                                isEn
-                                  ? `Harvest window: from ${formatDateDisplay(harvestStart)} (~${plant.daysToMaturity}d from sowing)`
-                                  : `Saagikoristuse periood: alates ${formatDateDisplay(harvestStart)} (~${plant.daysToMaturity}p külvist)`
-                              }
-                              style={{
-                                left: `${harvestStartPct}%`,
-                                width: `${Math.max(2.5, harvestEndPct - harvestStartPct)}%`
-                              }}
-                              className="absolute h-4 bg-[var(--kulv-accent,#D97A3D)] rounded-r z-[5]"
-                            />
-                          </div>
-
-                          {/* Far Right: 1-Tap Touch-Safe Schedule Action */}
-                          <div className="flex justify-center px-2 py-1">
-                            <button
-                              type="button"
-                              data-testid={`gantt_schedule_btn_${rowKey}`}
-                              disabled={!nextMilestone || isRowScheduled}
-                              onClick={() => handleScheduleGanttRow(entry)}
-                              className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 ${
-                                isRowScheduled
-                                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)] cursor-default'
-                                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer disabled:opacity-50 disabled:cursor-default'
-                              }`}
-                            >
-                              {isRowScheduled ? (
-                                <>
-                                  <CheckCircle2 size={14} aria-hidden="true" />
-                                  <span>{language === 'en' ? 'Added' : 'Lisatud'}</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Plus size={14} aria-hidden="true" />
-                                  <span>{language === 'en' ? 'Schedule' : 'Planeeri'}</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <CalendarGanttView
+              filteredTimelines={filteredTimelines}
+              monthNames={monthNames}
+              monthWindow={monthWindow}
+              activeFocusMonthIdx={activeFocusMonthIdx}
+              currentMonthIdx={currentMonthIdx}
+              language={language}
+              springFrostDate={settings.springFrostDate}
+              autumnFrostDate={settings.autumnFrostDate}
+              springFrostPct={springFrostPct}
+              autumnFrostPct={autumnFrostPct}
+              todayPct={todayPct}
+              forecast7DaysPct={forecast7DaysPct}
+              lowestNightTemp={lowestNightTemp}
+              hasSevereFrost={hasSevereFrost}
+              hasLightFrost={hasLightFrost}
+              rowNextMilestoneMap={rowNextMilestoneMap}
+              syncedMilestoneKeys={syncedMilestoneKeys}
+              onInspectPlant={setInspectingPlant}
+              onScheduleRow={handleScheduleGanttRow}
+            />
           )}
 
           {/* VIEW 2: ZERO-PILL, SCHEDULE-READY CARDS LIST */}
           {viewMode === 'cards' && (
-            <div data-testid="calendar_cards_view" className="kulv-organic-enter grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3.5">
-              {filteredTimelines.map((entry) => {
-                const { rowKey, timeline, bedName, coverType } = entry;
-                const { plant } = timeline;
-                const primaryName = isEn ? plant.nameEn || plant.name : plant.name;
-                const nextMilestone = rowNextMilestoneMap.get(rowKey) ?? null;
-                const isRowScheduled = Boolean(nextMilestone && syncedMilestoneKeys.has(nextMilestone.milestoneKey));
-                const isColdHardy = isPlantColdHardy(plant);
-                const isWarmDemanding = isPlantWarmDemanding(plant);
-
-                return (
-                  <article
-                    key={rowKey}
-                    data-testid={`calendar_card_${rowKey}`}
-                    className="kulv-spring-card rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setInspectingPlant(plant)}
-                        aria-label={
-                          isEn
-                            ? `Open plant details for ${primaryName}`
-                            : `Ava taime ${primaryName} üksikasjad`
-                        }
-                        className="flex-1 min-w-0 min-h-[44px] flex items-start gap-2.5 text-left bg-transparent border-0 p-0 cursor-pointer group"
-                      >
-                        <span className="inline-flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
-                          <BotanicalPlantIcon plantId={plant.id} plantName={plant.name} plantIcon={plant.icon} size={28} ariaHidden />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <span className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] group-hover:text-[var(--kulv-primary,#4F6B45)] transition-colors">
-                              {primaryName}
-                            </span>
-                            <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
-                              {plant.family}
-                            </span>
-                          </div>
-
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                            {isColdHardy ? (
-                              <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
-                                <ShieldCheck size={13} aria-hidden="true" />
-                                <span>{isEn ? 'Cold-hardy' : 'Külmakindel'}</span>
-                              </span>
-                            ) : isWarmDemanding ? (
-                              <span
-                                className={`inline-flex items-center gap-1 font-semibold ${
-                                  hasSevereFrost
-                                    ? 'text-[var(--kulv-danger-text,#8C1D18)]'
-                                    : 'text-[var(--kulv-accent-strong,#8F3E14)]'
-                                }`}
-                              >
-                                {hasSevereFrost ? (
-                                  <Snowflake size={13} aria-hidden="true" />
-                                ) : (
-                                  <Sun size={13} aria-hidden="true" />
-                                )}
-                                <span>
-                                  {hasSevereFrost
-                                    ? isEn
-                                      ? 'Frost risk · keep sheltered'
-                                      : 'Öökülmaoht · hoia kaetult'
-                                    : isEn
-                                      ? 'Warm-season crop'
-                                      : 'Soojanõudlik taim'}
-                                </span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 font-medium text-[var(--kulv-text-muted,#5F675A)]">
-                                <Thermometer size={13} aria-hidden="true" />
-                                <span>{isEn ? 'Moderate tolerance' : 'Mõõdukas külmataluvus'}</span>
-                              </span>
-                            )}
-                            <span className="text-[var(--kulv-text-muted,#5F675A)]" aria-hidden="true">
-                              ·
-                            </span>
-                            <span className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                              ~{plant.daysToMaturity}
-                              {isEn ? 'd' : 'p'}
-                            </span>
-                            {bedName && (
-                              <>
-                                <span className="text-[var(--kulv-text-muted,#5F675A)]" aria-hidden="true">
-                                  ·
-                                </span>
-                                <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
-                                  {bedName} ({getCoverLabel(coverType, language)})
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        data-testid={`card_schedule_btn_${rowKey}`}
-                        disabled={!nextMilestone || isRowScheduled}
-                        onClick={() => handleScheduleGanttRow(entry)}
-                        className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
-                          isRowScheduled
-                            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)] cursor-default'
-                            : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer disabled:opacity-50 disabled:cursor-default'
-                        }`}
-                      >
-                        {isRowScheduled ? (
-                          <>
-                            <CheckCircle2 size={14} aria-hidden="true" />
-                            <span>{isEn ? 'Added' : 'Lisatud'}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Plus size={14} aria-hidden="true" />
-                            <span>{isEn ? 'Schedule' : 'Planeeri'}</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    {/* Tabular Sowing & Harvest Dates */}
-                    <dl className="m-0 pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/60 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                      {timeline.indoorSowStart && (
-                        <div className="flex flex-col gap-0.5">
-                          <dt className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                            {isEn ? 'Indoor start' : 'Ettekülv toas'}
-                          </dt>
-                          <dd className="m-0 font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
-                            {timeline.indoorSowStart}
-                          </dd>
-                        </div>
-                      )}
-                      {timeline.greenhousePlantStart && (
-                        <div className="flex flex-col gap-0.5">
-                          <dt className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                            {isEn ? 'Greenhouse' : 'Kasvuhoonesse'}
-                          </dt>
-                          <dd className="m-0 font-mono tabular-nums font-semibold text-[var(--kulv-primary,#4F6B45)]">
-                            {timeline.greenhousePlantStart}
-                          </dd>
-                        </div>
-                      )}
-                      <div className="flex flex-col gap-0.5">
-                        <dt className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                          {isEn ? 'Outdoor planting' : 'Avamaale istutus'}
-                        </dt>
-                        <dd className="m-0 font-mono tabular-nums font-semibold text-[var(--kulv-primary,#4F6B45)]">
-                          {timeline.outdoorPlantStart}
-                        </dd>
-                      </div>
-                      <div className="flex flex-col gap-0.5">
-                        <dt className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                          {isEn ? 'Expected harvest' : 'Oodatav saak'}
-                        </dt>
-                        <dd className="m-0 font-mono tabular-nums font-semibold text-[var(--kulv-accent-strong,#8F3E14)]">
-                          {timeline.harvestStart}
-                        </dd>
-                      </div>
-                    </dl>
-                  </article>
-                );
-              })}
-            </div>
+            <CalendarCardsView
+              filteredTimelines={filteredTimelines}
+              language={language}
+              hasSevereFrost={hasSevereFrost}
+              rowNextMilestoneMap={rowNextMilestoneMap}
+              syncedMilestoneKeys={syncedMilestoneKeys}
+              onInspectPlant={setInspectingPlant}
+              onScheduleRow={handleScheduleGanttRow}
+            />
           )}
         </>
       )}

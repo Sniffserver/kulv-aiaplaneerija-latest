@@ -591,7 +591,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
               data-testid="seed_method_filter_select"
               value={methodFilter}
               onChange={(e) => setMethodFilter(e.target.value as SeedShoppingMethodFilter)}
-              className="px-2.5 py-1.5 min-h-[40px] sm:min-h-[36px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+              className="px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <option value="all">{isEn ? 'All Methods' : 'Kõik viisid'}</option>
               <option value="indoor_transplant">{isEn ? 'Indoor Starts' : 'Ettekasvatus'}</option>
@@ -611,7 +611,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                   data-testid={`seed_buffer_${pct}`}
                   aria-pressed={bufferPct === pct}
                   onClick={() => setBufferPct(pct)}
-                  className={`px-2 py-1.5 min-h-[40px] sm:min-h-[36px] text-xs font-mono tabular-nums font-bold border-none cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-mono tabular-nums font-bold border-none cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                     bufferPct === pct
                       ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                       : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -1018,9 +1018,9 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                 onClick={() =>
                                   setShoppingQuantity(row.checkKey, Math.max(0, row.plannedBuyUnits - 1))
                                 }
-                                className="w-8 h-8 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                                className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                               >
-                                <Minus size={12} aria-hidden="true" />
+                                <Minus size={14} aria-hidden="true" />
                               </button>
                               <span
                                 data-testid={`seed_buy_qty_${item.plantId}`}
@@ -1032,9 +1032,9 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                 type="button"
                                 aria-label={isEn ? `Increase buy quantity for ${name}` : `Suurenda ostukogust: ${name}`}
                                 onClick={() => setShoppingQuantity(row.checkKey, row.plannedBuyUnits + 1)}
-                                className="w-8 h-8 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                                className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                               >
-                                <Plus size={12} aria-hidden="true" />
+                                <Plus size={14} aria-hidden="true" />
                               </button>
                             </div>
                           </td>
@@ -1051,7 +1051,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                 const raw = e.target.value;
                                 setShoppingPrice(row.checkKey, raw === '' ? undefined : Number(raw));
                               }}
-                              className="w-16 text-right px-2 py-1.5 font-mono tabular-nums rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs text-[var(--kulv-text,#2A2E24)]"
+                              className="w-20 sm:w-16 min-h-[44px] sm:min-h-[34px] text-right px-2 py-1.5 font-mono tabular-nums rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                             />
                           </td>
 

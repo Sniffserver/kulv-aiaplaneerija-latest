@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { GardenBed, Plant, SeasonWave } from '../../types';
 import { InteractiveGardenCanvas } from '../InteractiveGardenCanvas';
 import { YardPresetArtwork } from './YardPresetArtwork';
@@ -311,9 +311,9 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
           {isSampleMode && (
             <span
               data-testid="bed_drawer_sample_readonly_badge"
-              className="px-2.5 py-1.5 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/35 bg-[var(--kulv-primary-soft,#E2ECE3)] text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] whitespace-nowrap shrink-0"
+              className="px-2 py-1 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] whitespace-nowrap shrink-0"
             >
-              {language === 'en' ? 'Sample preview' : 'Näidisaia vaade'}
+              · {language === 'en' ? 'Sample preview' : 'Näidisaia vaade'}
             </span>
           )}
         </div>

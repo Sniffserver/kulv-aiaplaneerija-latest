@@ -122,7 +122,7 @@ export const YardMaterialsBomPanel: React.FC<YardMaterialsBomPanelProps> = ({
               data-testid="bom_scope_bed_btn"
               aria-pressed={scope === 'bed'}
               onClick={() => setScope('bed')}
-              className={`px-2.5 py-1.5 min-h-[38px] sm:min-h-[34px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
+              className={`px-3 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                 scope === 'bed'
                   ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -135,7 +135,7 @@ export const YardMaterialsBomPanel: React.FC<YardMaterialsBomPanelProps> = ({
               data-testid="bom_scope_yard_btn"
               aria-pressed={scope === 'yard'}
               onClick={() => setScope('yard')}
-              className={`px-2.5 py-1.5 min-h-[38px] sm:min-h-[34px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
+              className={`px-3 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                 scope === 'yard'
                   ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -391,7 +391,7 @@ export const YardMaterialsBomPanel: React.FC<YardMaterialsBomPanelProps> = ({
               type="button"
               data-testid="bom_toggle_per_bed_btn"
               onClick={() => setShowPerBed((prev) => !prev)}
-              className="w-full flex items-center justify-between text-xs font-bold text-[var(--kulv-text,#2A2E24)] bg-transparent border-none p-0 cursor-pointer min-h-[32px]"
+              className="w-full flex items-center justify-between text-xs font-bold text-[var(--kulv-text,#2A2E24)] bg-transparent border-none p-0 cursor-pointer min-h-[44px] sm:min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] rounded-md"
             >
               <span>
                 {isEn

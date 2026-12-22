@@ -10,7 +10,6 @@ import { GardenBed, Plant } from '../types';
 import { EntityPreset } from '../data/gardenEntityPresets';
 import { PrintableGardenReport } from '../components/garden/PrintableGardenReport';
 import { GardenBedTrackerPanel } from '../components/garden/GardenBedTrackerPanel';
-import { MultiYearRotationMatrixPanel } from '../components/garden/MultiYearRotationMatrixPanel';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import {
   Map,
@@ -36,6 +35,11 @@ const BedDetailDrawer = lazyWithRetry(() =>
 );
 const CropRotationTimeline = lazyWithRetry(() =>
   import('../components/garden/CropRotationTimeline').then((m) => ({ default: m.CropRotationTimeline }))
+);
+const MultiYearRotationMatrixPanel = lazyWithRetry(() =>
+  import('../components/garden/MultiYearRotationMatrixPanel').then((m) => ({
+    default: m.MultiYearRotationMatrixPanel
+  }))
 );
 
 interface GardenCanvasScreenProps {
@@ -296,7 +300,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setPlannerMode('yard')}
-                className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press"
+                className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <ArrowLeft size={14} aria-hidden="true" />
                 <span>{isEn ? 'Back to Yard Plan' : 'Tagasi aiaplaanile'}</span>
@@ -314,10 +318,10 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               }}
               data-testid="planner_mode_bed_btn"
               aria-expanded={isBedDrawerOpen}
-              className="min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors kulv-spring-press"
+              className="min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kulv-surface,#FFFDF8)]"
             >
-              <Grid size={15} aria-hidden="true" />
-              <span>
+              <Grid size={15} className="shrink-0" aria-hidden="true" />
+              <span className="truncate max-w-[200px] sm:max-w-[260px]">
                 {activeCanvasBed
                   ? isEn
                     ? `Design: ${activeCanvasBed.name}`
@@ -332,7 +336,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               type="button"
               onClick={onOpenAddBed}
               data-testid="garden_header_add_bed_btn"
-              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press"
+              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <Plus size={15} aria-hidden="true" />
               <span>{isEn ? 'New Bed' : 'Uus peenar'}</span>
@@ -341,7 +345,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             <button
               type="button"
               onClick={() => (onOpenBinder ? onOpenBinder() : window.print())}
-              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press"
+              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <Printer size={15} aria-hidden="true" />
               <span>{isEn ? 'Print Binder' : 'Prindi aiamapp'}</span>
@@ -364,7 +368,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             aria-selected={plannerMode === 'yard'}
             onClick={() => setPlannerMode('yard')}
             data-testid="planner_mode_yard_btn"
-            className={`kulv-segmented-control__item whitespace-nowrap kulv-spring-press ${
+            className={`kulv-segmented-control__item whitespace-nowrap tabular-nums kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
               plannerMode === 'yard' ? 'kulv-segmented-control__item--active' : ''
             }`}
           >
@@ -384,7 +388,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             aria-selected={plannerMode === 'tracker'}
             onClick={() => setPlannerMode('tracker')}
             data-testid="planner_mode_tracker_btn"
-            className={`kulv-segmented-control__item whitespace-nowrap kulv-spring-press ${
+            className={`kulv-segmented-control__item whitespace-nowrap tabular-nums kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
               plannerMode === 'tracker' ? 'kulv-segmented-control__item--active' : ''
             }`}
           >
@@ -402,7 +406,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             aria-selected={plannerMode === 'timeline'}
             onClick={() => setPlannerMode('timeline')}
             data-testid="planner_mode_timeline_btn"
-            className={`kulv-segmented-control__item whitespace-nowrap kulv-spring-press ${
+            className={`kulv-segmented-control__item whitespace-nowrap kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
               plannerMode === 'timeline' ? 'kulv-segmented-control__item--active' : ''
             }`}
           >
@@ -577,7 +581,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                 aria-selected={rotationSubMode === 'matrix'}
                 data-testid="rotation_subtab_matrix"
                 onClick={() => setRotationSubMode('matrix')}
-                className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors kulv-spring-press ${
+                className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                   rotationSubMode === 'matrix'
                     ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xs'
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
@@ -592,7 +596,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                 aria-selected={rotationSubMode === 'gantt'}
                 data-testid="rotation_subtab_gantt"
                 onClick={() => setRotationSubMode('gantt')}
-                className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors kulv-spring-press ${
+                className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                   rotationSubMode === 'gantt'
                     ? 'bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-xs'
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
@@ -604,16 +608,25 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
           </div>
 
           {rotationSubMode === 'matrix' ? (
-            <MultiYearRotationMatrixPanel
-              beds={displayedBeds}
-              allPlants={plants}
-              language={language}
-              focusedBedId={focusedRotationBedId}
-              onClearFocusedBed={() => setFocusedRotationBedId(null)}
-              onOpenBedDesigner={handleOpenBedDetail}
-              onOpenAddBed={onOpenAddBed}
-              onAskAdvisor={onAskAdvisor}
-            />
+            <Suspense
+              fallback={
+                <div
+                  aria-hidden="true"
+                  className="min-h-[320px] rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] animate-pulse motion-reduce:animate-none"
+                />
+              }
+            >
+              <MultiYearRotationMatrixPanel
+                beds={displayedBeds}
+                allPlants={plants}
+                language={language}
+                focusedBedId={focusedRotationBedId}
+                onClearFocusedBed={() => setFocusedRotationBedId(null)}
+                onOpenBedDesigner={handleOpenBedDetail}
+                onOpenAddBed={onOpenAddBed}
+                onAskAdvisor={onAskAdvisor}
+              />
+            </Suspense>
           ) : (
             <Suspense
               fallback={

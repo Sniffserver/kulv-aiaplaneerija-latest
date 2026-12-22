@@ -528,7 +528,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                 key={tpl.type}
                 type="button"
                 onClick={() => addLayer(tpl)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap shrink-0 cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <Plus size={11} aria-hidden="true" />
                 <span>{isEn ? tpl.labelEn : tpl.labelEt}</span>

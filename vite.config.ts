@@ -321,6 +321,24 @@ export default defineConfig({
           ) {
             return 'data-botanical';
           }
+          if (
+            id.includes('/src/logic/estonianFrostEngine.ts') ||
+            id.includes('/src/logic/plantingTimelineScheduler.ts') ||
+            id.includes('/src/logic/seedTransplantShoppingEngine.ts') ||
+            id.includes('/src/logic/seedInventoryEngine.ts') ||
+            id.includes('/src/logic/yardRotationAuditEngine.ts') ||
+            id.includes('/src/logic/irrigationAdvisor.ts') ||
+            id.includes('/src/logic/starterGardenPresets.ts') ||
+            id.includes('/src/logic/cropRotationEngine.ts') ||
+            id.includes('/src/logic/growingCycleEngine.ts') ||
+            id.includes('/src/logic/automationEngine.ts') ||
+            id.includes('/src/logic/plantingCalendar.ts') ||
+            id.includes('/src/logic/gddEngine.ts') ||
+            id.includes('/src/logic/seasonalActivityEngine.ts') ||
+            id.includes('/src/logic/microclimateEngine.ts')
+          ) {
+            return 'logic-agronomy';
+          }
         }
       }
     }

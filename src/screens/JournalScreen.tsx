@@ -595,7 +595,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
               data-testid="journal_timeline_drawer_toggle"
               aria-expanded={showTimelineDrawer}
               onClick={() => setShowTimelineDrawer((prev) => !prev)}
-              className="w-full min-h-[48px] px-3.5 sm:px-4 py-2.5 sm:py-3 bg-transparent border-0 flex items-center justify-between gap-2.5 sm:gap-3 text-left cursor-pointer hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/45 transition-colors"
+              className="w-full min-h-[48px] px-3.5 sm:px-4 py-2.5 sm:py-3 bg-transparent border-0 flex items-center justify-between gap-2.5 sm:gap-3 text-left cursor-pointer hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/45 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
                 <BarChart3
@@ -662,7 +662,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
               data-testid={`journal_source_filter_${item.id}`}
               aria-pressed={active}
               onClick={() => setEntryTypeFilter(item.id)}
-              className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer transition-colors border inline-flex items-center gap-1.5 ${
+              className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer transition-colors border inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                 active
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)] font-bold'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] font-medium hover:text-[var(--kulv-text,#2A2E24)]'
@@ -695,7 +695,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                 aria-selected={active}
                 tabIndex={active ? 0 : -1}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer transition-colors border inline-flex items-center gap-1.5 ${
+                className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer transition-colors border inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                   active
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -917,14 +917,14 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                     onClick={() => setEntryToDelete(entry)}
                     title={isEn ? 'Delete entry' : 'Kustuta sissekanne'}
                     aria-label={isEn ? `Delete entry ${entry.title}` : `Kustuta sissekanne ${entry.title}`}
-                    className="min-w-[44px] min-h-[44px] rounded-xl bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                    className="min-w-[44px] min-h-[44px] rounded-xl bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] flex items-center justify-center cursor-pointer transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     <Trash2 size={16} aria-hidden="true" />
                   </button>
                 </div>
 
-                {/* Entry content text */}
-                <p className="text-[13.5px] leading-relaxed text-[var(--kulv-text,#2A2E24)] m-0">
+                {/* Entry content text (editorial 70ch reading measure) */}
+                <p className="text-[14px] leading-relaxed max-w-[70ch] text-[var(--kulv-text,#2A2E24)] m-0">
                   {entry.content}
                 </p>
 
@@ -935,7 +935,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                       type="button"
                       data-testid={`journal_photo_btn_${entry.id}`}
                       onClick={() => setSelectedPhotoModal({ url: entry.photoUrl!, title: entry.title })}
-                      className="group relative inline-block aspect-[4/3] h-36 sm:h-40 overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] cursor-pointer p-0"
+                      className="group relative inline-block aspect-[4/3] h-36 sm:h-40 overflow-hidden rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] cursor-pointer p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                       title={isEn ? 'Click to enlarge' : 'Klõpsa suurendamiseks'}
                       aria-label={isEn ? `Enlarge photo: ${entry.title}` : `Suurenda fotot: ${entry.title}`}
                     >
@@ -984,7 +984,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
               data-testid="journal_photo_lightbox_close"
               onClick={() => setSelectedPhotoModal(null)}
               aria-label={isEn ? 'Close photo view' : 'Sulge foto vaade'}
-              className="absolute top-3 right-3 z-10 min-w-[44px] min-h-[44px] rounded-full bg-black/70 text-white hover:bg-black/90 inline-flex items-center justify-center transition-colors cursor-pointer"
+              className="absolute top-3 right-3 z-10 min-w-[44px] min-h-[44px] rounded-full bg-black/75 text-white hover:bg-black/95 inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <X size={20} aria-hidden="true" />
             </button>
