@@ -16,6 +16,7 @@ import {
   RotationCyclePlan,
   BedLayoutMode,
   HarvestQuality,
+  GrowAgainVerdict,
   SeasonWave,
   SeedInventorySnapshot,
   SoilCareSnapshot,
@@ -280,6 +281,9 @@ interface GardenContextType {
       harvestWeightKg?: number | null;
       harvestQuality?: HarvestQuality | null;
       linkedCycleId?: string | null;
+      varietyName?: string | null;
+      seedPacketId?: string | null;
+      growAgain?: GrowAgainVerdict | null;
     } | null
   ) => void;
   deleteJournalEntry: (entryId: string) => void;

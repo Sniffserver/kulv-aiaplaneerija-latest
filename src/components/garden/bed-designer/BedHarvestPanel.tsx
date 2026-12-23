@@ -1,24 +1,36 @@
-import React, { useMemo, useState } from 'react';
-import { GardenBed, HarvestQuality, JournalEntry, Plant } from '../../../types';
+import React, { useEffect, useMemo, useState } from 'react';
+import { GardenBed, GrowAgainVerdict, HarvestQuality, JournalEntry, Plant } from '../../../types';
 import { calculateBedHarvestSummary } from '../../../logic/harvestAnalytics';
 import { getTodayInTimeZone } from '../../../logic/dateTime';
 import { Scale, PlusCircle, Award, Info } from 'lucide-react';
 import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
+import { useSeedInventoryStore } from '../../../stores/seedInventoryStore';
+import { useCropRotationStore } from '../../../stores/cropRotationStore';
+import {
+  formatGrowAgainLabel,
+  getPlantedVarietiesForBedCrop
+} from '../../../logic/varietyScorecardEngine';
+import { formatEtCount } from '../../../i18n/estonianGrammar';
 
 interface BedHarvestPanelProps {
   bed: GardenBed;
   allPlants: Plant[];
   journal: JournalEntry[];
   defaultPlantId?: string | null;
+  defaultVarietyName?: string | null;
+  defaultSeedPacketId?: string | null;
   timezone?: string;
   language: 'et' | 'en';
   onLogHarvest: (payload: {
     plantId: string;
     plantName: string;
+    varietyName?: string | null;
+    seedPacketId?: string | null;
     quantity: number;
     unit: 'kg' | 'g' | 'tk';
     weightKg: number | null;
     quality: HarvestQuality;
+    growAgain?: GrowAgainVerdict | null;
     date: string;
     notes: string;
   }) => void;
@@ -36,10 +48,15 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
   allPlants,
   journal,
   defaultPlantId,
+  defaultVarietyName = null,
+  defaultSeedPacketId = null,
   timezone,
   language,
   onLogHarvest
 }) => {
+  const seedPackets = useSeedInventoryStore((s) => s.packets);
+  const selectedYear = useCropRotationStore((s) => s.selectedYear);
+
   // Prefer crops actually planted in this bed at the top of the dropdown
   const bedPlantOptions = useMemo(() => {
     const plantedIds = new Set(bed.plantings.map((p) => p.plantId));
@@ -52,13 +69,48 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
     defaultPlantId || bed.plantings[0]?.plantId || bedPlantOptions[0]?.id || '';
 
   const [plantId, setPlantId] = useState<string>(initialPlantId);
+  const [varietyName, setVarietyName] = useState<string>(defaultVarietyName || '');
+  const [seedPacketId, setSeedPacketId] = useState<string | null>(defaultSeedPacketId || null);
   const [quantityStr, setQuantityStr] = useState<string>('1.2');
   const [unit, setUnit] = useState<'kg' | 'g' | 'tk'>('kg');
   const [optionalWeightKgStr, setOptionalWeightKgStr] = useState<string>('');
   const [quality, setQuality] = useState<HarvestQuality>('excellent');
+  const [growAgain, setGrowAgain] = useState<GrowAgainVerdict | null>(null);
   const [date, setDate] = useState<string>(() => getTodayInTimeZone(timezone));
   const [notes, setNotes] = useState<string>('');
   const [justLogged, setJustLogged] = useState<boolean>(false);
+
+  const selectedPlantObj = useMemo(
+    () => allPlants.find((p) => p.id === plantId) || bedPlantOptions[0] || null,
+    [allPlants, plantId, bedPlantOptions]
+  );
+
+  const varietyOptions = useMemo(
+    () => getPlantedVarietiesForBedCrop(bed, selectedPlantObj, seedPackets, selectedYear),
+    [bed, selectedPlantObj, seedPackets, selectedYear]
+  );
+
+  const bedPlantedVarietyCount = useMemo(
+    () => varietyOptions.filter((v) => v.source === 'bed').length,
+    [varietyOptions]
+  );
+
+  // Auto-select default or single planted variety when crop/bed changes
+  useEffect(() => {
+    if (defaultVarietyName && defaultPlantId && plantId === defaultPlantId) {
+      setVarietyName(defaultVarietyName);
+      setSeedPacketId(defaultSeedPacketId || null);
+      return;
+    }
+    const bedVarieties = varietyOptions.filter((v) => v.source === 'bed');
+    if (bedVarieties.length === 1) {
+      setVarietyName(bedVarieties[0].varietyName);
+      setSeedPacketId(bedVarieties[0].seedPacketId || null);
+    } else {
+      setVarietyName('');
+      setSeedPacketId(null);
+    }
+  }, [bed.id, plantId, defaultPlantId, defaultVarietyName, defaultSeedPacketId, varietyOptions]);
 
   const summary = useMemo(
     () => calculateBedHarvestSummary(bed, journal, { allPlants }),
@@ -92,13 +144,18 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
       }
     }
 
+    const trimmedVariety = varietyName.trim();
+
     onLogHarvest({
       plantId: chosenPlant.id,
       plantName: chosenPlant.name,
+      varietyName: trimmedVariety || null,
+      seedPacketId: trimmedVariety ? seedPacketId : null,
       quantity: numericQty,
       unit,
       weightKg: normalizedWeightKg,
       quality,
+      growAgain,
       date,
       notes: notes.trim()
     });
@@ -177,6 +234,101 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
             />
           </label>
 
+          {/* Auto-detected Variety Chips + Optional Custom Variety */}
+          <div className="sm:col-span-2 flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">
+                {language === 'en' ? 'Variety (optional)' : 'Sort (valikuline)'}
+              </span>
+              <span className="text-[var(--kulv-text-muted,#5F675A)]">
+                {bedPlantedVarietyCount > 0
+                  ? language === 'en'
+                    ? 'Auto-detected from this bed'
+                    : 'Tuvastatud sellest peenrast'
+                  : varietyOptions.length > 0
+                    ? language === 'en'
+                      ? 'From Seed Vault & registry'
+                      : 'Seemnevarust ja sordilehest'
+                    : language === 'en'
+                      ? 'Enter variety if known'
+                      : 'Sisesta sordinimi, kui tead'}
+              </span>
+            </div>
+
+            {varietyOptions.length > 0 && (
+              <div
+                role="group"
+                aria-label={language === 'en' ? 'Planted varieties' : 'Istutatud sordid'}
+                data-testid="bed_harvest_variety_chips"
+                className="flex flex-wrap gap-1.5"
+              >
+                {varietyOptions.map((opt) => {
+                  const active =
+                    varietyName.trim().toLowerCase() === opt.varietyName.trim().toLowerCase();
+                  const metaSuffix =
+                    opt.source === 'bed' && opt.bedSlotCount
+                      ? language === 'en'
+                        ? `· ${opt.bedSlotCount} ${opt.bedSlotCount === 1 ? 'slot' : 'slots'}`
+                        : `· ${formatEtCount(opt.bedSlotCount, 'pesa', 'pesa')}`
+                      : opt.source === 'vault'
+                        ? language === 'en'
+                          ? '· in vault'
+                          : '· varus'
+                        : opt.isMetk
+                          ? '· METK'
+                          : '';
+
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={active}
+                      data-testid={`bed_harvest_variety_chip_${opt.varietyName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`}
+                      onClick={() => {
+                        if (active) {
+                          setVarietyName('');
+                          setSeedPacketId(null);
+                        } else {
+                          setVarietyName(opt.varietyName);
+                          setSeedPacketId(opt.seedPacketId || null);
+                        }
+                      }}
+                      className={`kulv-spring-press inline-flex items-center gap-1 min-h-[44px] sm:min-h-[36px] px-3 rounded-lg border text-xs whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                        active
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                          : opt.source === 'bed'
+                            ? 'border-[var(--kulv-primary,#4F6B45)]/65 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] font-semibold'
+                            : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
+                      }`}
+                    >
+                      <span>{opt.varietyName}</span>
+                      {metaSuffix && (
+                        <span className="text-[10px] font-mono tabular-nums opacity-80">{metaSuffix}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <input
+              type="text"
+              data-testid="bed_harvest_variety_input"
+              aria-label={language === 'en' ? 'Variety name' : 'Sordi nimi'}
+              value={varietyName}
+              onChange={(e) => {
+                setVarietyName(e.target.value);
+                setSeedPacketId(null);
+              }}
+              placeholder={
+                language === 'en'
+                  ? 'Other variety (e.g. Valve, Malle F1)...'
+                  : 'Muu sort (nt Valve, Malle F1)...'
+              }
+              className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[44px] sm:min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            />
+          </div>
+
           {/* Quantity & unit + fast steppers */}
           <div className="flex flex-col gap-1.5">
             <div className="flex gap-2">
@@ -237,6 +389,46 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
               ))}
             </select>
           </label>
+
+          {/* Grow again verdict */}
+          <div className="sm:col-span-2 flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)]">
+              {language === 'en' ? 'Grow again next season?' : 'Kasvatan järgmisel hooajal jälle?'}
+            </span>
+            <div
+              role="group"
+              aria-label={language === 'en' ? 'Grow again verdict' : 'Kasvatan jälle hinnang'}
+              className="grid grid-cols-3 gap-1.5"
+            >
+              {(
+                [
+                  { value: 'yes', et: 'Kasvatan jälle', en: 'Grow again' },
+                  { value: 'maybe', et: 'Võib-olla', en: 'Maybe' },
+                  { value: 'no', et: 'Ei korda', en: 'Skip' }
+                ] as const
+              ).map((opt) => {
+                const active = growAgain === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`bed_harvest_grow_again_${opt.value}`}
+                    onClick={() => setGrowAgain(active ? null : opt.value)}
+                    className={`kulv-spring-press min-h-[44px] sm:min-h-[36px] px-2 rounded-lg border text-xs sm:text-[11px] font-semibold cursor-pointer truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                      active
+                        ? opt.value === 'no'
+                          ? 'border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] font-bold'
+                          : 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 text-[var(--kulv-text-muted,#5F675A)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                    }`}
+                  >
+                    {language === 'en' ? opt.en : opt.et}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {/* Optional weight kg when logging in pieces */}
           {unit === 'tk' && (
@@ -411,7 +603,9 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
                 className="flex items-center justify-between gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)] bg-[var(--kulv-surface-muted,#EFE6D4)]/35 rounded-md px-2.5 py-1.5"
               >
                 <span className="truncate text-[var(--kulv-text,#2A2E24)]">
-                  <strong>{entry.plantName || entry.title}</strong> · {qualityLabel(entry.harvestQuality)} · {entry.date}
+                  <strong>{entry.plantName || entry.title}</strong>
+                  {entry.varietyName ? ` · ${entry.varietyName}` : ''} · {qualityLabel(entry.harvestQuality)}
+                  {entry.growAgain ? ` · ${formatGrowAgainLabel(entry.growAgain, language)}` : ''} · {entry.date}
                 </span>
                 <span className="font-mono tabular-nums font-semibold shrink-0 text-[var(--kulv-accent-strong,#8F3E14)]">
                   {entry.yieldAmount} {entry.yieldUnit || 'kg'}

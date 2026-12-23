@@ -2,6 +2,7 @@ import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction 
 import type {
   GardenBed,
   GardenEvent,
+  GrowAgainVerdict,
   GrowingCycle,
   HarvestQuality,
   JournalEntry,
@@ -16,6 +17,9 @@ export interface JournalHarvestMeta {
   harvestWeightKg?: number | null;
   harvestQuality?: HarvestQuality | null;
   linkedCycleId?: string | null;
+  varietyName?: string | null;
+  seedPacketId?: string | null;
+  growAgain?: GrowAgainVerdict | null;
 }
 
 export interface UseGardenJournalParams {
@@ -80,7 +84,10 @@ export function useGardenJournal({
         ...(harvestMeta?.bedName !== undefined ? { bedName: harvestMeta.bedName } : {}),
         ...(harvestMeta?.harvestWeightKg !== undefined ? { harvestWeightKg: harvestMeta.harvestWeightKg } : {}),
         ...(harvestMeta?.harvestQuality !== undefined ? { harvestQuality: harvestMeta.harvestQuality } : {}),
-        ...(harvestMeta?.linkedCycleId !== undefined ? { linkedCycleId: harvestMeta.linkedCycleId } : {})
+        ...(harvestMeta?.linkedCycleId !== undefined ? { linkedCycleId: harvestMeta.linkedCycleId } : {}),
+        ...(harvestMeta?.varietyName !== undefined ? { varietyName: harvestMeta.varietyName } : {}),
+        ...(harvestMeta?.seedPacketId !== undefined ? { seedPacketId: harvestMeta.seedPacketId } : {}),
+        ...(harvestMeta?.growAgain !== undefined ? { growAgain: harvestMeta.growAgain } : {})
       };
 
       if (harvestMeta?.bedId) {

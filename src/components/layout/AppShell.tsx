@@ -1393,7 +1393,10 @@ export const AppShell: React.FC = () => {
                   bedId: entry.bedId || null,
                   bedName: entry.bedName || null,
                   harvestWeightKg: entry.harvestWeightKg ?? null,
-                  harvestQuality: entry.harvestQuality || null
+                  harvestQuality: entry.harvestQuality || null,
+                  varietyName: entry.varietyName ?? null,
+                  seedPacketId: entry.seedPacketId ?? null,
+                  growAgain: entry.growAgain ?? null
                 }
               );
             }}

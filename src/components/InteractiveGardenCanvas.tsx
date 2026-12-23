@@ -476,8 +476,9 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   const handleHarvest = (planting: BedPlantingCell, keepPlant: boolean) => {
     const todayStr = getLocalTodayDateStr(weather?.timezone);
     const plantLabel = resolvePlantDisplayName(planting.plantId, planting.plantName, allPlants, language);
+    const varietySuffix = planting.varietyName ? ` · ${planting.varietyName}` : '';
     addJournalEntry(
-      language === 'en' ? `Harvest: ${plantLabel}` : `Saagikoristus: ${plantLabel}`,
+      language === 'en' ? `Harvest: ${plantLabel}${varietySuffix}` : `Saagikoristus: ${plantLabel}${varietySuffix}`,
       language === 'en'
         ? `Harvested fresh produce from "${bed.name}" (slot: row ${planting.gridY + 1}, col ${planting.gridX + 1}).`
         : `Koristatud värske saak peenrast „${bed.name}“ (pesa: rida ${planting.gridY + 1}, veerg ${planting.gridX + 1}).`,
@@ -494,7 +495,9 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         bedId: bed.id,
         bedName: bed.name,
         harvestWeightKg: 0.5,
-        harvestQuality: 'good'
+        harvestQuality: 'good',
+        varietyName: planting.varietyName || null,
+        seedPacketId: planting.seedPacketId || null
       }
     );
     if (!keepPlant) {
@@ -506,17 +509,21 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   const handleStructuredHarvest = (payload: {
     plantId: string;
     plantName: string;
+    varietyName?: string | null;
+    seedPacketId?: string | null;
     quantity: number;
     unit: 'kg' | 'g' | 'tk';
     weightKg: number | null;
     quality: HarvestQuality;
+    growAgain?: 'yes' | 'maybe' | 'no' | null;
     date: string;
     notes: string;
   }) => {
+    const varietySuffix = payload.varietyName ? ` · ${payload.varietyName}` : '';
     const title =
       language === 'en'
-        ? `Harvest: ${payload.plantName}`
-        : `Saagikoristus: ${payload.plantName}`;
+        ? `Harvest: ${payload.plantName}${varietySuffix}`
+        : `Saagikoristus: ${payload.plantName}${varietySuffix}`;
     const defaultBody =
       language === 'en'
         ? `Harvested ${payload.quantity} ${payload.unit} from "${bed.name}".`
@@ -538,7 +545,10 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         bedId: bed.id,
         bedName: bed.name,
         harvestWeightKg: payload.weightKg,
-        harvestQuality: payload.quality
+        harvestQuality: payload.quality,
+        varietyName: payload.varietyName ?? null,
+        seedPacketId: payload.seedPacketId ?? null,
+        growAgain: payload.growAgain ?? null
       }
     );
   };
@@ -1788,7 +1798,10 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
 
                         <button
                           type="button"
-                          onClick={() => setActiveTab('harvest')}
+                          onClick={() => {
+                            setDesignerMode('growing');
+                            setActiveTab('harvest');
+                          }}
                           className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold cursor-pointer whitespace-nowrap"
                         >
                           <Scale size={13} aria-hidden="true" />
@@ -1935,6 +1948,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           allPlants={allPlants}
           journal={journal}
           defaultPlantId={inspectingCell?.planting.plantId || selectedPlant?.id || null}
+          defaultVarietyName={inspectingCell?.planting.varietyName || selectedVarietyName || null}
+          defaultSeedPacketId={inspectingCell?.planting.seedPacketId || selectedSeedPacketId || null}
           timezone={weather.timezone}
           language={language}
           onLogHarvest={handleStructuredHarvest}

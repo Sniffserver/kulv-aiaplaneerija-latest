@@ -29,6 +29,7 @@ import {
   TrendingUp,
   X
 } from 'lucide-react';
+import { VarietyScorecardSection } from './VarietyScorecardSection';
 
 export interface BedYieldProgressDashboardProps {
   beds: GardenBed[];
@@ -380,6 +381,16 @@ export const BedYieldProgressDashboard: React.FC<BedYieldProgressDashboardProps>
           </div>
         </div>
       </div>
+
+      {/* Seasonal Variety Performance Scorecard (zero new tabs) */}
+      <VarietyScorecardSection
+        journal={journal}
+        beds={beds}
+        plants={plants}
+        selectedYear={selectedYear}
+        language={language}
+        onOpenQuickHarvest={onOpenQuickHarvest}
+      />
 
       {/* Visual Progress Charts (2-Column Desktop, Stacked Mobile) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

@@ -278,8 +278,9 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
           const matchTitle = normalizeEstonianSearch(entry.title).includes(q);
           const matchContent = normalizeEstonianSearch(entry.content).includes(q);
           const matchPlant = entry.plantName ? normalizeEstonianSearch(entry.plantName).includes(q) : false;
+          const matchVariety = entry.varietyName ? normalizeEstonianSearch(entry.varietyName).includes(q) : false;
           const matchBed = entry.bedName ? normalizeEstonianSearch(entry.bedName).includes(q) : false;
-          return matchTitle || matchContent || matchPlant || matchBed;
+          return matchTitle || matchContent || matchPlant || matchVariety || matchBed;
         }
         return true;
       })
@@ -506,8 +507,8 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                 : 'Lisa lähivõte lehest või kahjurist ning saa kohene diagnoos ja mahe raviplaan.'
               : journalView === 'yield'
                 ? isEn
-                  ? 'Compare harvest totals per bed and spot your most productive spots this season.'
-                  : 'Võrdle peenarde saagikust ja näe, millised peenrad annavad sel hooajal parima saagi.'
+                  ? 'Compare harvest totals per bed and check which varieties thrived best this season.'
+                  : 'Võrdle peenarde saagikust ja vaata, millised sordid andsid sel hooajal parima saagi.'
                 : isEn
                   ? 'Compare crop totals across seasons and export your harvest log as CSV.'
                   : 'Võrdle taimede saaki eri aastate lõikes ja ekspordi tulemused CSV-faili.'}
@@ -827,7 +828,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                         {entry.title}
                       </h2>
 
-                      {/* Unboxed Plant Association */}
+                      {/* Unboxed Plant & Variety Association */}
                       {entry.plantName && (
                         <span className="text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center gap-1.5">
                           <BotanicalPlantIcon
@@ -835,7 +836,10 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                             plantName={entry.plantName}
                             size={17}
                           />
-                          <span>{entry.plantName}</span>
+                          <span>
+                            {entry.plantName}
+                            {entry.varietyName ? ` · ${entry.varietyName}` : ''}
+                          </span>
                         </span>
                       )}
 
@@ -897,6 +901,32 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                                   : isEn
                                     ? 'Poor'
                                     : 'Nõrk'}
+                          </span>
+                        </>
+                      )}
+                      {entry.growAgain && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span
+                            className={
+                              entry.growAgain === 'yes'
+                                ? 'font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                                : entry.growAgain === 'no'
+                                  ? 'font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300'
+                                  : 'font-medium text-[var(--kulv-text-muted,#5F675A)]'
+                            }
+                          >
+                            {entry.growAgain === 'yes'
+                              ? isEn
+                                ? 'Grow again'
+                                : 'Kasvatan jälle'
+                              : entry.growAgain === 'maybe'
+                                ? isEn
+                                  ? 'Maybe again'
+                                  : 'Võib-olla'
+                                : isEn
+                                  ? 'Skip next year'
+                                  : 'Ei korda'}
                           </span>
                         </>
                       )}
@@ -1046,7 +1076,10 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                   bedId: entry.bedId || null,
                   bedName: entry.bedName || null,
                   harvestWeightKg: entry.harvestWeightKg ?? null,
-                  harvestQuality: entry.harvestQuality || null
+                  harvestQuality: entry.harvestQuality || null,
+                  varietyName: entry.varietyName ?? null,
+                  seedPacketId: entry.seedPacketId ?? null,
+                  growAgain: entry.growAgain ?? null
                 }
               );
             }}

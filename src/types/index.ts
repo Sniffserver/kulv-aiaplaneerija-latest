@@ -380,6 +380,8 @@ export interface Task {
   createdAt: string;
 }
 
+export type GrowAgainVerdict = 'yes' | 'maybe' | 'no';
+
 export interface JournalEntry {
   id: string;
   title: string;
@@ -394,6 +396,8 @@ export interface JournalEntry {
   photoUrl?: string | null;
   plantId?: string | null;
   plantName?: string | null;
+  varietyName?: string | null;
+  seedPacketId?: string | null;
   yieldAmount?: number | null;
   yieldUnit?: 'kg' | 'g' | 'tk' | null;
   growthStage?: 'germination' | 'vegetative' | 'flowering' | 'ripening' | 'harvest' | string | null;
@@ -402,6 +406,7 @@ export interface JournalEntry {
   bedName?: string | null;
   harvestWeightKg?: number | null;
   harvestQuality?: HarvestQuality | null;
+  growAgain?: GrowAgainVerdict | null;
 }
 
 export interface AppSettings {
