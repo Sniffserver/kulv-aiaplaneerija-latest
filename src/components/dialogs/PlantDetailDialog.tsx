@@ -50,12 +50,21 @@ import { DEFAULT_GARDEN_TIMEZONE, getLocalTodayDateStr, getTodayPartsInTimeZone 
 import { formatShortPlantSowingWindow } from '../../logic/seasonalActivityEngine';
 import { formatEtCount } from '../../i18n/estonianGrammar';
 import { EstonianVarietyRegistrySection } from '../plants/EstonianVarietyRegistrySection';
-import { addDaysToIsoDate, resolveFrostAnchorIso } from '../../data/estonianVarieties';
+import {
+  addDaysToIsoDate,
+  resolveFrostAnchorIso,
+  type EstonianVarietyRecord
+} from '../../data/estonianVarieties';
+import { buildSeedPacketDraftFromVariety } from '../../logic/seedToBedLinker';
 
 interface PlantDetailDialogProps {
   plant: Plant | null;
   onDismiss: () => void;
-  onPlantInBed?: (plant: Plant, bedId?: string) => void;
+  onPlantInBed?: (
+    plant: Plant,
+    bedId?: string,
+    varietyMeta?: { varietyName?: string; seedPacketId?: string }
+  ) => void;
 }
 
 type EncyclopediaDomain =
@@ -206,6 +215,30 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
         : `Lisatud ${formatEtCount(drafts.length, 'töö', 'tööd')} sordile ${varietyName} (ettekülv, pikeerimine, mahapanek).`
     );
     setTimeout(() => setActionFeedback(null), 4200);
+  };
+
+  const handleAddVarietyToVault = (variety: EstonianVarietyRecord) => {
+    const payload = buildSeedPacketDraftFromVariety(plant, variety, selectedYear, language);
+    addSeedPacket(payload);
+    setActionFeedback(
+      isEn
+        ? `Added ${displayName} (${variety.name}) to your Seed Vault.`
+        : `Lisatud seemnevarusse: ${displayName} · ${variety.name} (1 pakk).`
+    );
+    setTimeout(() => setActionFeedback(null), 4000);
+  };
+
+  const handlePlantVarietyInBed = (variety: EstonianVarietyRecord, seedPacketId?: string) => {
+    if (!onPlantInBed) return;
+    const safeBeds = beds || [];
+    const greenhouseBed = plant.isGreenhouseCrop
+      ? safeBeds.find((b) => b.type === 'greenhouse' || b.coverType === 'greenhouse')
+      : undefined;
+    const preferredBedId = greenhouseBed?.id || safeBeds[0]?.id;
+    onPlantInBed(plant, preferredBedId, {
+      varietyName: variety.name,
+      seedPacketId
+    });
   };
 
   const quickPrickSchedule = (() => {
@@ -650,7 +683,12 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                 todayIso={todayIso}
                 language={language}
                 existingTasks={tasks || []}
+                seedPackets={seedPackets || []}
+                referenceYear={selectedYear}
+                beds={beds || []}
                 onAddVarietyTasks={handleAddVarietyTasks}
+                onAddVarietyToVault={handleAddVarietyToVault}
+                onPlantVarietyInBed={onPlantInBed ? handlePlantVarietyInBed : undefined}
               />
 
               <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)]/45">

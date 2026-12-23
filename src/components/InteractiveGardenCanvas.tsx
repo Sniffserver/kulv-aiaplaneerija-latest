@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import {
   BedLayoutMode,
   BedPlantingCell,
+  BedPlantingMeta,
   GardenBed,
   HarvestQuality,
   Plant,
@@ -19,6 +20,8 @@ import {
 } from '../logic/bedDesignerEngine';
 import { useGarden } from '../context/GardenContext';
 import { useCropRotationStore } from '../stores/cropRotationStore';
+import { useSeedInventoryStore } from '../stores/seedInventoryStore';
+import { getUsableVaultPacketsForPlant } from '../logic/seedToBedLinker';
 import { MobileCellSheet } from './MobileCellSheet';
 import { FreePlacementBedCanvas } from './garden/bed-designer/FreePlacementBedCanvas';
 import { CompanionConnectionOverlay } from './garden/CompanionConnectionOverlay';
@@ -88,11 +91,20 @@ type DesignerTab = 'layout' | 'geometry' | 'arrange' | 'agronomy' | 'harvest';
 interface InteractiveGardenCanvasProps {
   bed: GardenBed;
   allPlants: Plant[];
-  onPlantInCell: (bedId: string, plant: Plant, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
+  onPlantInCell: (
+    bedId: string,
+    plant: Plant,
+    gridX: number,
+    gridY: number,
+    seasonWave?: SeasonWave,
+    meta?: BedPlantingMeta
+  ) => void;
   onRemoveFromCell: (bedId: string, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
   onDuplicateBed?: () => void;
   initialDesignerTab?: 'layout' | 'arrange' | 'agronomy';
   initialPlantId?: string | null;
+  initialVarietyName?: string | null;
+  initialSeedPacketId?: string | null;
 }
 
 export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = ({
@@ -102,7 +114,9 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   onRemoveFromCell,
   onDuplicateBed,
   initialDesignerTab,
-  initialPlantId
+  initialPlantId,
+  initialVarietyName = null,
+  initialSeedPacketId = null
 }) => {
   const {
     beds,
@@ -124,6 +138,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   const { cols, rows } = getBedGridDimensions(bed);
 
   const selectedRegion = useCropRotationStore((s) => s.selectedRegion);
+  const selectedYear = useCropRotationStore((s) => s.selectedYear);
+  const seedPackets = useSeedInventoryStore((s) => s.packets);
   const [designerMode, setDesignerMode] = useState<DesignerMode>(
     initialDesignerTab === 'arrange' || initialDesignerTab === 'agronomy' ? 'growing' : 'layout'
   );
@@ -180,16 +196,42 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     }
     return allPlants[0] || null;
   });
+  const [selectedVarietyName, setSelectedVarietyName] = useState<string | null>(initialVarietyName || null);
+  const [selectedSeedPacketId, setSelectedSeedPacketId] = useState<string | null>(initialSeedPacketId || null);
 
   useEffect(() => {
     if (!initialPlantId) return;
     const matched = allPlants.find((p) => p.id === initialPlantId);
     if (matched) {
       setSelectedPlant(matched);
+      setSelectedVarietyName(initialVarietyName || null);
+      setSelectedSeedPacketId(initialSeedPacketId || null);
       setDesignerMode('layout');
       setActiveTab('layout');
     }
-  }, [initialPlantId, allPlants]);
+  }, [initialPlantId, initialVarietyName, initialSeedPacketId, allPlants]);
+
+  const handleSelectDockPlant = (plant: Plant) => {
+    setSelectedPlant(plant);
+    const usable = getUsableVaultPacketsForPlant(plant, seedPackets, selectedYear).filter(
+      ({ packet }) => packet.variety.trim().length > 0
+    );
+    if (usable.length === 1) {
+      setSelectedVarietyName(usable[0].packet.variety.trim());
+      setSelectedSeedPacketId(usable[0].packet.id);
+    } else {
+      setSelectedVarietyName(null);
+      setSelectedSeedPacketId(null);
+    }
+  };
+
+  const activePlantingMeta: BedPlantingMeta | undefined = useMemo(() => {
+    if (!selectedVarietyName && !selectedSeedPacketId) return undefined;
+    return {
+      ...(selectedVarietyName ? { varietyName: selectedVarietyName } : {}),
+      ...(selectedSeedPacketId ? { seedPacketId: selectedSeedPacketId } : {})
+    };
+  }, [selectedVarietyName, selectedSeedPacketId]);
   const [hoveredCell, setHoveredCell] = useState<{ x: number; y: number } | null>(null);
   const [inspectingCell, setInspectingCell] = useState<{ x: number; y: number; planting: BedPlantingCell } | null>(
     null
@@ -337,7 +379,9 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
 
   const handleDragStart = (e: React.DragEvent, plant: Plant) => {
     e.dataTransfer.setData('text/plain', plant.id);
-    setSelectedPlant(plant);
+    if (selectedPlant?.id !== plant.id) {
+      handleSelectDockPlant(plant);
+    }
   };
 
   const evaluateGridCell = (c: number, r: number) => {
@@ -364,7 +408,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     const plant = allPlants.find((p) => p.id === plantId) || selectedPlant;
     if (plant) {
       captureUndoSnapshot();
-      onPlantInCell(bed.id, plant, x, y, writeWave);
+      const meta = selectedPlant?.id === plant.id ? activePlantingMeta : undefined;
+      onPlantInCell(bed.id, plant, x, y, writeWave, meta);
       setInspectingCell(null);
     }
   };
@@ -381,7 +426,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
       }
     } else if (selectedPlant) {
       captureUndoSnapshot();
-      onPlantInCell(bed.id, selectedPlant, x, y, writeWave);
+      onPlantInCell(bed.id, selectedPlant, x, y, writeWave, activePlantingMeta);
       setInspectingCell(null);
     } else {
       setInspectingCell(null);
@@ -1166,7 +1211,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
             onPlaceFree={(xCm, yCm) => {
               if (selectedPlant) {
                 captureUndoSnapshot();
-                plantFreeInBed(bed.id, selectedPlant, xCm, yCm, writeWave);
+                plantFreeInBed(bed.id, selectedPlant, xCm, yCm, writeWave, activePlantingMeta);
               }
             }}
             onMovePlant={(plantingId, xCm, yCm) => movePlantInBed(bed.id, plantingId, xCm, yCm)}
@@ -1424,19 +1469,19 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                             data-testid={`canvas_cell_${c}_${r}`}
                             title={
                               planted
-                                ? `${plantedDisplayName}${nodeSpacing?.spacingCm ? ` · ${nodeSpacing.spacingCm} cm` : ''}`
+                                ? `${plantedDisplayName}${planted.varietyName ? ` · ${planted.varietyName}` : ''}${nodeSpacing?.spacingCm ? ` · ${nodeSpacing.spacingCm} cm` : ''}`
                                 : selectedPlant
                                   ? language === 'en'
-                                    ? `Plant ${getLocalizedPlantName(selectedPlant, language)} here`
-                                    : `Istuta siia: ${getLocalizedPlantName(selectedPlant, language)}`
+                                    ? `Plant ${getLocalizedPlantName(selectedPlant, language)}${selectedVarietyName ? ` (${selectedVarietyName})` : ''} here`
+                                    : `Istuta siia: ${getLocalizedPlantName(selectedPlant, language)}${selectedVarietyName ? ` (${selectedVarietyName})` : ''}`
                                   : language === 'en'
                                     ? 'Empty soil slot'
                                     : 'Tühi mullapesa'
                             }
                             aria-label={
                               language === 'en'
-                                ? `Row ${r + 1}, column ${c + 1}: ${planted ? plantedDisplayName : 'Empty soil, ready for planting'}`
-                                : `Rida ${r + 1}, veerg ${c + 1}: ${planted ? plantedDisplayName : 'Tühi muld, valmis istutamiseks'}`
+                                ? `Row ${r + 1}, column ${c + 1}: ${planted ? `${plantedDisplayName}${planted.varietyName ? ` (${planted.varietyName})` : ''}` : 'Empty soil, ready for planting'}`
+                                : `Rida ${r + 1}, veerg ${c + 1}: ${planted ? `${plantedDisplayName}${planted.varietyName ? ` (${planted.varietyName})` : ''}` : 'Tühi muld, valmis istutamiseks'}`
                             }
                             onClick={() => handleCellClick(c, r)}
                             onKeyDown={(e) => handleKeyDown(e, c, r)}
@@ -1510,20 +1555,39 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                                   {plantedDisplayName}
                                 </span>
 
-                                {showSpacingRings && (
+                                {planted.varietyName ? (
                                   <span
-                                    className="kulv-tabular"
+                                    data-testid={`canvas_cell_variety_${c}_${r}`}
                                     style={{
                                       fontSize: '9px',
-                                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                                       fontWeight: 600,
                                       color: '#F5EFE6',
+                                      maxWidth: '92%',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap',
                                       position: 'relative',
                                       zIndex: 1
                                     }}
                                   >
-                                    {perCellCount > 1 ? `×${perCellCount}` : `${nodeSpacing?.spacingCm || 30}cm`}
+                                    {planted.varietyName}
                                   </span>
+                                ) : (
+                                  showSpacingRings && (
+                                    <span
+                                      className="kulv-tabular"
+                                      style={{
+                                        fontSize: '9px',
+                                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                        fontWeight: 600,
+                                        color: '#F5EFE6',
+                                        position: 'relative',
+                                        zIndex: 1
+                                      }}
+                                    >
+                                      {perCellCount > 1 ? `×${perCellCount}` : `${nodeSpacing?.spacingCm || 30}cm`}
+                                    </span>
+                                  )
                                 )}
 
                                 {heatmapActive && cellSynergy && cellSynergy.status !== 'neutral' && (
@@ -1654,7 +1718,9 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                   const familyName = plantInfo?.family || 'Taim';
                   const canonicalFam = CropRotationEngine.normalizeFamily(familyName);
                   const canSwapWithSelected =
-                    Boolean(selectedPlant) && selectedPlant!.id !== inspectingCell.planting.plantId;
+                    Boolean(selectedPlant) &&
+                    (selectedPlant!.id !== inspectingCell.planting.plantId ||
+                      (selectedVarietyName || '') !== (inspectingCell.planting.varietyName || ''));
                   return (
                     <>
                       <div className="flex items-center justify-between gap-2">
@@ -1668,10 +1734,16 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                           <div className="min-w-0">
                             <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
                               {inspectedPlantLabel}
+                              {inspectingCell.planting.varietyName
+                                ? ` · ${inspectingCell.planting.varietyName}`
+                                : ''}
                             </div>
                             <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] truncate">
                               {canonicalFam} · ({inspectingCell.x + 1}, {inspectingCell.y + 1})
                               {plantInfo ? ` · ${plantInfo.spacingCm} cm` : ''}
+                              {inspectingCell.planting.seedPacketId
+                                ? ` · ${language === 'en' ? 'Seed Vault' : 'Seemnevarust'}`
+                                : ''}
                             </div>
                           </div>
                         </div>
@@ -1693,7 +1765,14 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                             data-testid="inspected_cell_swap_btn"
                             onClick={() => {
                               captureUndoSnapshot();
-                              onPlantInCell(bed.id, selectedPlant, inspectingCell.x, inspectingCell.y, writeWave);
+                              onPlantInCell(
+                                bed.id,
+                                selectedPlant,
+                                inspectingCell.x,
+                                inspectingCell.y,
+                                writeWave,
+                                activePlantingMeta
+                              );
                               setInspectingCell(null);
                             }}
                             className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-bold cursor-pointer whitespace-nowrap"
@@ -1701,8 +1780,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                             <ArrowLeftRight size={13} aria-hidden="true" />
                             <span>
                               {language === 'en'
-                                ? `Replace with ${getLocalizedPlantName(selectedPlant, language)}`
-                                : `Asenda: ${getLocalizedPlantName(selectedPlant, language)}`}
+                                ? `Replace with ${getLocalizedPlantName(selectedPlant, language)}${selectedVarietyName ? ` (${selectedVarietyName})` : ''}`
+                                : `Asenda: ${getLocalizedPlantName(selectedPlant, language)}${selectedVarietyName ? ` (${selectedVarietyName})` : ''}`}
                             </span>
                           </button>
                         )}
@@ -1760,11 +1839,19 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         <BedPlantPickerDock
           allPlants={allPlants}
           selectedPlant={selectedPlant}
-          onSelectPlant={setSelectedPlant}
+          onSelectPlant={handleSelectDockPlant}
           onDragStartPlant={handleDragStart}
           bedPlantings={visiblePlantings}
           suggestedCompanions={suggestedCompanions}
           language={language}
+          seedPackets={seedPackets}
+          referenceYear={selectedYear}
+          selectedVarietyName={selectedVarietyName}
+          selectedSeedPacketId={selectedSeedPacketId}
+          onSelectVariety={(varietyName, seedPacketId) => {
+            setSelectedVarietyName(varietyName);
+            setSelectedSeedPacketId(seedPacketId || null);
+          }}
         />
       )}
       </div>
@@ -1873,7 +1960,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         }}
         onPlantCandidate={(plant, x, y) => {
           captureUndoSnapshot();
-          onPlantInCell(bed.id, plant, x, y, writeWave);
+          const meta = selectedPlant?.id === plant.id ? activePlantingMeta : undefined;
+          onPlantInCell(bed.id, plant, x, y, writeWave, meta);
         }}
       />
     </div>

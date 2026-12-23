@@ -69,6 +69,11 @@ interface SeedTransplantShoppingPanelProps {
   initialTab?: SeedPlannerTab;
   tabRequestNonce?: number;
   headingLevel?: 2 | 3 | 4;
+  onPlantInBed?: (
+    plant: Plant,
+    bedId?: string,
+    varietyMeta?: { varietyName?: string; seedPacketId?: string }
+  ) => void;
 }
 
 const BUFFER_OPTIONS: SeedBufferPct[] = [10, 20, 35];
@@ -82,7 +87,8 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
   showScopeToggle = true,
   initialTab = 'ledger',
   tabRequestNonce,
-  headingLevel = 4
+  headingLevel = 4,
+  onPlantInBed
 }) => {
   const isEn = language === 'en';
   const TitleHeading: React.ElementType = headingLevel === 2 ? 'h2' : headingLevel === 3 ? 'h3' : 'h4';
@@ -497,53 +503,60 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
             type="button"
             data-testid="seed_add_packet_btn"
             onClick={() => handleOpenAddPacket()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus size={14} aria-hidden="true" />
             <span>{isEn ? 'Add Packet' : 'Lisa pakk'}</span>
           </button>
 
-          <button
-            type="button"
-            data-testid="seed_copy_list_btn"
-            disabled={reconciled.items.length === 0 && customItems.length === 0}
-            onClick={handleCopyList}
-            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45"
+          {/* Compact secondary export utility strip */}
+          <div
+            role="group"
+            aria-label={isEn ? 'Export and print' : 'Ekspordi ja prindi'}
+            className="inline-flex items-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/45 divide-x divide-[var(--kulv-border,#C9BFA9)]/70 overflow-hidden kulv-no-print"
           >
-            {copyState === 'copied' ? (
-              <>
-                <Check size={14} className="text-[var(--kulv-primary,#385A40)]" aria-hidden="true" />
-                <span>{isEn ? 'Copied' : 'Kopeeritud'}</span>
-              </>
-            ) : (
-              <>
-                <ClipboardList size={14} aria-hidden="true" />
-                <span>{isEn ? 'Copy List' : 'Kopeeri'}</span>
-              </>
-            )}
-          </button>
+            <button
+              type="button"
+              data-testid="seed_copy_list_btn"
+              disabled={reconciled.items.length === 0 && customItems.length === 0}
+              onClick={handleCopyList}
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[44px] sm:min-h-[38px] border-none bg-transparent text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45"
+            >
+              {copyState === 'copied' ? (
+                <>
+                  <Check size={14} className="text-[var(--kulv-primary,#385A40)]" aria-hidden="true" />
+                  <span>{isEn ? 'Copied' : 'Kopeeritud'}</span>
+                </>
+              ) : (
+                <>
+                  <ClipboardList size={14} aria-hidden="true" />
+                  <span>{isEn ? 'Copy List' : 'Kopeeri'}</span>
+                </>
+              )}
+            </button>
 
-          <button
-            type="button"
-            data-testid="seed_download_csv_btn"
-            disabled={viewTab === 'vault' ? packets.length === 0 : reconciled.items.length === 0 && customItems.length === 0}
-            onClick={handleDownloadCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 kulv-no-print"
-          >
-            <Download size={14} aria-hidden="true" />
-            <span>{isEn ? 'CSV' : 'CSV'}</span>
-          </button>
+            <button
+              type="button"
+              data-testid="seed_download_csv_btn"
+              disabled={viewTab === 'vault' ? packets.length === 0 : reconciled.items.length === 0 && customItems.length === 0}
+              onClick={handleDownloadCsv}
+              className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[44px] sm:min-h-[38px] border-none bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45"
+            >
+              <Download size={14} aria-hidden="true" />
+              <span>CSV</span>
+            </button>
 
-          <button
-            type="button"
-            data-testid="seed_print_list_btn"
-            disabled={reconciled.items.length === 0 && customItems.length === 0 && packets.length === 0}
-            onClick={handlePrintShoppingList}
-            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 kulv-no-print"
-          >
-            <Printer size={14} aria-hidden="true" />
-            <span>{isEn ? 'Print' : 'Prindi'}</span>
-          </button>
+            <button
+              type="button"
+              data-testid="seed_print_list_btn"
+              disabled={reconciled.items.length === 0 && customItems.length === 0 && packets.length === 0}
+              onClick={handlePrintShoppingList}
+              className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[44px] sm:min-h-[38px] border-none bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45"
+            >
+              <Printer size={14} aria-hidden="true" />
+              <span>{isEn ? 'Print' : 'Prindi'}</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1315,6 +1328,9 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
           onOpenEditPacket={handleOpenEditPacket}
           viabilityToneClass={viabilityToneClass}
           showNotice={showNotice}
+          beds={allBeds}
+          allPlants={allPlants}
+          onPlantInBed={onPlantInBed}
         />
       )}
 

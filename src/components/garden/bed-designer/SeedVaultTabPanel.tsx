@@ -1,7 +1,28 @@
-import React from 'react';
-import { Edit3, Minus, Plus, Search, ShoppingCart, Trash2, X } from 'lucide-react';
-import type { CustomShoppingCategory, SeedPacket, SeedViabilityStatus } from '../../../types';
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  Edit3,
+  Minus,
+  Plus,
+  Search,
+  ShoppingCart,
+  Sprout,
+  Trash2,
+  Warehouse,
+  X
+} from 'lucide-react';
+import type {
+  CustomShoppingCategory,
+  GardenBed,
+  Plant,
+  SeedPacket,
+  SeedViabilityStatus
+} from '../../../types';
 import type { PacketViabilityInfo } from '../../../logic/seedInventoryEngine';
+import {
+  getPacketBedPlacements,
+  resolvePacketCatalogPlant
+} from '../../../logic/seedToBedLinker';
 import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 
 export type VaultViabilityFilter = 'all' | 'fresh' | 'low_stock' | 'expiring_soon' | 'expired';
@@ -34,6 +55,13 @@ export interface SeedVaultTabPanelProps {
   onOpenEditPacket: (packet: SeedPacket) => void;
   viabilityToneClass: (status: SeedViabilityStatus) => string;
   showNotice: (message: string) => void;
+  beds?: GardenBed[];
+  allPlants?: Plant[];
+  onPlantInBed?: (
+    plant: Plant,
+    bedId?: string,
+    varietyMeta?: { varietyName?: string; seedPacketId?: string }
+  ) => void;
 }
 
 const FOCUS_RING =
@@ -56,11 +84,75 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
   onOpenAddPacket,
   onOpenEditPacket,
   viabilityToneClass,
-  showNotice
+  showNotice,
+  beds = [],
+  allPlants = [],
+  onPlantInBed
 }) => {
+  const [choosingBedForPacketId, setChoosingBedForPacketId] = useState<string | null>(null);
+
+  const packetContextById = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        resolvedPlant: Plant | null;
+        placements: ReturnType<typeof getPacketBedPlacements>;
+      }
+    >();
+    for (const { packet } of filteredVaultPackets) {
+      const resolvedPlant = resolvePacketCatalogPlant(packet, allPlants);
+      const placements = getPacketBedPlacements(packet, beds, allPlants);
+      map.set(packet.id, { resolvedPlant, placements });
+    }
+    return map;
+  }, [filteredVaultPackets, beds, allPlants]);
+
+  const unplantedUsableCount = useMemo(() => {
+    let count = 0;
+    for (const { packet, viability } of filteredVaultPackets) {
+      if (!viability.isUsable || packet.packetsRemaining <= 0) continue;
+      const ctx = packetContextById.get(packet.id);
+      if (ctx?.resolvedPlant && ctx.placements.length === 0) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [filteredVaultPackets, packetContextById]);
+
+  const getOrderedBedsForPlant = (plant: Plant): GardenBed[] => {
+    if (!plant.isGreenhouseCrop) return beds;
+    return [...beds].sort((a, b) => {
+      const aGh = a.type === 'greenhouse' || a.coverType === 'greenhouse' ? 0 : 1;
+      const bGh = b.type === 'greenhouse' || b.coverType === 'greenhouse' ? 0 : 1;
+      return aGh - bGh;
+    });
+  };
+
+  const handlePlantPacketClick = (packet: SeedPacket, resolvedPlant: Plant) => {
+    if (!onPlantInBed) return;
+    if (beds.length <= 1) {
+      setChoosingBedForPacketId(null);
+      onPlantInBed(resolvedPlant, beds[0]?.id, {
+        varietyName: packet.variety?.trim() || undefined,
+        seedPacketId: packet.id
+      });
+      return;
+    }
+    setChoosingBedForPacketId((prev) => (prev === packet.id ? null : packet.id));
+  };
+
+  const handleChooseBedForPacket = (packet: SeedPacket, resolvedPlant: Plant, bedId: string) => {
+    if (!onPlantInBed) return;
+    setChoosingBedForPacketId(null);
+    onPlantInBed(resolvedPlant, bedId, {
+      varietyName: packet.variety?.trim() || undefined,
+      seedPacketId: packet.id
+    });
+  };
+
   return (
     <div data-testid="seed_vault_view" className="flex flex-col">
-      {/* Vault search & viability filter bar */}
+      {/* Streamlined Vault search & viability filter bar */}
       <div className="px-3.5 py-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/60 flex items-center justify-between gap-2.5 flex-wrap bg-[var(--kulv-bg,#FAF6ED)]/40">
         <div className="flex items-center gap-1.5 flex-wrap">
           {(
@@ -121,7 +213,7 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
                       : 'Kõik vähese varuga ja aegunud seemned on juba ostunimekirjas.'
                 );
               }}
-              className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${FOCUS_RING}`}
+              className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)] cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${FOCUS_RING}`}
             >
               <ShoppingCart size={13} aria-hidden="true" />
               <span>
@@ -158,6 +250,21 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
         </div>
       </div>
 
+      {/* Quiet contextual readiness cue when owned packets are waiting to be planted */}
+      {onPlantInBed && unplantedUsableCount > 0 && (
+        <div
+          data-testid="vault_unplanted_cue"
+          className="px-3.5 py-2 border-b border-[var(--kulv-border,#C9BFA9)]/50 bg-[var(--kulv-surface,#FFFDF8)] text-xs text-[var(--kulv-text-muted,#5F675A)] flex items-center gap-2"
+        >
+          <Sprout size={14} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+          <span>
+            {isEn
+              ? `${unplantedUsableCount} usable seed ${unplantedUsableCount === 1 ? 'packet is' : 'packets are'} not placed in a bed yet — tap Plant in bed to jump straight into a bed ready to place.`
+              : `${unplantedUsableCount} kasutusvalmis ${unplantedUsableCount === 1 ? 'seemnepakk ootab' : 'seemnepakki ootab'} peenrasse paigutamist — vali „Istuta peenrasse“, et sort otse mullapesale panna.`}
+          </span>
+        </div>
+      )}
+
       {filteredVaultPackets.length === 0 ? (
         <div
           data-testid="seed_vault_empty_state"
@@ -166,8 +273,8 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
           <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] max-w-md">
             {packets.length === 0
               ? isEn
-                ? 'Your Seed Vault is empty. Add your seed packets to track germination longevity and automatically subtract usable stock from your shopping list.'
-                : 'Sinu seemnevaru on tühi. Lisa olemasolevad seemnepakid, et jälgida idanevust ja arvutada täpne ostunimekiri.'
+                ? 'Your Seed Vault is empty. Add your seed packets to track germination longevity and jump straight into planting them in your beds.'
+                : 'Sinu seemnevaru on tühi. Lisa olemasolevad seemnepakid, et jälgida idanevust ja paigutada sordid otse peenardesse.'
               : isEn
                 ? 'No seed packets match the current search or viability filter.'
                 : 'Valitud otsingu või filtriga seemnepakke ei leitud.'}
@@ -200,7 +307,7 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
             <table className="w-full text-xs border-collapse">
               <thead>
                 <tr className="border-b border-[var(--kulv-border,#C9BFA9)]/70 text-[11px] text-[var(--kulv-text-muted,#5F675A)] text-left">
-                  <th className="py-2 pr-2 font-semibold">{isEn ? 'Crop & Variety' : 'Taim ja sort'}</th>
+                  <th className="py-2 pr-2 font-semibold">{isEn ? 'Crop, Variety & Beds' : 'Taim, sort ja peenrad'}</th>
                   <th className="py-2 px-2 font-semibold">{isEn ? 'Viability' : 'Idanevus'}</th>
                   <th className="py-2 px-2 font-semibold text-right">{isEn ? 'Expiry' : 'Säilivus'}</th>
                   <th className="py-2 px-2 font-semibold text-right">{isEn ? 'Packets' : 'Pakke'}</th>
@@ -210,111 +317,196 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
               <tbody className="divide-y divide-[var(--kulv-border,#C9BFA9)]/40">
                 {filteredVaultPackets.map(({ packet, viability }) => {
                   const cropLabel = isEn && packet.cropNameEn ? packet.cropNameEn : packet.cropName;
+                  const ctx = packetContextById.get(packet.id);
+                  const resolvedPlant = ctx?.resolvedPlant || null;
+                  const placements = ctx?.placements || [];
+                  const canPlant = Boolean(
+                    onPlantInBed && resolvedPlant && viability.isUsable && packet.packetsRemaining > 0
+                  );
+                  const isChoosingBed = choosingBedForPacketId === packet.id && resolvedPlant !== null;
+
                   return (
-                    <tr key={packet.id} data-testid={`vault_row_${packet.id}`}>
-                      <td className="py-2.5 pr-2 text-[var(--kulv-text,#2A2E24)]">
-                        <div className="font-bold flex items-center gap-1.5">
-                          <BotanicalPlantIcon plantId={packet.plantId} plantName={packet.cropName} size={18} ariaHidden />
-                          <span>
-                            {cropLabel}
-                            {packet.variety ? ` · ${packet.variety}` : ''}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                          {[packet.brand, packet.storageLocation, packet.notes]
-                            .filter(Boolean)
-                            .join(' · ') || (isEn ? 'Stored in vault' : 'Seemnevarus')}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-2 whitespace-nowrap">
-                        <div className={viabilityToneClass(viability.status)}>
-                          {isEn ? viability.labelEn : viability.labelEt}
-                        </div>
-                        <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                          ~{viability.estimatedGerminationPct}% · {packet.seedsPerPacket}/{isEn ? 'pkt' : 'pk'}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] whitespace-nowrap">
-                        <div className="font-semibold">{packet.expiryYear}</div>
-                        <div className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
-                          {isEn ? 'Bought' : 'Ostetud'} {packet.purchaseYear}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-2 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            aria-label={isEn ? `Use one packet of ${cropLabel}` : `Vähenda pakke: ${cropLabel}`}
-                            data-testid={`vault_dec_${packet.id}`}
-                            disabled={packet.packetsRemaining <= 0}
-                            onClick={() => {
-                              onAdjustPacketCount(packet.id, -1);
-                              const remaining = Math.max(0, packet.packetsRemaining - 1);
-                              showNotice(
-                                isEn
-                                  ? `${cropLabel}: ${remaining} packet${remaining === 1 ? '' : 's'} left in vault.`
-                                  : `${cropLabel}: seemnevarus alles ${remaining} ${remaining === 1 ? 'pakk' : 'pakki'}.`
-                              );
-                            }}
-                            className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${FOCUS_RING}`}
-                          >
-                            <Minus size={13} aria-hidden="true" />
-                          </button>
-                          <span
-                            data-testid={`vault_qty_${packet.id}`}
-                            className="min-w-[2rem] text-center font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]"
-                          >
-                            {packet.packetsRemaining}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label={isEn ? `Add one packet of ${cropLabel}` : `Lisa pakk: ${cropLabel}`}
-                            data-testid={`vault_inc_${packet.id}`}
-                            onClick={() => {
-                              onAdjustPacketCount(packet.id, 1);
-                              const nextCount = packet.packetsRemaining + 1;
-                              showNotice(
-                                isEn
-                                  ? `${cropLabel}: ${nextCount} packet${nextCount === 1 ? '' : 's'} in vault.`
-                                  : `${cropLabel}: seemnevarus nüüd ${nextCount} ${nextCount === 1 ? 'pakk' : 'pakki'}.`
-                              );
-                            }}
-                            className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer ${FOCUS_RING}`}
-                          >
-                            <Plus size={13} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </td>
-                      <td className="py-2.5 pl-2 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            aria-label={isEn ? `Edit ${cropLabel}` : `Muuda: ${cropLabel}`}
-                            data-testid={`vault_edit_${packet.id}`}
-                            onClick={() => onOpenEditPacket(packet)}
-                            className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer ${FOCUS_RING}`}
-                          >
-                            <Edit3 size={14} aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={isEn ? `Delete ${cropLabel}` : `Kustuta: ${cropLabel}`}
-                            data-testid={`vault_delete_${packet.id}`}
-                            onClick={() => {
-                              onDeletePacket(packet.id);
-                              showNotice(
-                                isEn
-                                  ? `Removed ${cropLabel} from Seed Vault.`
-                                  : `Eemaldatud seemnevarust: ${cropLabel}.`
-                              );
-                            }}
-                            className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] cursor-pointer transition-colors ${FOCUS_RING}`}
-                          >
-                            <Trash2 size={14} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                    <React.Fragment key={packet.id}>
+                      <tr data-testid={`vault_row_${packet.id}`}>
+                        <td className="py-2.5 pr-2 text-[var(--kulv-text,#2A2E24)]">
+                          <div className="font-bold flex items-center gap-1.5">
+                            <BotanicalPlantIcon plantId={packet.plantId} plantName={packet.cropName} size={18} ariaHidden />
+                            <span>
+                              {cropLabel}
+                              {packet.variety ? ` · ${packet.variety}` : ''}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] flex items-center gap-1.5 flex-wrap mt-0.5">
+                            {placements.length > 0 ? (
+                              <span
+                                data-testid={`vault_placement_status_${packet.id}`}
+                                className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
+                              >
+                                {isEn ? 'In bed' : 'Plaanis'}:{' '}
+                                {placements.map((p) => `${p.bedName} (${p.count})`).join(', ')}
+                              </span>
+                            ) : resolvedPlant ? (
+                              <span data-testid={`vault_placement_status_${packet.id}`}>
+                                {isEn ? 'Not in a bed yet' : 'Peenrasse määramata'}
+                              </span>
+                            ) : null}
+                            {[packet.brand, packet.storageLocation].filter(Boolean).length > 0 && (
+                              <>
+                                {resolvedPlant && <span aria-hidden="true">·</span>}
+                                <span>
+                                  {[packet.brand, packet.storageLocation].filter(Boolean).join(' · ')}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2 whitespace-nowrap">
+                          <div className={viabilityToneClass(viability.status)}>
+                            {isEn ? viability.labelEn : viability.labelEt}
+                          </div>
+                          <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                            ~{viability.estimatedGerminationPct}% · {packet.seedsPerPacket}/{isEn ? 'pkt' : 'pk'}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] whitespace-nowrap">
+                          <div className="font-semibold">{packet.expiryYear}</div>
+                          <div className="text-[10px] text-[var(--kulv-text-muted,#5F675A)]">
+                            {isEn ? 'Bought' : 'Ostetud'} {packet.purchaseYear}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              aria-label={isEn ? `Use one packet of ${cropLabel}` : `Vähenda pakke: ${cropLabel}`}
+                              data-testid={`vault_dec_${packet.id}`}
+                              disabled={packet.packetsRemaining <= 0}
+                              onClick={() => {
+                                onAdjustPacketCount(packet.id, -1);
+                                const remaining = Math.max(0, packet.packetsRemaining - 1);
+                                showNotice(
+                                  isEn
+                                    ? `${cropLabel}: ${remaining} packet${remaining === 1 ? '' : 's'} left in vault.`
+                                    : `${cropLabel}: seemnevarus alles ${remaining} ${remaining === 1 ? 'pakk' : 'pakki'}.`
+                                );
+                              }}
+                              className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${FOCUS_RING}`}
+                            >
+                              <Minus size={13} aria-hidden="true" />
+                            </button>
+                            <span
+                              data-testid={`vault_qty_${packet.id}`}
+                              className="min-w-[2rem] text-center font-mono tabular-nums font-bold text-[var(--kulv-text,#2A2E24)]"
+                            >
+                              {packet.packetsRemaining}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={isEn ? `Add one packet of ${cropLabel}` : `Lisa pakk: ${cropLabel}`}
+                              data-testid={`vault_inc_${packet.id}`}
+                              onClick={() => {
+                                onAdjustPacketCount(packet.id, 1);
+                                const nextCount = packet.packetsRemaining + 1;
+                                showNotice(
+                                  isEn
+                                    ? `${cropLabel}: ${nextCount} packet${nextCount === 1 ? '' : 's'} in vault.`
+                                    : `${cropLabel}: seemnevarus nüüd ${nextCount} ${nextCount === 1 ? 'pakk' : 'pakki'}.`
+                                );
+                              }}
+                              className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer ${FOCUS_RING}`}
+                            >
+                              <Plus size={13} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                        <td className="py-2.5 pl-2 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            {canPlant && resolvedPlant && (
+                              <button
+                                type="button"
+                                data-testid={`vault_plant_bed_${packet.id}`}
+                                aria-expanded={beds.length > 1 ? isChoosingBed : undefined}
+                                onClick={() => handlePlantPacketClick(packet, resolvedPlant)}
+                                className={`min-h-[44px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${FOCUS_RING} ${
+                                  isChoosingBed
+                                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                                    : 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)]/80 hover:bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)] hover:text-[var(--kulv-button-text,#FFFFFF)]'
+                                }`}
+                              >
+                                <span>{isEn ? 'Plant in bed' : 'Istuta peenrasse'}</span>
+                                <ArrowRight size={13} aria-hidden="true" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              aria-label={isEn ? `Edit ${cropLabel}` : `Muuda: ${cropLabel}`}
+                              data-testid={`vault_edit_${packet.id}`}
+                              onClick={() => onOpenEditPacket(packet)}
+                              className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] cursor-pointer ${FOCUS_RING}`}
+                            >
+                              <Edit3 size={14} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={isEn ? `Delete ${cropLabel}` : `Kustuta: ${cropLabel}`}
+                              data-testid={`vault_delete_${packet.id}`}
+                              onClick={() => {
+                                onDeletePacket(packet.id);
+                                showNotice(
+                                  isEn
+                                    ? `Removed ${cropLabel} from Seed Vault.`
+                                    : `Eemaldatud seemnevarust: ${cropLabel}.`
+                                );
+                              }}
+                              className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-danger-text,#8C1D18)] cursor-pointer transition-colors ${FOCUS_RING}`}
+                            >
+                              <Trash2 size={14} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+
+                      {/* Inline Bed Picker Row when gardener has 2+ beds */}
+                      {isChoosingBed && resolvedPlant && (
+                        <tr data-testid={`vault_bed_chooser_${packet.id}`} className="bg-[var(--kulv-bg,#FAF6ED)]/85">
+                          <td colSpan={5} className="px-3 py-2.5">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                                  {isEn
+                                    ? `Choose bed for ${cropLabel}${packet.variety ? ` (${packet.variety})` : ''}:`
+                                    : `Vali peenar (${cropLabel}${packet.variety ? ` · ${packet.variety}` : ''}):`}
+                                </span>
+                                {getOrderedBedsForPlant(resolvedPlant).map((bed) => {
+                                  const isGh = bed.type === 'greenhouse' || bed.coverType === 'greenhouse';
+                                  return (
+                                    <button
+                                      key={bed.id}
+                                      type="button"
+                                      data-testid={`vault_choose_bed_${packet.id}_${bed.id}`}
+                                      onClick={() => handleChooseBedForPacket(packet, resolvedPlant, bed.id)}
+                                      className={`min-h-[40px] px-3 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/70 bg-[var(--kulv-surface,#FFFDF8)] hover:bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${FOCUS_RING}`}
+                                    >
+                                      {isGh && <Warehouse size={12} aria-hidden="true" />}
+                                      <span>{bed.name}</span>
+                                      <ArrowRight size={12} aria-hidden="true" />
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setChoosingBedForPacketId(null)}
+                                aria-label={isEn ? 'Cancel bed selection' : 'Sulge peenra valik'}
+                                className={`min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-md border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer ${FOCUS_RING}`}
+                              >
+                                <X size={14} aria-hidden="true" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
                   );
                 })}
               </tbody>
@@ -325,6 +517,14 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
           <div className="md:hidden divide-y divide-[var(--kulv-border,#C9BFA9)]/60">
             {filteredVaultPackets.map(({ packet, viability }) => {
               const cropLabel = isEn && packet.cropNameEn ? packet.cropNameEn : packet.cropName;
+              const ctx = packetContextById.get(packet.id);
+              const resolvedPlant = ctx?.resolvedPlant || null;
+              const placements = ctx?.placements || [];
+              const canPlant = Boolean(
+                onPlantInBed && resolvedPlant && viability.isUsable && packet.packetsRemaining > 0
+              );
+              const isChoosingBed = choosingBedForPacketId === packet.id && resolvedPlant !== null;
+
               return (
                 <div
                   key={packet.id}
@@ -335,7 +535,7 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
                     <div className="min-w-0">
                       <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] flex items-center gap-1.5">
                         <BotanicalPlantIcon plantId={packet.plantId} plantName={packet.cropName} size={18} ariaHidden />
-                        <span>
+                        <span className="truncate">
                           {cropLabel}
                           {packet.variety ? ` · ${packet.variety}` : ''}
                         </span>
@@ -349,6 +549,18 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
                           {isEn ? 'Best before' : 'Kuni'} {packet.expiryYear}
                         </span>
                       </div>
+                      {resolvedPlant && (
+                        <div className="text-xs mt-0.5 text-[var(--kulv-text-muted,#5F675A)]">
+                          {placements.length > 0 ? (
+                            <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                              {isEn ? 'In bed' : 'Plaanis'}:{' '}
+                              {placements.map((p) => `${p.bedName} (${p.count})`).join(', ')}
+                            </span>
+                          ) : (
+                            <span>{isEn ? 'Not in a bed yet' : 'Peenrasse määramata'}</span>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1 shrink-0">
@@ -378,10 +590,28 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
-                      {[packet.brand, packet.storageLocation].filter(Boolean).join(' · ')}
-                    </span>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    {canPlant && resolvedPlant ? (
+                      <button
+                        type="button"
+                        data-testid={`vault_mobile_plant_bed_${packet.id}`}
+                        aria-expanded={beds.length > 1 ? isChoosingBed : undefined}
+                        onClick={() => handlePlantPacketClick(packet, resolvedPlant)}
+                        className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${FOCUS_RING} ${
+                          isChoosingBed
+                            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                            : 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
+                        }`}
+                      >
+                        <span>{isEn ? 'Plant in bed' : 'Istuta peenrasse'}</span>
+                        <ArrowRight size={14} aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <span className="text-xs text-[var(--kulv-text-muted,#5F675A)] truncate">
+                        {[packet.brand, packet.storageLocation].filter(Boolean).join(' · ')}
+                      </span>
+                    )}
+
                     <div className="inline-flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
@@ -421,6 +651,35 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
                       </button>
                     </div>
                   </div>
+
+                  {/* Mobile inline bed chooser when gardener has 2+ beds */}
+                  {isChoosingBed && resolvedPlant && (
+                    <div
+                      data-testid={`vault_mobile_bed_chooser_${packet.id}`}
+                      className="pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/60 flex flex-col gap-1.5"
+                    >
+                      <div className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                        {isEn ? 'Choose a bed to open:' : 'Vali peenar istutamiseks:'}
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {getOrderedBedsForPlant(resolvedPlant).map((bed) => {
+                          const isGh = bed.type === 'greenhouse' || bed.coverType === 'greenhouse';
+                          return (
+                            <button
+                              key={bed.id}
+                              type="button"
+                              onClick={() => handleChooseBedForPacket(packet, resolvedPlant, bed.id)}
+                              className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${FOCUS_RING}`}
+                            >
+                              {isGh && <Warehouse size={13} aria-hidden="true" />}
+                              <span>{bed.name}</span>
+                              <ArrowRight size={13} aria-hidden="true" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}

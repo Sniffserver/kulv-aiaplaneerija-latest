@@ -212,8 +212,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                   className="font-serif-display m-0 text-lg font-bold text-[var(--kulv-text,#2A2E24)] truncate"
                 >
                   {cell
-                    ? resolvePlantDisplayName(cell.plantId, cell.plantName, allPlants, isEn ? 'en' : 'et') ||
-                      (isEn ? 'Planted crop' : 'Istutatud taim')
+                    ? `${resolvePlantDisplayName(cell.plantId, cell.plantName, allPlants, isEn ? 'en' : 'et') || (isEn ? 'Planted crop' : 'Istutatud taim')}${cell.varietyName ? ` · ${cell.varietyName}` : ''}`
                     : isEn
                       ? 'Empty planting cell'
                       : 'Tühi istutuslahter'}
@@ -223,6 +222,7 @@ export const MobileCellSheet: React.FC<MobileCellSheetProps> = ({
                   {isEn
                     ? `Col ${coords.x + 1}, Row ${coords.y + 1}`
                     : `Veerg ${coords.x + 1}, Rida ${coords.y + 1}`}
+                  {cell?.seedPacketId ? ` · ${isEn ? 'From Seed Vault' : 'Seemnevarust'}` : ''}
                 </div>
               </div>
             </div>

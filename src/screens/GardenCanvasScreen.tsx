@@ -48,7 +48,13 @@ interface GardenCanvasScreenProps {
   onOpenBinder?: () => void;
   bedFocusRequest?: { bedId: string; nonce: number } | null;
   rotationFocusRequest?: { bedId?: string; nonce: number } | null;
-  bedPlantFocusRequest?: { bedId?: string; plantId: string; nonce: number } | null;
+  bedPlantFocusRequest?: {
+    bedId?: string;
+    plantId: string;
+    varietyName?: string;
+    seedPacketId?: string;
+    nonce: number;
+  } | null;
   onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
   sampleGardenMode?: boolean;
   onExitSampleGarden?: () => void;
@@ -95,6 +101,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
   const [selectedBedId, setSelectedBedId] = useState<string>(() => beds[0]?.id || '');
   const [drawerInitialTab, setDrawerInitialTab] = useState<'layout' | 'arrange' | 'agronomy'>('layout');
   const [drawerInitialPlantId, setDrawerInitialPlantId] = useState<string | null>(null);
+  const [drawerInitialVarietyName, setDrawerInitialVarietyName] = useState<string | null>(null);
+  const [drawerInitialSeedPacketId, setDrawerInitialSeedPacketId] = useState<string | null>(null);
   const [bedToDelete, setBedToDelete] = useState<GardenBed | null>(null);
   const [presetAddedNotice, setPresetAddedNotice] = useState<string | null>(null);
   const presetNoticeTimerRef = useRef<number | null>(null);
@@ -122,6 +130,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     }
     setDrawerInitialTab('layout');
     setDrawerInitialPlantId(bedPlantFocusRequest.plantId);
+    setDrawerInitialVarietyName(bedPlantFocusRequest.varietyName || null);
+    setDrawerInitialSeedPacketId(bedPlantFocusRequest.seedPacketId || null);
     setIsBedDrawerOpen(true);
   }, [bedPlantFocusRequest]);
 
@@ -132,6 +142,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     setStoreSelectedEntityId(bedFocusRequest.bedId);
     setDrawerInitialTab('layout');
     setDrawerInitialPlantId(null);
+    setDrawerInitialVarietyName(null);
+    setDrawerInitialSeedPacketId(null);
     setIsBedDrawerOpen(true);
   }, [bedFocusRequest, setStoreSelectedEntityId]);
 
@@ -210,6 +222,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     setSelectedBedId(bedId);
     setDrawerInitialTab('layout');
     setDrawerInitialPlantId(null);
+    setDrawerInitialVarietyName(null);
+    setDrawerInitialSeedPacketId(null);
     setIsBedDrawerOpen(true);
   };
 
@@ -217,6 +231,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
     setSelectedBedId(bedId);
     setDrawerInitialTab('arrange');
     setDrawerInitialPlantId(null);
+    setDrawerInitialVarietyName(null);
+    setDrawerInitialSeedPacketId(null);
     setIsBedDrawerOpen(true);
   };
 
@@ -673,6 +689,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             onRemoveFromCell={removePlantFromBed}
             initialDesignerTab={drawerInitialTab}
             initialPlantId={drawerInitialPlantId}
+            initialVarietyName={drawerInitialVarietyName}
+            initialSeedPacketId={drawerInitialSeedPacketId}
             isSampleMode={sampleGardenMode}
             language={language}
           />

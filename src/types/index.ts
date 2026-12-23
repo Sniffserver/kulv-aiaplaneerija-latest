@@ -57,12 +57,19 @@ export type HarvestQuality = 'excellent' | 'good' | 'fair' | 'poor';
 export type SeasonWave = 'spring' | 'summer' | 'autumn';
 export type SeasonWaveFilter = 'all' | SeasonWave;
 
+export interface BedPlantingMeta {
+  varietyName?: string;
+  seedPacketId?: string;
+}
+
 export interface BedPlantingCell {
   id: string;
   bedId: string;
   plantId: string;
   plantName: string;
   plantIcon: string;
+  varietyName?: string;
+  seedPacketId?: string;
   gridX: number;
   gridY: number;
   year: number;

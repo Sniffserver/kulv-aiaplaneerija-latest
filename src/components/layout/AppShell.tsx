@@ -535,6 +535,8 @@ export const AppShell: React.FC = () => {
   const [bedPlantFocusRequest, setBedPlantFocusRequest] = useState<{
     bedId?: string;
     plantId: string;
+    varietyName?: string;
+    seedPacketId?: string;
     nonce: number;
   } | null>(null);
   const [calendarSeedFocusRequest, setCalendarSeedFocusRequest] = useState<{
@@ -566,7 +568,11 @@ export const AppShell: React.FC = () => {
   );
 
   const openPlantInBed = useCallback(
-    (plant: Plant, bedId?: string) => {
+    (
+      plant: Plant,
+      bedId?: string,
+      varietyMeta?: { varietyName?: string; seedPacketId?: string }
+    ) => {
       setSelectedPlantDetail(null);
       navigateTo('garden');
       if (!bedId && beds.length === 0) {
@@ -576,6 +582,8 @@ export const AppShell: React.FC = () => {
       setBedPlantFocusRequest({
         bedId: bedId || beds[0]?.id,
         plantId: plant.id,
+        ...(varietyMeta?.varietyName ? { varietyName: varietyMeta.varietyName } : {}),
+        ...(varietyMeta?.seedPacketId ? { seedPacketId: varietyMeta.seedPacketId } : {}),
         nonce: Date.now()
       });
     },
@@ -1114,6 +1122,7 @@ export const AppShell: React.FC = () => {
                   weeklyFocusRequest={calendarWeeklyFocusRequest}
                   careFocusRequest={calendarCareFocusRequest}
                   sampleGardenMode={sampleGardenMode}
+                  onPlantInBed={openPlantInBed}
                 />
               )}
 

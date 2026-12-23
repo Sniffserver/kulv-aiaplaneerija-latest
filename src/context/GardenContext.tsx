@@ -7,6 +7,7 @@ import {
   AppSettings,
   WeatherInfo,
   BedPlantingCell,
+  BedPlantingMeta,
   GardenBackup,
   YardPlan,
   GardenEntity,
@@ -136,11 +137,25 @@ interface GardenContextType {
   duplicateBed: (bedId: string) => string | null;
   deleteBed: (bedId: string) => void;
   updateBedRotationPlan: (bedId: string, plan: RotationCyclePlan) => void;
-  plantInBed: (bedId: string, plant: Plant, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
+  plantInBed: (
+    bedId: string,
+    plant: Plant,
+    gridX: number,
+    gridY: number,
+    seasonWave?: SeasonWave,
+    meta?: BedPlantingMeta
+  ) => void;
   removePlantFromBed: (bedId: string, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
   setBedLayoutMode: (bedId: string, mode: BedLayoutMode, nextPlantings?: BedPlantingCell[]) => void;
   replaceBedPlantings: (bedId: string, plantings: BedPlantingCell[], layoutMode?: BedLayoutMode) => void;
-  plantFreeInBed: (bedId: string, plant: Plant, xCm: number, yCm: number, seasonWave?: SeasonWave) => void;
+  plantFreeInBed: (
+    bedId: string,
+    plant: Plant,
+    xCm: number,
+    yCm: number,
+    seasonWave?: SeasonWave,
+    meta?: BedPlantingMeta
+  ) => void;
   movePlantInBed: (bedId: string, plantingId: string, xCm: number, yCm: number) => void;
   removePlantById: (bedId: string, plantingId: string) => void;
   addPlant: (

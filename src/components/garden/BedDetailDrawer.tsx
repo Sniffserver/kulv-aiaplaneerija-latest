@@ -1,5 +1,5 @@
 import React, { useMemo, useRef } from 'react';
-import { GardenBed, Plant, SeasonWave } from '../../types';
+import { BedPlantingMeta, GardenBed, Plant, SeasonWave } from '../../types';
 import { InteractiveGardenCanvas } from '../InteractiveGardenCanvas';
 import { YardPresetArtwork } from './YardPresetArtwork';
 import { X, Plus, Trash2, Sun, Copy, Compass } from 'lucide-react';
@@ -23,10 +23,19 @@ interface BedDetailDrawerProps {
   onRequestDeleteBed: (bed: GardenBed) => void;
   onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
   allPlants: Plant[];
-  onPlantInCell: (bedId: string, plant: Plant, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
+  onPlantInCell: (
+    bedId: string,
+    plant: Plant,
+    gridX: number,
+    gridY: number,
+    seasonWave?: SeasonWave,
+    meta?: BedPlantingMeta
+  ) => void;
   onRemoveFromCell: (bedId: string, gridX: number, gridY: number, seasonWave?: SeasonWave) => void;
   initialDesignerTab?: 'layout' | 'arrange' | 'agronomy';
   initialPlantId?: string | null;
+  initialVarietyName?: string | null;
+  initialSeedPacketId?: string | null;
   isSampleMode?: boolean;
   language: 'et' | 'en';
 }
@@ -46,6 +55,8 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
   onRemoveFromCell,
   initialDesignerTab,
   initialPlantId,
+  initialVarietyName,
+  initialSeedPacketId,
   isSampleMode = false,
   language
 }) => {
@@ -329,6 +340,8 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
               onDuplicateBed={!isSampleMode && onDuplicateBed ? () => onDuplicateBed(currentBed.id) : undefined}
               initialDesignerTab={initialDesignerTab}
               initialPlantId={initialPlantId}
+              initialVarietyName={initialVarietyName}
+              initialSeedPacketId={initialSeedPacketId}
             />
           ) : (
             <div className="kulv-organic-enter rounded-2xl border border-dashed border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-5 py-8 text-center flex flex-col items-center justify-center gap-2.5">

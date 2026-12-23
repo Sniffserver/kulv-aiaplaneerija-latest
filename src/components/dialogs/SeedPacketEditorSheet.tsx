@@ -7,6 +7,7 @@ import {
   evaluatePacketViability,
   getDefaultSeedLongevityYears
 } from '../../logic/seedInventoryEngine';
+import { getEstonianVarietiesForPlant } from '../../data/estonianVarieties';
 
 export interface SeedPacketEditorSheetProps {
   isOpen: boolean;
@@ -301,6 +302,58 @@ export const SeedPacketEditorSheet: React.FC<SeedPacketEditorSheetProps> = ({
               placeholder={isEn ? 'e.g. Malle F1, Nantes 4' : 'nt Malle F1, Nantes 4'}
               className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)]"
             />
+            {selectedPlantId &&
+              (() => {
+                const estonian = getEstonianVarietiesForPlant(selectedPlantId);
+                const selectedPlantObj = allPlants.find((p) => p.id === selectedPlantId);
+                const quickSuggestions: Array<{ name: string; brand?: string }> = [];
+                const seen = new Set<string>();
+                for (const v of estonian) {
+                  const key = v.name.toLowerCase();
+                  if (seen.has(key)) continue;
+                  seen.add(key);
+                  quickSuggestions.push({
+                    name: v.name,
+                    brand: v.origin === 'metk_jogeva' ? 'METK / Jõgeva' : undefined
+                  });
+                }
+                for (const raw of selectedPlantObj?.varieties || []) {
+                  const key = raw.trim().toLowerCase();
+                  if (!key || seen.has(key)) continue;
+                  seen.add(key);
+                  quickSuggestions.push({ name: raw.trim() });
+                }
+                if (quickSuggestions.length === 0) return null;
+                return (
+                  <div
+                    data-testid="seed_packet_variety_suggestions"
+                    className="flex items-center gap-1 flex-wrap pt-0.5"
+                  >
+                    {quickSuggestions.slice(0, 6).map((s) => {
+                      const active = variety.trim().toLowerCase() === s.name.toLowerCase();
+                      return (
+                        <button
+                          key={s.name}
+                          type="button"
+                          onClick={() => {
+                            setVariety(s.name);
+                            if (s.brand && !brand.trim()) {
+                              setBrand(s.brand);
+                            }
+                          }}
+                          className={`px-2 py-1 min-h-[32px] rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                            active
+                              ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
+                              : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
+                          }`}
+                        >
+                          {s.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
           </div>
         </div>
 

@@ -111,13 +111,19 @@ interface CalendarScreenProps {
   weeklyFocusRequest?: CalendarWeeklyFocusRequest | null;
   careFocusRequest?: CalendarCareFocusRequest | null;
   sampleGardenMode?: boolean;
+  onPlantInBed?: (
+    plant: Plant,
+    bedId?: string,
+    varietyMeta?: { varietyName?: string; seedPacketId?: string }
+  ) => void;
 }
 
 export const CalendarScreen: React.FC<CalendarScreenProps> = ({
   seedFocusRequest,
   weeklyFocusRequest,
   careFocusRequest,
-  sampleGardenMode = false
+  sampleGardenMode = false,
+  onPlantInBed
 }) => {
   const {
     plants = [],
@@ -817,6 +823,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               initialTab={seedFocusRequest?.tab || 'ledger'}
               tabRequestNonce={seedFocusRequest?.nonce}
               headingLevel={2}
+              onPlantInBed={onPlantInBed}
             />
           </Suspense>
         </div>

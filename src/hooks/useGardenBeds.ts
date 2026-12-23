@@ -3,6 +3,7 @@ import {
   convertBedToGardenEntity,
   type BedLayoutMode,
   type BedPlantingCell,
+  type BedPlantingMeta,
   type GardenBed,
   type GardenEvent,
   type GrowingCycle,
@@ -238,14 +239,24 @@ export function useGardenBeds({
   );
 
   const plantInBed = useCallback(
-    (bedId: string, plant: Plant, gridX: number, gridY: number, seasonWave?: SeasonWave) => {
+    (
+      bedId: string,
+      plant: Plant,
+      gridX: number,
+      gridY: number,
+      seasonWave?: SeasonWave,
+      meta?: BedPlantingMeta
+    ) => {
       recordLastUsedBed(bedId);
+      const trimmedVariety = meta?.varietyName?.trim();
       const newCell: BedPlantingCell = {
         id: createId(`cell_${gridX}_${gridY}`),
         bedId,
         plantId: plant.id,
         plantName: plant.name,
         plantIcon: plant.icon,
+        ...(trimmedVariety ? { varietyName: trimmedVariety } : {}),
+        ...(meta?.seedPacketId ? { seedPacketId: meta.seedPacketId } : {}),
         gridX,
         gridY,
         year: new Date().getFullYear(),
@@ -306,8 +317,16 @@ export function useGardenBeds({
   );
 
   const plantFreeInBed = useCallback(
-    (bedId: string, plant: Plant, xCm: number, yCm: number, seasonWave?: SeasonWave) => {
+    (
+      bedId: string,
+      plant: Plant,
+      xCm: number,
+      yCm: number,
+      seasonWave?: SeasonWave,
+      meta?: BedPlantingMeta
+    ) => {
       recordLastUsedBed(bedId);
+      const trimmedVariety = meta?.varietyName?.trim();
       commitBedDataUpdate(bedId, (existingPlantings, _existingMode, dims) => {
         const lengthCm = Math.max(50, Math.round(dims.length * 100));
         const widthCm = Math.max(50, Math.round(dims.width * 100));
@@ -323,6 +342,8 @@ export function useGardenBeds({
           plantId: plant.id,
           plantName: plant.name,
           plantIcon: plant.icon,
+          ...(trimmedVariety ? { varietyName: trimmedVariety } : {}),
+          ...(meta?.seedPacketId ? { seedPacketId: meta.seedPacketId } : {}),
           gridX,
           gridY,
           xCm: clampedX,
