@@ -3,6 +3,7 @@ import { useGarden } from '../context/GardenContext';
 import { useTablistNavigation } from '../hooks/useTablistNavigation';
 import { CalmTodayHeader } from '../components/home/CalmTodayHeader';
 import { EstonianRegionalWeatherStrip } from '../components/home/EstonianRegionalWeatherStrip';
+import { MorningGardenBriefingCard } from '../components/home/MorningGardenBriefingCard';
 import type { HomeDeepDiveTab } from '../components/home/HomeDeepDiveWorkbench';
 import { HomeMoreDrawerSection } from '../components/home/HomeMoreDrawerSection';
 import { HomeTodayTasksSection } from '../components/home/HomeTodayTasksSection';
@@ -64,6 +65,11 @@ import { buildSeedShoppingReport, SeedActionType } from '../logic/seedTransplant
 import { reconcileSeedShopping } from '../logic/seedInventoryEngine';
 import { buildYardRotationAudit } from '../logic/yardRotationAuditEngine';
 import { IrrigationAdvisor, SoilType } from '../logic/irrigationAdvisor';
+import {
+  buildMorningGardenBriefing,
+  markWeatherBriefingKeysSynced,
+  readSyncedWeatherBriefingKeys
+} from '../logic/morningBriefingEngine';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import {
   buildFrostRemindersIcs,
@@ -207,6 +213,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [skippedFocusIds, setSkippedFocusIds] = useState<Set<string>>(() => new Set());
   const [localSampleMode, setLocalSampleMode] = useState<boolean>(false);
   const [localDraftTick, setLocalDraftTick] = useState<number>(0);
+  const [autoSyncedWeatherTaskCount, setAutoSyncedWeatherTaskCount] = useState<number>(0);
 
   const isSampleActive = sampleGardenMode || localSampleMode;
   const savedBedDraft = useMemo(() => {
@@ -1096,6 +1103,72 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     [weather?.dailyForecast, settings?.soilType, beds, plants, isEn]
   );
 
+  const morningBriefing = useMemo(
+    () =>
+      buildMorningGardenBriefing({
+        weather,
+        microclimateOffset: microclimateProfile?.averageNightOffset ?? 0,
+        soilType: (settings?.soilType as SoilType) || 'loam',
+        beds: beds || [],
+        plants: plants || [],
+        tasks: tasks || [],
+        journal: journal || [],
+        todayDateIso,
+        language: langCode,
+        careSchedule: careScheduleSummary
+      }),
+    [
+      weather,
+      microclimateProfile?.effectiveOffsetC,
+      settings?.soilType,
+      beds,
+      plants,
+      tasks,
+      journal,
+      todayDateIso,
+      langCode,
+      careScheduleSummary
+    ]
+  );
+
+  // Auto-create today's weather-driven care tasks automatically once per day without duplicating or resurrecting deleted tasks
+  useEffect(() => {
+    if (isSampleActive || (beds || []).length === 0 || typeof addTasksBatch !== 'function') {
+      return;
+    }
+    if (morningBriefing.recommendedWeatherTasks.length === 0) {
+      return;
+    }
+
+    const existingKeys = new Set(
+      (tasks || []).map((t) => t.milestoneKey).filter((k): k is string => Boolean(k))
+    );
+    const alreadySyncedToday = readSyncedWeatherBriefingKeys(todayDateIso);
+
+    const missingDrafts = morningBriefing.recommendedWeatherTasks.filter(
+      (draft) => !existingKeys.has(draft.milestoneKey) && !alreadySyncedToday.has(draft.milestoneKey)
+    );
+
+    if (missingDrafts.length === 0) return;
+
+    markWeatherBriefingKeysSynced(
+      todayDateIso,
+      missingDrafts.map((d) => d.milestoneKey)
+    );
+    addTasksBatch(
+      missingDrafts.map((draft) => ({
+        title: draft.title,
+        dueDate: draft.dueDate,
+        category: draft.category,
+        bedId: draft.bedId,
+        bedName: draft.bedName,
+        milestoneKey: draft.milestoneKey,
+        source: draft.source
+      }))
+    );
+    setAutoSyncedWeatherTaskCount((prev) => prev + missingDrafts.length);
+  }, [isSampleActive, beds, tasks, todayDateIso, morningBriefing.recommendedWeatherTasks, addTasksBatch]);
+
   const { upcomingSowings, hasLiveSchedule } = useMemo(() => {
     const formatActionLabel = (type: SeedActionType): string => {
       if (type === 'indoor_sow') return isEn ? 'Indoor start' : 'Ettekülv';
@@ -1258,7 +1331,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         hideLocation={true}
       />
 
-      {/* BLOCK 1: Compact Expandable Estonian Regional Weather Bar */}
+      {/* BLOCK 1: 15-Second Weather-Smart Morning Garden Briefing (shown once user has real beds) */}
+      {!calmFocusMode && (beds || []).length > 0 && (
+        <MorningGardenBriefingCard
+          briefing={morningBriefing}
+          language={langCode}
+          variant="home"
+          autoSyncedCount={autoSyncedWeatherTaskCount}
+          locationLabel={activeEstonianCountyProfile.county}
+          temperatureC={weather?.temperature}
+          onQuickWater={handleQuickWater}
+          onOpenWateringPlanner={() =>
+            onOpenWateringPlanner ? onOpenWateringPlanner() : onNavigateToCalendar()
+          }
+          onOpenClimateDetails={() => openDeepDiveTab('climate')}
+        />
+      )}
+
+      {/* Compact Expandable Estonian Regional Weather Bar (inline frost strip hidden while collapsed if Morning Briefing is live) */}
       {!calmFocusMode ? (
         <EstonianRegionalWeatherStrip
           weather={weather}
@@ -1275,6 +1365,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           onSnoozeFrostToday={handleSnoozeFrostToday}
           onOpenClimateDetails={() => openDeepDiveTab('climate')}
           defaultExpanded={false}
+          hideInlineFrostBanner={(beds || []).length > 0}
           language={langCode}
         />
       ) : (

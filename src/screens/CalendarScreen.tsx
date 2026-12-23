@@ -129,6 +129,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
     plants = [],
     beds = [],
     tasks = [],
+    journal = [],
     growingCycles = [],
     yardPlan,
     settings,
@@ -768,6 +769,9 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
                 beds={beds}
                 plants={plants}
                 tasks={tasks}
+                journal={journal}
+                weather={weather}
+                microclimateOffset={microclimateProfile?.averageNightOffset ?? 0}
                 dailyForecast={dailyForecast}
                 soilType={(settings.soilType as SoilType) || 'loam'}
                 todayIso={tallinnToday.isoDate}

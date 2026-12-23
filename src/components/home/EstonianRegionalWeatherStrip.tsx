@@ -133,6 +133,7 @@ export interface EstonianRegionalWeatherStripProps {
   onSnoozeFrostToday?: () => void;
   onOpenClimateDetails?: () => void;
   defaultExpanded?: boolean;
+  hideInlineFrostBanner?: boolean;
   language: 'et' | 'en';
   now?: Date;
 }
@@ -150,6 +151,7 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
   onSnoozeFrostToday,
   onOpenClimateDetails,
   defaultExpanded = false,
+  hideInlineFrostBanner = false,
   language,
   now
 }) => {
@@ -410,8 +412,8 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
         </div>
       </div>
 
-      {/* Safety-First Frost Alert Strip (Always Visible When Frost Risk Exists, Even When Collapsed) */}
-      {activeFrostDay && activeFrostLowestC !== null && (
+      {/* Safety-First Frost Alert Strip (hidden while collapsed if Home Morning Briefing already displays Frost & Greenhouse) */}
+      {activeFrostDay && activeFrostLowestC !== null && (!hideInlineFrostBanner || isExpanded) && (
         <div
           className={`px-3.5 py-2.5 sm:px-4 ${
             isExpanded ? 'border-b border-[var(--kulv-border,#C9BFA9)]/65' : ''

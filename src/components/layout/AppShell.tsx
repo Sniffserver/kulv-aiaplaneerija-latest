@@ -608,10 +608,12 @@ export const AppShell: React.FC = () => {
   }, [navigateTo]);
 
   const openWateringPlanner = useCallback(
-    (subTab: 'watering' | 'orchard' | 'soil' = 'watering') => {
+    (subTab?: 'watering' | 'orchard' | 'soil' | unknown) => {
+      const safeSubTab: 'watering' | 'orchard' | 'soil' =
+        subTab === 'orchard' || subTab === 'soil' ? subTab : 'watering';
       setCalendarSeedFocusRequest(null);
       setCalendarWeeklyFocusRequest(null);
-      setCalendarCareFocusRequest({ subTab, nonce: Date.now() });
+      setCalendarCareFocusRequest({ subTab: safeSubTab, nonce: Date.now() });
       navigateTo('calendar');
     },
     [navigateTo]

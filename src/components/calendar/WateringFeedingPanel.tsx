@@ -10,7 +10,7 @@ import {
   Sparkles,
   Sprout
 } from 'lucide-react';
-import { DailyForecastItem, GardenBed, Plant, Task } from '../../types';
+import { DailyForecastItem, GardenBed, JournalEntry, Plant, Task, WeatherInfo } from '../../types';
 import {
   BedCareRecommendation,
   CareTaskBatchItem,
@@ -18,6 +18,8 @@ import {
   SOIL_CHARACTERISTICS,
   SoilType
 } from '../../logic/irrigationAdvisor';
+import { buildMorningGardenBriefing } from '../../logic/morningBriefingEngine';
+import { MorningGardenBriefingCard } from '../home/MorningGardenBriefingCard';
 import { EmptyState } from '../common/EmptyState';
 import { GardenEmptyIllustration } from '../common/EmptyStateIllustrations';
 import { formatEtBedsNeedWater, formatEtCount } from '../../i18n/estonianGrammar';
@@ -26,6 +28,9 @@ interface WateringFeedingPanelProps {
   beds: GardenBed[];
   plants: Plant[];
   tasks: Task[];
+  journal?: JournalEntry[];
+  weather?: WeatherInfo;
+  microclimateOffset?: number;
   dailyForecast: DailyForecastItem[];
   soilType: SoilType;
   todayIso: string;
@@ -42,6 +47,9 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
   beds,
   plants,
   tasks,
+  journal = [],
+  weather,
+  microclimateOffset = 0,
   dailyForecast,
   soilType,
   todayIso,
@@ -64,6 +72,36 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
       }),
     [dailyForecast, soilType, beds, plants, language]
   );
+
+  const syncedBriefing = useMemo(() => {
+    const fallbackWeather: WeatherInfo = weather || {
+      locationName: '',
+      lat: 59.437,
+      lng: 24.7536,
+      temperature: dailyForecast[0]?.tempMax ?? 15,
+      tempMax: dailyForecast[0]?.tempMax ?? 15,
+      tempMin: dailyForecast[0]?.tempMin ?? 7,
+      precipitation: dailyForecast[0]?.precipitationSum ?? 0,
+      windSpeed: 10,
+      weatherDescription: '',
+      icon: '',
+      alerts: [],
+      tips: [],
+      dailyForecast
+    };
+    return buildMorningGardenBriefing({
+      weather: fallbackWeather,
+      microclimateOffset,
+      soilType,
+      beds,
+      plants,
+      tasks,
+      journal,
+      todayDateIso: todayIso,
+      language,
+      careSchedule: schedule
+    });
+  }, [weather, dailyForecast, microclimateOffset, soilType, beds, plants, tasks, journal, todayIso, language, schedule]);
 
   const existingMilestoneKeys = useMemo(() => {
     const keys = new Set<string>();
@@ -189,6 +227,17 @@ export const WateringFeedingPanel: React.FC<WateringFeedingPanelProps> = ({
       aria-label={isEn ? 'Watering and organic feeding schedule' : 'Kastmise ja maheväetamise plaan'}
       className="flex flex-col gap-5"
     >
+      {/* Synced Live 3-Signal Briefing (identical engine to Home Morning Briefing) */}
+      {beds.length > 0 && (
+        <MorningGardenBriefingCard
+          briefing={syncedBriefing}
+          language={language}
+          variant="care"
+          locationLabel={weather?.locationName}
+          temperatureC={weather?.temperature}
+        />
+      )}
+
       {/* Top Calm Header & Rainfall Summary Card */}
       <div className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] p-4 sm:p-5 flex flex-col gap-4">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
