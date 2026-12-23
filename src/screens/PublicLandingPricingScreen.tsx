@@ -563,7 +563,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                   {(isEn
                     ? [
                         '14-day full-feature trial (no card), then 1 garden bed free forever',
-                        'Full Estonian sowing calendar & 73-crop Nordic catalog',
+                        `Full Estonian sowing calendar & ${DEFAULT_PLANT_COUNT}-crop Nordic catalog`,
                         'Live frost alerts & rainfall-tuned watering hints',
                         'Seed inventory, expiry warnings & Estonian shop links',
                         '2 AI Plant Clinic scans & 3 AI Garden Advisor questions/month',
@@ -571,7 +571,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                       ]
                     : [
                         '14-päevane täisproov (kaardivaba), seejärel 1 peenar igavesti tasuta',
-                        'Täielik Eesti külvikalender ja 73 kultuuriga taimekataloog',
+                        `Täielik Eesti külvikalender ja ${DEFAULT_PLANT_COUNT} kultuuriga taimekataloog`,
                         'Öökülmahoiatused ja sademepõhine kastmisplaan',
                         'Seemnevaru, aegumishoiatused ja Eesti poelingid',
                         '2 AI Taimekliiniku fotoanalüüsi ja 3 AI aianõustaja küsimust kuus',
@@ -750,10 +750,10 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                       {
                         featureEt: 'Eesti külvikalender ja viljapuude hooldus',
                         featureEn: 'Estonian sowing calendar & orchard care',
-                        freeEt: '73 kultuuri · 16 püsikut',
-                        freeEn: '73 crops · 16 perennials',
-                        proEt: '73 kultuuri · 16 püsikut',
-                        proEn: '73 crops · 16 perennials'
+                        freeEt: `${DEFAULT_PLANT_COUNT} kultuuri · 16 püsikut`,
+                        freeEn: `${DEFAULT_PLANT_COUNT} crops · 16 perennials`,
+                        proEt: `${DEFAULT_PLANT_COUNT} kultuuri · 16 püsikut`,
+                        proEn: `${DEFAULT_PLANT_COUNT} crops · 16 perennials`
                       },
                       {
                         featureEt: 'AI Taimekliiniku fotoanalüüs',

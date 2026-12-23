@@ -192,7 +192,7 @@ describe('Round 15 — Guided, Clutter-Free Garden Map & Bed Planting Studio', (
     // 2. Use Estonian diacritic-insensitive search in BedPlantPickerDock ("tomat")
     const plantSearch = screen.getByTestId('bed_plant_search_input');
     fireEvent.change(plantSearch, { target: { value: 'tomat' } });
-    const tomatoBtn = screen.getByRole('button', { name: /tomat/i });
+    const tomatoBtn = screen.getByRole('button', { name: /tomat(?!illo)/i });
     fireEvent.click(tomatoBtn);
     expect(tomatoBtn).toHaveAttribute('aria-pressed', 'true');
 

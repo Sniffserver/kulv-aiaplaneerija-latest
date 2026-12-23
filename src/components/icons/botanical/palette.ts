@@ -47,13 +47,17 @@ export const BOTANICAL_PALETTE = {
 } as const;
 
 export type PlantLogoKey =
-  // Group A: Fruiting Vegetables & Grain (10)
+  // Group A: Fruiting Vegetables & Grain (14)
   | 'tomat'
   | 'kurk'
   | 'suvikorvits'
   | 'korvits'
   | 'paprika'
   | 'tsilli'
+  | 'baklazaan'
+  | 'tomatillo'
+  | 'jalapeno'
+  | 'habanero'
   | 'arbuus'
   | 'melon'
   | 'fuusal'
@@ -73,12 +77,14 @@ export type PlantLogoKey =
   | 'lehtpetersell'
   | 'kaalikas'
   | 'naeris'
-  // Group C: Brassicas, Leafy Greens & Stalks (13 — lehtsalat also serves 'salat' alias)
+  // Group C: Brassicas, Leafy Greens & Stalks (15 — lehtsalat also serves 'salat' alias)
   | 'kapsas'
   | 'lehtkapsas'
   | 'brokoli'
   | 'lillkapsas'
   | 'nuikapsas'
+  | 'pakchoi'
+  | 'mizuna'
   | 'lehtsalat'
   | 'spinat'
   | 'mangold'
@@ -87,7 +93,7 @@ export type PlantLogoKey =
   | 'rabarber'
   | 'spargel'
   | 'tatar'
-  // Group D: Legumes & Culinary Herbs (15)
+  // Group D: Legumes, Culinary & Medicinal Leaf Herbs (20)
   | 'hernes'
   | 'aeduba'
   | 'polduba'
@@ -103,6 +109,11 @@ export type PlantLogoKey =
   | 'oregano'
   | 'lavendel'
   | 'iisop'
+  | 'varemerohi'
+  | 'leeskputk'
+  | 'kikkaputk'
+  | 'kassimunt'
+  | 'apteegitill'
   // Group E: Berries & Orchard Fruit (14)
   | 'maasikas'
   | 'metsmaasikas'
@@ -118,11 +129,17 @@ export type PlantLogoKey =
   | 'ounapuu'
   | 'ploomipuu'
   | 'kirsipuu'
-  // Group F: Companion Flowers & Fallback Sprout (7)
+  // Group F: Medicinal Blossoms, Companion Flowers & Fallback Sprout (13)
   | 'saialill'
   | 'tagetes'
   | 'kurgirohi'
   | 'mungalill'
   | 'paevalill'
   | 'kummel'
+  | 'siilkubar'
+  | 'raudrohi'
+  | 'naistepuna'
+  | 'palderjan'
+  | 'monarda'
+  | 'mustkoomen'
   | 'sprout';

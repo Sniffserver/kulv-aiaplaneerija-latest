@@ -35,6 +35,10 @@ export const ALL_BOTANICAL_LOGO_PRESETS: BotanicalIconPreset[] = [
   { icon: 'logo:korvits', logoKey: 'korvits', category: 'korvits', labelEt: 'Kõrvits', labelEn: 'Pumpkin', group: 'fruiting' },
   { icon: 'logo:paprika', logoKey: 'paprika', category: 'paprika', labelEt: 'Paprika', labelEn: 'Sweet pepper', group: 'fruiting' },
   { icon: 'logo:tsilli', logoKey: 'tsilli', category: 'tsilli', labelEt: 'Tšillipipar', labelEn: 'Chili pepper', group: 'fruiting' },
+  { icon: 'logo:baklazaan', logoKey: 'baklazaan', category: 'baklazaan', labelEt: 'Baklažaan', labelEn: 'Eggplant', group: 'fruiting' },
+  { icon: 'logo:tomatillo', logoKey: 'tomatillo', category: 'tomatillo', labelEt: 'Tomatillo', labelEn: 'Tomatillo', group: 'fruiting' },
+  { icon: 'logo:jalapeno', logoKey: 'jalapeno', category: 'jalapeno', labelEt: 'Jalapeno pipar', labelEn: 'Jalapeño pepper', group: 'fruiting' },
+  { icon: 'logo:habanero', logoKey: 'habanero', category: 'habanero', labelEt: 'Habanero pipar', labelEn: 'Habanero pepper', group: 'fruiting' },
   { icon: 'logo:arbuus', logoKey: 'arbuus', category: 'arbuus', labelEt: 'Arbuus', labelEn: 'Watermelon', group: 'fruiting' },
   { icon: 'logo:melon', logoKey: 'melon', category: 'melon', labelEt: 'Melon', labelEn: 'Melon', group: 'fruiting' },
   { icon: 'logo:fuusal', logoKey: 'fuusal', category: 'fuusal', labelEt: 'Füüsal', labelEn: 'Physalis', group: 'fruiting' },
@@ -62,6 +66,8 @@ export const ALL_BOTANICAL_LOGO_PRESETS: BotanicalIconPreset[] = [
   { icon: 'logo:brokoli', logoKey: 'brokoli', category: 'brokoli', labelEt: 'Brokoli', labelEn: 'Broccoli', group: 'greens' },
   { icon: 'logo:lillkapsas', logoKey: 'lillkapsas', category: 'lillkapsas', labelEt: 'Lillkapsas', labelEn: 'Cauliflower', group: 'greens' },
   { icon: 'logo:nuikapsas', logoKey: 'nuikapsas', category: 'nuikapsas', labelEt: 'Nuikapsas', labelEn: 'Kohlrabi', group: 'greens' },
+  { icon: 'logo:pakchoi', logoKey: 'pakchoi', category: 'pakchoi', labelEt: 'Pak-choi', labelEn: 'Pak choi', group: 'greens' },
+  { icon: 'logo:mizuna', logoKey: 'mizuna', category: 'mizuna', labelEt: 'Mizuna', labelEn: 'Mizuna', group: 'greens' },
   { icon: 'logo:lehtsalat', logoKey: 'lehtsalat', category: 'lehtsalat', labelEt: 'Lehtsalat', labelEn: 'Leaf lettuce', group: 'greens' },
   { icon: 'logo:spinat', logoKey: 'spinat', category: 'spinat', labelEt: 'Spinat', labelEn: 'Spinach', group: 'greens' },
   { icon: 'logo:mangold', logoKey: 'mangold', category: 'mangold', labelEt: 'Mangold', labelEn: 'Swiss chard', group: 'greens' },
@@ -87,6 +93,11 @@ export const ALL_BOTANICAL_LOGO_PRESETS: BotanicalIconPreset[] = [
   { icon: 'logo:oregano', logoKey: 'oregano', category: 'oregano', labelEt: 'Oregano / pune', labelEn: 'Oregano', group: 'herbs' },
   { icon: 'logo:lavendel', logoKey: 'lavendel', category: 'lavendel', labelEt: 'Lavendel', labelEn: 'Lavender', group: 'herbs' },
   { icon: 'logo:iisop', logoKey: 'iisop', category: 'iisop', labelEt: 'Iisop', labelEn: 'Hyssop', group: 'herbs' },
+  { icon: 'logo:varemerohi', logoKey: 'varemerohi', category: 'varemerohi', labelEt: 'Varemerohi', labelEn: 'Comfrey', group: 'herbs' },
+  { icon: 'logo:leeskputk', logoKey: 'leeskputk', category: 'leeskputk', labelEt: 'Leeskputk', labelEn: 'Lovage', group: 'herbs' },
+  { icon: 'logo:kikkaputk', logoKey: 'kikkaputk', category: 'kikkaputk', labelEt: 'Kikkaputk', labelEn: 'Angelica', group: 'herbs' },
+  { icon: 'logo:kassimunt', logoKey: 'kassimunt', category: 'kassimunt', labelEt: 'Kassimünt', labelEn: 'Catnip', group: 'herbs' },
+  { icon: 'logo:apteegitill', logoKey: 'apteegitill', category: 'apteegitill', labelEt: 'Apteegitill', labelEn: 'Medicinal fennel', group: 'herbs' },
 
   // Group 5: Berries & Orchard Fruit (14)
   { icon: 'logo:maasikas', logoKey: 'maasikas', category: 'maasikas', labelEt: 'Aedmaasikas', labelEn: 'Strawberry', group: 'berries' },
@@ -111,6 +122,12 @@ export const ALL_BOTANICAL_LOGO_PRESETS: BotanicalIconPreset[] = [
   { icon: 'logo:mungalill', logoKey: 'mungalill', category: 'mungalill', labelEt: 'Mungalill', labelEn: 'Nasturtium', group: 'flowers' },
   { icon: 'logo:paevalill', logoKey: 'paevalill', category: 'paevalill', labelEt: 'Päevalill', labelEn: 'Sunflower', group: 'flowers' },
   { icon: 'logo:kummel', logoKey: 'kummel', category: 'kummel', labelEt: 'Teekummel', labelEn: 'Chamomile', group: 'flowers' },
+  { icon: 'logo:siilkubar', logoKey: 'siilkubar', category: 'siilkubar', labelEt: 'Punane siilkübar', labelEn: 'Echinacea', group: 'flowers' },
+  { icon: 'logo:raudrohi', logoKey: 'raudrohi', category: 'raudrohi', labelEt: 'Raudrohi', labelEn: 'Yarrow', group: 'flowers' },
+  { icon: 'logo:naistepuna', logoKey: 'naistepuna', category: 'naistepuna', labelEt: 'Naistepuna', labelEn: "St. John's wort", group: 'flowers' },
+  { icon: 'logo:palderjan', logoKey: 'palderjan', category: 'palderjan', labelEt: 'Palderjan', labelEn: 'Valerian', group: 'flowers' },
+  { icon: 'logo:monarda', logoKey: 'monarda', category: 'monarda', labelEt: 'Aedmonarda', labelEn: 'Bee balm', group: 'flowers' },
+  { icon: 'logo:mustkoomen', logoKey: 'mustkoomen', category: 'mustkoomen', labelEt: 'Mustköömen', labelEn: 'Black cumin', group: 'flowers' },
   { icon: 'logo:sprout', logoKey: 'sprout', category: 'sprout', labelEt: 'Võrse / üldtaim', labelEn: 'Sprout / General', group: 'flowers' },
 ];
 
@@ -198,6 +215,22 @@ const EXACT_ID_MAP: Record<string, PlantLogoKey> = {
   nasturtium: 'mungalill',
   sunflower: 'paevalill',
   chamomile: 'kummel',
+  eggplant: 'baklazaan',
+  aubergine: 'baklazaan',
+  bok_choy: 'pakchoi',
+  echinacea: 'siilkubar',
+  yarrow: 'raudrohi',
+  st_johns_wort: 'naistepuna',
+  valerian: 'palderjan',
+  bergamot: 'monarda',
+  bee_balm: 'monarda',
+  comfrey: 'varemerohi',
+  lovage: 'leeskputk',
+  angelica: 'kikkaputk',
+  catnip: 'kassimunt',
+  fennel: 'apteegitill',
+  nigella: 'mustkoomen',
+  black_cumin: 'mustkoomen',
   seedling: 'sprout',
   seemik: 'sprout',
   idu: 'sprout',
@@ -291,8 +324,15 @@ export function resolvePlantLogoKey(params: {
     if (key.includes('bataat') || key.includes('maguskartul') || key.includes('sweet potato')) return 'bataat';
     if (key.includes('kartul') || key.includes('potato')) return 'kartul';
 
+    if (key.includes('jalapeno')) return 'jalapeno';
+    if (key.includes('habanero')) return 'habanero';
     if (key.includes('tsilli') || key.includes('chili') || key.includes('chilli') || key.includes('cayenne')) return 'tsilli';
     if (key.includes('paprika') || key.includes('maguspipar') || key.includes('pepper')) return 'paprika';
+
+    if (key.includes('baklazaan') || key.includes('eggplant') || key.includes('aubergine')) return 'baklazaan';
+    if (key.includes('tomatillo')) return 'tomatillo';
+    if (key.includes('pakchoi') || key.includes('pak-choi') || key.includes('pak choi') || key.includes('bok choy')) return 'pakchoi';
+    if (key.includes('mizuna')) return 'mizuna';
 
     if (key.includes('polduba') || key.includes('fava') || key.includes('broad bean')) return 'polduba';
     if (key.includes('aeduba') || key.includes('poosasuba') || key.includes('uba') || key.includes('bean')) return 'aeduba';
@@ -319,8 +359,10 @@ export function resolvePlantLogoKey(params: {
     if (key.includes('spargel') || key.includes('asparagus')) return 'spargel';
     if (key.includes('tatar') || key.includes('buckwheat')) return 'tatar';
 
+    if (key.includes('apteegitill') || key.includes('fennel')) return 'apteegitill';
+    if (key.includes('kassimunt') || key.includes('catnip')) return 'kassimunt';
     if (key.includes('basiilik') || key.includes('basil')) return 'basiilik';
-    if (key.includes('till') || key.includes('dill') || key.includes('fennel')) return 'till';
+    if (key.includes('till') || key.includes('dill')) return 'till';
     if (key.includes('piparmunt') || key.includes('munt') || key.includes('mint')) return 'piparmunt';
     if (key.includes('meliss') || key.includes('lemon balm') || key.includes('balm')) return 'meliss';
     if (key.includes('tuumian') || key.includes('liivatee') || key.includes('thyme')) return 'tuumian';
@@ -329,6 +371,9 @@ export function resolvePlantLogoKey(params: {
     if (key.includes('oregano') || key.includes('pune')) return 'oregano';
     if (key.includes('lavendel') || key.includes('lavender')) return 'lavendel';
     if (key.includes('iisop') || key.includes('hyssop')) return 'iisop';
+    if (key.includes('varemerohi') || key.includes('comfrey')) return 'varemerohi';
+    if (key.includes('leeskputk') || key.includes('lovage')) return 'leeskputk';
+    if (key.includes('kikkaputk') || key.includes('angelica')) return 'kikkaputk';
 
     if (key.includes('mustsorstar') || key.includes('must sostar') || key.includes('blackcurrant')) return 'mustsorstar';
     if (key.includes('punanesorstar') || key.includes('punane sostar') || key.includes('redcurrant') || key.includes('sostar') || key.includes('currant')) return 'punanesorstar';
@@ -343,6 +388,12 @@ export function resolvePlantLogoKey(params: {
     if (key.includes('ploomipuu') || key.includes('ploom') || key.includes('plum')) return 'ploomipuu';
     if (key.includes('kirsipuu') || key.includes('kirss') || key.includes('cherry')) return 'kirsipuu';
 
+    if (key.includes('siilkubar') || key.includes('echinacea')) return 'siilkubar';
+    if (key.includes('raudrohi') || key.includes('yarrow')) return 'raudrohi';
+    if (key.includes('naistepuna') || key.includes('st. john') || key.includes('hypericum')) return 'naistepuna';
+    if (key.includes('palderjan') || key.includes('valerian')) return 'palderjan';
+    if (key.includes('monarda') || key.includes('bergamot') || key.includes('bee balm')) return 'monarda';
+    if (key.includes('mustkoomen') || key.includes('nigella') || key.includes('black cumin')) return 'mustkoomen';
     if (key.includes('saialill') || key.includes('calendula')) return 'saialill';
     if (key.includes('tagetes') || key.includes('peiulill') || key.includes('marigold')) return 'tagetes';
     if (key.includes('mungalill') || key.includes('nasturtium')) return 'mungalill';
@@ -404,6 +455,8 @@ export function getLegacyPlantCategory(logoKey: PlantLogoKey): string {
   switch (logoKey) {
     case 'tomat':
     case 'fuusal':
+    case 'baklazaan':
+    case 'tomatillo':
       return 'tomato';
     case 'kurk':
       return 'cucumber';
@@ -426,6 +479,8 @@ export function getLegacyPlantCategory(logoKey: PlantLogoKey): string {
     case 'brokoli':
     case 'lillkapsas':
     case 'nuikapsas':
+    case 'pakchoi':
+    case 'mizuna':
       return 'cabbage';
     case 'hernes':
       return 'pea';
@@ -454,13 +509,18 @@ export function getLegacyPlantCategory(logoKey: PlantLogoKey): string {
     case 'oregano':
     case 'lavendel':
     case 'iisop':
+    case 'varemerohi':
+    case 'kassimunt':
       return 'basil';
     case 'till':
     case 'tuumian':
     case 'rosmariin':
+    case 'apteegitill':
       return 'dill';
     case 'petersell':
     case 'koriander':
+    case 'leeskputk':
+    case 'kikkaputk':
       return 'parsley';
     case 'maasikas':
     case 'metsmaasikas':
@@ -473,6 +533,8 @@ export function getLegacyPlantCategory(logoKey: PlantLogoKey): string {
       return 'pumpkin';
     case 'paprika':
     case 'tsilli':
+    case 'jalapeno':
+    case 'habanero':
       return 'pepper';
     case 'saialill':
     case 'tagetes':
@@ -480,6 +542,12 @@ export function getLegacyPlantCategory(logoKey: PlantLogoKey): string {
     case 'mungalill':
     case 'paevalill':
     case 'kummel':
+    case 'siilkubar':
+    case 'raudrohi':
+    case 'naistepuna':
+    case 'palderjan':
+    case 'monarda':
+    case 'mustkoomen':
       return 'flower';
     case 'vaarikas':
     case 'mustsorstar':

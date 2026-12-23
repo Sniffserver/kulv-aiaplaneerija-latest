@@ -12,6 +12,9 @@ const PLANT_METADATA_EXTENSIONS: Record<
     optimalSow?: string;
     optimalPlantOut?: string;
     optimalHarvest?: string;
+    prickOutDaysAfterSow?: number;
+    isGreenhouseCrop?: boolean;
+    isMedicinalHerb?: boolean;
   }
 > = {
   tomat: {
@@ -445,7 +448,271 @@ const PLANT_METADATA_EXTENSIONS: Record<
     optimalSow: '05-01',
     optimalPlantOut: '05-15',
     optimalHarvest: '08-25'
+  },
+  // New greenhouse crops (6)
+  baklazaan: {
+    nameEn: 'Eggplant (Aubergine)',
+    hardinessZone: 'Zone 5-9 (greenhouse required in Estonia)',
+    targetPh: '6.0–6.8',
+    soilPreference: 'Soe, huumusrikas ja hästi vett läbilaskev kasvuhoonemuld',
+    optimalSow: '02-25',
+    optimalPlantOut: '05-20',
+    optimalHarvest: '08-05',
+    prickOutDaysAfterSow: 21,
+    isGreenhouseCrop: true
+  },
+  tomatillo: {
+    nameEn: 'Tomatillo (Husk Tomato)',
+    hardinessZone: 'Zone 4-9 (greenhouse / sheltered warm wall)',
+    targetPh: '6.0–7.0',
+    soilPreference: 'Kerge, hästi drenaažitud ja mõõdukalt viljakas muld',
+    optimalSow: '03-20',
+    optimalPlantOut: '05-20',
+    optimalHarvest: '08-10',
+    prickOutDaysAfterSow: 18,
+    isGreenhouseCrop: true
+  },
+  pakchoi: {
+    nameEn: 'Pak Choi (Bok Choy)',
+    hardinessZone: 'Zone 3-9 (spring & autumn greenhouse crop)',
+    targetPh: '6.2–7.2',
+    soilPreference: 'Ühtlaselt niiske, kompostirikas kasvuhoone- või peenramuld',
+    optimalSow: '03-25',
+    optimalPlantOut: '04-18',
+    optimalHarvest: '05-25',
+    prickOutDaysAfterSow: 14,
+    isGreenhouseCrop: true
+  },
+  mizuna: {
+    nameEn: 'Mizuna (Japanese Mustard Greens)',
+    hardinessZone: 'Zone 3-9 (early spring & late autumn greenhouse)',
+    targetPh: '6.0–7.0',
+    soilPreference: 'Kobe, mõõdukalt niiske ja viljakas aia- või kasvuhoonemuld',
+    optimalSow: '03-18',
+    optimalPlantOut: '04-12',
+    optimalHarvest: '05-05',
+    prickOutDaysAfterSow: 14,
+    isGreenhouseCrop: true
+  },
+  jalapeno: {
+    nameEn: 'Jalapeño Pepper',
+    hardinessZone: 'Zone 5-9 (greenhouse / sunny container)',
+    targetPh: '6.0–6.8',
+    soilPreference: 'Soe, õhuline ja toitainerikas kasvuhoonemuld',
+    optimalSow: '02-20',
+    optimalPlantOut: '05-20',
+    optimalHarvest: '08-01',
+    prickOutDaysAfterSow: 21,
+    isGreenhouseCrop: true
+  },
+  habanero: {
+    nameEn: 'Habanero Pepper',
+    hardinessZone: 'Zone 6-10 (warm greenhouse essential in Estonia)',
+    targetPh: '6.0–6.8',
+    soilPreference: 'Väga soe, kerge ja huumusrikas kasvuhoonemuld (lisavalgus kevadel)',
+    optimalSow: '02-05',
+    optimalPlantOut: '05-25',
+    optimalHarvest: '08-25',
+    prickOutDaysAfterSow: 24,
+    isGreenhouseCrop: true
+  },
+  // New Estonian medicinal herbs (11)
+  siilkubar: {
+    nameEn: 'Purple Coneflower (Echinacea)',
+    hardinessZone: 'Zone 3-9 (hardy Estonian perennial)',
+    targetPh: '6.0–7.2',
+    soilPreference: 'Hästi kuivendatud, päikeseline ja kergelt lubjarikas muld',
+    optimalSow: '03-20',
+    optimalPlantOut: '05-20',
+    optimalHarvest: '07-25',
+    prickOutDaysAfterSow: 24,
+    isMedicinalHerb: true
+  },
+  raudrohi: {
+    nameEn: 'Yarrow',
+    hardinessZone: 'Zone 2-9 (native Estonian perennial)',
+    targetPh: '5.8–7.5',
+    soilPreference: 'Kuivemapoolne, kobe ja päikeseline kasvukoht',
+    optimalSow: '04-20',
+    optimalPlantOut: '05-15',
+    optimalHarvest: '07-10',
+    isMedicinalHerb: true
+  },
+  naistepuna: {
+    nameEn: "St. John's Wort",
+    hardinessZone: 'Zone 3-8 (native Estonian perennial)',
+    targetPh: '6.0–7.5',
+    soilPreference: 'Kuiv, päikeseline ja hea drenaažiga kerge liivsavimuld',
+    optimalSow: '04-01',
+    optimalPlantOut: '05-20',
+    optimalHarvest: '07-05',
+    prickOutDaysAfterSow: 24,
+    isMedicinalHerb: true
+  },
+  palderjan: {
+    nameEn: 'Valerian',
+    hardinessZone: 'Zone 3-8 (hardy perennial)',
+    targetPh: '6.0–7.2',
+    soilPreference: 'Parasniiske, huumusrikas ja sügav aiamuld',
+    optimalSow: '04-01',
+    optimalPlantOut: '05-18',
+    optimalHarvest: '09-25',
+    prickOutDaysAfterSow: 21,
+    isMedicinalHerb: true
+  },
+  monarda: {
+    nameEn: 'Bee Balm (Bergamot)',
+    hardinessZone: 'Zone 3-9 (aromatic tea perennial)',
+    targetPh: '6.0–7.2',
+    soilPreference: 'Parasniiske, viljakas ja päikeseline kuni poolvarjuline muld',
+    optimalSow: '03-25',
+    optimalPlantOut: '05-20',
+    optimalHarvest: '07-15',
+    prickOutDaysAfterSow: 21,
+    isMedicinalHerb: true
+  },
+  varemerohi: {
+    nameEn: 'Comfrey',
+    hardinessZone: 'Zone 3-9 (deep-rooted bio-accumulator)',
+    targetPh: '6.0–7.2',
+    soilPreference: 'Sügav, niiske ja toitainerikas püsikupeenar (eraldi nurgas)',
+    optimalSow: '04-15',
+    optimalPlantOut: '05-15',
+    optimalHarvest: '06-20',
+    isMedicinalHerb: true
+  },
+  leeskputk: {
+    nameEn: 'Lovage',
+    hardinessZone: 'Zone 3-8 (classic Estonian homestead perennial)',
+    targetPh: '6.0–7.2',
+    soilPreference: 'Sügav, niiske ja huumusrikas aiamuld',
+    optimalSow: '04-10',
+    optimalPlantOut: '05-15',
+    optimalHarvest: '06-10',
+    prickOutDaysAfterSow: 21,
+    isMedicinalHerb: true
+  },
+  kikkaputk: {
+    nameEn: 'Garden Angelica',
+    hardinessZone: 'Zone 3-8 (Nordic biennial / short-lived perennial)',
+    targetPh: '6.0–7.2',
+    soilPreference: 'Niiske, jahedam ja huumusrikas muld poolvarjus',
+    optimalSow: '04-05',
+    optimalPlantOut: '05-15',
+    optimalHarvest: '07-20',
+    prickOutDaysAfterSow: 21,
+    isMedicinalHerb: true
+  },
+  kassimunt: {
+    nameEn: 'Catnip',
+    hardinessZone: 'Zone 3-8 (hardy calming tea & pollinator herb)',
+    targetPh: '6.0–7.5',
+    soilPreference: 'Kerge, hästi kuivendatud ja päikeseline muld',
+    optimalSow: '04-05',
+    optimalPlantOut: '05-18',
+    optimalHarvest: '07-01',
+    prickOutDaysAfterSow: 18,
+    isMedicinalHerb: true
+  },
+  apteegitill: {
+    nameEn: 'Medicinal Fennel',
+    hardinessZone: 'Zone 4-9 (seed & tea herb)',
+    targetPh: '6.2–7.2',
+    soilPreference: 'Soe, päikeseline ja kobe muld (eraldi tillist)',
+    optimalSow: '04-10',
+    optimalPlantOut: '05-18',
+    optimalHarvest: '08-15',
+    prickOutDaysAfterSow: 18,
+    isMedicinalHerb: true
+  },
+  mustkoomen: {
+    nameEn: 'Black Cumin (Nigella sativa)',
+    hardinessZone: 'Zone 4-9 (annual medicinal seed & flower)',
+    targetPh: '6.2–7.5',
+    soilPreference: 'Päikeseline, kobe ja hea drenaažiga aiamuld',
+    optimalSow: '04-28',
+    optimalPlantOut: '04-28',
+    optimalHarvest: '08-20',
+    isMedicinalHerb: true
   }
+};
+
+const GREENHOUSE_CROP_IDS = new Set<string>([
+  'tomat',
+  'kurk',
+  'paprika',
+  'tsilli',
+  'baklazaan',
+  'tomatillo',
+  'pakchoi',
+  'mizuna',
+  'jalapeno',
+  'habanero',
+  'arbuus',
+  'melon',
+  'fuusal',
+  'basiilik',
+  'viinapuu',
+  'redis',
+  'lehtsalat',
+  'salat',
+  'spinat'
+]);
+
+const MEDICINAL_HERB_IDS = new Set<string>([
+  'kummel',
+  'saialill',
+  'piparmunt',
+  'meliss',
+  'salvei',
+  'lavendel',
+  'iisop',
+  'tuumian',
+  'oregano',
+  'kurgirohi',
+  'siilkubar',
+  'raudrohi',
+  'naistepuna',
+  'palderjan',
+  'monarda',
+  'varemerohi',
+  'leeskputk',
+  'kikkaputk',
+  'kassimunt',
+  'apteegitill',
+  'mustkoomen'
+]);
+
+const DEFAULT_PRICK_OUT_DAYS: Record<string, number> = {
+  tomat: 18,
+  paprika: 21,
+  tsilli: 21,
+  baklazaan: 21,
+  jalapeno: 21,
+  habanero: 24,
+  tomatillo: 18,
+  fuusal: 21,
+  pakchoi: 14,
+  mizuna: 14,
+  kapsas: 16,
+  brokoli: 16,
+  lillkapsas: 16,
+  lehtkapsas: 16,
+  nuikapsas: 14,
+  seller_juur: 28,
+  seller_vars: 26,
+  porrulauk: 25,
+  basiilik: 18,
+  lehtsalat: 14,
+  salat: 14,
+  siilkubar: 24,
+  naistepuna: 24,
+  palderjan: 21,
+  monarda: 21,
+  leeskputk: 21,
+  kikkaputk: 21,
+  kassimunt: 18,
+  apteegitill: 18
 };
 
 interface RawPlantRecord {
@@ -495,6 +762,9 @@ export const DEFAULT_PLANTS: Plant[] = (() => {
       weeksBeforeFrostSowIndoors: raw.weeksBeforeFrostSowIndoors ?? null,
       weeksAfterFrostPlantOut: raw.weeksAfterFrostPlantOut ?? null,
       greenhouseShiftWeeks: raw.greenhouseShiftWeeks ?? null,
+      prickOutDaysAfterSow: meta.prickOutDaysAfterSow ?? DEFAULT_PRICK_OUT_DAYS[raw.id] ?? null,
+      isGreenhouseCrop: meta.isGreenhouseCrop ?? GREENHOUSE_CROP_IDS.has(raw.id),
+      isMedicinalHerb: meta.isMedicinalHerb ?? MEDICINAL_HERB_IDS.has(raw.id),
       companionsGood: raw.companionsGood || [],
       companionsBad: raw.companionsBad || [],
       description: raw.description || '',

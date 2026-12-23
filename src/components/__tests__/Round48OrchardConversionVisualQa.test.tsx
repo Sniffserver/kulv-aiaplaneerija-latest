@@ -276,12 +276,12 @@ describe('Round 48: Estonian Orchard Planner, Conversion Polish & Visual QA', ()
       );
 
       const proofStrip = screen.getByTestId('landing_estonia_proof_strip');
-      expect(proofStrip.textContent).toContain('73');
+      expect(proofStrip.textContent).toContain('90');
       expect(proofStrip.textContent).toContain('13');
       expect(proofStrip.textContent).toContain('100%');
 
       const matrix = screen.getByTestId('pricing_comparison_matrix');
-      expect(matrix.textContent).toContain('73 kultuuri · 16 püsikut');
+      expect(matrix.textContent).toContain('90 kultuuri · 16 püsikut');
       expect(matrix.textContent).toContain('29,00');
 
       fireEvent.click(screen.getByTestId('pricing_toggle_monthly'));

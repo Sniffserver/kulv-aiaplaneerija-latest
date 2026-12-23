@@ -14,9 +14,9 @@ import { AddPlantDialog } from '../dialogs/AddPlantDialog';
 import { SeedPacketEditorSheet } from '../dialogs/SeedPacketEditorSheet';
 import { AddJournalDialog } from '../dialogs/AddJournalDialog';
 
-describe('Round 45 — Unified 73 Botanical Plant Logos & Cross-Page Consistency', () => {
-  it('provides a dedicated non-fallback botanical flat logo for all 73 catalog plants', () => {
-    expect(DEFAULT_PLANTS.length).toBe(73);
+describe('Round 45 — Unified 90 Botanical Plant Logos & Cross-Page Consistency', () => {
+  it('provides a dedicated non-fallback botanical flat logo for all 90 catalog plants', () => {
+    expect(DEFAULT_PLANTS.length).toBe(90);
 
     const resolvedKeys = new Map<string, string>();
     for (const plant of DEFAULT_PLANTS) {
@@ -29,21 +29,22 @@ describe('Round 45 — Unified 73 Botanical Plant Logos & Cross-Page Consistency
       resolvedKeys.set(plant.id, logoKey);
     }
 
-    // 72 distinct species logos (salat is an intentional alias of lehtsalat)
+    // 89 distinct species logos (salat is an intentional alias of lehtsalat)
     const uniqueLogos = new Set(resolvedKeys.values());
-    expect(uniqueLogos.size).toBe(72);
+    expect(uniqueLogos.size).toBe(89);
     expect(resolvedKeys.get('salat')).toBe('lehtsalat');
   });
 
-  it('distinguishes visually adjacent species across brassicas, alliums, herbs, berries, and flowers', () => {
+  it('distinguishes visually adjacent species across brassicas, alliums, greenhouse crops, medicinal herbs, berries, and flowers', () => {
     const groups: string[][] = [
-      ['kapsas', 'lehtkapsas', 'brokoli', 'lillkapsas', 'nuikapsas'],
+      ['kapsas', 'lehtkapsas', 'brokoli', 'lillkapsas', 'nuikapsas', 'pakchoi', 'mizuna'],
+      ['tomat', 'baklazaan', 'tomatillo', 'paprika', 'tsilli', 'jalapeno', 'habanero'],
       ['sibul', 'kuuslauk', 'porrulauk', 'murulauk'],
       ['porgand', 'pastinaak', 'lehtpetersell', 'seller_juur', 'kaalikas', 'naeris', 'peet', 'redis'],
-      ['basiilik', 'till', 'petersell', 'koriander', 'piparmunt', 'meliss', 'tuumian', 'rosmariin', 'salvei', 'oregano', 'lavendel', 'iisop'],
+      ['basiilik', 'till', 'petersell', 'koriander', 'piparmunt', 'meliss', 'tuumian', 'rosmariin', 'salvei', 'oregano', 'lavendel', 'iisop', 'varemerohi', 'leeskputk', 'kikkaputk', 'kassimunt', 'apteegitill'],
       ['maasikas', 'metsmaasikas', 'vaarikas', 'mustsorstar', 'punanesorstar', 'karusmari', 'mustikas', 'viinapuu', 'astelpaju', 'aroonia', 'kuslapuu'],
       ['ounapuu', 'ploomipuu', 'kirsipuu'],
-      ['saialill', 'tagetes', 'kurgirohi', 'mungalill', 'paevalill', 'kummel'],
+      ['saialill', 'tagetes', 'kurgirohi', 'mungalill', 'paevalill', 'kummel', 'siilkubar', 'raudrohi', 'naistepuna', 'palderjan', 'monarda', 'mustkoomen'],
     ];
 
     for (const group of groups) {
@@ -71,7 +72,7 @@ describe('Round 45 — Unified 73 Botanical Plant Logos & Cross-Page Consistency
     );
 
     const svgs = container.querySelectorAll('svg[data-plant-logo]');
-    expect(svgs.length).toBe(74);
+    expect(svgs.length).toBe(91);
     svgs.forEach((svg) => {
       expect(svg.getAttribute('viewBox')).toBe('0 0 32 32');
       expect(svg.querySelector('g')).toBeTruthy();
@@ -87,7 +88,7 @@ describe('Round 45 — Unified 73 Botanical Plant Logos & Cross-Page Consistency
     expect(svg).toBeTruthy();
   });
 
-  it('replaces emoji picker with full 73-logo categorized BotanicalLogoPicker in AddPlantDialog', () => {
+  it('replaces emoji picker with full 90-logo categorized BotanicalLogoPicker in AddPlantDialog', () => {
     const onConfirm = vi.fn();
     const { container } = render(
       <GardenProvider>
@@ -95,7 +96,7 @@ describe('Round 45 — Unified 73 Botanical Plant Logos & Cross-Page Consistency
       </GardenProvider>
     );
 
-    expect(ALL_BOTANICAL_LOGO_PRESETS.length).toBe(73);
+    expect(ALL_BOTANICAL_LOGO_PRESETS.length).toBe(90);
     expect(screen.getByTestId('botanical_logo_picker')).toBeTruthy();
     expect(container.textContent).not.toMatch(/[🍅🥒🥕🧅🧄🥔🥦🥬🫛🫘🍓🎃🫑🌶🍉🍈🌽🍇🍒🫐🍎🌻🌺🌼🌸]/);
 

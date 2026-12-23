@@ -7,12 +7,22 @@
     "familyId": "solanaceae",
     "icon": "🍅",
     "nordicVarieties": [
-      "Malle (Eesti klassik)",
-      "Maike (Eesti aretus)",
-      "Terma (varajane Eesti)",
-      "Mato",
-      "Vilja",
-      "Erk",
+      "Malle F1 (METK Jõgeva)",
+      "Valve (METK Jõgeva)",
+      "Koit (METK Jõgeva)",
+      "Evelle (METK Jõgeva)",
+      "Visa F1 (METK Jõgeva)",
+      "Varto (METK Jõgeva)",
+      "Maike (METK Jõgeva)",
+      "Terma (METK Jõgeva)",
+      "Mato (METK Jõgeva)",
+      "Vilja (METK Jõgeva)",
+      "Erk (METK Jõgeva)",
+      "Piibe (METK Jõgeva)",
+      "Härjasüda (Oxheart)",
+      "Tolstoi F1",
+      "Sungold F1",
+      "Venus (rõdu/kääbus)",
       "Black Cherry"
     ],
     "isNordicSuitable": true,
@@ -2332,5 +2342,560 @@
     ],
     "companionsBad": [],
     "description": "Eesti aia kõige esimene marjakandja – marjad valmivad juba mai lõpus või juuni algul, enne maasikaid!"
+  },
+  {
+    "id": "baklazaan",
+    "name": "Baklažaan (Munavili)",
+    "scientificName": "Solanum melongena",
+    "family": "Maavitsalised (Solanaceae)",
+    "familyId": "solanaceae",
+    "icon": "🍆",
+    "nordicVarieties": [
+      "Black Beauty",
+      "Epic F1",
+      "Moneymaker F1",
+      "Tsar",
+      "Violetta Lunga"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "full",
+    "sunHoursMin": 6,
+    "waterNeed": "high",
+    "spacingCm": 50,
+    "depthCm": 1,
+    "cellsPerSquareMeter": 4,
+    "weeksBeforeFrostSowIndoors": 10,
+    "weeksAfterFrostPlantOut": 2,
+    "greenhouseShiftWeeks": 3,
+    "daysToMaturity": 85,
+    "companionsGood": [
+      "basiilik",
+      "saialill",
+      "aeduba",
+      "tuumian",
+      "spinat"
+    ],
+    "companionsBad": [
+      "kartul",
+      "apteegitill"
+    ],
+    "description": "Soojanõudlik kasvuhoonekultuur, mis vajab Eestis pikka ettekasvatust veebruari lõpust või märtsi algusest ning ettevaatlikku pikeerimist juurepalli vigastamata."
+  },
+  {
+    "id": "tomatillo",
+    "name": "Tomatillo (Mehhiko füüsal)",
+    "scientificName": "Physalis philadelphica",
+    "family": "Maavitsalised (Solanaceae)",
+    "familyId": "solanaceae",
+    "icon": "🏮",
+    "nordicVarieties": [
+      "Toma Verde",
+      "Purple",
+      "Rio Grande Verde"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "full",
+    "sunHoursMin": 6,
+    "waterNeed": "medium",
+    "spacingCm": 55,
+    "depthCm": 0.6,
+    "cellsPerSquareMeter": 3,
+    "weeksBeforeFrostSowIndoors": 7,
+    "weeksAfterFrostPlantOut": 2,
+    "greenhouseShiftWeeks": 3,
+    "daysToMaturity": 75,
+    "companionsGood": [
+      "basiilik",
+      "koriander",
+      "saialill",
+      "kurgirohi"
+    ],
+    "companionsBad": [
+      "kartul",
+      "apteegitill"
+    ],
+    "description": "Saagikas kasvuhoone- ja terrassitaim rohelise salsa jaoks. Istuta vähemalt kaks taime kõrvuti risttolmlemiseks; pikeeri 1–2 pärislehe faasis."
+  },
+  {
+    "id": "pakchoi",
+    "name": "Pak-choi (Hiina lehtkapsas)",
+    "scientificName": "Brassica rapa subsp. chinensis",
+    "family": "Ristõielised (Brassicaceae)",
+    "familyId": "brassicaceae",
+    "icon": "🥬",
+    "nordicVarieties": [
+      "Joi Choi F1",
+      "Tatsoi",
+      "Canton Dwarf",
+      "Mei Qing Choi"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "partial",
+    "sunHoursMin": 4,
+    "waterNeed": "high",
+    "spacingCm": 25,
+    "depthCm": 1,
+    "cellsPerSquareMeter": 9,
+    "weeksBeforeFrostSowIndoors": 4,
+    "weeksAfterFrostPlantOut": -3,
+    "greenhouseShiftWeeks": 4,
+    "daysToMaturity": 45,
+    "companionsGood": [
+      "till",
+      "sibul",
+      "lehtsalat",
+      "saialill"
+    ],
+    "companionsBad": [
+      "maasikas",
+      "tomat"
+    ],
+    "description": "Kiirekasvuline varakevadine ja sügisene kütteta kasvuhoone kultuur. Parim külvata märtsis-aprillis enne tomatite mahapanekut või uuesti juuli lõpus."
+  },
+  {
+    "id": "mizuna",
+    "name": "Mizuna (Jaapani lehtsinep)",
+    "scientificName": "Brassica rapa var. nipposinica",
+    "family": "Ristõielised (Brassicaceae)",
+    "familyId": "brassicaceae",
+    "icon": "🥬",
+    "nordicVarieties": [
+      "Kyona",
+      "Red Streaks",
+      "Green Mizuna"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "partial",
+    "sunHoursMin": 4,
+    "waterNeed": "medium",
+    "spacingCm": 20,
+    "depthCm": 0.8,
+    "cellsPerSquareMeter": 16,
+    "weeksBeforeFrostSowIndoors": null,
+    "weeksAfterFrostPlantOut": -4,
+    "greenhouseShiftWeeks": 5,
+    "daysToMaturity": 38,
+    "companionsGood": [
+      "redis",
+      "spinat",
+      "till",
+      "porgand"
+    ],
+    "companionsBad": [
+      "maasikas"
+    ],
+    "description": "Väga külmakindel maheda sinepise maitsega salatileht. Kütteta kasvuhoones annab värsket saaki juba aprilli algusest kuni hilissügiseni."
+  },
+  {
+    "id": "jalapeno",
+    "name": "Jalapeno pipar",
+    "scientificName": "Capsicum annuum",
+    "family": "Maavitsalised (Solanaceae)",
+    "familyId": "solanaceae",
+    "icon": "🌶",
+    "nordicVarieties": [
+      "Early Jalapeno",
+      "Jalapeno M",
+      "Biker Billy F1",
+      "Fooled You (mahe)"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "full",
+    "sunHoursMin": 6,
+    "waterNeed": "medium",
+    "spacingCm": 40,
+    "depthCm": 0.5,
+    "cellsPerSquareMeter": 4,
+    "weeksBeforeFrostSowIndoors": 10,
+    "weeksAfterFrostPlantOut": 2,
+    "greenhouseShiftWeeks": 3,
+    "daysToMaturity": 75,
+    "companionsGood": [
+      "basiilik",
+      "sibul",
+      "porgand",
+      "saialill"
+    ],
+    "companionsBad": [
+      "apteegitill",
+      "aeduba"
+    ],
+    "description": "Eesti kasvuhoones kindlalt valmiv keskmise teravusega (2500–8000 SHU) tšillipipar. Külva märtsi alguses, pikeeri 2 pärislehe faasis ja istuta sooja kasvuhoonesse."
+  },
+  {
+    "id": "habanero",
+    "name": "Habanero pipar",
+    "scientificName": "Capsicum chinense",
+    "family": "Maavitsalised (Solanaceae)",
+    "familyId": "solanaceae",
+    "icon": "🌶",
+    "nordicVarieties": [
+      "Habanero Orange",
+      "Habanero Red Savina",
+      "NuMex Suave (aromaatne, mahe)",
+      "Chocolate Habanero"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "full",
+    "sunHoursMin": 7,
+    "waterNeed": "medium",
+    "spacingCm": 45,
+    "depthCm": 0.5,
+    "cellsPerSquareMeter": 4,
+    "weeksBeforeFrostSowIndoors": 12,
+    "weeksAfterFrostPlantOut": 3,
+    "greenhouseShiftWeeks": 3,
+    "daysToMaturity": 100,
+    "companionsGood": [
+      "basiilik",
+      "oregano",
+      "saialill"
+    ],
+    "companionsBad": [
+      "apteegitill",
+      "kapsas"
+    ],
+    "description": "Aromaatne, väga terav (100 000+ SHU) kasvuhoonepipar. Nõuab Eestis pikka ettekasvatust juba veebruarist lisavalgusega ja sooja (26–28 °C) idanemist."
+  },
+  {
+    "id": "siilkubar",
+    "name": "Punane siilkübar",
+    "scientificName": "Echinacea purpurea",
+    "family": "Korvõielised (Asteraceae)",
+    "familyId": "asteraceae",
+    "icon": "🌸",
+    "nordicVarieties": [
+      "Magnus",
+      "Alba",
+      "PowWow Wild Berry"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "full",
+    "sunHoursMin": 6,
+    "waterNeed": "low",
+    "spacingCm": 40,
+    "depthCm": 0.5,
+    "cellsPerSquareMeter": 4,
+    "perennial": true,
+    "weeksBeforeFrostSowIndoors": 6,
+    "weeksAfterFrostPlantOut": 0,
+    "daysToMaturity": 110,
+    "companionsGood": [
+      "lavendel",
+      "raudrohi",
+      "salvei",
+      "monarda"
+    ],
+    "companionsBad": [],
+    "description": "Tuntud immuunsust toetav Eesti talvekindel püsik-ravimtaim ja võimas mesilaste ning liblikate meelitaja."
+  },
+  {
+    "id": "raudrohi",
+    "name": "Harilik raudrohi",
+    "scientificName": "Achillea millefolium",
+    "family": "Korvõielised (Asteraceae)",
+    "familyId": "asteraceae",
+    "icon": "🌼",
+    "nordicVarieties": [
+      "Harilik valge (kohalik)",
+      "Cerise Queen",
+      "Summer Pastels"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "full",
+    "sunHoursMin": 6,
+    "waterNeed": "low",
+    "spacingCm": 35,
+    "depthCm": 0.2,
+    "cellsPerSquareMeter": 6,
+    "perennial": true,
+    "weeksBeforeFrostSowIndoors": 6,
+    "weeksAfterFrostPlantOut": -2,
+    "daysToMaturity": 90,
+    "companionsGood": [
+      "siilkubar",
+      "salvei",
+      "lavendel",
+      "ounapuu"
+    ],
+    "companionsBad": [],
+    "description": "Eesti pärismaine ravimtaim (tee, seedimine, haavahooldus) ja väärtuslik kompostiaktivaator, mis meelitab aeda sirelasi ja lepatriinusid."
+  },
+  {
+    "id": "naistepuna",
+    "name": "Harilik naistepuna",
+    "scientificName": "Hypericum perforatum",
+    "family": "Naistepunalised (Hypericaceae)",
+    "familyId": "hypericaceae",
+    "icon": "🌼",
+    "nordicVarieties": [
+      "Topas (ravimtaimesort)",
+      "Harilik metsik"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "full",
+    "sunHoursMin": 6,
+    "waterNeed": "low",
+    "spacingCm": 35,
+    "depthCm": 0.2,
+    "cellsPerSquareMeter": 6,
+    "perennial": true,
+    "weeksBeforeFrostSowIndoors": 6,
+    "weeksAfterFrostPlantOut": -1,
+    "daysToMaturity": 105,
+    "companionsGood": [
+      "raudrohi",
+      "lavendel",
+      "tuumian"
+    ],
+    "companionsBad": [],
+    "description": "Traditsiooniline jaaniõhtul korjatav kuldkollaste õitega Eesti ravimtaim tee ja naistepunaõli valmistamiseks. Arvesta koostoimeid ravimitega."
+  },
+  {
+    "id": "palderjan",
+    "name": "Harilik palderjan",
+    "scientificName": "Valeriana officinalis",
+    "family": "Kuslapuulised (Caprifoliaceae)",
+    "familyId": "caprifoliaceae",
+    "icon": "🌸",
+    "nordicVarieties": [
+      "Harilik aedpalderjan",
+      "Polka"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "partial",
+    "sunHoursMin": 4,
+    "waterNeed": "medium",
+    "spacingCm": 40,
+    "depthCm": 0.2,
+    "cellsPerSquareMeter": 4,
+    "perennial": true,
+    "weeksBeforeFrostSowIndoors": 6,
+    "weeksAfterFrostPlantOut": -2,
+    "daysToMaturity": 120,
+    "companionsGood": [
+      "porgand",
+      "sibul",
+      "kapsas",
+      "ounapuu"
+    ],
+    "companionsBad": [],
+    "description": "Talvekindel Eesti ravimtaim, mille juurt kasutatakse rahustava teena. Aias stimuleerib vihmausse ja toetab naabertaimede fosforiomastamist."
+  },
+  {
+    "id": "monarda",
+    "name": "Aedmonarda",
+    "scientificName": "Monarda didyma",
+    "family": "Huulõielised (Lamiaceae)",
+    "familyId": "lamiaceae",
+    "icon": "🌺",
+    "nordicVarieties": [
+      "Cambridge Scarlet",
+      "Bergamo",
+      "Panorama"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "full",
+    "sunHoursMin": 5,
+    "waterNeed": "medium",
+    "spacingCm": 45,
+    "depthCm": 0.3,
+    "cellsPerSquareMeter": 4,
+    "perennial": true,
+    "weeksBeforeFrostSowIndoors": 6,
+    "weeksAfterFrostPlantOut": 0,
+    "daysToMaturity": 95,
+    "companionsGood": [
+      "tomat",
+      "siilkubar",
+      "meliss",
+      "kurgirohi"
+    ],
+    "companionsBad": [],
+    "description": "Bergamotiaroomiga ravim- ja teetaim (Earl Grey tee noot), mis meelitab kasvuhoone lähedale kimalasi ning parandab tomatite tolmlemist."
+  },
+  {
+    "id": "varemerohi",
+    "name": "Harilik varemerohi",
+    "scientificName": "Symphytum officinale",
+    "family": "Karelehised (Boraginaceae)",
+    "familyId": "boraginaceae",
+    "icon": "🌿",
+    "nordicVarieties": [
+      "Bocking 14 (steriilne, ei levi seemnega)",
+      "Harilik varemerohi"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "partial",
+    "sunHoursMin": 4,
+    "waterNeed": "medium",
+    "spacingCm": 60,
+    "depthCm": 1,
+    "cellsPerSquareMeter": 2,
+    "perennial": true,
+    "weeksBeforeFrostSowIndoors": null,
+    "weeksAfterFrostPlantOut": -2,
+    "daysToMaturity": 90,
+    "companionsGood": [
+      "ounapuu",
+      "ploomipuu",
+      "vaarikas",
+      "mustsorstar"
+    ],
+    "companionsBad": [],
+    "description": "Maheaedniku kuldne püsik: sügav juur toob mullast kaaliumi, lehtedest tehakse tomatile tipptasemel vedelväetist ja välispidist salvi (ainult välispidiseks kasutamiseks)."
+  },
+  {
+    "id": "leeskputk",
+    "name": "Harilik leeskputk",
+    "scientificName": "Levisticum officinale",
+    "family": "Sarikalised (Apiaceae)",
+    "familyId": "apiaceae",
+    "icon": "🌿",
+    "nordicVarieties": [
+      "Magnus",
+      "Harilik aed-leeskputk"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "partial",
+    "sunHoursMin": 4,
+    "waterNeed": "medium",
+    "spacingCm": 60,
+    "depthCm": 1,
+    "cellsPerSquareMeter": 2,
+    "perennial": true,
+    "weeksBeforeFrostSowIndoors": 5,
+    "weeksAfterFrostPlantOut": -2,
+    "daysToMaturity": 85,
+    "companionsGood": [
+      "kartul",
+      "aeduba",
+      "porgand"
+    ],
+    "companionsBad": [],
+    "description": "Väga talvekindel püsik-ravim- ja maitsetaim („Maggi-taim“). Tärkab Eestis juba aprillis, sobib puljongitesse ja seedeteedesse."
+  },
+  {
+    "id": "kikkaputk",
+    "name": "Harilik kikkaputk",
+    "scientificName": "Angelica archangelica",
+    "family": "Sarikalised (Apiaceae)",
+    "familyId": "apiaceae",
+    "icon": "🌿",
+    "nordicVarieties": [
+      "Põhjamaine aed-kikkaputk"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "partial",
+    "sunHoursMin": 4,
+    "waterNeed": "high",
+    "spacingCm": 70,
+    "depthCm": 0.5,
+    "cellsPerSquareMeter": 1,
+    "perennial": true,
+    "weeksBeforeFrostSowIndoors": null,
+    "weeksAfterFrostPlantOut": -3,
+    "daysToMaturity": 120,
+    "companionsGood": [
+      "meliss",
+      "piparmunt",
+      "palderjan"
+    ],
+    "companionsBad": [],
+    "description": "Väärikas põhjamaine kaheaastane/püsik-ravimtaim. Külvatakse värske seemnega sügisel või varakevadel; suured õisikud toidavad kasulikke röövputukaid."
+  },
+  {
+    "id": "kassimunt",
+    "name": "Harilik kassimünt",
+    "scientificName": "Nepeta cataria",
+    "family": "Huulõielised (Lamiaceae)",
+    "familyId": "lamiaceae",
+    "icon": "🌿",
+    "nordicVarieties": [
+      "Citriodora (sidrunilõhnaline)",
+      "Harilik kassimünt"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "full",
+    "sunHoursMin": 5,
+    "waterNeed": "low",
+    "spacingCm": 35,
+    "depthCm": 0.3,
+    "cellsPerSquareMeter": 6,
+    "perennial": true,
+    "weeksBeforeFrostSowIndoors": 6,
+    "weeksAfterFrostPlantOut": -1,
+    "daysToMaturity": 75,
+    "companionsGood": [
+      "kapsas",
+      "kartul",
+      "baklazaan",
+      "suvikorvits"
+    ],
+    "companionsBad": [],
+    "description": "Rahustava sidrunise aroomiga tee- ja ravimtaim. Peletab köögiviljapeenralt lehetäisid, maakirpe ja kõrvitsalutikaid."
+  },
+  {
+    "id": "apteegitill",
+    "name": "Harilik apteegitill (Fenkool)",
+    "scientificName": "Foeniculum vulgare",
+    "family": "Sarikalised (Apiaceae)",
+    "familyId": "apiaceae",
+    "icon": "🌿",
+    "nordicVarieties": [
+      "Grosfruchtiger (seemne-apteegitill)",
+      "Zefa Fino",
+      "Bronze"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "full",
+    "sunHoursMin": 6,
+    "waterNeed": "medium",
+    "spacingCm": 35,
+    "depthCm": 1,
+    "cellsPerSquareMeter": 6,
+    "weeksBeforeFrostSowIndoors": 4,
+    "weeksAfterFrostPlantOut": -1,
+    "daysToMaturity": 85,
+    "companionsGood": [
+      "kummel",
+      "raudrohi"
+    ],
+    "companionsBad": [
+      "tomat",
+      "paprika",
+      "aeduba",
+      "porgand",
+      "till"
+    ],
+    "description": "Klassikaline seedimist soodustav ravimtaim (seemnetee). Istuta eraldi ürdinurka, sest eritab juurtest enamikku köögivilju pärssivaid aineid."
+  },
+  {
+    "id": "mustkoomen",
+    "name": "Aed-mustköömen",
+    "scientificName": "Nigella sativa",
+    "family": "Tulikalised (Ranunculaceae)",
+    "familyId": "ranunculaceae",
+    "icon": "🌸",
+    "nordicVarieties": [
+      "Harilik aed-mustköömen"
+    ],
+    "isNordicSuitable": true,
+    "sunNeed": "full",
+    "sunHoursMin": 6,
+    "waterNeed": "low",
+    "spacingCm": 20,
+    "depthCm": 0.8,
+    "cellsPerSquareMeter": 16,
+    "weeksBeforeFrostSowIndoors": null,
+    "weeksAfterFrostPlantOut": -2,
+    "daysToMaturity": 95,
+    "companionsGood": [
+      "kummel",
+      "saialill",
+      "kurgirohi"
+    ],
+    "companionsBad": [],
+    "description": "Üheaastane õrnade valkjassiniste õitega ravim- ja vürtsitaim, mille aromaatsed mustad seemned valmivad Eestis otsekülvist augustis-septembris."
   }
 ]

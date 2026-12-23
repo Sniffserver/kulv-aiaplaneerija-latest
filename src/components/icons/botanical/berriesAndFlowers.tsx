@@ -437,7 +437,109 @@ export function renderBerriesOrFlowersLogo(key: PlantLogoKey): React.ReactNode |
         </g>
       );
 
-    // 73. General Sprout fallback / default custom plant
+    // 73. Punane siilkübar (Echinacea) — sweeping rose-plum petals drooping from spiky terracotta-copper cone
+    case 'siilkubar':
+      return (
+        <g>
+          <path d="M16 28 L16 14.6" stroke={P.stem} strokeWidth="1.7" />
+          {/* Sweeping reflexed echinacea petals */}
+          <path d="M13.2 13.8 C9.2 15.6 6.8 18.6 7.4 20.8 C9.6 20.6 12.2 18.2 14.4 15.2 Z" fill={P.rose} />
+          <path d="M18.8 13.8 C22.8 15.6 25.2 18.6 24.6 20.8 C22.4 20.6 19.8 18.2 17.6 15.2 Z" fill={P.plumLight} />
+          <path d="M12.4 12.2 C8.4 12.2 6.2 14.2 6.4 16.2 C8.8 16.4 11.4 14.8 13.6 13.4 Z" fill={P.plumLight} />
+          <path d="M19.6 12.2 C23.6 12.2 25.8 14.2 25.6 16.2 C23.2 16.4 20.6 14.8 18.4 13.4 Z" fill={P.rose} />
+          <path d="M14.8 14.8 C13.2 18.8 12.8 21.8 14.4 22.8 C15.6 21.6 16 18.6 16 15.4 Z" fill={P.plum} opacity="0.85" />
+          {/* Prominent coppery-orange spiky central cone */}
+          <path d="M12 12.8 C12 7.6 14 5.4 16 5.4 C18 5.4 20 7.6 20 12.8 Z" fill={P.terraDeep} />
+          <ellipse cx="16" cy="11.8" rx="4" ry="1.8" fill={P.terra} />
+          <circle cx="15" cy="8.4" r="1.2" fill={P.ochre} opacity="0.8" />
+        </g>
+      );
+
+    // 74. Harilik raudrohi (Yarrow) — flat ivory-cream compound corymb over feathery foliage
+    case 'raudrohi':
+      return (
+        <g>
+          <path d="M16 28 L16 12 M16 15.2 L10.8 11.6 M16 15.2 L21.2 11.6" stroke={P.stem} strokeWidth="1.6" />
+          {/* Feathery yarrow leaves */}
+          <path d="M15.4 24.4 L10.4 22.2 M16.6 24.4 L21.6 22.2 M15.4 20.8 L11 19 M16.6 20.8 L21 19" stroke={P.leaf} strokeWidth="2" />
+          {/* Flat-topped compound creamy-white corymb */}
+          <circle cx="10.2" cy="10.2" r="2.7" fill={P.ivory} />
+          <circle cx="14" cy="8.8" r="2.9" fill={P.cream} />
+          <circle cx="18" cy="8.8" r="2.9" fill={P.ivory} />
+          <circle cx="21.8" cy="10.2" r="2.7" fill={P.cream} />
+          <circle cx="16" cy="10.8" r="2.4" fill={P.ivory} />
+          <circle cx="14" cy="8.8" r="0.9" fill={P.ochre} />
+          <circle cx="18" cy="8.8" r="0.9" fill={P.ochre} />
+          <circle cx="10.2" cy="10.2" r="0.8" fill={P.ochre} />
+          <circle cx="21.8" cy="10.2" r="0.8" fill={P.ochre} />
+        </g>
+      );
+
+    // 75. Liht-naistepuna (St. John's Wort) — radiant five-petal golden star blossom with airy stamens
+    case 'naistepuna':
+      return (
+        <g>
+          <path d="M16 28 L16 16.4" stroke={P.stem} strokeWidth="1.6" />
+          <ellipse cx="12.2" cy="22.8" rx="3" ry="1.5" transform="rotate(-24 12.2 22.8)" fill={P.leaf} />
+          <ellipse cx="19.8" cy="22.8" rx="3" ry="1.5" transform="rotate(24 19.8 22.8)" fill={P.leafDeep} />
+          {/* Five golden star petals */}
+          <ellipse cx="16" cy="7.4" rx="2.2" ry="4" fill={P.ochre} />
+          <ellipse cx="11.2" cy="10.8" rx="2.1" ry="3.8" transform="rotate(-70 11.2 10.8)" fill={P.ochreLight} />
+          <ellipse cx="20.8" cy="10.8" rx="2.1" ry="3.8" transform="rotate(70 20.8 10.8)" fill={P.ochre} />
+          <ellipse cx="13" cy="15.8" rx="2.1" ry="3.8" transform="rotate(-140 13 15.8)" fill={P.ochre} />
+          <ellipse cx="19" cy="15.8" rx="2.1" ry="3.8" transform="rotate(140 19 15.8)" fill={P.ochreLight} />
+          {/* Warm amber stamen burst */}
+          <circle cx="16" cy="12" r="2.8" fill={P.amber} />
+          <circle cx="16" cy="12" r="1.2" fill={P.terraDeep} />
+        </g>
+      );
+
+    // 76. Harilik palderjan (Valerian) — tall slender stem with soft blush-pink airy flower cloud & root accent
+    case 'palderjan':
+      return (
+        <g>
+          {/* Subtle aromatic root curls at base */}
+          <path d="M16 25.4 C14.2 26.8 13.4 28.4 12.6 29.6 M16 25.4 C17.8 26.8 18.6 28.4 19.4 29.6 M16 25.4 L16 29.8" stroke={P.soil} strokeWidth="1.3" />
+          <path d="M16 25.4 L16 11.4 M16 14.6 L11.4 10.8 M16 14.6 L20.6 10.8" stroke={P.leaf} strokeWidth="1.6" />
+          <path d="M15.4 21.4 L11 19.2 M16.6 21.4 L21 19.2" stroke={P.leafDeep} strokeWidth="2.1" />
+          {/* Airy blush-pink & ivory valerian blossom cluster */}
+          <circle cx="11.2" cy="9.8" r="2.6" fill={P.rose} opacity="0.85" />
+          <circle cx="20.8" cy="9.8" r="2.6" fill={P.rose} opacity="0.85" />
+          <circle cx="16" cy="7.6" r="3" fill={P.ivory} />
+          <circle cx="14" cy="10.4" r="2.2" fill={P.cream} />
+          <circle cx="18" cy="10.4" r="2.2" fill={P.rose} opacity="0.7" />
+        </g>
+      );
+
+    // 77. Aedmonarda (Bee Balm) — vibrant tufted scarlet-berry crown blossom over aromatic leaves
+    case 'monarda':
+      return (
+        <g>
+          <path d="M16 28 L16 13.6" stroke={P.stem} strokeWidth="1.7" />
+          <path d="M15.4 23.6 C10.8 23.4 8.2 20.6 8.8 18 C11.4 18 14 19.8 15.4 22.2 Z" fill={P.leaf} />
+          <path d="M16.6 23.6 C21.2 23.4 23.8 20.6 23.2 18 C20.6 18 18 19.8 16.6 22.2 Z" fill={P.leafDeep} />
+          {/* Shaggy scarlet-crimson bergamot firework crown */}
+          <path d="M16 13.8 L8.4 12.2 L12.8 10.8 L9.4 7.4 L14.4 9.6 L16 4.8 L17.6 9.6 L22.6 7.4 L19.2 10.8 L23.6 12.2 Z" fill={P.berry} />
+          <path d="M16 14.6 L11.4 14.2 L14.4 11.4 L16 8.4 L17.6 11.4 L20.6 14.2 Z" fill={P.berryDeep} opacity="0.7" />
+          <circle cx="16" cy="13.2" r="2" fill={P.plumDeep} />
+        </g>
+      );
+
+    // 78. Mustköömen (Nigella sativa) — airy sky-blue star blossom framed by wispy fennel-like bracts
+    case 'mustkoomen':
+      return (
+        <g>
+          <path d="M16 28 L16 15.6" stroke={P.leaf} strokeWidth="1.5" />
+          {/* Wispy Nigella bracts */}
+          <path d="M16 19.8 L9.6 17.6 M16 19.8 L22.4 17.6 M16 23.4 L11.4 22.4 M16 23.4 L20.6 22.4" stroke={P.sage} strokeWidth="1.3" />
+          {/* Sky-blue & ivory five-pointed blossom */}
+          <path d="M16 5.4 L18.2 10.6 L23.4 11.2 L19.2 14.4 L20.6 19.4 L16 16.2 L11.4 19.4 L12.8 14.4 L8.6 11.2 L13.8 10.6 Z" fill={P.sky} />
+          <circle cx="16" cy="12.6" r="2.8" fill={P.indigoDeep} />
+          <circle cx="16" cy="12.6" r="1.2" fill={P.ivory} />
+        </g>
+      );
+
+    // 79. General Sprout fallback / default custom plant
     case 'sprout':
       return (
         <g>

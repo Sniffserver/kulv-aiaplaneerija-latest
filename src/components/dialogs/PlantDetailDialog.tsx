@@ -49,6 +49,8 @@ import { PlantingCalendar } from '../../logic/plantingCalendar';
 import { DEFAULT_GARDEN_TIMEZONE, getLocalTodayDateStr, getTodayPartsInTimeZone } from '../../logic/dateTime';
 import { formatShortPlantSowingWindow } from '../../logic/seasonalActivityEngine';
 import { formatEtCount } from '../../i18n/estonianGrammar';
+import { EstonianVarietyRegistrySection } from '../plants/EstonianVarietyRegistrySection';
+import { addDaysToIsoDate, resolveFrostAnchorIso } from '../../data/estonianVarieties';
 
 interface PlantDetailDialogProps {
   plant: Plant | null;
@@ -69,7 +71,7 @@ type EncyclopediaDomain =
   | 'reliability';
 
 export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onDismiss, onPlantInBed }) => {
-  const { language, addTask, weather, plants, beds, settings } = useGarden();
+  const { language, addTask, addTasksBatch, tasks, weather, plants, beds, settings } = useGarden();
   const selectedYear = useCropRotationStore((s) => s.selectedYear);
   const seedPackets = useSeedInventoryStore((s) => s.packets);
   const addSeedPacket = useSeedInventoryStore((s) => s.addPacket);
@@ -164,10 +166,67 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
   };
 
   const springFrostDate = settings?.springFrostDate || '05-20';
+  const todayIso = getLocalTodayDateStr(weather?.timezone || DEFAULT_GARDEN_TIMEZONE);
   const quickSowingWindow = (() => {
     const today = getTodayPartsInTimeZone(DEFAULT_GARDEN_TIMEZONE);
     const timeline = PlantingCalendar.calculateTimeline(plant, springFrostDate, today.year, 'none');
     return formatShortPlantSowingWindow(timeline, language);
+  })();
+
+  const handleAddVarietyTasks = (
+    drafts: Array<{
+      title: string;
+      dueDate: string;
+      category: 'sow' | 'water' | 'plant' | 'feed' | 'harvest' | 'general';
+      plantId?: string | null;
+    }>,
+    varietyName: string
+  ) => {
+    if (drafts.length === 0) {
+      setActionFeedback(
+        isEn
+          ? `${varietyName} schedule tasks are already in your plan.`
+          : `Sordi ${varietyName} ettekülvi-, pikeerimis- ja mahapanekutööd on juba plaanis.`
+      );
+      setTimeout(() => setActionFeedback(null), 3800);
+      return;
+    }
+    addTasksBatch(
+      drafts.map((d) => ({
+        title: d.title,
+        dueDate: d.dueDate,
+        category: d.category,
+        plantId: d.plantId ?? plant.id,
+        source: 'milestone' as const
+      }))
+    );
+    setActionFeedback(
+      isEn
+        ? `Added ${drafts.length} schedule tasks for ${varietyName} (sow, prick out, plant out).`
+        : `Lisatud ${formatEtCount(drafts.length, 'töö', 'tööd')} sordile ${varietyName} (ettekülv, pikeerimine, mahapanek).`
+    );
+    setTimeout(() => setActionFeedback(null), 4200);
+  };
+
+  const quickPrickSchedule = (() => {
+    if (!plant.weeksBeforeFrostSowIndoors || !plant.prickOutDaysAfterSow) return null;
+    const { frostIso } = resolveFrostAnchorIso(springFrostDate, todayIso);
+    const sowIso = addDaysToIsoDate(frostIso, -Math.round(plant.weeksBeforeFrostSowIndoors * 7));
+    const prickIso = addDaysToIsoDate(sowIso, plant.prickOutDaysAfterSow);
+    const plantOutShift = plant.isGreenhouseCrop ? -Math.round((plant.greenhouseShiftWeeks ?? 2) * 7) : 0;
+    const plantOutIso = addDaysToIsoDate(
+      frostIso,
+      Math.round((plant.weeksAfterFrostPlantOut ?? 1) * 7) + plantOutShift
+    );
+    const fmt = (iso: string) => {
+      const p = iso.split('-');
+      return p.length === 3 ? `${p[2]}.${p[1]}` : iso;
+    };
+    return {
+      sowLabel: fmt(sowIso),
+      prickLabel: fmt(prickIso),
+      plantOutLabel: fmt(plantOutIso)
+    };
   })();
 
   const tabs: { id: EncyclopediaDomain; labelEt: string; labelEn: string; icon: React.ReactNode }[] = [
@@ -255,6 +314,22 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   </span>
                   <span aria-hidden="true">·</span>
                   <span className="italic">{plant.scientificName || entry.scientificName}</span>
+                  {plant.isGreenhouseCrop && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                        {isEn ? 'Greenhouse crop' : 'Kasvuhoonekultuur'}
+                      </span>
+                    </>
+                  )}
+                  {plant.isMedicinalHerb && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                        {isEn ? 'Medicinal herb' : 'Ravimtaim'}
+                      </span>
+                    </>
+                  )}
                   <span aria-hidden="true">·</span>
                   <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                     {entry.reliability.evidenceTier === 'peer_reviewed'
@@ -526,6 +601,57 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                   </div>
                 </div>
               </div>
+
+              {quickPrickSchedule && (
+                <div
+                  data-testid="plant_detail_propagation_strip"
+                  className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)]/35 flex flex-col gap-1.5"
+                >
+                  <div className="text-xs font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                    {isEn
+                      ? `Propagation milestones (${settings?.locationName || 'Estonia'} · frost ${springFrostDate})`
+                      : `Ettekasvatuse ajakava (${settings?.locationName || 'Eesti'} · öökülm ${springFrostDate})`}
+                  </div>
+                  <dl className="m-0 grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                      <dt className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                        {isEn ? 'Indoor sow' : 'Ettekülv'}
+                      </dt>
+                      <dd className="m-0 font-mono tabular-nums font-bold">{quickPrickSchedule.sowLabel}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                        {isEn ? 'Prick out' : 'Pikeerimine'}
+                      </dt>
+                      <dd className="m-0 font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                        {quickPrickSchedule.prickLabel} (+{plant.prickOutDaysAfterSow} p)
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                        {plant.isGreenhouseCrop
+                          ? isEn
+                            ? 'Greenhouse'
+                            : 'Kasvuhoonesse'
+                          : isEn
+                            ? 'Plant out'
+                            : 'Mahapanek'}
+                      </dt>
+                      <dd className="m-0 font-mono tabular-nums font-bold">{quickPrickSchedule.plantOutLabel}</dd>
+                    </div>
+                  </dl>
+                </div>
+              )}
+
+              <EstonianVarietyRegistrySection
+                plant={plant}
+                springFrostDate={springFrostDate}
+                countyName={settings?.locationName}
+                todayIso={todayIso}
+                language={language}
+                existingTasks={tasks || []}
+                onAddVarietyTasks={handleAddVarietyTasks}
+              />
 
               <div className="p-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)]/45">
                 <div className="flex items-center gap-1.5 font-bold text-[13px] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] mb-1">

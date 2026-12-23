@@ -37,6 +37,9 @@ export interface Plant {
   weeksBeforeFrostSowIndoors: number | null;
   weeksAfterFrostPlantOut: number | null;
   greenhouseShiftWeeks: number | null;
+  prickOutDaysAfterSow?: number | null;
+  isGreenhouseCrop?: boolean;
+  isMedicinalHerb?: boolean;
   companionsGood: string[];
   companionsBad: string[];
   description: string;

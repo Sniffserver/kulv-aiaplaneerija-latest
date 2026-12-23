@@ -35,6 +35,7 @@ import {
 } from '../logic/seasonalActivityEngine';
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
+import { getEstonianVarietiesForPlant } from '../data/estonianVarieties';
 
 const CompanionMatrixExplorer = lazyWithRetry(() =>
   import('../components/plants/CompanionMatrixExplorer').then((m) => ({ default: m.CompanionMatrixExplorer }))
@@ -161,6 +162,8 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
 
   const categories = [
     { id: 'all', labelEt: 'Kõik', labelEn: 'All' },
+    { id: 'greenhouse', labelEt: 'Kasvuhoone', labelEn: 'Greenhouse' },
+    { id: 'medicinal', labelEt: 'Ravimtaimed', labelEn: 'Medicinal Herbs' },
     { id: 'veg', labelEt: 'Köögivili', labelEn: 'Vegetables' },
     { id: 'herb', labelEt: 'Ürdid', labelEn: 'Herbs' },
     { id: 'berry', labelEt: 'Marjad ja puuviljad', labelEn: 'Berries & Fruits' },
@@ -170,9 +173,14 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
   const categoryCounts = useMemo(() => {
     return {
       all: plants.length,
+      greenhouse: plants.filter((p) => Boolean(p.isGreenhouseCrop)).length,
+      medicinal: plants.filter((p) => Boolean(p.isMedicinalHerb)).length,
       veg: plants.filter((p) => !p.family.includes('Lamiaceae') && !p.family.includes('Rosaceae')).length,
       herb: plants.filter(
-        (p) => p.family.includes('Lamiaceae') || ['till', 'basiilik', 'petersell', 'koriander'].includes(p.id)
+        (p) =>
+          p.family.includes('Lamiaceae') ||
+          Boolean(p.isMedicinalHerb) ||
+          ['till', 'basiilik', 'petersell', 'koriander'].includes(p.id)
       ).length,
       berry: plants.filter(
         (p) =>
@@ -209,14 +217,21 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
   const filteredPlants = useMemo(() => {
     const q = normalizeEstonianSearch(deferredSearchQuery);
     const list = plants.filter((plant) => {
-      // 1. Diacritic-insensitive Text Search
+      // 1. Diacritic-insensitive Text Search (including Estonian Variety Registry cultivars & traits)
+      const registryVarieties = getEstonianVarietiesForPlant(plant.id);
       const matchesQuery =
         !q ||
         normalizeEstonianSearch(plant.name).includes(q) ||
         (plant.nameEn && normalizeEstonianSearch(plant.nameEn).includes(q)) ||
         normalizeEstonianSearch(plant.family).includes(q) ||
         normalizeEstonianSearch(plant.scientificName).includes(q) ||
-        (plant.varieties && plant.varieties.some((v) => normalizeEstonianSearch(v).includes(q)));
+        (plant.varieties && plant.varieties.some((v) => normalizeEstonianSearch(v).includes(q))) ||
+        registryVarieties.some(
+          (v) =>
+            normalizeEstonianSearch(v.name).includes(q) ||
+            normalizeEstonianSearch(v.breederEt).includes(q) ||
+            normalizeEstonianSearch(v.traitsEt).includes(q)
+        );
 
       if (!matchesQuery) return false;
 
@@ -228,11 +243,17 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
 
       // 3. Category Filter
       let matchesCategory = true;
-      if (selectedCategory === 'veg') {
+      if (selectedCategory === 'greenhouse') {
+        matchesCategory = Boolean(plant.isGreenhouseCrop);
+      } else if (selectedCategory === 'medicinal') {
+        matchesCategory = Boolean(plant.isMedicinalHerb);
+      } else if (selectedCategory === 'veg') {
         matchesCategory = !plant.family.includes('Lamiaceae') && !plant.family.includes('Rosaceae');
       } else if (selectedCategory === 'herb') {
         matchesCategory =
-          plant.family.includes('Lamiaceae') || ['till', 'basiilik', 'petersell', 'koriander'].includes(plant.id);
+          plant.family.includes('Lamiaceae') ||
+          Boolean(plant.isMedicinalHerb) ||
+          ['till', 'basiilik', 'petersell', 'koriander'].includes(plant.id);
       } else if (selectedCategory === 'berry') {
         matchesCategory =
           plant.family.includes('Rosaceae') ||
@@ -447,8 +468,8 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={
                     language === 'en'
-                      ? 'Search by plant, cultivar (e.g. Malle, Peipsi), family...'
-                      : 'Otsi taime nime, sordi (nt Malle, Peipsi, Jõgeva) või sugukonna järgi...'
+                      ? 'Search plant, Estonian variety (e.g. Valve, Malle F1), or medicinal herb...'
+                      : 'Otsi taime, Eesti sorti (nt Valve, Malle F1, Koit) või ravimtaime...'
                   }
                   data-testid="plant_search_field"
                   className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
@@ -584,6 +605,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
                   <button
                     key={cat.id}
                     type="button"
+                    data-testid={`plant_category_${cat.id}`}
                     aria-pressed={isSelected}
                     onClick={() => setSelectedCategory(cat.id)}
                     className={`snap-start min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer border inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${

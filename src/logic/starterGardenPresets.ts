@@ -206,6 +206,11 @@ export function buildFrostTunedStarterTasks(params: {
       .filter((t) => !t.completed && t.bedId && t.plantId)
       .map((t) => `${t.bedId}:${t.plantId}:${t.category}`)
   );
+  const existingTitles = new Set(
+    (params.existingTasks || [])
+      .filter((t) => !t.completed)
+      .map((t) => t.title.trim().toLowerCase())
+  );
 
   const drafts: StarterTaskDraft[] = [];
   const seenPlantIds = new Set<string>();
@@ -220,6 +225,71 @@ export function buildFrostTunedStarterTasks(params: {
     const coverShiftDays = getCoverShiftDays(params.coverType, plant);
     const indoorWeeks = plant.weeksBeforeFrostSowIndoors;
     const needsIndoorStart = typeof indoorWeeks === 'number' && indoorWeeks > 0;
+
+    // Greenhouse beds with indoor-started crops get the full 3-stage Estonian propagation chain:
+    // Ettekülv (Indoor sow) -> Pikeerimine (Prick out) -> Mahapanek (Plant out in greenhouse)
+    if (params.coverType === 'greenhouse' && needsIndoorStart) {
+      const indoorDaysBeforeFrost = Math.round(indoorWeeks * 7);
+      const indoorSowIso = addCalendarDays(frostAnchorIso, -indoorDaysBeforeFrost);
+      const plantOutOffsetDays =
+        Math.round((plant.weeksAfterFrostPlantOut ?? 1) * 7) + coverShiftDays;
+      const plantOutIso = addCalendarDays(frostAnchorIso, plantOutOffsetDays);
+      const prickOutDays =
+        typeof plant.prickOutDaysAfterSow === 'number' && plant.prickOutDaysAfterSow > 0
+          ? plant.prickOutDaysAfterSow
+          : null;
+      const prickOutIso = prickOutDays ? addCalendarDays(indoorSowIso, prickOutDays) : null;
+
+      const stageDrafts: StarterTaskDraft[] = [];
+
+      // 1. Ettekülv
+      if (indoorSowIso >= params.todayIso || plantOutIso < params.todayIso) {
+        stageDrafts.push({
+          title: isEn
+            ? `Start ${plantLabel} indoors (${params.bedName})`
+            : `Ettekülv: ${plantLabel} („${params.bedName}“)`,
+          dueDate: indoorSowIso < params.todayIso ? params.todayIso : indoorSowIso,
+          category: 'sow',
+          plantId: plant.id,
+          bedId: params.bedId,
+          bedName: params.bedName
+        });
+      }
+
+      // 2. Pikeerimine
+      if (prickOutIso && (prickOutIso >= params.todayIso || indoorSowIso >= params.todayIso)) {
+        stageDrafts.push({
+          title: isEn
+            ? `Prick out ${plantLabel} seedlings (${params.bedName})`
+            : `Pikeeri ${plantLabel.toLowerCase()} pottidesse („${params.bedName}“)`,
+          dueDate: prickOutIso < params.todayIso ? params.todayIso : prickOutIso,
+          category: 'plant',
+          plantId: plant.id,
+          bedId: params.bedId,
+          bedName: params.bedName
+        });
+      }
+
+      // 3. Mahapanek kasvuhoonesse
+      stageDrafts.push({
+        title: isEn
+          ? `Plant out ${plantLabel} into greenhouse (${params.bedName})`
+          : `Istuta ${plantLabel.toLowerCase()} kasvuhoonesse „${params.bedName}“`,
+        dueDate: plantOutIso < params.todayIso ? params.todayIso : plantOutIso,
+        category: 'plant',
+        plantId: plant.id,
+        bedId: params.bedId,
+        bedName: params.bedName
+      });
+
+      for (const stage of stageDrafts) {
+        const titleKey = stage.title.trim().toLowerCase();
+        if (existingTitles.has(titleKey)) continue;
+        existingTitles.add(titleKey);
+        drafts.push(stage);
+      }
+      continue;
+    }
 
     let category: Task['category'];
     let computedDate: string;
@@ -277,7 +347,7 @@ export function buildFrostTunedStarterTasks(params: {
 const RECOMMENDED_CROPS_BY_BED_TYPE: Record<GardenBed['type'], readonly string[]> = {
   raisedBed: ['porgand', 'sibul', 'hernes', 'lehtsalat', 'redis', 'till'],
   inGroundBed: ['porgand', 'kartul', 'peet', 'hernes', 'sibul', 'suvikorvits'],
-  greenhouse: ['tomat', 'kurk', 'basiilik', 'paprika', 'redis', 'lehtsalat'],
+  greenhouse: ['tomat', 'kurk', 'paprika', 'baklazaan', 'jalapeno', 'pakchoi', 'basiilik', 'mizuna'],
   pot: ['basiilik', 'till', 'lehtsalat', 'murulauk', 'maasikas', 'redis']
 };
 

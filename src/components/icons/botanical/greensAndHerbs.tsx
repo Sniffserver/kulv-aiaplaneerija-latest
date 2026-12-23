@@ -608,6 +608,114 @@ export function renderGreensOrHerbsLogo(key: PlantLogoKey): React.ReactNode | nu
         </g>
       );
 
+    // 53. Pak-choi — spoon-shaped creamy-ivory crisp petioles fanning into deep-green leaves
+    case 'pakchoi':
+      return (
+        <g>
+          {/* Deep green upper spoon leaves */}
+          <path d="M13.6 15.4 C9 14.8 6.4 11.2 8.2 7.8 C10.4 5.8 13.6 8.4 14.6 13.8 Z" fill={P.leaf} />
+          <path d="M18.4 15.4 C23 14.8 25.6 11.2 23.8 7.8 C21.6 5.8 18.4 8.4 17.4 13.8 Z" fill={P.leafDeep} />
+          <path d="M16 14.2 C12.4 12.4 11.8 7.6 16 4.8 C20.2 7.6 19.6 12.4 16 14.2 Z" fill={P.leafBright} />
+          {/* Crisp ivory bulbous petioles */}
+          <path
+            d="M11 14.6 C9.6 19.4 11.2 25.6 13.4 27.6 L18.6 27.6 C20.8 25.6 22.4 19.4 21 14.6 C19 16 17.6 16.4 16 16.4 C14.4 16.4 13 16 11 14.6 Z"
+            fill={P.ivory}
+          />
+          <path d="M14.2 15.4 C13.8 19.8 14 24.4 14.8 27.2 M17.8 15.4 C18.2 19.8 18 24.4 17.2 27.2" stroke={P.sagePale} strokeWidth="1.2" />
+        </g>
+      );
+
+    // 54. Mizuna — graceful feathery deeply-serrated Japanese mustard rosette
+    case 'mizuna':
+      return (
+        <g>
+          <path d="M16 27.6 L16 8.4 M15.6 26.8 L10.2 12.4 M16.4 26.8 L21.8 12.4" stroke={P.sagePale} strokeWidth="1.7" />
+          {/* Feathery serrated mustard fronds */}
+          <path d="M15.4 20.6 L9 17.4 L11.4 15.8 L7.6 12.6 L11.6 12.2 L9.6 8.6 L14.4 11.4 Z" fill={P.leaf} />
+          <path d="M16.6 20.6 L23 17.4 L20.6 15.8 L24.4 12.6 L20.4 12.2 L22.4 8.6 L17.6 11.4 Z" fill={P.leafDeep} />
+          <path d="M16 15.4 L12.4 10.8 L14.8 10 L13.8 6.4 L16 8.2 L18.2 6.4 L17.2 10 L19.6 10.8 Z" fill={P.leafBright} />
+        </g>
+      );
+
+    // 55. Varemerohi (Comfrey) — broad textured lance leaves & drooping violet-bellflower cluster
+    case 'varemerohi':
+      return (
+        <g>
+          <path d="M15.4 27.8 C15.2 20 15.4 13.8 18.8 9.2" stroke={P.stem} strokeWidth="1.7" />
+          {/* Broad veined comfrey leaves */}
+          <path d="M15 24.4 C9.6 23.8 6.6 19.2 8.2 14.4 C11.4 15 14.2 18.6 15.2 22.8 Z" fill={P.leafDeep} />
+          <path d="M15.6 23.8 C20.8 23.4 24.2 19.4 23 15 C19.8 15.4 17 18.6 15.6 22.4 Z" fill={P.leaf} />
+          {/* Curled scorpioid bellflowers */}
+          <path d="M18.8 9.2 C21.2 7.2 23.6 8.4 23.4 11.2" stroke={P.stem} strokeWidth="1.35" fill="none" />
+          <ellipse cx="18.2" cy="11.2" rx="1.8" ry="2.6" fill={P.lavender} />
+          <ellipse cx="21.4" cy="11.4" rx="1.7" ry="2.5" fill={P.plum} />
+          <ellipse cx="23.4" cy="13.4" rx="1.5" ry="2.2" fill={P.plumLight} />
+        </g>
+      );
+
+    // 56. Leeskputk (Lovage) — stately hollow green stem with bold celery-like glossy diamond leaves
+    case 'leeskputk':
+      return (
+        <g>
+          <path d="M16 28 L16 8.2 M16 20.6 L10.6 14.8 M16 20.6 L21.4 14.8" stroke={P.leafBright} strokeWidth="2.1" />
+          <path d="M10.8 16.4 L6.8 12.2 L10.2 9.2 L13.4 12.8 Z" fill={P.leaf} />
+          <path d="M21.2 16.4 L25.2 12.2 L21.8 9.2 L18.6 12.8 Z" fill={P.leafDeep} />
+          <path d="M16 13.6 L11.4 8.2 L16 4.4 L20.6 8.2 Z" fill={P.leafBright} />
+          <path d="M16 12.6 L16 6.4" stroke={P.sagePale} strokeWidth="1" opacity="0.7" />
+        </g>
+      );
+
+    // 57. Kikkaputk (Garden Angelica) — stout ribbed stem crowned by dramatic spherical chartreuse umbel
+    case 'kikkaputk':
+      return (
+        <g>
+          <path d="M16 28 L16 12.8" stroke={P.stem} strokeWidth="2.3" />
+          <path d="M15.4 23.6 C10.8 22.8 8.4 20.2 8.8 17.6 C11.8 17.8 14.2 19.6 15.6 22.2 Z" fill={P.leaf} />
+          <path d="M16.6 23.6 C21.2 22.8 23.6 20.2 23.2 17.6 C20.2 17.8 17.8 19.6 16.4 22.2 Z" fill={P.leafDeep} />
+          {/* Architectural spherical chartreuse flower umbel */}
+          <circle cx="16" cy="10.4" r="5.6" fill={P.sagePale} />
+          <circle cx="13.4" cy="8.8" r="2.2" fill={P.leafBright} />
+          <circle cx="18.6" cy="8.8" r="2.2" fill={P.sage} />
+          <circle cx="16" cy="6.4" r="2.1" fill={P.ochreLight} />
+          <circle cx="16" cy="12.2" r="2.2" fill={P.leafBright} />
+        </g>
+      );
+
+    // 58. Kassimünt (Catnip) — soft silver-sage scalloped heart leaves with pale lavender flower whorl
+    case 'kassimunt':
+      return (
+        <g>
+          <path d="M16 28 L16 9.8" stroke={P.sage} strokeWidth="1.6" />
+          <path d="M15.4 23.2 C10.4 23.4 7.8 20.2 8.8 16.8 C11.6 16.2 14.2 18.4 15.4 21.6 Z" fill={P.sage} />
+          <path d="M16.6 23.2 C21.6 23.4 24.2 20.2 23.2 16.8 C20.4 16.2 17.8 18.4 16.6 21.6 Z" fill={P.blueGreen} />
+          <path d="M15.4 16.8 C11.6 16.4 9.8 14 10.6 11.6 C12.8 11.6 14.6 13.4 15.4 15.4 Z" fill={P.sagePale} />
+          <path d="M16.6 16.8 C20.4 16.4 22.2 14 21.4 11.6 C19.2 11.6 17.4 13.4 16.6 15.4 Z" fill={P.sage} />
+          {/* Soft lilac-ivory flower tip */}
+          <circle cx="16" cy="8.6" r="2.5" fill={P.ivory} />
+          <circle cx="14.6" cy="6.6" r="1.5" fill={P.lavender} />
+          <circle cx="17.4" cy="6.6" r="1.5" fill={P.lavender} />
+          <circle cx="16" cy="5.2" r="1.4" fill={P.plumLight} />
+        </g>
+      );
+
+    // 59. Apteegitill (Medicinal Fennel) — feathery blue-green fronds & golden seed umbel over pale bulb base
+    case 'apteegitill':
+      return (
+        <g>
+          {/* Subtle pale fennel base */}
+          <ellipse cx="16" cy="24.6" rx="4.2" ry="3.2" fill={P.cream} />
+          <path d="M16 22.2 L16 8.2 M16 17.2 L10.2 11.8 M16 17.2 L21.8 11.8" stroke={P.blueGreen} strokeWidth="1.5" />
+          {/* Feathery fronds */}
+          <path d="M12.6 14.2 L8.8 14.4 M19.4 14.2 L23.2 14.4 M13.4 19.2 L9.4 18.6 M18.6 19.2 L22.6 18.6" stroke={P.sage} strokeWidth="1.2" />
+          {/* Golden fennel seed umbels */}
+          <circle cx="16" cy="6.8" r="2.2" fill={P.ochre} />
+          <circle cx="10.2" cy="10.8" r="1.8" fill={P.amber} />
+          <circle cx="21.8" cy="10.8" r="1.8" fill={P.amber} />
+          <circle cx="13.2" cy="8.2" r="1.3" fill={P.ochreLight} />
+          <circle cx="18.8" cy="8.2" r="1.3" fill={P.ochreLight} />
+        </g>
+      );
+
     default:
       return null;
   }

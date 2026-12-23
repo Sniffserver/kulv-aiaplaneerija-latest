@@ -680,6 +680,91 @@ export function renderFruitingOrRootLogo(key: PlantLogoKey): React.ReactNode | n
         </g>
       );
 
+    // 25. Baklažaan (Eggplant) — glossy deep-plum teardrop aubergine with leafy green calyx
+    case 'baklazaan':
+      return (
+        <g>
+          <path d="M18.6 5.4 C17.8 7.2 17.6 8.4 17.8 9.8" stroke={P.stem} strokeWidth="2.1" />
+          {/* Glossy plum aubergine body */}
+          <path
+            d="M17.8 9.2 C14.6 9.8 11.4 13.4 9.6 17.6 C7.6 22.2 9.4 26.8 13.8 27.6 C18.2 28.4 22.4 25.2 23.4 20.6 C24.4 15.8 22.2 10.6 17.8 9.2 Z"
+            fill={P.plumDeep}
+          />
+          <path
+            d="M17.2 10.2 C14.4 11 11.8 14.4 10.4 18.2 C9.2 21.6 10.4 25.2 13.4 26.4 C11.8 23.8 12.2 19.6 14 15.8 C15.2 13.2 16.4 11.4 17.2 10.2 Z"
+            fill={P.plum}
+            opacity="0.7"
+          />
+          {/* Leafy green calyx cap */}
+          <path
+            d="M13.6 10.8 C15.4 8.4 19.4 8.2 21.8 10.8 C20.4 12.4 19.4 11.4 18.2 13.2 C16.8 11.4 15.6 12.8 13.6 10.8 Z"
+            fill={P.leaf}
+          />
+          {/* Crisp highlight */}
+          <path d="M13.2 16.8 C12.2 19.2 12 21.6 12.8 23.2" stroke={P.plumLight} strokeWidth="1.35" opacity="0.7" />
+        </g>
+      );
+
+    // 26. Tomatillo — bright lime-green fruit nestled inside a split papery lantern husk
+    case 'tomatillo':
+      return (
+        <g>
+          <path d="M16 4.8 L16 8.2" stroke={P.stem} strokeWidth="1.8" />
+          {/* Split papery calyx husk */}
+          <path
+            d="M16 7.8 C10.4 9.4 7 14.4 7.8 21.4 C10.4 20.6 12.6 22.2 16 25.6 C19.4 22.2 21.6 20.6 24.2 21.4 C25 14.4 21.6 9.4 16 7.8 Z"
+            fill={P.sagePale}
+          />
+          <path d="M16 7.8 C13 11.4 10.8 15.6 10.2 20.8 M16 7.8 C19 11.4 21.2 15.6 21.8 20.8" stroke={P.sage} strokeWidth="1" opacity="0.8" />
+          {/* Plump bright green tomatillo berry */}
+          <circle cx="16" cy="18.2" r="6.4" fill={P.leafBright} />
+          <path d="M18.6 13 C21.2 14.4 22.4 17.6 21.4 20.8 C20.4 23.4 17.6 24.8 14.8 24.4 C17.8 23.6 19.8 21.2 20 18 C20.2 15.8 19.6 14.2 18.6 13 Z" fill={P.leaf} opacity="0.65" />
+          <circle cx="13.8" cy="16.2" r="1.4" fill={P.ivory} opacity="0.5" />
+        </g>
+      );
+
+    // 27. Jalapeno — plump glossy green-crimson curved jalapeño chili with corking lines
+    case 'jalapeno':
+      return (
+        <g>
+          <path d="M18.4 5.4 C17.8 7.4 17.6 8.8 17.4 10" stroke={P.stem} strokeWidth="2" />
+          <path d="M14.2 10 C16 8.6 19.2 8.8 20.6 10.6 C18.8 11.4 16 11.4 14.2 10 Z" fill={P.leafDeep} />
+          {/* Plump jalapeño pod */}
+          <path
+            d="M14.4 10.4 C19.4 9.8 22.2 12.6 21.2 17.8 C20.2 23 16.4 27 11.4 27.6 C9.6 27.8 8.8 26.2 9.8 24.6 C12.4 21.2 13.4 17.2 13.4 13.2 C13.4 11.6 13.8 10.6 14.4 10.4 Z"
+            fill={P.leaf}
+          />
+          <path
+            d="M18.8 11.4 C21 13.2 21.2 16.8 19.6 20.8 C18.2 24.2 15 26.8 11.6 27.4 C14.6 25.4 17.2 22.4 18.2 18.4 C19 15.6 19.2 13.2 18.8 11.4 Z"
+            fill={P.leafDeep}
+            opacity="0.65"
+          />
+          {/* Characteristic warm corking striations */}
+          <path d="M14.8 15.2 L16.8 15.8 M13.8 19.4 L16 20 M12.4 23 L14.4 23.4" stroke={P.creamWarm} strokeWidth="1" opacity="0.7" />
+        </g>
+      );
+
+    // 28. Habanero — wrinkled lantern-shaped fiery amber-orange habanero pod
+    case 'habanero':
+      return (
+        <g>
+          <path d="M16 5.2 L16 9.4" stroke={P.stem} strokeWidth="2" />
+          <path d="M12.6 10.2 C14.4 8.4 17.6 8.4 19.4 10.2 C17.8 11.4 14.2 11.4 12.6 10.2 Z" fill={P.leaf} />
+          {/* Ribbed lantern habanero body */}
+          <path
+            d="M11 10.8 C8.2 12.8 8.2 18.6 10.8 22.6 C12.4 25.2 14.8 27.6 16 27.8 C17.2 27.6 19.6 25.2 21.2 22.6 C23.8 18.6 23.8 12.8 21 10.8 C19.2 9.6 17.4 10.6 16 10.6 C14.6 10.6 12.8 9.6 11 10.8 Z"
+            fill={P.terra}
+          />
+          {/* Deep ribbed lobes */}
+          <path
+            d="M16 10.6 C13.2 11 12.4 16.4 13.4 21.8 C14 25 15.2 27.2 16 27.8 C16.8 27.2 18 25 18.6 21.8 C19.6 16.4 18.8 11 16 10.6 Z"
+            fill={P.ochre}
+            opacity="0.85"
+          />
+          <path d="M13 12.6 C12.2 16.4 12.6 20.8 14.4 25.2 M19 12.6 C19.8 16.4 19.4 20.8 17.6 25.2" stroke={P.terraDeep} strokeWidth="1.05" opacity="0.6" />
+        </g>
+      );
+
     default:
       return null;
   }
