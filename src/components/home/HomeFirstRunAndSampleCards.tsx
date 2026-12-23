@@ -1,9 +1,12 @@
 import React, { useMemo } from 'react';
-import { ArrowRight, Plus, Sprout } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import {
   buildIsolatedSampleGarden,
   type BedCreationDraft
 } from '../../logic/firstRunAndDrafts';
+import type { EstonianCountyProfile } from '../../logic/estonianRegions';
+import type { StarterGardenPresetId } from '../../logic/starterGardenPresets';
+import { HomeQuickSetupCard } from '../onboarding/HomeQuickSetupCard';
 
 export interface HomeFirstRunAndSampleCardsProps {
   langCode: 'et' | 'en';
@@ -12,6 +15,10 @@ export interface HomeFirstRunAndSampleCardsProps {
   isSampleActive: boolean;
   hasBedDraft: boolean;
   savedBedDraft: BedCreationDraft | null;
+  activeCounty?: EstonianCountyProfile;
+  locationConfirmed?: boolean;
+  onConfirmCounty?: (profile: EstonianCountyProfile) => void;
+  onApplyStarterPreset?: (presetId: StarterGardenPresetId) => void;
   onTriggerCreateFirstBed: () => void;
   onDiscardBedDraft: () => void;
   onTriggerSampleGarden: () => void;
@@ -25,6 +32,10 @@ export const HomeFirstRunAndSampleCards: React.FC<HomeFirstRunAndSampleCardsProp
   isSampleActive,
   hasBedDraft,
   savedBedDraft,
+  activeCounty,
+  locationConfirmed = false,
+  onConfirmCounty,
+  onApplyStarterPreset,
   onTriggerCreateFirstBed,
   onDiscardBedDraft,
   onTriggerSampleGarden,
@@ -85,47 +96,17 @@ export const HomeFirstRunAndSampleCards: React.FC<HomeFirstRunAndSampleCardsProp
         </section>
       )}
 
-      {/* Calm First-Run Focus Card (Empty Real Garden — 1 Primary CTA + Low-Emphasis Sample Garden) */}
-      {bedsCount === 0 && !isSampleActive && !hasBedDraft && (
-        <section
-          data-testid="home_first_run_card"
-          aria-labelledby="home-first-run-heading"
-          className="p-4 sm:p-6 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3.5"
-        >
-          <div className="max-w-xl">
-            <h2
-              id="home-first-run-heading"
-              className="font-serif-display m-0 text-xl sm:text-2xl font-bold text-[var(--kulv-text,#2A2E24)]"
-            >
-              {isEn ? 'Start your garden with one bed' : 'Alusta oma aiaplaani esimesest peenrast'}
-            </h2>
-            <p className="m-0 mt-1.5 text-sm text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
-              {isEn
-                ? 'No account or setup wizard required. Add your first bed right away, or explore a separate sample garden without touching your own data.'
-                : 'Kontot ega pikka seadistust pole vaja. Loo oma esimene peenar kohe või tutvu eraldi näidisaiaga — sinu päris aed jääb sellest puutumata.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              data-testid="home_create_first_bed_btn"
-              onClick={onTriggerCreateFirstBed}
-              className="kulv-spring-press min-h-[48px] px-5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-            >
-              <Plus size={17} aria-hidden="true" />
-              <span>{isEn ? 'Create your first bed' : 'Loo esimene peenar'}</span>
-            </button>
-            <button
-              type="button"
-              data-testid="home_view_sample_garden_btn"
-              onClick={onTriggerSampleGarden}
-              className="min-h-[48px] px-4 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-            >
-              <Sprout size={16} aria-hidden="true" />
-              <span>{isEn ? 'View sample garden' : 'Vaata näidisaeda'}</span>
-            </button>
-          </div>
-        </section>
+      {/* Inline 2-Step Estonian Quick Setup Card (Empty Real Garden) */}
+      {bedsCount === 0 && !isSampleActive && !hasBedDraft && activeCounty && onConfirmCounty && (
+        <HomeQuickSetupCard
+          langCode={langCode}
+          activeCounty={activeCounty}
+          locationConfirmed={locationConfirmed}
+          onConfirmCounty={onConfirmCounty}
+          onApplyStarterPreset={onApplyStarterPreset}
+          onTriggerCreateFirstBed={onTriggerCreateFirstBed}
+          onTriggerSampleGarden={onTriggerSampleGarden}
+        />
       )}
 
       {/* Isolated Sample Garden Preview (Read-Only, Strictly Separate From Real Garden) */}

@@ -14,9 +14,21 @@ import {
   dismissOnboardingChecklist,
   loadOnboardingPrefs,
   markGuidedTourCompleted,
+  markOnboardingLocationConfirmed,
   OnboardingPreferences,
   restoreOnboardingChecklist
 } from '../../logic/onboardingPreferences';
+import { isUntouchedDefaultDemoState } from '../../logic/firstRunAndDrafts';
+import {
+  buildFrostTunedStarterTasks,
+  buildStarterPresetPlantings
+} from '../../logic/starterGardenPresets';
+import {
+  DEFAULT_GARDEN_TIMEZONE,
+  getTodayPartsInTimeZone,
+  resolveGardenTimeZone
+} from '../../logic/dateTime';
+import { INITIAL_BEDS, INITIAL_TASKS } from '../../data/defaultData';
 import { DesktopSidebar } from './DesktopSidebar';
 import { AppTopBar } from './AppTopBar';
 import { MobileBottomNav } from './MobileBottomNav';
@@ -212,7 +224,9 @@ export const AppShell: React.FC = () => {
     weather,
     addBed,
     replaceBedPlantings,
+    startFreshGarden,
     addTask,
+    addTasksBatch,
     toggleTask,
     addPlant,
     addJournalEntry,
@@ -302,6 +316,15 @@ export const AppShell: React.FC = () => {
     }
     return shouldShowFirstVisitLanding({ hash: rawHash }) ? 'landing' : null;
   });
+  const enteredFromFirstVisitLandingRef = useRef<boolean>(
+    typeof window !== 'undefined' &&
+      !parsePublicViewFromHash(window.location.hash) &&
+      !parseShareIdFromHash(window.location.hash) &&
+      !parseCheckoutReturnRef(window.location.hash) &&
+      window.location.hash !== '#legal' &&
+      window.location.hash !== '#field' &&
+      shouldShowFirstVisitLanding({ hash: window.location.hash })
+  );
   const [legalModalTab, setLegalModalTab] = useState<LegalTabId | null>(() =>
     typeof window !== 'undefined' && window.location.hash === '#legal' ? 'privacy' : null
   );
@@ -693,6 +716,9 @@ export const AppShell: React.FC = () => {
       newSettings.advancedMode
     );
     applyPaletteToDOM(newSettings.palette);
+    if (newSettings.location.trim().length > 0) {
+      setOnboardingPrefs((prev) => markOnboardingLocationConfirmed(undefined, prev));
+    }
   };
 
   const navItems: { id: NavigationScreen; label: string; icon: React.ReactNode }[] = [
@@ -822,7 +848,21 @@ export const AppShell: React.FC = () => {
             userEmail={user?.email ?? null}
             locationName={settings.locationName ?? null}
             initialSection={publicView === 'pricing' ? 'pricing' : 'top'}
-            onEnterApp={() => navigateTo('home')}
+            onEnterApp={() => {
+              if (
+                enteredFromFirstVisitLandingRef.current &&
+                isUntouchedDefaultDemoState({
+                  beds,
+                  tasks,
+                  defaultBedIds: INITIAL_BEDS.map((b) => b.id),
+                  defaultTaskIds: INITIAL_TASKS.map((t) => t.id)
+                })
+              ) {
+                startFreshGarden();
+              }
+              enteredFromFirstVisitLandingRef.current = false;
+              navigateTo('home');
+            }}
             onOpenLegal={(tab) => setLegalModalTab(tab)}
             onToggleLanguage={() => setLanguage(language === 'et' ? 'en' : 'et')}
             onToggleDarkMode={toggleDarkMode}
@@ -1028,6 +1068,10 @@ export const AppShell: React.FC = () => {
                   onOpenSettings={() => openSettingsTab('general')}
                   onStartTour={() => setShowGuidedTour(true)}
                   onboardingDismissed={onboardingPrefs.checklistDismissed}
+                  onboardingLocationConfirmed={Boolean(onboardingPrefs.locationConfirmed)}
+                  onConfirmOnboardingLocation={(county) => {
+                    setOnboardingPrefs((prev) => markOnboardingLocationConfirmed(county, prev));
+                  }}
                   tourCompleted={onboardingPrefs.tourCompleted}
                   onDismissOnboarding={() => {
                     setOnboardingPrefs((prev) => dismissOnboardingChecklist(prev));
@@ -1195,9 +1239,50 @@ export const AppShell: React.FC = () => {
             onOpenPricing={() => openPublicView('pricing')}
             onDraftChange={() => setBedDraftRevision((n) => n + 1)}
             onDismiss={() => setShowAddBed(false)}
-            onConfirm={(name, type, w, l, cover, notes, config) => {
+            onConfirm={(name, type, w, l, cover, notes, config, starterCrops) => {
               setSampleGardenMode(false);
-              addBed(name, type, w, l, cover, notes, config);
+              const newBedId = addBed(name, type, w, l, cover, notes, config);
+              if (newBedId && starterCrops && starterCrops.plantIds.length > 0) {
+                const today = getTodayPartsInTimeZone(
+                  resolveGardenTimeZone(weather.timezone || DEFAULT_GARDEN_TIMEZONE)
+                );
+                const cells = buildStarterPresetPlantings({
+                  bedId: newBedId,
+                  plantIds: starterCrops.plantIds,
+                  catalogPlants: plants,
+                  year: today.year,
+                  todayIso: today.isoDate
+                });
+                if (cells.length > 0) {
+                  replaceBedPlantings(newBedId, cells, 'grid');
+                }
+                if (starterCrops.autoCreateTasks) {
+                  const generated = buildFrostTunedStarterTasks({
+                    bedId: newBedId,
+                    bedName: name,
+                    coverType: cover,
+                    plantIds: starterCrops.plantIds,
+                    catalogPlants: plants,
+                    springFrostDate: settings.springFrostDate || '05-20',
+                    todayIso: today.isoDate,
+                    language: isEn ? 'en' : 'et',
+                    existingTasks: tasks
+                  });
+                  if (generated.length > 0) {
+                    addTasksBatch(
+                      generated.map((item) => ({
+                        title: item.title,
+                        dueDate: item.dueDate,
+                        category: item.category,
+                        plantId: item.plantId,
+                        bedId: item.bedId,
+                        bedName: item.bedName,
+                        source: 'milestone' as const
+                      }))
+                    );
+                  }
+                }
+              }
               setShowAddBed(false);
               setBedDraftRevision((n) => n + 1);
             }}

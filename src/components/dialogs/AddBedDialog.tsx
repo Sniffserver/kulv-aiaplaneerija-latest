@@ -1,11 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ArrowRight, CheckCircle2, Sparkles, X } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { ArrowRight, Check, CheckCircle2, Sparkles, X } from 'lucide-react';
 import { GardenBed } from '../../types';
 import { useGarden } from '../../context/GardenContext';
 import { BED_QUICK_PRESETS, getDefaultSoilLayers } from '../../logic/bedConstructionEngine';
 import { BedShapePresetId, createPresetBedGeometry } from '../../logic/bedGeometryEngine';
 import { canAddAnotherBed, getClientEntitlements } from '../../lib/entitlements';
 import { YardPresetArtwork } from '../garden/YardPresetArtwork';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
+import { getRecommendedSpringCropsForBedType } from '../../logic/starterGardenPresets';
 import {
   clearBedDraft,
   formatEstonianDecimal,
@@ -13,6 +15,11 @@ import {
   parseEstonianDecimal,
   saveBedDraft
 } from '../../logic/firstRunAndDrafts';
+
+export interface AddBedStarterCropsSelection {
+  plantIds: string[];
+  autoCreateTasks: boolean;
+}
 
 interface AddBedDialogProps {
   isOpen: boolean;
@@ -24,7 +31,8 @@ interface AddBedDialogProps {
     length: number,
     coverType: 'none' | 'greenhouse' | 'fleece' | 'coldFrame',
     notes: string,
-    config?: Partial<GardenBed>
+    config?: Partial<GardenBed>,
+    starterCrops?: AddBedStarterCropsSelection
   ) => void;
   currentBedCount?: number;
   onOpenPricing?: () => void;
@@ -51,7 +59,7 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
   onOpenPricing,
   onDraftChange
 }) => {
-  const { language, beds } = useGarden();
+  const { language, beds, plants } = useGarden();
   const isEn = language === 'en';
   const effectiveBedCount = currentBedCount ?? beds.length;
   const entitlements = getClientEntitlements();
@@ -68,7 +76,14 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
   const [coverType, setCoverType] = useState<'none' | 'greenhouse' | 'fleece' | 'coldFrame'>('none');
   const [notes, setNotes] = useState('');
   const [dimensionError, setDimensionError] = useState<string | null>(null);
+  const [selectedStarterPlantIds, setSelectedStarterPlantIds] = useState<string[]>([]);
+  const [autoCreateTasks, setAutoCreateTasks] = useState<boolean>(true);
   const hasUserEditedRef = useRef(false);
+
+  const recommendedSpringCrops = useMemo(
+    () => getRecommendedSpringCropsForBedType(type, plants || []),
+    [type, plants]
+  );
 
   const previousActiveRef = useRef<HTMLElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -78,6 +93,8 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
     if (!isOpen) return;
     previousActiveRef.current = document.activeElement as HTMLElement | null;
     setDimensionError(null);
+    setSelectedStarterPlantIds([]);
+    setAutoCreateTasks(true);
     const existingDraft = loadBedDraft();
     if (existingDraft) {
       hasUserEditedRef.current = true;
@@ -200,14 +217,22 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
     hasUserEditedRef.current = false;
     clearBedDraft();
     onDraftChange?.();
-    onConfirm(name, type, builtShape.width, builtShape.length, coverType, notes, {
+    const config: Partial<GardenBed> = {
       geometry: builtShape.geometry,
       structure: activePreset.structure,
       growingMethod: activePreset.growingMethod,
       dimensions: activePreset.dimensions,
       soilLayers,
       features: activePreset.features
-    });
+    };
+    if (selectedStarterPlantIds.length > 0) {
+      onConfirm(name, type, builtShape.width, builtShape.length, coverType, notes, config, {
+        plantIds: selectedStarterPlantIds,
+        autoCreateTasks
+      });
+    } else {
+      onConfirm(name, type, builtShape.width, builtShape.length, coverType, notes, config);
+    }
   };
 
   return (
@@ -552,6 +577,82 @@ export const AddBedDialog: React.FC<AddBedDialogProps> = ({
                   </span>
                 </div>
               </div>
+
+              {/* Optional Spring Starter Crops + Frost-Tuned Tasks */}
+              {recommendedSpringCrops.length > 0 && (
+                <div
+                  data-testid="add_bed_starter_crops_section"
+                  className="flex flex-col gap-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/40 p-3"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                      {isEn ? 'Quick spring crops (optional)' : 'Kiired kevadkultuurid (valikuline)'}
+                    </span>
+                    {selectedStarterPlantIds.length > 0 && (
+                      <span className="text-[11px] font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                        {isEn
+                          ? `${selectedStarterPlantIds.length} selected`
+                          : `${selectedStarterPlantIds.length} valitud`}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                    {recommendedSpringCrops.map((plant) => {
+                      const isSelected = selectedStarterPlantIds.includes(plant.id);
+                      const label = isEn ? plant.nameEn || plant.name : plant.name;
+                      return (
+                        <button
+                          key={plant.id}
+                          type="button"
+                          aria-pressed={isSelected}
+                          data-testid={`add_bed_starter_crop_${plant.id}`}
+                          onClick={() => {
+                            setSelectedStarterPlantIds((prev) =>
+                              prev.includes(plant.id)
+                                ? prev.filter((id) => id !== plant.id)
+                                : [...prev, plant.id]
+                            );
+                          }}
+                          className={`kulv-spring-press min-h-[44px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer text-left ${FOCUS_RING_CLASS} ${
+                            isSelected
+                              ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                              : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                          }`}
+                        >
+                          {isSelected ? (
+                            <Check size={14} className="shrink-0" aria-hidden="true" />
+                          ) : (
+                            <BotanicalPlantIcon
+                              plantId={plant.id}
+                              plantName={label}
+                              plantIcon={plant.icon}
+                              size={18}
+                              className="shrink-0"
+                            />
+                          )}
+                          <span className="truncate">{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selectedStarterPlantIds.length > 0 && (
+                    <label className="flex items-center gap-2.5 pt-1 text-xs text-[var(--kulv-text,#2A2E24)] cursor-pointer select-none min-h-[36px]">
+                      <input
+                        type="checkbox"
+                        data-testid="add_bed_auto_tasks_checkbox"
+                        checked={autoCreateTasks}
+                        onChange={(e) => setAutoCreateTasks(e.target.checked)}
+                        className="w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] cursor-pointer shrink-0"
+                      />
+                      <span>
+                        {isEn
+                          ? 'Auto-create frost-tuned spring sowing tasks for my county'
+                          : 'Loo maakonna öökülma järgi kevadised külvitööd'}
+                      </span>
+                    </label>
+                  )}
+                </div>
+              )}
 
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">

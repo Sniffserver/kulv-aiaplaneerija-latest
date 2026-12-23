@@ -121,6 +121,7 @@ interface GardenContextType {
   isDarkMode: boolean;
   toggleDarkMode: () => void;
   resetToDefaults: () => void;
+  startFreshGarden: () => void;
   quickWaterAllPlants: () => { wateredCount: number; message: string };
   addBed: (
     name: string,
@@ -1464,6 +1465,32 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   };
 
+  const startFreshGarden = useCallback(() => {
+    const emptyPlan: YardPlan = {
+      ...INITIAL_YARD_PLAN,
+      entities: []
+    };
+    const emptyBackup: GardenBackup = {
+      version: '2.0.0',
+      exportedAt: new Date().toISOString(),
+      appName: 'KÜLV – Aia- ja taimekasvatuse planeerija',
+      settings,
+      beds: [],
+      journal: [],
+      tasks: [],
+      customPlants: plants.filter((p) => p.isCustom),
+      yardPlan: emptyPlan,
+      cropRotation: createInitialCropRotationSnapshot(),
+      microclimateProfile,
+      seedInventory: createInitialSeedInventorySnapshot(),
+      soilCare: createInitialSoilCareSnapshot(),
+      growingCycles: []
+    };
+    replaceGardenState(emptyBackup, { source: 'restore' }).catch((err) => {
+      console.error('[KÜLV] Start fresh garden persistence failed:', err);
+    });
+  }, [settings, plants, microclimateProfile, replaceGardenState]);
+
   const localizedWeather = useMemo(
     () => localizeWeatherInfo(weather, language),
     [weather, language]
@@ -1499,6 +1526,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isDarkMode,
       toggleDarkMode,
       resetToDefaults,
+      startFreshGarden,
       quickWaterAllPlants,
       scheduleFrostProtectionTask,
       soilType,
@@ -1580,6 +1608,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isDarkMode,
       toggleDarkMode,
       resetToDefaults,
+      startFreshGarden,
       quickWaterAllPlants,
       scheduleFrostProtectionTask,
       soilType,

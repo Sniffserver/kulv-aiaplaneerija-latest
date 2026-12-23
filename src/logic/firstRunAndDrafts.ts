@@ -249,3 +249,26 @@ export function buildIsolatedSampleGarden(language: 'et' | 'en', todayIso: strin
 
   return { beds, tasks };
 }
+
+/**
+ * Checks whether the current local garden still matches the untouched bundled
+ * demo beds/tasks so first-time visitors entering from the public landing page
+ * can start with a clean real garden without ever wiping user-edited data.
+ */
+export function isUntouchedDefaultDemoState(params: {
+  beds: GardenBed[];
+  tasks: Task[];
+  defaultBedIds: readonly string[];
+  defaultTaskIds: readonly string[];
+}): boolean {
+  if (params.beds.length === 0) return false;
+  if (params.beds.length !== params.defaultBedIds.length) return false;
+  const bedSet = new Set(params.defaultBedIds);
+  if (!params.beds.every((b) => bedSet.has(b.id))) return false;
+  const taskSet = new Set(params.defaultTaskIds);
+  const nonAutomatedTasks = params.tasks.filter(
+    (t) => !t.automationRuleId && t.scheduleSource !== 'weather_based'
+  );
+  if (nonAutomatedTasks.length > params.defaultTaskIds.length) return false;
+  return nonAutomatedTasks.every((t) => taskSet.has(t.id));
+}

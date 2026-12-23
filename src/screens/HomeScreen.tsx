@@ -11,6 +11,7 @@ import { HomeFirstRunAndSampleCards } from '../components/home/HomeFirstRunAndSa
 import { ESTONIAN_REGIONS } from '../logic/estonianFrostEngine';
 import {
   resolveEstonianCountyProfile,
+  type EstonianCounty,
   type EstonianCountyProfile
 } from '../logic/estonianRegions';
 import { formatCount } from '../logic/pluralize';
@@ -36,9 +37,11 @@ import {
   computeOnboardingMilestones,
   dismissOnboardingChecklist,
   loadOnboardingPrefs,
+  markOnboardingLocationConfirmed,
   OnboardingMilestone
 } from '../logic/onboardingPreferences';
 import {
+  buildFrostTunedStarterTasks,
   buildStarterPresetPlantings,
   ESTONIAN_STARTER_GARDEN_PRESETS,
   type StarterGardenPresetId
@@ -112,6 +115,8 @@ interface HomeScreenProps {
   onStartTour?: () => void;
   onOpenAddBed?: () => void;
   onboardingDismissed?: boolean;
+  onboardingLocationConfirmed?: boolean;
+  onConfirmOnboardingLocation?: (county: EstonianCounty) => void;
   tourCompleted?: boolean;
   onDismissOnboarding?: () => void;
   sampleGardenMode?: boolean;
@@ -141,6 +146,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenSettings,
   onStartTour,
   onboardingDismissed,
+  onboardingLocationConfirmed,
+  onConfirmOnboardingLocation,
   tourCompleted = false,
   onDismissOnboarding,
   sampleGardenMode = false,
@@ -161,6 +168,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     addMicroclimateSample,
     removeMicroclimateSample,
     addTask,
+    addTasksBatch,
     addBed,
     replaceBedPlantings,
     rescheduleTask,
@@ -308,6 +316,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [localOnboardingDismissed, setLocalOnboardingDismissed] = useState<boolean>(
     () => loadOnboardingPrefs().checklistDismissed
   );
+  const [localLocationConfirmed, setLocalLocationConfirmed] = useState<boolean>(
+    () => Boolean(loadOnboardingPrefs().locationConfirmed)
+  );
   const [reminderPrefs, setReminderPrefs] = useState<FrostReminderPreferences>(() =>
     loadFrostReminderPrefs()
   );
@@ -340,6 +351,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const isChecklistDismissed =
     typeof onboardingDismissed === 'boolean' ? onboardingDismissed : localOnboardingDismissed;
+  const isLocationConfirmed =
+    typeof onboardingLocationConfirmed === 'boolean'
+      ? onboardingLocationConfirmed
+      : localLocationConfirmed;
 
   const [appliedPresetNotice, setAppliedPresetNotice] = useState<string | null>(null);
 
@@ -351,6 +366,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         resolveGardenTimeZone(weather?.timezone || DEFAULT_GARDEN_TIMEZONE)
       );
       const isEnglish = language === 'en';
+      const springFrostDate = settings?.springFrostDate || '05-20';
+      const generatedTasks: Array<{
+        title: string;
+        dueDate: string;
+        category: Task['category'];
+        plantId: string;
+        bedId: string;
+        bedName: string;
+        source: 'milestone';
+      }> = [];
+
       for (const blueprint of preset.beds) {
         const bedName = isEnglish ? blueprint.nameEn : blueprint.nameEt;
         const bedNotes = isEnglish ? blueprint.notesEn : blueprint.notesEt;
@@ -374,7 +400,47 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             replaceBedPlantings(newBedId, cells, 'grid');
           }
         }
+        if (newBedId) {
+          const drafts = buildFrostTunedStarterTasks({
+            bedId: newBedId,
+            bedName,
+            coverType: blueprint.coverType,
+            plantIds: blueprint.plantIds,
+            catalogPlants: plants || [],
+            springFrostDate,
+            todayIso: today.isoDate,
+            language: isEnglish ? 'en' : 'et',
+            existingTasks: tasks || []
+          });
+          for (const draft of drafts) {
+            generatedTasks.push({
+              title: draft.title,
+              dueDate: draft.dueDate,
+              category: draft.category,
+              plantId: draft.plantId,
+              bedId: draft.bedId,
+              bedName: draft.bedName,
+              source: 'milestone'
+            });
+          }
+        }
       }
+
+      if (generatedTasks.length > 0) {
+        if (typeof addTasksBatch === 'function') {
+          addTasksBatch(generatedTasks);
+        } else if (typeof addTask === 'function') {
+          generatedTasks.forEach((item) => {
+            addTask(item.title, item.dueDate, item.category, {
+              plantId: item.plantId,
+              bedId: item.bedId,
+              bedName: item.bedName,
+              source: item.source
+            });
+          });
+        }
+      }
+
       const presetTitle = isEnglish ? preset.titleEn : preset.titleEt;
       const bedCountText = formatCount(
         preset.beds.length,
@@ -383,21 +449,51 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           : { one: '{count} peenar', other: '{count} peenart' },
         isEnglish ? 'en' : 'et'
       );
-      const notice = isEnglish
-        ? `Added "${presetTitle}" (${bedCountText}) to your garden without changing existing beds.`
-        : `Lisatud näidis "${presetTitle}" (${bedCountText}) sinu aiaplaanile.`;
+      const taskCountText = formatCount(
+        generatedTasks.length,
+        isEnglish
+          ? { one: '{count} frost-tuned sowing task', other: '{count} frost-tuned sowing tasks' }
+          : { one: '{count} öökülmaga sobitatud külvitöö', other: '{count} öökülmaga sobitatud külvitööd' },
+        isEnglish ? 'en' : 'et'
+      );
+      const notice =
+        generatedTasks.length > 0
+          ? isEnglish
+            ? `Added "${presetTitle}" (${bedCountText}) and ${taskCountText} to your plan.`
+            : `Lisatud „${presetTitle}“ (${bedCountText}) ja ${taskCountText} sinu plaani.`
+          : isEnglish
+            ? `Added "${presetTitle}" (${bedCountText}) to your garden without changing existing beds.`
+            : `Lisatud näidis „${presetTitle}“ (${bedCountText}) sinu aiaplaanile.`;
       setAppliedPresetNotice(notice);
       showCalmToast(
-        isEnglish ? 'Starter template added' : 'Näidispeenrad lisatud',
+        isEnglish ? 'Starter garden ready' : 'Stardiaed on valmis',
         notice
       );
     },
-    [addBed, replaceBedPlantings, plants, language, weather?.timezone, showCalmToast]
+    [
+      addBed,
+      replaceBedPlantings,
+      addTasksBatch,
+      addTask,
+      plants,
+      tasks,
+      settings?.springFrostDate,
+      language,
+      weather?.timezone,
+      showCalmToast
+    ]
   );
 
   const onboardingProgress = useMemo(
-    () => computeOnboardingMilestones({ settings, beds, tasks, journal }),
-    [settings, beds, tasks, journal]
+    () =>
+      computeOnboardingMilestones({
+        settings,
+        beds,
+        tasks,
+        journal,
+        locationConfirmed: isLocationConfirmed
+      }),
+    [settings, beds, tasks, journal, isLocationConfirmed]
   );
 
   const weeklyStripModel = useMemo(() => {
@@ -808,13 +904,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           nextRegion
         );
       }
+      markOnboardingLocationConfirmed(countyProfile.county);
+      setLocalLocationConfirmed(true);
+      onConfirmOnboardingLocation?.(countyProfile.county);
       showCalmToast(
         isEn
-          ? `Switched weather to ${countyProfile.county}`
-          : `Ilmavaade lülitati: ${countyProfile.county}`,
+          ? `Garden county set to ${countyProfile.county}`
+          : `Aia maakond kinnitatud: ${countyProfile.county}`,
         isEn
-          ? `Fetching live Open-Meteo forecast for ${countyProfile.center} (Zone ${countyProfile.hardinessZone}).`
-          : `Laadin reaalajas Open-Meteo prognoosi (${countyProfile.center}, tsoon ${countyProfile.hardinessZone}).`
+          ? `Frost window calibrated for ${countyProfile.center} (Zone ${countyProfile.hardinessZone}).`
+          : `Öökülmaaken seadistatud: ${countyProfile.center} (tsoon ${countyProfile.hardinessZone}).`
       );
     },
     [
@@ -825,6 +924,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       settings?.soilType,
       settings?.microclimateOffset,
       settings?.advancedMode,
+      onConfirmOnboardingLocation,
       showCalmToast
     ]
   );
@@ -1291,6 +1391,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         isSampleActive={isSampleActive}
         hasBedDraft={hasBedDraft}
         savedBedDraft={savedBedDraft}
+        activeCounty={activeEstonianCountyProfile}
+        locationConfirmed={isLocationConfirmed}
+        onConfirmCounty={handleSelectEstonianCounty}
+        onApplyStarterPreset={handleApplyStarterPreset}
         onTriggerCreateFirstBed={handleTriggerCreateFirstBed}
         onDiscardBedDraft={handleDiscardBedDraft}
         onTriggerSampleGarden={handleTriggerSampleGarden}

@@ -1,8 +1,11 @@
 import { AppSettings, GardenBed, JournalEntry, Task } from '../types';
+import type { EstonianCounty } from './estonianRegions';
 
 export interface OnboardingPreferences {
   checklistDismissed: boolean;
   tourCompleted: boolean;
+  locationConfirmed?: boolean;
+  confirmedCounty?: EstonianCounty;
   dismissedAt?: string;
 }
 
@@ -28,7 +31,8 @@ const STORAGE_KEY = 'kulv_onboarding_prefs_v1';
 
 const DEFAULT_PREFS: OnboardingPreferences = {
   checklistDismissed: false,
-  tourCompleted: false
+  tourCompleted: false,
+  locationConfirmed: false
 };
 
 export function loadOnboardingPrefs(): OnboardingPreferences {
@@ -40,6 +44,11 @@ export function loadOnboardingPrefs(): OnboardingPreferences {
     return {
       checklistDismissed: Boolean(parsed.checklistDismissed),
       tourCompleted: Boolean(parsed.tourCompleted),
+      locationConfirmed: Boolean(parsed.locationConfirmed),
+      confirmedCounty:
+        typeof parsed.confirmedCounty === 'string'
+          ? (parsed.confirmedCounty as EstonianCounty)
+          : undefined,
       dismissedAt: typeof parsed.dismissedAt === 'string' ? parsed.dismissedAt : undefined
     };
   } catch {
@@ -88,11 +97,30 @@ export function markGuidedTourCompleted(current?: OnboardingPreferences): Onboar
   return next;
 }
 
+export function markOnboardingLocationConfirmed(
+  county?: EstonianCounty,
+  current?: OnboardingPreferences
+): OnboardingPreferences {
+  const base = current ?? loadOnboardingPrefs();
+  const next: OnboardingPreferences = {
+    ...base,
+    locationConfirmed: true,
+    confirmedCounty: county ?? base.confirmedCounty
+  };
+  saveOnboardingPrefs(next);
+  return next;
+}
+
 export function computeOnboardingMilestones(params: {
   settings?: Partial<AppSettings> | null;
   beds?: GardenBed[] | null;
   tasks?: Task[] | null;
   journal?: JournalEntry[] | null;
+  /**
+   * When explicitly provided by the app shell / Home screen, prevents the default
+   * Tallinn settings from auto-completing Step 1 before the gardener confirms their county.
+   */
+  locationConfirmed?: boolean;
 }): OnboardingProgressSummary {
   const settings = params.settings ?? null;
   const beds = Array.isArray(params.beds) ? params.beds : [];
@@ -106,29 +134,32 @@ export function computeOnboardingMilestones(params: {
       typeof settings.springFrostDate === 'string' &&
       settings.springFrostDate.trim().length > 0
   );
+  const locationReady =
+    typeof params.locationConfirmed === 'boolean'
+      ? params.locationConfirmed && locationConfigured
+      : locationConfigured;
 
   const hasGardenBed = beds.length > 0;
-  const hasPlantings = beds.some((b) => Array.isArray(b.plantings) && b.plantings.length > 0);
-  const hasActivity = hasPlantings || tasks.length > 0 || journal.length > 0;
+  const hasActivity = tasks.length > 0 || journal.length > 0;
 
   const milestones: OnboardingMilestone[] = [
     {
       id: 'location',
-      completed: locationConfigured,
-      titleEt: 'Kontrolli oma aia asukohta',
-      titleEn: 'Confirm your garden location',
+      completed: locationReady,
+      titleEt: 'Kinnita oma aia maakond',
+      titleEn: 'Confirm your garden county',
       descriptionEt: 'Nii arvutab KÜLV sinu kodukoha öökülmad ja sobivad külviajad.',
       descriptionEn: 'Sets your local frost dates and sowing windows automatically.',
-      actionEt: 'Ava seaded',
-      actionEn: 'Open Settings'
+      actionEt: 'Vali maakond',
+      actionEn: 'Set county'
     },
     {
       id: 'bed',
       completed: hasGardenBed,
-      titleEt: 'Vaata või lisa esimene peenar',
-      titleEn: 'Plan your first garden bed',
-      descriptionEt: 'Paiguta peenar aiaplaanile ja vali sinna sobivad taimed.',
-      descriptionEn: 'Place a bed on your yard map and pick what grows there.',
+      titleEt: 'Loo esimene peenar',
+      titleEn: 'Create your first bed',
+      descriptionEt: 'Paiguta peenar aiaplaanile või alusta Eesti näidispeenraga.',
+      descriptionEn: 'Place a bed on your yard map or start with an Estonian template.',
       actionEt: 'Ava aiaplaan',
       actionEn: 'Open Garden'
     },
@@ -136,9 +167,9 @@ export function computeOnboardingMilestones(params: {
       id: 'activity',
       completed: hasActivity,
       titleEt: 'Lisa esimene aiatöö või märge',
-      titleEn: 'Add your first task or note',
-      descriptionEt: 'Pane kirja üks väike samm — näiteks külv, kastmine või esimene tärkamine.',
-      descriptionEn: 'Record one small step — like sowing, watering, or your first sprout.',
+      titleEn: 'Add your first sowing task',
+      descriptionEt: 'Külvitööd luuakse peenra taimedest automaatselt või lisa ise üks samm.',
+      descriptionEn: 'Sowing tasks are generated from bed crops or add one custom step.',
       actionEt: 'Lisa aiatöö',
       actionEn: 'Add Task'
     }
