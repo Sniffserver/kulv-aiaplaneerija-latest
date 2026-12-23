@@ -529,6 +529,14 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     MicroclimateEngine.loadProfile()
   );
 
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   // Hydrate all garden slices from IndexedDB (running idempotent migration & quarantine first)
   const hydrateSlicesFromStorage = useCallback(async (keysFilter?: Set<string>, isInitialBoot = false) => {
     const shouldRead = (key: string) => !keysFilter || keysFilter.has(key);
@@ -537,6 +545,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     if (isInitialBoot) {
       await runStorageMigrationAndRecovery();
+      if (!isMountedRef.current) return;
     }
 
     const [
@@ -566,6 +575,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       readIfNeeded<GrowingCycle[]>('growing_cycles'),
       readIfNeeded<AutomationResult[]>('automation_log')
     ]);
+
+    if (!isMountedRef.current) return;
 
     const markCommitted = (key: string, val: unknown) => {
       lastCommittedFingerprintRef.current[key] = fingerprintState(val);
@@ -626,7 +637,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         } else if (bedsEntry.found && Array.isArray(bedsEntry.value)) {
           resolvedPlan = migratePlan(bedsEntry.value);
         } else {
-          resolvedPlan = migratePlan(INITIAL_YARD_PLAN);
+          markCommitted('yard_plan', yardPlan);
         }
       }
 
@@ -852,18 +863,20 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     async (forceRefresh = false) => {
       const reqId = ++weatherReqIdRef.current;
       const currentName = locationNameRef.current;
-      setIsWeatherLoading(true);
+      if (isMountedRef.current) {
+        setIsWeatherLoading(true);
+      }
       try {
         const data = await fetchLiveWeather(settings.lat, settings.lng, currentName, forceRefresh);
-        if (reqId === weatherReqIdRef.current) {
+        if (isMountedRef.current && reqId === weatherReqIdRef.current) {
           setWeather(data);
         }
       } catch {
-        if (reqId === weatherReqIdRef.current) {
+        if (isMountedRef.current && reqId === weatherReqIdRef.current) {
           setWeather(getFallbackWeather(settings.lat, settings.lng, currentName));
         }
       } finally {
-        if (reqId === weatherReqIdRef.current) {
+        if (isMountedRef.current && reqId === weatherReqIdRef.current) {
           setIsWeatherLoading(false);
         }
       }
@@ -879,6 +892,9 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   useEffect(() => {
     void refreshWeather();
+    return () => {
+      weatherReqIdRef.current += 1;
+    };
   }, [refreshWeather]);
 
   const toggleShowWarnings = useCallback(() => {

@@ -39,7 +39,7 @@ describe('useGardenJournal', () => {
     const createId = (prefix: string) => `${prefix}_${++counter}`;
     const recordLastUsedBed = vi.fn();
     const dispatchDomainEvent = vi.fn<(event: GardenEvent, overrides?: { journal?: JournalEntry[] }) => void>();
-    const weather = getFallbackWeather('Tallinn', 'en');
+    const weather = getFallbackWeather(59.437, 24.7536, 'Tallinn');
 
     const hook = renderHook(() => {
       const [journal, setJournal] = useState<JournalEntry[]>(initialEntries);

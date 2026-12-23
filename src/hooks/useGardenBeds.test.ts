@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useGardenBeds } from './useGardenBeds';
 import { useYardStore } from '../stores/yardStore';
 import { DEFAULT_PLANTS } from '../data/defaultPlants';
+import { INITIAL_YARD_PLAN } from '../data/defaultData';
 import type { GardenBed, GardenEvent } from '../types';
 
 function makeBed(overrides: Partial<GardenBed> = {}): GardenBed {
@@ -28,13 +29,8 @@ function makeBed(overrides: Partial<GardenBed> = {}): GardenBed {
 describe('useGardenBeds', () => {
   beforeEach(() => {
     useYardStore.getState().setPlan({
-      widthM: 20,
-      lengthM: 20,
-      northAngleDeg: 0,
-      entities: [],
-      layers: [],
-      gridSizeM: 0.5,
-      snapToGrid: true
+      ...INITIAL_YARD_PLAN,
+      entities: []
     });
   });
 
@@ -74,7 +70,7 @@ describe('useGardenBeds', () => {
       newId = result.current.actions.addBed('Herb Box', 'raisedBed', 1.0, 2.0, 'none', 'Sunny', {
         x: 3,
         y: 4,
-        dimensions: { wallHeightCm: 40, legHeightCm: 30 }
+        dimensions: { wallHeightCm: 40, legHeightCm: 30, soilDepthCm: 35 }
       });
     });
 
@@ -82,7 +78,7 @@ describe('useGardenBeds', () => {
     const entity = useYardStore.getState().plan.entities.find((e) => e.id === newId);
     expect(entity).toBeDefined();
     expect(entity?.name).toBe('Herb Box');
-    expect(entity?.height).toBeCloseTo(0.7, 2);
+    expect(entity?.heightM).toBeCloseTo(0.7, 2);
   });
 
   it('updates bed dimensions and dispatches bed.dimensions.changed automation event', () => {

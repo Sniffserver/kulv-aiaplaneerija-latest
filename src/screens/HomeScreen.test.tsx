@@ -222,7 +222,7 @@ describe('HomeScreen Component', () => {
     await user.click(moreToggle);
     await user.click(screen.getByTestId('home_more_tab_tools'));
 
-    const toggleBtn = screen.getByTestId('home_deep_dive_toggle_btn');
+    const toggleBtn = await screen.findByTestId('home_deep_dive_toggle_btn');
     expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
 
     await user.click(screen.getByTestId('home_deep_dive_tab_tools'));

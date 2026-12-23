@@ -100,8 +100,21 @@ export const AlertDetailList: React.FC<{ alerts: RotationConflictAlert[]; isEn: 
               <strong className="font-semibold text-[var(--kulv-text,#2A2E24)]">
                 {isEn ? 'Action: ' : 'Soovitus: '}
               </strong>
-              {isEn ? alert.remediationEn : alert.remediationEt}
+              {isEn ? alert.recommendationEn : alert.recommendationEt}
             </p>
+            <div className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+              {alert.evidence.source}
+              {alert.breakYearsRequired > 0 && (
+                <>
+                  {' · '}
+                  <span className="font-mono tabular-nums">
+                    {isEn
+                      ? `Min break: ${alert.breakYearsRequired} yrs`
+                      : `Min paus: ${alert.breakYearsRequired} a`}
+                  </span>
+                </>
+              )}
+            </div>
           </li>
         );
       })}
