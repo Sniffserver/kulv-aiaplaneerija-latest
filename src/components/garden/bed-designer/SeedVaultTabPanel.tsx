@@ -14,6 +14,7 @@ import {
 import type {
   CustomShoppingCategory,
   GardenBed,
+  GrowingCycle,
   Plant,
   SeedPacket,
   SeedViabilityStatus
@@ -23,6 +24,8 @@ import {
   getPacketBedPlacements,
   resolvePacketCatalogPlant
 } from '../../../logic/seedToBedLinker';
+import { getActiveCyclesForSeedPacket } from '../../../logic/cycleToBedEngine';
+import { getStageLabel } from '../../../logic/growingCycleEngine';
 import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 
 export type VaultViabilityFilter = 'all' | 'fresh' | 'low_stock' | 'expiring_soon' | 'expired';
@@ -57,6 +60,8 @@ export interface SeedVaultTabPanelProps {
   showNotice: (message: string) => void;
   beds?: GardenBed[];
   allPlants?: Plant[];
+  growingCycles?: GrowingCycle[];
+  onOpenGrowingCycles?: () => void;
   onPlantInBed?: (
     plant: Plant,
     bedId?: string,
@@ -87,6 +92,8 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
   showNotice,
   beds = [],
   allPlants = [],
+  growingCycles = [],
+  onOpenGrowingCycles,
   onPlantInBed
 }) => {
   const [choosingBedForPacketId, setChoosingBedForPacketId] = useState<string | null>(null);
@@ -97,15 +104,17 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
       {
         resolvedPlant: Plant | null;
         placements: ReturnType<typeof getPacketBedPlacements>;
+        activeCycles: GrowingCycle[];
       }
     >();
     for (const { packet } of filteredVaultPackets) {
       const resolvedPlant = resolvePacketCatalogPlant(packet, allPlants);
       const placements = getPacketBedPlacements(packet, beds, allPlants);
-      map.set(packet.id, { resolvedPlant, placements });
+      const activeCycles = getActiveCyclesForSeedPacket(packet, growingCycles, allPlants);
+      map.set(packet.id, { resolvedPlant, placements, activeCycles });
     }
     return map;
-  }, [filteredVaultPackets, beds, allPlants]);
+  }, [filteredVaultPackets, beds, allPlants, growingCycles]);
 
   const unplantedUsableCount = useMemo(() => {
     let count = 0;
@@ -320,6 +329,8 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
                   const ctx = packetContextById.get(packet.id);
                   const resolvedPlant = ctx?.resolvedPlant || null;
                   const placements = ctx?.placements || [];
+                  const activeCycles = ctx?.activeCycles || [];
+                  const primaryCycle = activeCycles[0] || null;
                   const canPlant = Boolean(
                     onPlantInBed && resolvedPlant && viability.isUsable && packet.packetsRemaining > 0
                   );
@@ -350,9 +361,33 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
                                 {isEn ? 'Not in a bed yet' : 'Peenrasse määramata'}
                               </span>
                             ) : null}
-                            {[packet.brand, packet.storageLocation].filter(Boolean).length > 0 && (
+                            {primaryCycle && (
                               <>
                                 {resolvedPlant && <span aria-hidden="true">·</span>}
+                                {onOpenGrowingCycles ? (
+                                  <button
+                                    type="button"
+                                    data-testid={`vault_cycle_status_${packet.id}`}
+                                    onClick={onOpenGrowingCycles}
+                                    className={`underline underline-offset-2 font-semibold text-[var(--kulv-accent-strong,#8F3E14)] bg-transparent border-0 p-0 text-[11px] cursor-pointer ${FOCUS_RING}`}
+                                  >
+                                    {isEn ? 'Cycle' : 'Tsükkel'}:{' '}
+                                    {getStageLabel(primaryCycle.stage, isEn ? 'en' : 'et')}
+                                  </button>
+                                ) : (
+                                  <span
+                                    data-testid={`vault_cycle_status_${packet.id}`}
+                                    className="font-semibold text-[var(--kulv-accent-strong,#8F3E14)]"
+                                  >
+                                    {isEn ? 'Cycle' : 'Tsükkel'}:{' '}
+                                    {getStageLabel(primaryCycle.stage, isEn ? 'en' : 'et')}
+                                  </span>
+                                )}
+                              </>
+                            )}
+                            {[packet.brand, packet.storageLocation].filter(Boolean).length > 0 && (
+                              <>
+                                {(resolvedPlant || primaryCycle) && <span aria-hidden="true">·</span>}
                                 <span>
                                   {[packet.brand, packet.storageLocation].filter(Boolean).join(' · ')}
                                 </span>
@@ -520,6 +555,8 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
               const ctx = packetContextById.get(packet.id);
               const resolvedPlant = ctx?.resolvedPlant || null;
               const placements = ctx?.placements || [];
+              const activeCycles = ctx?.activeCycles || [];
+              const primaryCycle = activeCycles[0] || null;
               const canPlant = Boolean(
                 onPlantInBed && resolvedPlant && viability.isUsable && packet.packetsRemaining > 0
               );
@@ -549,15 +586,35 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
                           {isEn ? 'Best before' : 'Kuni'} {packet.expiryYear}
                         </span>
                       </div>
-                      {resolvedPlant && (
-                        <div className="text-xs mt-0.5 text-[var(--kulv-text-muted,#5F675A)]">
+                      {(resolvedPlant || primaryCycle) && (
+                        <div className="text-xs mt-0.5 text-[var(--kulv-text-muted,#5F675A)] flex items-center gap-1.5 flex-wrap">
                           {placements.length > 0 ? (
                             <span className="font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                               {isEn ? 'In bed' : 'Plaanis'}:{' '}
                               {placements.map((p) => `${p.bedName} (${p.count})`).join(', ')}
                             </span>
-                          ) : (
+                          ) : resolvedPlant ? (
                             <span>{isEn ? 'Not in a bed yet' : 'Peenrasse määramata'}</span>
+                          ) : null}
+                          {primaryCycle && (
+                            <>
+                              {resolvedPlant && <span aria-hidden="true">·</span>}
+                              {onOpenGrowingCycles ? (
+                                <button
+                                  type="button"
+                                  onClick={onOpenGrowingCycles}
+                                  className={`underline underline-offset-2 font-semibold text-[var(--kulv-accent-strong,#8F3E14)] bg-transparent border-0 p-0 text-xs cursor-pointer ${FOCUS_RING}`}
+                                >
+                                  {isEn ? 'Cycle' : 'Tsükkel'}:{' '}
+                                  {getStageLabel(primaryCycle.stage, isEn ? 'en' : 'et')}
+                                </button>
+                              ) : (
+                                <span className="font-semibold text-[var(--kulv-accent-strong,#8F3E14)]">
+                                  {isEn ? 'Cycle' : 'Tsükkel'}:{' '}
+                                  {getStageLabel(primaryCycle.stage, isEn ? 'en' : 'et')}
+                                </span>
+                              )}
+                            </>
                           )}
                         </div>
                       )}

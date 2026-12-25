@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   CustomShoppingCategory,
   GardenBed,
+  GrowingCycle,
   Plant,
   SeasonWaveFilter,
   SeedPacket,
@@ -63,6 +64,7 @@ interface SeedTransplantShoppingPanelProps {
   activeBed?: GardenBed;
   allBeds: GardenBed[];
   allPlants: Plant[];
+  growingCycles?: GrowingCycle[];
   language: 'et' | 'en';
   defaultScope?: 'bed' | 'yard';
   showScopeToggle?: boolean;
@@ -74,6 +76,7 @@ interface SeedTransplantShoppingPanelProps {
     bedId?: string,
     varietyMeta?: { varietyName?: string; seedPacketId?: string }
   ) => void;
+  onOpenGrowingCycles?: () => void;
 }
 
 const BUFFER_OPTIONS: SeedBufferPct[] = [10, 20, 35];
@@ -82,13 +85,15 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
   activeBed,
   allBeds,
   allPlants,
+  growingCycles = [],
   language,
   defaultScope = 'bed',
   showScopeToggle = true,
   initialTab = 'ledger',
   tabRequestNonce,
   headingLevel = 4,
-  onPlantInBed
+  onPlantInBed,
+  onOpenGrowingCycles
 }) => {
   const isEn = language === 'en';
   const TitleHeading: React.ElementType = headingLevel === 2 ? 'h2' : headingLevel === 3 ? 'h3' : 'h4';
@@ -1330,6 +1335,8 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
           showNotice={showNotice}
           beds={allBeds}
           allPlants={allPlants}
+          growingCycles={growingCycles}
+          onOpenGrowingCycles={onOpenGrowingCycles}
           onPlantInBed={onPlantInBed}
         />
       )}

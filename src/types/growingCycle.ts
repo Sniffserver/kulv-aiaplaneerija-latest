@@ -49,6 +49,9 @@ export interface GrowingCycle {
   harvestTotalKg?: number;
   harvestEntriesCount?: number;
   lastHarvestDate?: string | null;
+  seedPacketId?: string | null;
+  seedlingCount?: number;
+  placedSlotIds?: string[];
   createdAt: string;
   updatedAt: string;
 }

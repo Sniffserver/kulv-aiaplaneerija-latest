@@ -215,6 +215,8 @@ interface GardenContextType {
     plannedDate: string;
     actualStageDate?: string;
     notes?: string;
+    seedPacketId?: string | null;
+    seedlingCount?: number;
   }) => GrowingCycle;
   advanceGrowingCycleStage: (
     cycleId: string,
@@ -225,6 +227,15 @@ interface GardenContextType {
       bedName?: string | null;
     }
   ) => void;
+  transplantCycleToBed: (
+    cycleId: string,
+    options: {
+      bedId: string | null;
+      actualDate: string;
+      seedlingCount?: number;
+      seedPacketId?: string | null;
+    }
+  ) => import('../hooks/useGardenGrowingCycles').TransplantCycleToBedResult | null;
   correctGrowingCycleStageDate: (
     cycleId: string,
     stage: Exclude<GrowingCycleStage, 'planned' | 'completed'>,
@@ -1368,6 +1379,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const {
     addGrowingCycle,
     advanceGrowingCycleStage,
+    transplantCycleToBed,
     correctGrowingCycleStageDate,
     updateGrowingCycle,
     resowGrowingCycle,
@@ -1378,6 +1390,8 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     growingCyclesRef,
     setGrowingCycles,
     setTasks,
+    bedsRef,
+    replaceBedPlantings,
     plants,
     language,
     timezone: weather.timezone,
@@ -1579,6 +1593,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       deleteTask,
       addGrowingCycle,
       advanceGrowingCycleStage,
+      transplantCycleToBed,
       correctGrowingCycleStageDate,
       updateGrowingCycle,
       resowGrowingCycle,
@@ -1661,6 +1676,7 @@ export const GardenProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       deleteTask,
       addGrowingCycle,
       advanceGrowingCycleStage,
+      transplantCycleToBed,
       correctGrowingCycleStageDate,
       updateGrowingCycle,
       resowGrowingCycle,

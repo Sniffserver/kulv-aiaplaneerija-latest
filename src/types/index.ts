@@ -60,6 +60,7 @@ export type SeasonWaveFilter = 'all' | SeasonWave;
 export interface BedPlantingMeta {
   varietyName?: string;
   seedPacketId?: string;
+  growingCycleId?: string;
 }
 
 export interface BedPlantingCell {
@@ -70,6 +71,7 @@ export interface BedPlantingCell {
   plantIcon: string;
   varietyName?: string;
   seedPacketId?: string;
+  growingCycleId?: string;
   gridX: number;
   gridY: number;
   year: number;

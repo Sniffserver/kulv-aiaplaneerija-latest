@@ -1125,6 +1125,7 @@ export const AppShell: React.FC = () => {
                   careFocusRequest={calendarCareFocusRequest}
                   sampleGardenMode={sampleGardenMode}
                   onPlantInBed={openPlantInBed}
+                  onOpenBed={openBedInGarden}
                 />
               )}
 

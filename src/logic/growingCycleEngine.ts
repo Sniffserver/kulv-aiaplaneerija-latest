@@ -205,6 +205,8 @@ export interface CreateGrowingCycleInput {
   plannedDate: string;
   actualStageDate?: string;
   notes?: string;
+  seedPacketId?: string | null;
+  seedlingCount?: number;
   resownFromCycleId?: string | null;
   copiedFromCycleId?: string | null;
   nowIso?: string;
@@ -256,6 +258,10 @@ export function createGrowingCycle(
     outcome: null,
     outcomeNote: undefined,
     notes: input.notes?.trim() || undefined,
+    ...(input.seedPacketId ? { seedPacketId: input.seedPacketId } : {}),
+    ...(typeof input.seedlingCount === 'number' && Number.isFinite(input.seedlingCount) && input.seedlingCount > 0
+      ? { seedlingCount: Math.round(input.seedlingCount) }
+      : {}),
     copiedFromCycleId: input.copiedFromCycleId ?? null,
     resownFromCycleId: input.resownFromCycleId ?? null,
     createdAt: nowIso,
@@ -351,6 +357,8 @@ export function buildResowCycle(
     plannedDate: options.plannedDate,
     actualStageDate: options.actualStageDate,
     notes: options.notes,
+    seedPacketId: source.seedPacketId ?? null,
+    seedlingCount: source.seedlingCount,
     resownFromCycleId: source.id,
     nowIso: options.nowIso
   });
@@ -403,6 +411,8 @@ export function copySeasonPlanToNextYear(
       plannedDate: shiftedPlannedDate,
       // Explicitly omit past notes/observations so previous year's observations stay in history
       notes: undefined,
+      seedPacketId: src.seedPacketId ?? null,
+      seedlingCount: src.seedlingCount,
       copiedFromCycleId: src.id,
       nowIso
     });

@@ -1,5 +1,7 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type {
+  BedLayoutMode,
+  BedPlantingCell,
   GardenBed,
   GardenEvent,
   GrowingCycle,
@@ -22,11 +24,32 @@ import {
   transitionGrowingCycleStage
 } from '../logic/growingCycleEngine';
 import { getTodayInTimeZone } from '../logic/dateTime';
+import {
+  autoMatchCycleSeedPacket,
+  buildAutoFillTransplantPlantings
+} from '../logic/cycleToBedEngine';
+import { useSeedInventoryStore } from '../stores/seedInventoryStore';
+
+export interface TransplantCycleToBedResult {
+  cycle: GrowingCycle;
+  bedId: string | null;
+  bedName: string | null;
+  placedCount: number;
+  requestedCount: number;
+  remainingShortfall: number;
+  totalOpenAfter: number;
+}
 
 export interface UseGardenGrowingCyclesParams {
   growingCyclesRef: MutableRefObject<GrowingCycle[]>;
   setGrowingCycles: Dispatch<SetStateAction<GrowingCycle[]>>;
   setTasks: Dispatch<SetStateAction<Task[]>>;
+  bedsRef?: MutableRefObject<GardenBed[]>;
+  replaceBedPlantings?: (
+    bedId: string,
+    plantings: BedPlantingCell[],
+    layoutMode?: BedLayoutMode
+  ) => void;
   plants: Plant[];
   language: Language;
   timezone?: string;
@@ -47,6 +70,8 @@ export function useGardenGrowingCycles({
   growingCyclesRef,
   setGrowingCycles,
   setTasks,
+  bedsRef,
+  replaceBedPlantings,
   plants,
   language,
   timezone,
@@ -82,9 +107,32 @@ export function useGardenGrowingCycles({
       plannedDate: string;
       actualStageDate?: string;
       notes?: string;
+      seedPacketId?: string | null;
+      seedlingCount?: number;
     }): GrowingCycle => {
+      const referenceYear =
+        input.seasonYear || Number((input.plannedDate || '').slice(0, 4)) || new Date().getFullYear();
+      let resolvedSeedPacketId = input.seedPacketId ?? null;
+      if (input.seedPacketId === undefined) {
+        const packets = useSeedInventoryStore.getState().packets || [];
+        const silentMatch = autoMatchCycleSeedPacket(
+          {
+            plantId: input.plantId,
+            plantName: input.plantName,
+            variety: input.variety
+          },
+          packets,
+          plants,
+          referenceYear
+        );
+        if (silentMatch.packet) {
+          resolvedSeedPacketId = silentMatch.packet.id;
+        }
+      }
+
       const created = createGrowingCycle(growingCyclesRef.current, {
         ...input,
+        seedPacketId: resolvedSeedPacketId,
         id: createId('cycle')
       });
       if (created.bedId) {
@@ -135,7 +183,7 @@ export function useGardenGrowingCycles({
       }
       return created;
     },
-    [createId, dispatchDomainEvent, growingCyclesRef, recordLastUsedBed, setGrowingCycles, syncNextStageTaskForCycle]
+    [createId, dispatchDomainEvent, growingCyclesRef, plants, recordLastUsedBed, setGrowingCycles, syncNextStageTaskForCycle]
   );
 
   const advanceGrowingCycleStage = useCallback(
@@ -209,6 +257,128 @@ export function useGardenGrowingCycles({
       }
     },
     [createId, dispatchDomainEvent, growingCyclesRef, recordLastUsedBed, setGrowingCycles, syncNextStageTaskForCycle]
+  );
+
+  const transplantCycleToBed = useCallback(
+    (
+      cycleId: string,
+      options: {
+        bedId: string | null;
+        actualDate: string;
+        seedlingCount?: number;
+        seedPacketId?: string | null;
+      }
+    ): TransplantCycleToBedResult | null => {
+      const current = growingCyclesRef.current.find((c) => c.id === cycleId);
+      if (!current) return null;
+
+      const currentBeds = bedsRef?.current || [];
+      const targetBed = options.bedId
+        ? currentBeds.find((b) => b.id === options.bedId) ?? null
+        : null;
+      const matchedPlant = current.plantId
+        ? plants.find((p) => p.id === current.plantId) ?? null
+        : null;
+
+      const packets = useSeedInventoryStore.getState().packets || [];
+      const resolvedSeedPacketId =
+        options.seedPacketId ??
+        current.seedPacketId ??
+        autoMatchCycleSeedPacket(current, packets, plants, current.seasonYear).packet?.id ??
+        null;
+
+      const requestedCount = Math.max(
+        0,
+        Math.round(options.seedlingCount ?? current.seedlingCount ?? 0)
+      );
+
+      let placedCount = 0;
+      let remainingShortfall = 0;
+      let totalOpenAfter = 0;
+      let newSlotIds: string[] = [];
+      let nextBedsOverride: GardenBed[] | undefined;
+
+      if (targetBed && requestedCount > 0 && replaceBedPlantings) {
+        const autoFill = buildAutoFillTransplantPlantings(targetBed, current, matchedPlant, {
+          requestedCount,
+          actualDate: options.actualDate,
+          seedPacketId: resolvedSeedPacketId,
+          createCellId: () => createId('plant_cell')
+        });
+        placedCount = autoFill.placedCount;
+        remainingShortfall = autoFill.remainingShortfall;
+        totalOpenAfter = autoFill.totalOpenAfter;
+        newSlotIds = autoFill.newPlantings.map((cell) => cell.id);
+
+        if (autoFill.placedCount > 0) {
+          replaceBedPlantings(targetBed.id, autoFill.nextBedPlantings, targetBed.layoutMode);
+          nextBedsOverride = currentBeds.map((b) =>
+            b.id === targetBed.id ? { ...b, plantings: autoFill.nextBedPlantings } : b
+          );
+        }
+      }
+
+      const wasDateAlreadyRecorded = Boolean(current.actualDates.transplanted);
+      const baseUpdated = transitionGrowingCycleStage(current, 'transplanted', options.actualDate);
+      const mergedSlotIds =
+        newSlotIds.length > 0
+          ? Array.from(new Set([...(current.placedSlotIds || []), ...newSlotIds]))
+          : current.placedSlotIds;
+
+      const updated: GrowingCycle = {
+        ...baseUpdated,
+        bedId: targetBed?.id ?? null,
+        bedName: targetBed?.name ?? null,
+        ...(resolvedSeedPacketId ? { seedPacketId: resolvedSeedPacketId } : {}),
+        ...(requestedCount > 0 ? { seedlingCount: requestedCount } : {}),
+        ...(mergedSlotIds && mergedSlotIds.length > 0 ? { placedSlotIds: mergedSlotIds } : {})
+      };
+
+      if (updated.bedId) {
+        recordLastUsedBed(updated.bedId);
+      }
+
+      const nextCycles = growingCyclesRef.current.map((c) => (c.id === cycleId ? updated : c));
+      growingCyclesRef.current = nextCycles;
+      setGrowingCycles(nextCycles);
+
+      dispatchDomainEvent(
+        {
+          id: createId('evt_trans'),
+          type: 'transplant.recorded',
+          occurredAt: new Date().toISOString(),
+          cycleId,
+          actualDate: updated.actualDates.transplanted || options.actualDate,
+          bedId: updated.bedId,
+          bedName: updated.bedName,
+          isDateCorrection: wasDateAlreadyRecorded
+        },
+        {
+          growingCycles: nextCycles,
+          ...(nextBedsOverride ? { beds: nextBedsOverride } : {})
+        }
+      );
+
+      return {
+        cycle: updated,
+        bedId: updated.bedId,
+        bedName: updated.bedName,
+        placedCount,
+        requestedCount,
+        remainingShortfall,
+        totalOpenAfter
+      };
+    },
+    [
+      bedsRef,
+      createId,
+      dispatchDomainEvent,
+      growingCyclesRef,
+      plants,
+      recordLastUsedBed,
+      replaceBedPlantings,
+      setGrowingCycles
+    ]
   );
 
   const correctGrowingCycleStageDate = useCallback(
@@ -433,6 +603,7 @@ export function useGardenGrowingCycles({
   return {
     addGrowingCycle,
     advanceGrowingCycleStage,
+    transplantCycleToBed,
     correctGrowingCycleStageDate,
     updateGrowingCycle,
     resowGrowingCycle,

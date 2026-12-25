@@ -12,6 +12,7 @@ import { GrowingCyclesPanel } from '../components/calendar/GrowingCyclesPanel';
 import { CalendarGanttView, type TimelineRowEntry } from '../components/calendar/CalendarGanttView';
 import { CalendarCardsView } from '../components/calendar/CalendarCardsView';
 import { useTablistNavigation } from '../hooks/useTablistNavigation';
+import { useSeedInventoryStore } from '../stores/seedInventoryStore';
 
 const PlantDetailDialog = lazyWithRetry(() =>
   import('../components/dialogs/PlantDetailDialog').then((m) => ({ default: m.PlantDetailDialog }))
@@ -116,6 +117,7 @@ interface CalendarScreenProps {
     bedId?: string,
     varietyMeta?: { varietyName?: string; seedPacketId?: string }
   ) => void;
+  onOpenBed?: (bedId: string) => void;
 }
 
 export const CalendarScreen: React.FC<CalendarScreenProps> = ({
@@ -123,7 +125,8 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
   weeklyFocusRequest,
   careFocusRequest,
   sampleGardenMode = false,
-  onPlantInBed
+  onPlantInBed,
+  onOpenBed
 }) => {
   const {
     plants = [],
@@ -151,6 +154,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
     restoreTasksSnapshot,
     addGrowingCycle,
     advanceGrowingCycleStage,
+    transplantCycleToBed,
     correctGrowingCycleStageDate,
     resowGrowingCycle,
     closeGrowingCycle,
@@ -158,6 +162,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
     copyGrowingCyclesToNextYear,
     lastUsedBedId
   } = useGarden();
+  const seedPackets = useSeedInventoryStore((s) => s.packets);
 
   const isEn = language === 'en';
   const monthNames = isEn ? MONTH_NAMES_EN : MONTH_NAMES_ET;
@@ -673,6 +678,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
           plants={plants}
           beds={beds}
           tasks={tasks}
+          seedPackets={seedPackets}
           todayIso={tallinnToday.isoDate}
           currentYear={tallinnToday.year}
           language={isEn ? 'en' : 'et'}
@@ -680,11 +686,13 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
           lastUsedBedId={lastUsedBedId}
           onAddCycle={addGrowingCycle}
           onAdvanceStage={advanceGrowingCycleStage}
+          onTransplantToBed={transplantCycleToBed}
           onCorrectStageDate={correctGrowingCycleStageDate}
           onResowCycle={resowGrowingCycle}
           onCloseCycle={closeGrowingCycle}
           onDeleteCycle={deleteGrowingCycle}
           onCopyPlanToNextYear={copyGrowingCyclesToNextYear}
+          onOpenBed={onOpenBed}
         />
       ) : viewMode === 'weekly' ? (
         <Suspense fallback={<CalendarPanelFallback />}>
@@ -821,6 +829,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
             <SeedTransplantShoppingPanel
               allBeds={beds}
               allPlants={plants}
+              growingCycles={growingCycles}
               language={language}
               defaultScope="yard"
               showScopeToggle={false}
@@ -828,6 +837,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               tabRequestNonce={seedFocusRequest?.nonce}
               headingLevel={2}
               onPlantInBed={onPlantInBed}
+              onOpenGrowingCycles={() => setViewMode('cycles')}
             />
           </Suspense>
         </div>

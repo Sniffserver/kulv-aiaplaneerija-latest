@@ -1119,7 +1119,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       }),
     [
       weather,
-      microclimateProfile?.effectiveOffsetC,
+      microclimateProfile?.averageNightOffset,
       settings?.soilType,
       beds,
       plants,
