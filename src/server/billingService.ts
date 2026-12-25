@@ -597,7 +597,8 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       sandboxMode,
       gatewayConfigured: provider !== 'unconfigured',
       plans: BILLING_PLANS,
-      paymentMethods: ESTONIAN_PAYMENT_METHODS
+      paymentMethods: ESTONIAN_PAYMENT_METHODS,
+      seller: resolveSellerProfile(getEnv())
     };
   };
 
@@ -956,24 +957,37 @@ export function createBillingService(config: BillingServiceConfig = {}) {
   let warnedMissingEntitlementSecret = false;
   let warnedShortProdEntitlementSecret = false;
 
-  const getEntitlementSigningSecret = (): string => {
-    const env = getEnv();
-    const configured = env.KULV_ENTITLEMENT_SECRET?.trim();
+  const warnProductionEntitlementSecretIfNeeded = (env: NodeJS.ProcessEnv): void => {
     const isProdEnv = env.NODE_ENV === 'production' || Boolean(env.K_SERVICE);
+    if (!isProdEnv) return;
+    const configured = env.KULV_ENTITLEMENT_SECRET?.trim();
     if (isValidEntitlementSecret(configured)) {
-      if (isProdEnv && configured.length < 32 && !warnedShortProdEntitlementSecret) {
+      if (configured.length < 32 && !warnedShortProdEntitlementSecret) {
         warnedShortProdEntitlementSecret = true;
         console.warn(
           '[KÜLV Billing] KULV_ENTITLEMENT_SECRET is shorter than 32 characters in production; rotate to a 32+ character secret.'
         );
       }
-      return configured;
+      return;
     }
-    if (isProdEnv && !warnedMissingEntitlementSecret) {
+    if (!warnedMissingEntitlementSecret) {
       warnedMissingEntitlementSecret = true;
       console.warn(
-        '[KÜLV Billing] KULV_ENTITLEMENT_SECRET is missing or too weak in production; using ephemeral 256-bit process secret.'
+        '[KÜLV Billing] KULV_ENTITLEMENT_SECRET is missing or too weak in production; using ephemeral 256-bit process secret (Pro tokens reset on server restart).'
       );
+    }
+  };
+
+  if (process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
+    warnProductionEntitlementSecretIfNeeded(getEnv());
+  }
+
+  const getEntitlementSigningSecret = (): string => {
+    const env = getEnv();
+    const configured = env.KULV_ENTITLEMENT_SECRET?.trim();
+    warnProductionEntitlementSecretIfNeeded(env);
+    if (isValidEntitlementSecret(configured)) {
+      return configured;
     }
     return ephemeralEntitlementSecret;
   };

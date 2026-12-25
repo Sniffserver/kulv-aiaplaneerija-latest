@@ -214,12 +214,18 @@ describe('computeBillingAnalyticsFromRecords', () => {
 
 describe('GET /api/admin/metrics authorization & response', () => {
   const originalAdminToken = process.env.ADMIN_METRICS_TOKEN;
+  const originalAdminOwnerEmail = process.env.ADMIN_OWNER_EMAIL;
 
   afterEach(() => {
     if (originalAdminToken === undefined) {
       delete process.env.ADMIN_METRICS_TOKEN;
     } else {
       process.env.ADMIN_METRICS_TOKEN = originalAdminToken;
+    }
+    if (originalAdminOwnerEmail === undefined) {
+      delete process.env.ADMIN_OWNER_EMAIL;
+    } else {
+      process.env.ADMIN_OWNER_EMAIL = originalAdminOwnerEmail;
     }
   });
 
@@ -231,13 +237,13 @@ describe('GET /api/admin/metrics authorization & response', () => {
   const authVerifier = createMockAuthVerifier({
     [OWNER_VERIFIED_TOKEN]: {
       uid: 'uid-owner',
-      email: 'sniffserver@gmail.com',
+      email: 'owner@kulv.ee',
       emailVerified: true,
       isAdmin: false
     },
     [OWNER_UNVERIFIED_TOKEN]: {
       uid: 'uid-owner-unverified',
-      email: 'sniffserver@gmail.com',
+      email: 'owner@kulv.ee',
       emailVerified: false,
       isAdmin: false
     },
@@ -255,7 +261,8 @@ describe('GET /api/admin/metrics authorization & response', () => {
     }
   });
 
-  it('rejects unauthenticated and non-admin callers with 403 ADMIN_REQUIRED', async () => {
+  it('rejects unauthenticated, non-admin, and unconfigured owner callers with 403 ADMIN_REQUIRED', async () => {
+    delete process.env.ADMIN_OWNER_EMAIL;
     const app = createApp({
       authVerifier,
       getAdminMetrics: async () => SAMPLE_ADMIN_METRICS
@@ -271,19 +278,40 @@ describe('GET /api/admin/metrics authorization & response', () => {
     expect(regular.status).toBe(403);
     expect(regular.body.code).toBe('ADMIN_REQUIRED');
 
+    // Without ADMIN_OWNER_EMAIL configured, non-claim emails are denied (no hardcoded owner email)
+    const unsetOwner = await request(app)
+      .get('/api/admin/metrics')
+      .set('Authorization', `Bearer ${OWNER_VERIFIED_TOKEN}`);
+    expect(unsetOwner.status).toBe(403);
+    expect(unsetOwner.body.code).toBe('ADMIN_REQUIRED');
+
+    process.env.ADMIN_OWNER_EMAIL = 'owner@kulv.ee';
     const unverifiedOwner = await request(app)
       .get('/api/admin/metrics')
       .set('Authorization', `Bearer ${OWNER_UNVERIFIED_TOKEN}`);
     expect(unverifiedOwner.status).toBe(403);
     expect(unverifiedOwner.body.code).toBe('ADMIN_REQUIRED');
+
+    const regularStatus = await request(app)
+      .get('/api/admin/status')
+      .set('Authorization', `Bearer ${REGULAR_USER_TOKEN}`);
+    expect(regularStatus.status).toBe(200);
+    expect(regularStatus.body).toEqual({ isAdmin: false });
   });
 
-  it('allows verified owner email, Firebase admin claim, and X-Kulv-Admin-Token', async () => {
+  it('allows env-configured verified owner email, Firebase admin claim, and X-Kulv-Admin-Token', async () => {
+    process.env.ADMIN_OWNER_EMAIL = 'owner@kulv.ee';
     process.env.ADMIN_METRICS_TOKEN = 'secret-admin-metrics-token-123';
     const app = createApp({
       authVerifier,
       getAdminMetrics: async () => SAMPLE_ADMIN_METRICS
     });
+
+    const ownerStatus = await request(app)
+      .get('/api/admin/status')
+      .set('Authorization', `Bearer ${OWNER_VERIFIED_TOKEN}`);
+    expect(ownerStatus.status).toBe(200);
+    expect(ownerStatus.body).toEqual({ isAdmin: true });
 
     const byOwner = await request(app)
       .get('/api/admin/metrics')
@@ -310,6 +338,7 @@ describe('GET /api/admin/metrics authorization & response', () => {
   });
 
   it('signs, exports, verifies, and detects tampering on /api/admin/metrics/snapshot endpoints', async () => {
+    process.env.ADMIN_OWNER_EMAIL = 'owner@kulv.ee';
     const testSecret = 'kulv-snapshot-hmac-signing-secret-2026';
     const app = createApp({
       authVerifier,

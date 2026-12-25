@@ -27,9 +27,9 @@ export const PrintableGardenReport: React.FC = () => {
   return (
     <div className="printable-report" style={{ display: 'none', padding: '24px', backgroundColor: '#FFFFFF', color: '#1F241B', fontFamily: 'serif' }}>
       <div style={{ borderBottom: '2px solid #3E5637', paddingBottom: '12px', marginBottom: '20px' }}>
-        <h1 style={{ margin: 0, fontSize: '24px', color: '#2B3A26' }}>
+        <h2 style={{ margin: 0, fontSize: '24px', color: '#2B3A26' }}>
           {isEn ? 'KÜLV — Garden Plan & Plant Inventory' : 'KÜLV — Aiaplaan ja taimede pass'}
-        </h1>
+        </h2>
         <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#4E5648' }}>
           {isEn ? 'Printable field binder sheet' : 'Trükitav aiamapi leht'} · {formatLocaleDate(new Date(), language)}
         </p>

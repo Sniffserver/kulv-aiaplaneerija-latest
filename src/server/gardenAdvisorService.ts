@@ -249,8 +249,8 @@ function classifyGeminiAdvisorError(
   ) {
     return new GardenAdvisorServiceError(
       language === 'en'
-        ? 'AI advisor key is invalid or unauthorized. Please check GEMINI_API_KEY in Settings > Secrets.'
-        : 'Tehisintellekti võti on vigane või puudub ligipääs. Palun kontrolli GEMINI_API_KEY väärtust jaotises Settings > Secrets.',
+        ? 'Garden advisor is temporarily unavailable due to a service authorization issue. Please try again later.'
+        : 'Aianõustaja ei ole ajutiselt saadaval teenuse ligipääsu tõrke tõttu. Palun proovi hiljem uuesti.',
       403,
       'API_KEY_INVALID'
     );
@@ -298,8 +298,8 @@ export async function adviseGarden(req: GardenAdvisorRequest): Promise<GardenAdv
   if (!apiKey) {
     throw new GardenAdvisorServiceError(
       req.language === 'en'
-        ? 'Garden advisor is not configured yet (missing GEMINI_API_KEY in Settings > Secrets).'
-        : 'Aianõustaja pole veel seadistatud (GEMINI_API_KEY puudub jaotises Settings > Secrets).',
+        ? 'Garden advisor is not active on this server yet. All offline sowing calendars, frost windows, and bed tools remain available.'
+        : 'Aianõustaja ei ole selles keskkonnas veel aktiveeritud. Külvikalender, öökülmaaknad ja peenraplaan töötavad siiski täismahus.',
       503,
       'API_KEY_MISSING'
     );

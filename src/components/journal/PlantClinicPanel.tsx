@@ -827,7 +827,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                         : label;
                       setSymptomsNote(next.slice(0, 400));
                     }}
-                    className={`min-h-[36px] px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                    className={`min-h-[44px] px-3 py-2 rounded-lg border text-xs font-medium cursor-pointer transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                       isIncluded
                         ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:border-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-text,#2A2E24)]'

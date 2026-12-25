@@ -340,8 +340,8 @@ function classifyGeminiError(error: unknown, language: 'et' | 'en'): PlantDiagno
   ) {
     return new PlantDiagnosisServiceError(
       language === 'en'
-        ? 'AI diagnosis key is invalid or unauthorized. Please check GEMINI_API_KEY in Settings > Secrets.'
-        : 'Tehisintellekti võti on vigane või puudub ligipääs. Palun kontrolli GEMINI_API_KEY väärtust jaotises Settings > Secrets.',
+        ? 'Plant photo diagnosis is temporarily unavailable due to a service authorization issue. Please try again later.'
+        : 'Taimefoto analüüs ei ole ajutiselt saadaval teenuse ligipääsu tõrke tõttu. Palun proovi hiljem uuesti.',
       403,
       'API_KEY_INVALID'
     );
@@ -391,8 +391,8 @@ export async function diagnosePlantPhoto(
   if (!apiKey) {
     throw new PlantDiagnosisServiceError(
       req.language === 'en'
-        ? 'Plant photo diagnosis is not configured yet (missing GEMINI_API_KEY in Settings > Secrets).'
-        : 'Taimefoto analüüs pole veel seadistatud (GEMINI_API_KEY puudub jaotises Settings > Secrets).',
+        ? 'Plant photo diagnosis is not active on this server yet. You can still save photos and notes in your Garden Journal.'
+        : 'Taimefoto analüüs ei ole selles keskkonnas veel aktiveeritud. Saad fotod ja märkmed siiski oma aiapäevikusse salvestada.',
       503,
       'API_KEY_MISSING'
     );

@@ -201,7 +201,7 @@ export const VarietyScorecardSection: React.FC<VarietyScorecardSectionProps> = (
                 aria-pressed={verdictFilter === 'all'}
                 data-testid="scorecard_filter_all"
                 onClick={() => setVerdictFilter('all')}
-                className={`min-h-[38px] px-2.5 rounded-lg border-none text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] px-3 rounded-lg border-none text-xs font-semibold cursor-pointer whitespace-nowrap ${
                   verdictFilter === 'all'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'
@@ -214,7 +214,7 @@ export const VarietyScorecardSection: React.FC<VarietyScorecardSectionProps> = (
                 aria-pressed={verdictFilter === 'grow_again'}
                 data-testid="scorecard_filter_grow_again"
                 onClick={() => setVerdictFilter('grow_again')}
-                className={`min-h-[38px] px-2.5 rounded-lg border-none text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] px-3 rounded-lg border-none text-xs font-semibold cursor-pointer whitespace-nowrap ${
                   verdictFilter === 'grow_again'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]'

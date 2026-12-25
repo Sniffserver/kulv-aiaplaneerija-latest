@@ -32,12 +32,22 @@ export class BillingClientError extends Error {
   }
 }
 
+export const DEFAULT_BILLING_SELLER_PROFILE: BillingSellerProfile = {
+  name: 'KÜLV Aiandustarkvara (ettevõte seadistamisel)',
+  regCode: 'Reg. nr seadistamisel',
+  vatNumber: 'KMKR seadistamisel',
+  address: 'Tallinn, Eesti',
+  supportEmail: 'abi@kulv.ee',
+  configured: false
+};
+
 export const DEFAULT_BILLING_CATALOG: BillingCatalogResponse = {
   currency: 'EUR',
   vatRatePercent: 24,
   activeProvider: 'unconfigured',
   sandboxMode: true,
   gatewayConfigured: false,
+  seller: DEFAULT_BILLING_SELLER_PROFILE,
   plans: [
     {
       id: 'free',
@@ -140,14 +150,16 @@ export function formatEurCents(cents: number, language: 'et' | 'en'): string {
   return `${euros.replace('.', ',')} €`;
 }
 
-export const DEFAULT_BILLING_SELLER_PROFILE: BillingSellerProfile = {
-  name: 'KÜLV Aiandustarkvara (ettevõte seadistamisel)',
-  regCode: 'Reg. nr seadistamisel',
-  vatNumber: 'KMKR seadistamisel',
-  address: 'Tallinn, Eesti',
-  supportEmail: 'abi@kulv.ee',
-  configured: false
-};
+let cachedCatalog: BillingCatalogResponse | null = null;
+let cachedCatalogTimestamp = 0;
+let inflightCatalogPromise: Promise<BillingCatalogResponse | null> | null = null;
+const CATALOG_CACHE_TTL_MS = 60_000;
+
+export function clearBillingCatalogCache(): void {
+  cachedCatalog = null;
+  cachedCatalogTimestamp = 0;
+  inflightCatalogPromise = null;
+}
 
 export async function fetchBillingCatalog(signal?: AbortSignal): Promise<BillingCatalogResponse> {
   const response = await fetch('/api/billing/plans', {
@@ -158,7 +170,63 @@ export async function fetchBillingCatalog(signal?: AbortSignal): Promise<Billing
   if (!response.ok) {
     throw new BillingClientError(response.status, 'CATALOG_ERROR', 'Could not load billing plans.');
   }
-  return (await response.json()) as BillingCatalogResponse;
+  const data = (await response.json()) as BillingCatalogResponse;
+  cachedCatalog = data;
+  cachedCatalogTimestamp = Date.now();
+  return data;
+}
+
+export async function getCachedBillingCatalog(options?: {
+  forceRefresh?: boolean;
+  signal?: AbortSignal;
+}): Promise<BillingCatalogResponse | null> {
+  const forceRefresh = Boolean(options?.forceRefresh);
+  if (
+    !forceRefresh &&
+    cachedCatalog &&
+    Date.now() - cachedCatalogTimestamp < CATALOG_CACHE_TTL_MS
+  ) {
+    return cachedCatalog;
+  }
+  const sharedPromise =
+    !forceRefresh && inflightCatalogPromise
+      ? inflightCatalogPromise
+      : (() => {
+          const requestPromise = fetchBillingCatalog().catch(() => cachedCatalog);
+          inflightCatalogPromise = requestPromise;
+          void requestPromise.finally(() => {
+            if (inflightCatalogPromise === requestPromise) {
+              inflightCatalogPromise = null;
+            }
+          });
+          return requestPromise;
+        })();
+
+  const signal = options?.signal;
+  if (signal?.aborted) {
+    return cachedCatalog;
+  }
+
+  try {
+    if (!signal) {
+      return await sharedPromise;
+    }
+    return await new Promise<BillingCatalogResponse | null>((resolve) => {
+      const onAbort = () => resolve(cachedCatalog);
+      signal.addEventListener('abort', onAbort, { once: true });
+      sharedPromise
+        .then((res) => {
+          signal.removeEventListener('abort', onAbort);
+          resolve(res);
+        })
+        .catch(() => {
+          signal.removeEventListener('abort', onAbort);
+          resolve(cachedCatalog);
+        });
+    });
+  } catch {
+    return cachedCatalog;
+  }
 }
 
 const SAFE_EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
@@ -177,14 +245,16 @@ export function clearBillingReadinessCache(): void {
   cachedReadiness = null;
   cachedReadinessTimestamp = 0;
   inflightReadinessPromise = null;
+  clearBillingCatalogCache();
 }
 
 export async function fetchBillingReadiness(
   signal?: AbortSignal
 ): Promise<BillingReadinessResponse> {
+  const authHeaders = await getAuthHeaders();
   const response = await fetch('/api/billing/readiness', {
     method: 'GET',
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', ...authHeaders },
     signal
   });
   if (!response.ok) {

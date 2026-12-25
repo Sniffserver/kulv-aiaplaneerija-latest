@@ -23,7 +23,6 @@ import {
   VERIFIED_PLAN_CHANGED_EVENT,
   fetchBillingCatalog,
   formatEurCents,
-  getCachedBillingReadiness,
   getSafeSupportEmail,
   loadStoredVerifiedPlan,
   type StoredVerifiedPlan
@@ -119,15 +118,16 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
   useEffect(() => {
     const controller = new AbortController();
     fetchBillingCatalog(controller.signal)
-      .then((data) => setCatalog(data))
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setCatalog(data);
+        if (data.seller) {
+          setSeller(data.seller);
+        }
+      })
       .catch(() => {
         // Keep clean offline default catalog when API is unreachable
       });
-    void getCachedBillingReadiness({ signal: controller.signal }).then((readiness) => {
-      if (!controller.signal.aborted && readiness?.seller) {
-        setSeller(readiness.seller);
-      }
-    });
     return () => controller.abort();
   }, []);
 
@@ -158,36 +158,36 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <a
             href="#landing"
-            className={`font-serif-display text-xl font-bold tracking-tight text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] no-underline whitespace-nowrap shrink-0 rounded-md px-1 ${FOCUS_RING_CLASS}`}
+            className={`min-h-[44px] inline-flex items-center font-serif-display text-xl font-bold tracking-tight text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] no-underline whitespace-nowrap shrink-0 rounded-md px-2 ${FOCUS_RING_CLASS}`}
           >
             KÜLV
           </a>
 
           <nav
             aria-label={isEn ? 'Public site navigation' : 'Peamine navigatsioon'}
-            className="hidden lg:flex items-center gap-5 text-sm font-medium text-[var(--kulv-text-muted,#5F675A)]"
+            className="hidden lg:flex items-center gap-3 text-sm font-medium text-[var(--kulv-text-muted,#5F675A)]"
           >
             <a
               href="#kulv-capabilities"
-              className={`hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0 rounded-md px-1 py-1 ${FOCUS_RING_CLASS}`}
+              className={`min-h-[44px] inline-flex items-center hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0 rounded-md px-2 ${FOCUS_RING_CLASS}`}
             >
               {isEn ? 'Capabilities' : 'Võimalused'}
             </a>
             <a
               href="#kulv-pricing-section"
-              className={`hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0 rounded-md px-1 py-1 ${FOCUS_RING_CLASS}`}
+              className={`min-h-[44px] inline-flex items-center hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0 rounded-md px-2 ${FOCUS_RING_CLASS}`}
             >
               {isEn ? 'Pricing' : 'Hinnakiri'}
             </a>
             <a
               href="#kulv-estonia-partners"
-              className={`hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0 rounded-md px-1 py-1 ${FOCUS_RING_CLASS}`}
+              className={`min-h-[44px] inline-flex items-center hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0 rounded-md px-2 ${FOCUS_RING_CLASS}`}
             >
               {isEn ? 'Seed Partners' : 'Seemnepoed'}
             </a>
             <a
               href="#kulv-faq"
-              className={`hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0 rounded-md px-1 py-1 ${FOCUS_RING_CLASS}`}
+              className={`min-h-[44px] inline-flex items-center hover:text-[var(--kulv-text,#2A2E24)] hover:underline underline-offset-4 no-underline transition-colors whitespace-nowrap shrink-0 rounded-md px-2 ${FOCUS_RING_CLASS}`}
             >
               {isEn ? 'FAQ' : 'KKK'}
             </a>
@@ -1118,7 +1118,7 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
               <a
                 href={`mailto:${getSafeSupportEmail(seller?.supportEmail)}`}
                 data-testid="landing_footer_support_email"
-                className={`font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] underline rounded ${FOCUS_RING_CLASS}`}
+                className={`min-h-[44px] inline-flex items-center px-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] underline rounded ${FOCUS_RING_CLASS}`}
               >
                 {getSafeSupportEmail(seller?.supportEmail)}
               </a>

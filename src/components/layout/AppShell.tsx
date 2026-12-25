@@ -4,7 +4,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useCloudSync } from '../../context/CloudSyncContext';
 import type { SettingsTabId } from '../SettingsModal';
 import { Plant, ColorPalette } from '../../types';
-import { HomeScreen } from '../../screens/HomeScreen';
 import { applyPaletteToDOM } from '../../lib/theme';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import { ScreenErrorBoundary } from '../common/ScreenErrorBoundary';
@@ -70,7 +69,10 @@ import type { LegalTabId } from '../legal/EstonianLegalCenterModal';
 import { PrivacyStorageNoticeBar } from '../legal/PrivacyStorageNoticeBar';
 import { TrialAndRenewalBanner } from '../monetization/TrialAndRenewalBanner';
 
-// Lazy-loaded secondary screens with automatic retry on transient module load errors
+// Lazy-loaded screens with automatic retry on transient module load errors
+const HomeScreen = lazyWithRetry(() =>
+  import('../../screens/HomeScreen').then((m) => ({ default: m.HomeScreen }))
+);
 const GardenCanvasScreen = lazyWithRetry(() =>
   import('../../screens/GardenCanvasScreen').then((m) => ({ default: m.GardenCanvasScreen }))
 );
@@ -157,6 +159,7 @@ const HelpFeedbackModal = lazyWithRetry(() =>
 const KULV_SHELL_APP_VERSION = '1.0.0';
 
 const SCREEN_PREFETCHERS: Partial<Record<NavigationScreen, () => Promise<unknown>>> = {
+  home: () => import('../../screens/HomeScreen'),
   garden: () => import('../../screens/GardenCanvasScreen'),
   plants: () => import('../../screens/PlantsCatalogScreen'),
   calendar: () => import('../../screens/CalendarScreen'),
@@ -325,6 +328,28 @@ export const AppShell: React.FC = () => {
       window.location.hash !== '#field' &&
       shouldShowFirstVisitLanding({ hash: window.location.hash })
   );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (window.sessionStorage.getItem('kulv_fresh_from_landing_v1') === '1') {
+        window.sessionStorage.removeItem('kulv_fresh_from_landing_v1');
+        if (
+          isUntouchedDefaultDemoState({
+            beds,
+            tasks,
+            defaultBedIds: INITIAL_BEDS.map((b) => b.id),
+            defaultTaskIds: INITIAL_TASKS.map((t) => t.id)
+          })
+        ) {
+          startFreshGarden();
+        }
+      }
+    } catch {
+      // Ignore restricted sessionStorage
+    }
+    // Only evaluate once upon entering full workspace from landing fast-path
+  }, []);
   const [legalModalTab, setLegalModalTab] = useState<LegalTabId | null>(() =>
     typeof window !== 'undefined' && window.location.hash === '#legal' ? 'privacy' : null
   );
@@ -422,6 +447,14 @@ export const AppShell: React.FC = () => {
   useEffect(() => {
     const handleHashChange = () => {
       const rawHash = window.location.hash;
+
+      if (rawHash !== '#field') {
+        setFieldModeState((prev) => (prev.isOpen ? { ...prev, isOpen: false } : prev));
+      }
+      if (rawHash !== '#legal') {
+        setLegalModalTab(null);
+      }
+
       const parsedShare = parseShareIdFromHash(rawHash);
       if (parsedShare) {
         setPublicView(null);
@@ -887,7 +920,12 @@ export const AppShell: React.FC = () => {
               activeTab={legalModalTab}
               language={isEn ? 'en' : 'et'}
               onSelectTab={(tab) => setLegalModalTab(tab)}
-              onClose={() => setLegalModalTab(null)}
+              onClose={() => {
+                setLegalModalTab(null);
+                if (typeof window !== 'undefined' && window.location.hash === '#legal') {
+                  window.history.replaceState(null, '', `#${publicView || currentScreen}`);
+                }
+              }}
             />
           )}
         </Suspense>
@@ -1409,7 +1447,12 @@ export const AppShell: React.FC = () => {
         {fieldModeState.isOpen && (
           <MobileFieldModeSheet
             isOpen={fieldModeState.isOpen}
-            onClose={() => setFieldModeState((prev) => ({ ...prev, isOpen: false }))}
+            onClose={() => {
+              setFieldModeState((prev) => ({ ...prev, isOpen: false }));
+              if (typeof window !== 'undefined' && window.location.hash === '#field') {
+                window.history.replaceState(null, '', `#${currentScreen}`);
+              }
+            }}
             initialTab={fieldModeState.initialTab}
             initialBedId={fieldModeState.bedId}
             beds={beds}
@@ -1523,7 +1566,12 @@ export const AppShell: React.FC = () => {
               setSettingsInitialTab('data');
               setShowSettings(true);
             }}
-            onClose={() => setLegalModalTab(null)}
+            onClose={() => {
+              setLegalModalTab(null);
+              if (typeof window !== 'undefined' && window.location.hash === '#legal') {
+                window.history.replaceState(null, '', `#${currentScreen}`);
+              }
+            }}
           />
         )}
         </Suspense>

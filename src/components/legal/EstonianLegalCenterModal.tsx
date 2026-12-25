@@ -13,7 +13,7 @@ import {
   X
 } from 'lucide-react';
 import {
-  getCachedBillingReadiness,
+  getCachedBillingCatalog,
   getSafeSupportEmail
 } from '../../services/billingClient';
 import type { BillingSellerProfile } from '../../types/billing';
@@ -84,9 +84,9 @@ export const EstonianLegalCenterModal: React.FC<EstonianLegalCenterModalProps> =
   useEffect(() => {
     if (!isOpen || sellerProp !== undefined) return;
     const controller = new AbortController();
-    void getCachedBillingReadiness({ signal: controller.signal }).then((readiness) => {
-      if (!controller.signal.aborted && readiness?.seller) {
-        setFetchedSeller(readiness.seller);
+    void getCachedBillingCatalog({ signal: controller.signal }).then((catalog) => {
+      if (!controller.signal.aborted && catalog?.seller) {
+        setFetchedSeller(catalog.seller);
       }
     });
     return () => controller.abort();

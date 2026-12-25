@@ -656,6 +656,18 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.disable('x-powered-by');
 
   const production = isProduction();
+  const configuredFrameAncestors = (process.env.CSP_FRAME_ANCESTORS ?? '')
+    .split(/[,\s]+/)
+    .map((entry) => entry.trim())
+    .filter((entry) =>
+      entry === "'self'" ||
+      entry === "'none'" ||
+      /^https:\/\/[a-z0-9*.-]+(?::\d+)?$/i.test(entry)
+    );
+  const effectiveFrameAncestors =
+    configuredFrameAncestors.length > 0 ? configuredFrameAncestors : ["'none'"];
+  const allowCustomFrameAncestors =
+    configuredFrameAncestors.length > 0 && !configuredFrameAncestors.includes("'none'");
 
   app.use(
     helmet({
@@ -679,14 +691,14 @@ export function createApp(deps: AppDependencies = {}): Express {
               ],
               workerSrc: ["'self'", 'blob:'],
               objectSrc: ["'none'"],
-              frameAncestors: ["'none'"],
+              frameAncestors: effectiveFrameAncestors,
               baseUri: ["'self'"],
               formAction: ["'self'"],
               upgradeInsecureRequests: []
             }
           }
         : false,
-      frameguard: { action: 'deny' },
+      frameguard: allowCustomFrameAncestors ? false : { action: 'deny' },
       crossOriginEmbedderPolicy: false,
       crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
       crossOriginResourcePolicy: false,
@@ -1302,8 +1314,15 @@ export function createApp(deps: AppDependencies = {}): Express {
     return res.json(billingService.getCatalog());
   });
 
-  app.get('/api/billing/readiness', billingLimiter, (req: Request, res: Response) => {
+  app.get('/api/billing/readiness', billingLimiter, async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
+    const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
+    if (!isAdmin) {
+      return res.status(403).json({
+        error: 'Admin privileges required.',
+        code: 'ADMIN_REQUIRED'
+      });
+    }
     const requestHost = resolveTrustedRequestHost(req, trustProxyHops);
     return res.json(billingService.getReadiness(requestHost));
   });
@@ -1591,6 +1610,12 @@ export function createApp(deps: AppDependencies = {}): Express {
       }
     };
   };
+
+  app.get('/api/admin/status', billingLimiter, async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
+    return res.status(200).json({ isAdmin });
+  });
 
   app.get('/api/admin/metrics', billingLimiter, async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');

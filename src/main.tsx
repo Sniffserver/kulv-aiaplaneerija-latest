@@ -218,17 +218,7 @@ function registerBenchmarkGlobals(
   };
 }
 
-async function bootstrapApp(): Promise<void> {
-  if (typeof window !== 'undefined') {
-    window.addEventListener('vite:preloadError', (event: Event) => {
-      console.warn('[KÜLV] Vite preload error intercepted:', event);
-      attemptBoundedReload();
-    });
-  }
-
-  const rootElement = typeof document !== 'undefined' ? document.getElementById('root') : null;
-  if (!rootElement) return;
-
+async function mountFullPlanner(root: ReactDOM.Root, rootElement: HTMLElement): Promise<void> {
   try {
     const [{ App, GardenProvider, useYardStore }, pwaMod, authMod, cloudSyncMod] = await Promise.all([
       validateEssentialModules(),
@@ -250,7 +240,7 @@ async function bootstrapApp(): Promise<void> {
     const { AuthProvider } = authMod;
     const { CloudSyncProvider } = cloudSyncMod;
 
-    ReactDOM.createRoot(rootElement).render(
+    root.render(
       <React.StrictMode>
         <ScreenErrorBoundary fullScreen>
           <AuthProvider>
@@ -270,6 +260,100 @@ async function bootstrapApp(): Promise<void> {
       renderPreloadRecoveryFallback(rootElement, message);
     }
   }
+}
+
+function isPublicLandingEntryHash(rawHash: string): boolean {
+  const clean = rawHash.replace(/^#/, '').split('?')[0].toLowerCase();
+  if (clean === 'landing' || clean === 'welcome' || clean === 'pricing' || clean === 'hinnakiri' || clean === 'pro') {
+    return true;
+  }
+  if (
+    rawHash.startsWith('#share=') ||
+    rawHash.startsWith('#checkout-return') ||
+    rawHash === '#legal' ||
+    rawHash === '#field' ||
+    clean === 'home' ||
+    clean === 'garden' ||
+    clean === 'plants' ||
+    clean === 'calendar' ||
+    clean === 'journal' ||
+    clean === 'blog'
+  ) {
+    return false;
+  }
+  try {
+    if (typeof window === 'undefined') return false;
+    if (window.localStorage.getItem('kulv_landing_seen_v1') === 'true') return false;
+    const existingKeys = [
+      'kulv_beds',
+      'kulv_tasks',
+      'kulv_journal',
+      'kulv_settings',
+      'kulv_onboarding_prefs_v1',
+      'kulv_verified_plan_v1'
+    ];
+    for (const key of existingKeys) {
+      const value = window.localStorage.getItem(key);
+      if (value && value.trim().length > 2) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function bootstrapApp(): Promise<void> {
+  if (typeof window !== 'undefined') {
+    window.addEventListener('vite:preloadError', (event: Event) => {
+      console.warn('[KÜLV] Vite preload error intercepted:', event);
+      attemptBoundedReload();
+    });
+  }
+
+  const rootElement = typeof document !== 'undefined' ? document.getElementById('root') : null;
+  if (!rootElement) return;
+
+  const root = ReactDOM.createRoot(rootElement);
+
+  try {
+    const cspNonce = getRuntimeCspNonce();
+    applyCspNonceToPreloadLinks(cspNonce);
+
+    const rawHash = typeof window !== 'undefined' ? window.location.hash : '';
+    if (isPublicLandingEntryHash(rawHash)) {
+      const [{ PublicLandingBootstrap }, pwaMod] = await Promise.all([
+        import('./components/public/PublicLandingBootstrap'),
+        import('./lib/pwa/registerSw')
+      ]);
+
+      if (document.readyState === 'complete') {
+        pwaMod.initPwaLifecycle();
+      } else {
+        window.addEventListener('load', () => pwaMod.initPwaLifecycle(), { once: true });
+      }
+
+      let plannerMounting = false;
+      const enterPlanner = () => {
+        if (plannerMounting) return;
+        plannerMounting = true;
+        void mountFullPlanner(root, rootElement);
+      };
+
+      root.render(
+        <React.StrictMode>
+          <ScreenErrorBoundary fullScreen>
+            <PublicLandingBootstrap onEnterPlanner={enterPlanner} />
+          </ScreenErrorBoundary>
+        </React.StrictMode>
+      );
+      return;
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('[KÜLV] Public landing fast-path failed, falling back to full bootstrap:', message);
+  }
+
+  await mountFullPlanner(root, rootElement);
 }
 
 if (typeof document !== 'undefined' && document.getElementById('root')) {

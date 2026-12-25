@@ -11,8 +11,6 @@ import type {
 } from '../types/adminMetrics';
 import { getAuthHeaders } from './authTokenHelper';
 
-export const CLIENT_ADMIN_OWNER_EMAIL = 'sniffserver@gmail.com';
-
 export class AdminMetricsClientError extends Error {
   status: number;
   code: string;
@@ -25,20 +23,47 @@ export class AdminMetricsClientError extends Error {
   }
 }
 
-export function isClientAdminOwner(user: Pick<User, 'email' | 'emailVerified'> | null | undefined): boolean {
-  if (!user || !user.emailVerified || !user.email) {
-    return false;
-  }
-  return user.email.trim().toLowerCase() === CLIENT_ADMIN_OWNER_EMAIL;
-}
-
-export async function checkIsClientAdmin(user: User | null | undefined): Promise<boolean> {
+export async function checkIsClientAdmin(
+  user: User | null | undefined,
+  signal?: AbortSignal
+): Promise<boolean> {
   if (!user) return false;
-  if (isClientAdminOwner(user)) return true;
   try {
     const tokenResult = await user.getIdTokenResult();
     const claims = tokenResult?.claims ?? {};
-    return claims.admin === true || claims.role === 'admin';
+    if (claims.admin === true || claims.role === 'admin') {
+      return true;
+    }
+  } catch {
+    // Fall through to server-side status check when available
+  }
+
+  if (!user.emailVerified || typeof fetch !== 'function') {
+    return false;
+  }
+
+  try {
+    const authHeaders = await getAuthHeaders();
+    if (!authHeaders.Authorization && typeof user.getIdToken === 'function') {
+      const token = await user.getIdToken();
+      if (typeof token === 'string' && token.length > 0) {
+        authHeaders.Authorization = `Bearer ${token}`;
+      }
+    }
+    if (!authHeaders.Authorization) {
+      return false;
+    }
+    const response = await fetch('/api/admin/status', {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+        ...authHeaders
+      },
+      signal
+    });
+    if (!response.ok) return false;
+    const body = (await response.json().catch(() => ({}))) as { isAdmin?: boolean };
+    return Boolean(body.isAdmin);
   } catch {
     return false;
   }

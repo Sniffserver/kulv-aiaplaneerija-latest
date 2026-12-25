@@ -50,6 +50,7 @@ export interface BillingCatalogResponse {
   gatewayConfigured: boolean;
   plans: BillingPlanSpec[];
   paymentMethods: EstonianBankOption[];
+  seller?: BillingSellerProfile;
 }
 
 export interface ReferralQuoteResponse {

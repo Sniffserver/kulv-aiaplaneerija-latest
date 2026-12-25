@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Cloud,
   CloudOff,
@@ -21,11 +21,11 @@ import { useCloudSync } from '../../context/CloudSyncContext';
 import { getClientEntitlements } from '../../lib/entitlements';
 import {
   buildReceiptFromStoredPlan,
-  fetchBillingReadiness,
+  getCachedBillingCatalog,
   loadStoredVerifiedPlan
 } from '../../services/billingClient';
+import { checkIsClientAdmin } from '../../services/adminMetricsClient';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
-import { LivePaymentSetupKit } from '../monetization/LivePaymentSetupKit';
 import type { BillingReceiptSummary } from '../../types/billing';
 import { formatEtCount } from '../../i18n/estonianGrammar';
 import {
@@ -36,6 +36,12 @@ import {
 const EstonianVatReceiptModal = lazyWithRetry(() =>
   import('../monetization/EstonianVatReceiptModal').then((m) => ({
     default: m.EstonianVatReceiptModal
+  }))
+);
+
+const LivePaymentSetupKit = lazyWithRetry(() =>
+  import('../monetization/LivePaymentSetupKit').then((m) => ({
+    default: m.LivePaymentSetupKit
   }))
 );
 
@@ -124,6 +130,25 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
   const [activeReceipt, setActiveReceipt] = useState<BillingReceiptSummary | null>(null);
   const [loadingReceipt, setLoadingReceipt] = useState(false);
   const [cloudCheckNote, setCloudCheckNote] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const wantsPaymentSetupKit =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('setup') === 'payments';
+
+  useEffect(() => {
+    if (!wantsPaymentSetupKit || !user) {
+      setIsAdmin(false);
+      return;
+    }
+    const controller = new AbortController();
+    void checkIsClientAdmin(user, controller.signal).then((allowed) => {
+      if (!controller.signal.aborted) {
+        setIsAdmin(allowed);
+      }
+    });
+    return () => controller.abort();
+  }, [wantsPaymentSetupKit, user]);
 
   // Depend on entitlementsRevision so Pro status updates immediately after sync or restore
   void entitlementsRevision;
@@ -139,8 +164,8 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
     if (!plan || loadingReceipt) return;
     setLoadingReceipt(true);
     try {
-      const readiness = await fetchBillingReadiness().catch(() => null);
-      setActiveReceipt(buildReceiptFromStoredPlan(plan, readiness?.seller));
+      const catalog = await getCachedBillingCatalog().catch(() => null);
+      setActiveReceipt(buildReceiptFromStoredPlan(plan, catalog?.seller));
     } finally {
       setLoadingReceipt(false);
     }
@@ -539,10 +564,11 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
         </form>
       )}
 
-      {typeof window !== 'undefined' &&
-        new URLSearchParams(window.location.search).get('setup') === 'payments' && (
+      {wantsPaymentSetupKit && isAdmin && (
+        <React.Suspense fallback={null}>
           <LivePaymentSetupKit language={language} />
-        )}
+        </React.Suspense>
+      )}
 
       {activeReceipt && (
         <React.Suspense fallback={null}>

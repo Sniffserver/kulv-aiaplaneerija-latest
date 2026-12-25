@@ -28,7 +28,7 @@ import { formatCount } from '../logic/pluralize';
 import { PwaInstallButton } from './pwa/PwaInstallButton';
 import { CloudSyncPanel } from './account/CloudSyncPanel';
 import { AdminMetricsWidget } from './admin/AdminMetricsWidget';
-import { checkIsClientAdmin, isClientAdminOwner } from '../services/adminMetricsClient';
+import { checkIsClientAdmin } from '../services/adminMetricsClient';
 import {
   buildFrostRemindersIcs,
   downloadIcsFile,
@@ -186,25 +186,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   ).length;
 
   const { user } = useAuth();
-  const [isAdmin, setIsAdmin] = useState<boolean>(() => isClientAdminOwner(user));
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
     if (!user) {
       setIsAdmin(false);
       return;
     }
-    if (isClientAdminOwner(user)) {
-      setIsAdmin(true);
-      return;
-    }
-    void checkIsClientAdmin(user).then((allowed) => {
-      if (!cancelled) setIsAdmin(allowed);
+    const controller = new AbortController();
+    void checkIsClientAdmin(user, controller.signal).then((allowed) => {
+      if (!controller.signal.aborted) setIsAdmin(allowed);
     });
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [user]);
 

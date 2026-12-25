@@ -142,18 +142,33 @@ describe('Security Hardening Regression & PoC Verification', () => {
       expect(sitemapRes.text).not.toContain('evil.attacker.com');
       expect(sitemapRes.text).toContain(`<loc>${expectedSeoOrigin}/</loc>`);
 
-      const readinessRes = await request(app)
+      const unauthReadiness = await request(app)
         .get('/api/billing/readiness')
         .set('Host', 'evil.attacker.com')
         .set('X-Forwarded-Host', 'evil.attacker.com');
-      expect(readinessRes.status).toBe(200);
-      expect(readinessRes.body.callbacks.montonioWebhookUrl).toBe(
-        'https://kulv.ee/api/webhooks/montonio'
-      );
-      expect(readinessRes.body.callbacks.makeCommerceWebhookUrl).toBe(
-        'https://kulv.ee/api/webhooks/makecommerce'
-      );
-      expect(JSON.stringify(readinessRes.body)).not.toContain('evil.attacker.com');
+      expect(unauthReadiness.status).toBe(403);
+      expect(unauthReadiness.body.code).toBe('ADMIN_REQUIRED');
+
+      const prevAdminToken = process.env.ADMIN_METRICS_TOKEN;
+      process.env.ADMIN_METRICS_TOKEN = 'security-audit-admin-token-2026';
+      try {
+        const readinessRes = await request(app)
+          .get('/api/billing/readiness')
+          .set('X-Kulv-Admin-Token', 'security-audit-admin-token-2026')
+          .set('Host', 'evil.attacker.com')
+          .set('X-Forwarded-Host', 'evil.attacker.com');
+        expect(readinessRes.status).toBe(200);
+        expect(readinessRes.body.callbacks.montonioWebhookUrl).toBe(
+          'https://kulv.ee/api/webhooks/montonio'
+        );
+        expect(readinessRes.body.callbacks.makeCommerceWebhookUrl).toBe(
+          'https://kulv.ee/api/webhooks/makecommerce'
+        );
+        expect(JSON.stringify(readinessRes.body)).not.toContain('evil.attacker.com');
+      } finally {
+        if (prevAdminToken === undefined) delete process.env.ADMIN_METRICS_TOKEN;
+        else process.env.ADMIN_METRICS_TOKEN = prevAdminToken;
+      }
     });
 
     it('falls back to safe origin in resolveSafePublicBaseUrl when Host header is untrusted', () => {

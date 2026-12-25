@@ -296,19 +296,25 @@ describe('Round 49 — Launch Readiness: Billing, Legal & Operator Setup', () =>
     expect((await axe(container)).violations).toHaveLength(0);
   });
 
-  it('displays live configured Estonian merchant entity and support email in PublicLandingPricingScreen footer', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+  it('displays live configured Estonian merchant entity and support email in PublicLandingPricingScreen footer from public catalog without calling admin readiness', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       if (url.includes('/api/billing/readiness')) {
-        return new Response(JSON.stringify(FULL_READINESS_PAYLOAD), {
-          status: 200,
+        return new Response(JSON.stringify({ error: 'Admin privileges required.', code: 'ADMIN_REQUIRED' }), {
+          status: 403,
           headers: { 'Content-Type': 'application/json' }
         });
       }
-      return new Response(JSON.stringify(DEFAULT_BILLING_CATALOG), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
+      return new Response(
+        JSON.stringify({
+          ...DEFAULT_BILLING_CATALOG,
+          seller: FULL_READINESS_PAYLOAD.seller
+        }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        }
+      );
     });
 
     render(
@@ -330,5 +336,9 @@ describe('Round 49 — Launch Readiness: Billing, Legal & Operator Setup', () =>
     expect(screen.getByTestId('landing_footer_support_email').getAttribute('href')).toBe(
       'mailto:arved@kulv.ee'
     );
+    const calledReadiness = fetchSpy.mock.calls.some(([input]) =>
+      String(input).includes('/api/billing/readiness')
+    );
+    expect(calledReadiness).toBe(false);
   });
 });

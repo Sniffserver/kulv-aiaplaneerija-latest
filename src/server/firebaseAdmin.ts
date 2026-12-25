@@ -309,8 +309,6 @@ function timingSafeEqualsString(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-export const DEFAULT_ADMIN_OWNER_EMAIL = 'sniffserver@gmail.com';
-
 export function isAuthorizedAdminUser(
   user: VerifiedFirebaseUser | null | undefined,
   env: NodeJS.ProcessEnv = process.env
@@ -318,7 +316,8 @@ export function isAuthorizedAdminUser(
   if (!user) return false;
   if (user.isAdmin) return true;
   if (!user.emailVerified || !user.email) return false;
-  const configuredOwner = (env.ADMIN_OWNER_EMAIL?.trim() || DEFAULT_ADMIN_OWNER_EMAIL).toLowerCase();
+  const configuredOwner = (env.ADMIN_OWNER_EMAIL ?? '').trim().toLowerCase();
+  if (!configuredOwner) return false;
   const allowedList = configuredOwner
     .split(',')
     .map((entry) => entry.trim().toLowerCase())

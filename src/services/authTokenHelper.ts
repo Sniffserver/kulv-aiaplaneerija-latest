@@ -1,4 +1,20 @@
-import { auth } from '../lib/firebase';
+/**
+ * Lightweight Firebase auth token bridge.
+ * Avoids statically importing the Firebase SDK into public billing/landing bundles;
+ * `src/lib/firebase.ts` registers the live auth user getter once Firebase initializes.
+ */
+
+export interface AuthTokenUser {
+  getIdToken?: () => Promise<string>;
+}
+
+type AuthUserGetter = () => AuthTokenUser | null | undefined;
+
+let registeredAuthUserGetter: AuthUserGetter | null = null;
+
+export function registerAuthUserGetter(getter: AuthUserGetter | null): void {
+  registeredAuthUserGetter = getter;
+}
 
 /**
  * Returns a Bearer Authorization header with the current Firebase user's ID token
@@ -6,7 +22,7 @@ import { auth } from '../lib/firebase';
  */
 export async function getAuthHeaders(): Promise<Record<string, string>> {
   try {
-    const currentUser = auth?.currentUser;
+    const currentUser = registeredAuthUserGetter?.();
     if (!currentUser || typeof currentUser.getIdToken !== 'function') {
       return {};
     }

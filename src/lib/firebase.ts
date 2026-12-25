@@ -7,6 +7,7 @@ import {
   type Firestore
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { registerAuthUserGetter } from '../services/authTokenHelper';
 
 export enum OperationType {
   CREATE = 'create',
@@ -63,6 +64,8 @@ export const app = firebaseApp;
 export const auth = firebaseAuth;
 export const db = firebaseDb;
 export const isCloudSyncAvailable = Boolean(firebaseApp && firebaseAuth && firebaseDb);
+
+registerAuthUserGetter(() => firebaseAuth?.currentUser);
 
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
