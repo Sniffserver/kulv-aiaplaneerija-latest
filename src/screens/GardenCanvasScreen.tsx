@@ -45,6 +45,7 @@ const MultiYearRotationMatrixPanel = lazyWithRetry(() =>
 interface GardenCanvasScreenProps {
   onOpenAddBed: () => void;
   onOpenQuickHarvest?: (bedId?: string) => void;
+  onOpenFieldMode?: (bedId?: string) => void;
   onOpenBinder?: () => void;
   bedFocusRequest?: { bedId: string; nonce: number } | null;
   rotationFocusRequest?: { bedId?: string; nonce: number } | null;
@@ -63,6 +64,7 @@ interface GardenCanvasScreenProps {
 export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
   onOpenAddBed,
   onOpenQuickHarvest,
+  onOpenFieldMode,
   onOpenBinder,
   bedFocusRequest,
   rotationFocusRequest,
@@ -576,6 +578,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
           onLocateBedOnMap={handleLocateBedOnMap}
           onOpenAddBed={onOpenAddBed}
           onOpenQuickHarvest={onOpenQuickHarvest}
+          onOpenFieldModeForBed={onOpenFieldMode ? (bedId) => onOpenFieldMode(bedId) : undefined}
           onOpenRotationForBed={handleOpenRotationForBed}
         />
       )}

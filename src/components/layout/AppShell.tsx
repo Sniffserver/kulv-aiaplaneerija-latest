@@ -42,7 +42,8 @@ import {
   Printer,
   Plus,
   Eye,
-  AlertTriangle
+  AlertTriangle,
+  Compass
 } from 'lucide-react';
 import { resolveHonestSaveStatus } from '../../logic/saveStatusDisplay';
 import {
@@ -225,6 +226,8 @@ export const AppShell: React.FC = () => {
     tasks,
     journal,
     weather,
+    soilType,
+    microclimateProfile,
     addBed,
     replaceBedPlantings,
     startFreshGarden,
@@ -738,6 +741,71 @@ export const AppShell: React.FC = () => {
     []
   );
 
+  const todayIsoForField = useMemo(
+    () => getTodayPartsInTimeZone(resolveGardenTimeZone(weather.timezone || DEFAULT_GARDEN_TIMEZONE)).isoDate,
+    [weather.timezone]
+  );
+
+  const openFieldTaskCount = useMemo(
+    () => tasks.filter((task) => !task.completed && (!task.dueDate || task.dueDate <= todayIsoForField)).length,
+    [tasks, todayIsoForField]
+  );
+
+  const handleLogBedWatered = useCallback(
+    (bed: { id: string; name: string }) => {
+      addJournalEntry(
+        isEn ? `${bed.name} · Watered` : `${bed.name} · Kastetud`,
+        isEn
+          ? `Watered "${bed.name}" during Field Mode garden walk.`
+          : `Peenar "${bed.name}" kastetud põlluringi ajal.`,
+        'observation',
+        todayIsoForField,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        {
+          bedId: bed.id,
+          bedName: bed.name
+        }
+      );
+
+      for (const task of tasks) {
+        if (
+          task.category === 'water' &&
+          !task.completed &&
+          task.bedId === bed.id &&
+          (!task.dueDate || task.dueDate <= todayIsoForField)
+        ) {
+          toggleTask(task.id);
+        }
+      }
+    },
+    [addJournalEntry, isEn, todayIsoForField, tasks, toggleTask]
+  );
+
+  const isAnyOverlayOpenForFab =
+    fieldModeState.isOpen ||
+    showMoreSheet ||
+    quickHarvestState.isOpen ||
+    showSettings ||
+    showAddBed ||
+    showAddTask ||
+    showAddJournal ||
+    showAddPlant ||
+    legalModalTab !== null ||
+    advisorLaunch.isOpen ||
+    showQuickJump ||
+    showGuidedTour ||
+    showSoilRecipes ||
+    showBinderDialog ||
+    showShareDialog ||
+    Boolean(selectedPlantDetail) ||
+    showHelpFeedback;
+
   const handleSaveSettings = (newSettings: {
     palette: ColorPalette;
     location: string;
@@ -1139,6 +1207,7 @@ export const AppShell: React.FC = () => {
                     setShowAddBed(true);
                   }}
                   onOpenQuickHarvest={openQuickHarvest}
+                  onOpenFieldMode={(bedId) => openFieldMode('photo', bedId)}
                   onOpenBinder={() => openBinderMode('binder')}
                   bedFocusRequest={bedFocusRequest}
                   rotationFocusRequest={rotationFocusRequest}
@@ -1187,6 +1256,36 @@ export const AppShell: React.FC = () => {
             />
           )}
         </main>
+
+        {/* Dedicated Floating Outdoor Field Mode Button (mobile only across all screens) */}
+        {!isAnyOverlayOpenForFab && (
+          <button
+            type="button"
+            data-testid="mobile_floating_field_mode_btn"
+            onClick={() => openFieldMode('photo')}
+            aria-label={
+              isEn
+                ? openFieldTaskCount > 0
+                  ? `Open Field Mode (${openFieldTaskCount} open tasks)`
+                  : 'Open Field Mode'
+                : openFieldTaskCount > 0
+                  ? `Ava põllurežiim (${openFieldTaskCount} ootel tööd)`
+                  : 'Ava põllurežiim'
+            }
+            className="md:hidden fixed right-3.5 bottom-[calc(64px+env(safe-area-inset-bottom,0px))] z-[105] min-h-[48px] min-w-[48px] px-3.5 rounded-full border border-white/20 bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] shadow-[0_6px_18px_rgba(24,38,24,0.32)] inline-flex items-center justify-center gap-2 text-xs font-bold tracking-[0.01em] cursor-pointer kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
+          >
+            <Compass size={18} aria-hidden="true" />
+            <span>{isEn ? 'Field' : 'Põllul'}</span>
+            {openFieldTaskCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="min-w-[20px] h-[20px] px-1 rounded-full bg-white/22 text-[11px] font-mono font-bold tabular-nums inline-flex items-center justify-center"
+              >
+                {openFieldTaskCount > 9 ? '9+' : openFieldTaskCount}
+              </span>
+            )}
+          </button>
+        )}
 
         {/* Mobile 5-Tab Bottom Navigation Bar (4 primary screens + More sheet) */}
         <MobileBottomNav
@@ -1459,6 +1558,9 @@ export const AppShell: React.FC = () => {
             plants={plants}
             tasks={tasks}
             journal={journal}
+            weather={weather}
+            soilType={soilType}
+            microclimateOffset={microclimateProfile?.averageNightOffset ?? 0}
             timezone={weather.timezone}
             language={language}
             onSavePhotoNote={(entry) => {
@@ -1482,6 +1584,31 @@ export const AppShell: React.FC = () => {
             }}
             onToggleTask={toggleTask}
             onLaunchQuickHarvest={(bedId) => openQuickHarvest(bedId)}
+            onLogBedWatered={handleLogBedWatered}
+            onSaveQuickHarvest={(entry) => {
+              addJournalEntry(
+                entry.title,
+                entry.content,
+                'harvest',
+                entry.date,
+                entry.photoUrl ?? null,
+                entry.plantId || null,
+                entry.plantName || null,
+                entry.yieldAmount ?? null,
+                entry.yieldUnit || 'kg',
+                null,
+                null,
+                {
+                  bedId: entry.bedId || null,
+                  bedName: entry.bedName || null,
+                  harvestWeightKg: entry.harvestWeightKg ?? null,
+                  harvestQuality: entry.harvestQuality || null,
+                  varietyName: entry.varietyName ?? null,
+                  seedPacketId: entry.seedPacketId ?? null,
+                  growAgain: entry.growAgain ?? null
+                }
+              );
+            }}
           />
         )}
 

@@ -3,19 +3,31 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Circle,
   Compass,
+  Droplets,
   ImagePlus,
   ListChecks,
+  Minus,
+  Plus,
   Scale,
+  Snowflake,
+  Sun,
   Trash2,
   WifiOff,
   X
 } from 'lucide-react';
-import type { GardenBed, JournalEntry, Plant, Task } from '../../types';
+import type { GardenBed, HarvestQuality, JournalEntry, Plant, Task, WeatherInfo } from '../../types';
 import { compressImageFile } from '../../logic/imageCompressor';
 import { getTodayInTimeZone } from '../../logic/dateTime';
 import { resolveHarvestWeightKg } from '../../logic/cropYieldComparison';
+import { buildMorningGardenBriefing } from '../../logic/morningBriefingEngine';
+import { IrrigationAdvisor, type SoilType } from '../../logic/irrigationAdvisor';
+import { getPlantedVarietiesForBedCrop } from '../../logic/varietyScorecardEngine';
+import { useSeedInventoryStore } from '../../stores/seedInventoryStore';
+import { useCropRotationStore } from '../../stores/cropRotationStore';
 import { formatEtCount, formatEtDecimal } from '../../i18n/estonianGrammar';
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 import { useTablistNavigation } from '../../hooks/useTablistNavigation';
@@ -31,6 +43,9 @@ export interface MobileFieldModeSheetProps {
   plants: Plant[];
   tasks: Task[];
   journal: JournalEntry[];
+  weather?: WeatherInfo;
+  soilType?: SoilType;
+  microclimateOffset?: number;
   timezone?: string;
   language: 'et' | 'en';
   onSavePhotoNote: (entry: {
@@ -46,10 +61,66 @@ export interface MobileFieldModeSheetProps {
   }) => void;
   onToggleTask: (taskId: string) => void;
   onLaunchQuickHarvest: (bedId?: string) => void;
+  onLogBedWatered?: (bed: GardenBed) => void;
+  onSaveQuickHarvest?: (entry: Omit<JournalEntry, 'id'>) => void;
 }
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--kulv-surface,#FFFDF8)]';
+
+const HARVEST_UNIT_DEFAULTS: Record<'kg' | 'g' | 'tk', string> = {
+  kg: '0.5',
+  g: '250',
+  tk: '3'
+};
+
+const HARVEST_UNIT_PRESETS: Record<'kg' | 'g' | 'tk', number[]> = {
+  kg: [0.25, 0.5, 1],
+  g: [100, 250, 500],
+  tk: [1, 5, 10]
+};
+
+const HARVEST_UNIT_STEP: Record<'kg' | 'g' | 'tk', number> = {
+  kg: 0.25,
+  g: 50,
+  tk: 1
+};
+
+const QUALITY_OPTIONS: Array<{ value: HarvestQuality; labelEt: string; labelEn: string }> = [
+  { value: 'excellent', labelEt: 'Väga hea', labelEn: 'Excellent' },
+  { value: 'good', labelEt: 'Hea', labelEn: 'Good' },
+  { value: 'fair', labelEt: 'Rahuldav', labelEn: 'Fair' },
+  { value: 'poor', labelEt: 'Nõrk', labelEn: 'Poor' }
+];
+
+function isWateringText(entry: JournalEntry): boolean {
+  const text = `${entry.title} ${entry.content}`.toLowerCase();
+  return (
+    text.includes('kastet') ||
+    text.includes('kastmin') ||
+    text.includes('watered') ||
+    text.includes('watering')
+  );
+}
+
+function getBedEnvironmentLabel(bed: GardenBed, isEn: boolean): string {
+  if (bed.type === 'greenhouse' || bed.coverType === 'greenhouse') {
+    return isEn ? 'Greenhouse' : 'Kasvuhoone';
+  }
+  if (bed.coverType === 'coldFrame') {
+    return isEn ? 'Cold frame' : 'Külmlava';
+  }
+  if (bed.coverType === 'fleece') {
+    return isEn ? 'Fleece cover' : 'Katteloor';
+  }
+  if (bed.type === 'pot') {
+    return isEn ? 'Container' : 'Konteiner';
+  }
+  if (bed.type === 'raisedBed') {
+    return isEn ? 'Raised bed' : 'Kõrgpeenar';
+  }
+  return isEn ? 'Open bed' : 'Avamaa';
+}
 
 export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
   isOpen,
@@ -60,14 +131,21 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
   plants,
   tasks,
   journal,
+  weather,
+  soilType = 'loam',
+  microclimateOffset = 0,
   timezone,
   language,
   onSavePhotoNote,
   onToggleTask,
-  onLaunchQuickHarvest
+  onLaunchQuickHarvest,
+  onLogBedWatered,
+  onSaveQuickHarvest
 }) => {
   const isEn = language === 'en';
-  const todayStr = useMemo(() => getTodayInTimeZone(timezone), [timezone]);
+  const todayStr = useMemo(() => getTodayInTimeZone(timezone || weather?.timezone), [timezone, weather?.timezone]);
+  const seedPackets = useSeedInventoryStore((s) => s.packets);
+  const selectedYear = useCropRotationStore((s) => s.selectedYear);
 
   const [activeTab, setActiveTab] = useState<FieldModeTab>(initialTab);
   const [selectedBedId, setSelectedBedId] = useState<string>(() => initialBedId || beds[0]?.id || '');
@@ -79,6 +157,18 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
   const [isCompressing, setIsCompressing] = useState<boolean>(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [sessionPhotoCount, setSessionPhotoCount] = useState<number>(0);
+  const [wateredLocalBedIds, setWateredLocalBedIds] = useState<string[]>([]);
+  const [taskFilter, setTaskFilter] = useState<'bed' | 'all'>('bed');
+
+  // Inline quick harvest state
+  const [harvestPlantId, setHarvestPlantId] = useState<string>('');
+  const [harvestVarietyName, setHarvestVarietyName] = useState<string>('');
+  const [harvestSeedPacketId, setHarvestSeedPacketId] = useState<string | null>(null);
+  const [harvestUnit, setHarvestUnit] = useState<'kg' | 'g' | 'tk'>('kg');
+  const [harvestQtyStr, setHarvestQtyStr] = useState<string>(HARVEST_UNIT_DEFAULTS.kg);
+  const [harvestQuality, setHarvestQuality] = useState<HarvestQuality>('good');
+  const [harvestError, setHarvestError] = useState<string | null>(null);
+
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
@@ -108,6 +198,8 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
     }
     setFeedbackMsg(null);
     setPhotoError(null);
+    setHarvestError(null);
+    setWateredLocalBedIds([]);
   }, [isOpen, initialTab, initialBedId, beds]);
 
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -133,9 +225,14 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
     setActiveTab
   );
 
-  const selectedBed = useMemo(
-    () => beds.find((b) => b.id === selectedBedId) || null,
+  const selectedBedIndex = useMemo(
+    () => (selectedBedId ? beds.findIndex((b) => b.id === selectedBedId) : -1),
     [beds, selectedBedId]
+  );
+
+  const selectedBed = useMemo(
+    () => (selectedBedIndex >= 0 ? beds[selectedBedIndex] : null),
+    [beds, selectedBedIndex]
   );
 
   const prioritizedPlants = useMemo(() => {
@@ -149,30 +246,234 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
     return { inBed, rest };
   }, [selectedBed, plants]);
 
-  const fieldTasks = useMemo(() => {
+  // Keep harvest crop auto-selected to first crop planted in active bed
+  useEffect(() => {
+    const preferredPool = prioritizedPlants.inBed.length > 0 ? prioritizedPlants.inBed : plants;
+    if (preferredPool.length === 0) {
+      setHarvestPlantId('');
+      return;
+    }
+    if (!preferredPool.some((p) => p.id === harvestPlantId)) {
+      setHarvestPlantId(preferredPool[0].id);
+      setHarvestVarietyName('');
+      setHarvestSeedPacketId(null);
+    }
+  }, [prioritizedPlants.inBed, plants, harvestPlantId, selectedBedId]);
+
+  const selectedHarvestPlant = useMemo(
+    () => plants.find((p) => p.id === harvestPlantId) || prioritizedPlants.inBed[0] || plants[0] || null,
+    [plants, harvestPlantId, prioritizedPlants.inBed]
+  );
+
+  const harvestVarietyOptions = useMemo(() => {
+    if (!selectedHarvestPlant) return [];
+    return getPlantedVarietiesForBedCrop(selectedBed, selectedHarvestPlant, seedPackets, selectedYear);
+  }, [selectedBed, selectedHarvestPlant, seedPackets, selectedYear]);
+
+  // Auto-select the single planted variety when moving to a bed/crop
+  useEffect(() => {
+    if (!harvestVarietyOptions.some((opt) => opt.varietyName === harvestVarietyName)) {
+      const plantedFirst = harvestVarietyOptions.find((opt) => opt.source === 'bed');
+      if (plantedFirst) {
+        setHarvestVarietyName(plantedFirst.varietyName);
+        setHarvestSeedPacketId(plantedFirst.seedPacketId ?? null);
+      } else {
+        setHarvestVarietyName('');
+        setHarvestSeedPacketId(null);
+      }
+    }
+  }, [harvestVarietyOptions, harvestVarietyName]);
+
+  // Compute live morning weather + per-bed care guidance using existing engines
+  const careSchedule = useMemo(() => {
+    if (!weather?.dailyForecast?.length || beds.length === 0) return null;
+    return IrrigationAdvisor.buildGardenCareSchedule({
+      dailyForecast: weather.dailyForecast,
+      soilType,
+      beds,
+      plants,
+      language
+    });
+  }, [weather, soilType, beds, plants, language]);
+
+  const morningBriefing = useMemo(() => {
+    if (!weather) return null;
+    return buildMorningGardenBriefing({
+      weather,
+      microclimateOffset,
+      soilType,
+      beds,
+      plants,
+      tasks,
+      journal,
+      todayDateIso: todayStr,
+      language,
+      careSchedule: careSchedule ?? undefined
+    });
+  }, [weather, microclimateOffset, soilType, beds, plants, tasks, journal, todayStr, language, careSchedule]);
+
+  const selectedBedCare = useMemo(
+    () => (selectedBed && careSchedule ? careSchedule.beds.find((b) => b.bedId === selectedBed.id) || null : null),
+    [selectedBed, careSchedule]
+  );
+
+  // Detect per-bed watering status for today
+  const wateredBedIdsToday = useMemo(() => {
+    const ids = new Set<string>(wateredLocalBedIds);
+    for (const entry of journal) {
+      if (entry.date === todayStr && entry.bedId && isWateringText(entry)) {
+        ids.add(entry.bedId);
+      }
+    }
+    for (const task of tasks) {
+      if (
+        task.completed &&
+        task.category === 'water' &&
+        task.bedId &&
+        (!task.dueDate || task.dueDate === todayStr)
+      ) {
+        ids.add(task.bedId);
+      }
+    }
+    return ids;
+  }, [journal, tasks, todayStr, wateredLocalBedIds]);
+
+  const isSelectedBedWateredToday = selectedBed ? wateredBedIdsToday.has(selectedBed.id) : false;
+
+  const allDueTasks = useMemo(() => {
     const dueOrOverdue = tasks.filter(
       (task) => !task.dueDate || task.dueDate <= todayStr || !task.completed
     );
-    return dueOrOverdue
-      .sort((a, b) => {
-        if (a.completed !== b.completed) return a.completed ? 1 : -1;
-        return (a.dueDate || '9999-99-99').localeCompare(b.dueDate || '9999-99-99');
-      })
-      .slice(0, 12);
-  }, [tasks, todayStr]);
+    return dueOrOverdue.sort((a, b) => {
+      if (a.completed !== b.completed) return a.completed ? 1 : -1;
+      const aMatch = selectedBed && a.bedId === selectedBed.id ? 0 : 1;
+      const bMatch = selectedBed && b.bedId === selectedBed.id ? 0 : 1;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      return (a.dueDate || '9999-99-99').localeCompare(b.dueDate || '9999-99-99');
+    });
+  }, [tasks, todayStr, selectedBed]);
+
+  const selectedBedOpenTasks = useMemo(
+    () => (selectedBed ? allDueTasks.filter((t) => t.bedId === selectedBed.id && !t.completed) : []),
+    [allDueTasks, selectedBed]
+  );
+
+  const selectedBedTasksCount = useMemo(
+    () => (selectedBed ? allDueTasks.filter((t) => t.bedId === selectedBed.id).length : 0),
+    [allDueTasks, selectedBed]
+  );
+
+  const visibleTasks = useMemo(() => {
+    const base =
+      selectedBed && taskFilter === 'bed' && selectedBedTasksCount > 0
+        ? allDueTasks.filter((t) => t.bedId === selectedBed.id)
+        : allDueTasks;
+    return base.slice(0, 12);
+  }, [allDueTasks, selectedBed, taskFilter, selectedBedTasksCount]);
 
   const openTaskCount = useMemo(
-    () => fieldTasks.filter((t) => !t.completed).length,
-    [fieldTasks]
+    () => allDueTasks.filter((t) => !t.completed).length,
+    [allDueTasks]
   );
 
   const todayHarvestStats = useMemo(() => {
     const todays = journal.filter((e) => e.category === 'harvest' && e.date === todayStr);
     const totalKg = Math.round(todays.reduce((sum, e) => sum + resolveHarvestWeightKg(e), 0) * 100) / 100;
-    return { count: todays.length, totalKg };
-  }, [journal, todayStr]);
+    const bedEntries = selectedBed ? todays.filter((e) => e.bedId === selectedBed.id) : [];
+    const bedKg = Math.round(bedEntries.reduce((sum, e) => sum + resolveHarvestWeightKg(e), 0) * 100) / 100;
+    return { count: todays.length, totalKg, bedCount: bedEntries.length, bedKg };
+  }, [journal, todayStr, selectedBed]);
+
+  const weatherSignalChip = useMemo(() => {
+    if (!morningBriefing || !selectedBed) return null;
+    const isGh = selectedBed.type === 'greenhouse' || selectedBed.coverType === 'greenhouse';
+    if (isGh && morningBriefing.frostAndGreenhouse.hasGreenhouseHeatRisk) {
+      return {
+        tone: 'warn' as const,
+        icon: 'sun' as const,
+        label: isEn
+          ? `Ventilate · ${Math.round(morningBriefing.frostAndGreenhouse.todayMaxTempC)}°C`
+          : `Tuuluta · ${Math.round(morningBriefing.frostAndGreenhouse.todayMaxTempC)}°C`
+      };
+    }
+    if (!isGh && morningBriefing.frostAndGreenhouse.hasFrostRisk) {
+      return {
+        tone: 'danger' as const,
+        icon: 'frost' as const,
+        label: isEn
+          ? `Frost risk · ${Math.round(morningBriefing.frostAndGreenhouse.lowestAdjustedTempC)}°C`
+          : `Öökülmaoht · ${Math.round(morningBriefing.frostAndGreenhouse.lowestAdjustedTempC)}°C`
+      };
+    }
+    if (selectedBedCare && !isSelectedBedWateredToday && (selectedBedCare.wateringUrgency === 'urgent' || selectedBedCare.wateringUrgency === 'moderate')) {
+      return {
+        tone: selectedBedCare.wateringUrgency === 'urgent' ? ('warn' as const) : ('calm' as const),
+        icon: 'water' as const,
+        label: isEn
+          ? `~${Math.max(1, Math.round(selectedBedCare.totalLiters))} L water`
+          : `~${Math.max(1, Math.round(selectedBedCare.totalLiters))} L vett`
+      };
+    }
+    if (!isGh && morningBriefing.watering.rainTodayMm >= 1) {
+      return {
+        tone: 'calm' as const,
+        icon: 'water' as const,
+        label: isEn
+          ? `Rain ${morningBriefing.watering.rainTodayMm.toFixed(1)} mm`
+          : `Vihm ${formatEtDecimal(morningBriefing.watering.rainTodayMm, 1)} mm`
+      };
+    }
+    return null;
+  }, [morningBriefing, selectedBed, selectedBedCare, isSelectedBedWateredToday, isEn]);
 
   if (!isOpen) return null;
+
+  const stepBed = (delta: -1 | 1) => {
+    if (beds.length === 0) return;
+    const baseIdx = selectedBedIndex >= 0 ? selectedBedIndex : 0;
+    const nextIdx = (baseIdx + delta + beds.length) % beds.length;
+    setSelectedBedId(beds[nextIdx].id);
+    setSelectedPlantId('');
+    setFeedbackMsg(null);
+    setHarvestError(null);
+  };
+
+  const handleWaterBedTap = () => {
+    if (!selectedBed) return;
+    if (isSelectedBedWateredToday) {
+      setFeedbackMsg(
+        isEn
+          ? `"${selectedBed.name}" is already logged as watered today.`
+          : `"${selectedBed.name}" on täna juba kastetuks märgitud.`
+      );
+      return;
+    }
+
+    if (onLogBedWatered) {
+      onLogBedWatered(selectedBed);
+    } else {
+      onSavePhotoNote({
+        title: isEn ? `${selectedBed.name} · Watered` : `${selectedBed.name} · Kastetud`,
+        content: isEn
+          ? `Watered "${selectedBed.name}" during Field Mode garden walk.`
+          : `Peenar "${selectedBed.name}" kastetud põlluringi ajal.`,
+        category: 'observation',
+        date: todayStr,
+        photoUrl: null,
+        plantId: null,
+        plantName: null,
+        bedId: selectedBed.id,
+        bedName: selectedBed.name
+      });
+    }
+
+    setWateredLocalBedIds((prev) => (prev.includes(selectedBed.id) ? prev : [...prev, selectedBed.id]));
+    setFeedbackMsg(
+      isEn
+        ? `Watered "${selectedBed.name}" — synced to journal & briefing.`
+        : `Kastetud: "${selectedBed.name}" — salvestatud päevikusse.`
+    );
+  };
 
   const handlePhotoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -274,11 +575,87 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
     );
   };
 
+  const handleSwitchHarvestUnit = (nextUnit: 'kg' | 'g' | 'tk') => {
+    setHarvestUnit(nextUnit);
+    setHarvestQtyStr(HARVEST_UNIT_DEFAULTS[nextUnit]);
+    setHarvestError(null);
+  };
+
+  const handleStepHarvestQty = (dir: -1 | 1) => {
+    setHarvestError(null);
+    const step = HARVEST_UNIT_STEP[harvestUnit];
+    const parsed = parseFloat(harvestQtyStr.replace(',', '.'));
+    const base = Number.isFinite(parsed) && parsed > 0 ? parsed : step;
+    const minVal = harvestUnit === 'kg' ? 0.05 : 1;
+    const next = Math.max(minVal, Math.round((base + dir * step) * 100) / 100);
+    setHarvestQtyStr(String(next));
+  };
+
+  const handleSaveInlineHarvest = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onSaveQuickHarvest) return;
+
+    const numericQty = parseFloat(harvestQtyStr.replace(',', '.'));
+    if (!Number.isFinite(numericQty) || numericQty <= 0) {
+      setHarvestError(
+        isEn ? 'Enter a harvest quantity above 0.' : 'Sisesta kogus, mis on suurem kui 0.'
+      );
+      return;
+    }
+    if (!selectedHarvestPlant) {
+      setHarvestError(isEn ? 'Select a crop first.' : 'Vali enne salvestamist taim.');
+      return;
+    }
+
+    const normalizedWeightKg =
+      harvestUnit === 'kg'
+        ? Number(numericQty.toFixed(3))
+        : harvestUnit === 'g'
+          ? Number((numericQty / 1000).toFixed(3))
+          : null;
+
+    const trimmedVariety = harvestVarietyName.trim();
+    const varietySuffix = trimmedVariety ? ` · ${trimmedVariety}` : '';
+    const displayPlant = isEn && selectedHarvestPlant.nameEn ? selectedHarvestPlant.nameEn : selectedHarvestPlant.name;
+    const bedLabel = selectedBed ? selectedBed.name : isEn ? 'Garden' : 'Aed';
+
+    onSaveQuickHarvest({
+      title: `${isEn ? 'Harvest' : 'Saagikoristus'}: ${selectedHarvestPlant.name}${varietySuffix}`,
+      content: isEn
+        ? `Harvested ${numericQty} ${harvestUnit} of ${displayPlant}${trimmedVariety ? ` (${trimmedVariety})` : ''} from "${bedLabel}".`
+        : `Korjatud ${numericQty} ${harvestUnit} (${selectedHarvestPlant.name}${trimmedVariety ? ` · ${trimmedVariety}` : ''}) peenralt "${bedLabel}".`,
+      category: 'harvest',
+      date: todayStr,
+      photoUrl: null,
+      plantId: selectedHarvestPlant.id,
+      plantName: selectedHarvestPlant.name,
+      varietyName: trimmedVariety || null,
+      seedPacketId: trimmedVariety ? harvestSeedPacketId : null,
+      yieldAmount: numericQty,
+      yieldUnit: harvestUnit,
+      bedId: selectedBed?.id ?? null,
+      bedName: selectedBed?.name ?? null,
+      harvestWeightKg: normalizedWeightKg,
+      harvestQuality
+    });
+
+    setHarvestError(null);
+    setHarvestQtyStr(HARVEST_UNIT_DEFAULTS[harvestUnit]);
+    setFeedbackMsg(
+      isEn
+        ? `Logged ${numericQty} ${harvestUnit} ${displayPlant}${trimmedVariety ? ` (${trimmedVariety})` : ''} from "${bedLabel}".`
+        : `Salvestatud ${numericQty} ${harvestUnit} (${selectedHarvestPlant.name}${trimmedVariety ? ` · ${trimmedVariety}` : ''}) — "${bedLabel}".`
+    );
+  };
+
   const categoryChoices: Array<{ id: 'observation' | 'problem' | 'harvest'; et: string; en: string }> = [
     { id: 'observation', et: 'Vaatlus', en: 'Observation' },
     { id: 'problem', et: 'Probleem', en: 'Issue' },
     { id: 'harvest', et: 'Saak', en: 'Harvest' }
   ];
+
+  const cropChoicePool =
+    prioritizedPlants.inBed.length > 0 ? prioritizedPlants.inBed : plants.slice(0, 8);
 
   return (
     <div
@@ -297,13 +674,13 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="kulv-sheet-enter w-full sm:max-w-lg max-h-[94vh] rounded-t-3xl sm:rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] shadow-2xl flex flex-col overflow-hidden"
       >
-        {/* Compact Outdoor Header (stays well below 15% sticky chrome cap) */}
+        {/* Compact Sticky Header (stays well below 15% sticky chrome cap) */}
         <div className="kulv-herbarium-surface border-b border-[var(--kulv-border,#C9BFA9)] shrink-0">
           <div className="sm:hidden flex justify-center pt-2 pb-0.5" aria-hidden="true">
             <div className="w-10 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]" />
           </div>
 
-          <div className="flex items-center justify-between gap-2.5 px-4 py-2.5">
+          <div className="flex items-center justify-between gap-2.5 px-4 py-2">
             <div className="flex items-center gap-2 min-w-0">
               <Compass size={18} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
               <div className="min-w-0">
@@ -314,7 +691,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
                   {isEn ? 'Field Mode' : 'Põllurežiim'}
                 </h2>
                 <div className="flex items-center gap-1.5 text-[11px] text-[var(--kulv-text-muted,#5F675A)] truncate">
-                  <span>{isEn ? 'One-handed outdoor log' : 'Kiire ühe käega aialogi'}</span>
+                  <span>{isEn ? 'Garden walk log' : 'Aialringi kiirlogi'}</span>
                   {isOffline && (
                     <>
                       <span aria-hidden="true">·</span>
@@ -345,7 +722,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
             role="tablist"
             aria-label={isEn ? 'Field mode tools' : 'Põllurežiimi tööriistad'}
             onKeyDown={handleFieldTabKeyDown}
-            className="grid grid-cols-3 gap-1.5 px-3.5 sm:px-5 pb-2.5 sm:pb-3"
+            className="grid grid-cols-3 gap-1.5 px-3.5 sm:px-5 pb-2.5"
           >
             <button
               type="button"
@@ -403,7 +780,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
         </div>
 
         {/* Scrollable Outdoor Body */}
-        <div className="flex-1 overflow-y-auto px-3.5 sm:px-5 py-3 sm:py-3.5 flex flex-col gap-3 sm:gap-4">
+        <div className="flex-1 overflow-y-auto px-3.5 sm:px-5 py-3 flex flex-col gap-3">
           {feedbackMsg && (
             <div
               role="status"
@@ -416,58 +793,170 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
             </div>
           )}
 
-          {activeTab === 'photo' && (
-            <form id="field-mode-photo-form" onSubmit={handleSaveFieldNote} className="flex flex-col gap-3 sm:gap-4">
-              {/* Bed Quick-Tap Strip */}
-              {beds.length > 0 && (
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-                    {isEn ? '1. Bed' : '1. Peenar'}
-                  </span>
+          {/* Unified Bed-by-Bed Garden Walk Stepper & 1-Tap Watering Bar */}
+          {beds.length > 0 && (
+            <section
+              aria-label={isEn ? 'Active bed in garden walk' : 'Aktiivne peenar aiaringil'}
+              data-testid="field_mode_garden_walk_bar"
+              className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] p-2.5 flex flex-col gap-2"
+            >
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="field_mode_prev_bed_btn"
+                  onClick={() => stepBed(-1)}
+                  disabled={beds.length <= 1}
+                  aria-label={isEn ? 'Previous bed' : 'Eelmine peenar'}
+                  className={`kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] disabled:opacity-40 inline-flex items-center justify-center cursor-pointer shrink-0 ${FOCUS_RING}`}
+                >
+                  <ChevronLeft size={18} aria-hidden="true" />
+                </button>
+
+                <div className="flex-1 min-w-0 text-center px-1">
                   <div
-                    role="group"
-                    aria-label={isEn ? 'Select garden bed' : 'Vali aiapeenar'}
-                    className="flex items-center gap-1.5 overflow-x-auto pb-1"
+                    data-testid="field_mode_active_bed_name"
+                    className="text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate"
                   >
-                    <button
-                      type="button"
-                      aria-pressed={selectedBedId === ''}
-                      onClick={() => setSelectedBedId('')}
-                      className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs whitespace-nowrap shrink-0 cursor-pointer ${FOCUS_RING} ${
-                        selectedBedId === ''
-                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
-                          : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-semibold'
+                    {selectedBed ? selectedBed.name : isEn ? 'General garden' : 'Üldine aed'}
+                  </div>
+                  <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] truncate">
+                    {selectedBed
+                      ? `${selectedBedIndex + 1}/${beds.length} · ${getBedEnvironmentLabel(selectedBed, isEn)}`
+                      : isEn
+                        ? 'No bed selected'
+                        : 'Peenart pole valitud'}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  data-testid="field_mode_next_bed_btn"
+                  onClick={() => stepBed(1)}
+                  disabled={beds.length <= 1}
+                  aria-label={isEn ? 'Next bed' : 'Järgmine peenar'}
+                  className={`kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] disabled:opacity-40 inline-flex items-center justify-center cursor-pointer shrink-0 ${FOCUS_RING}`}
+                >
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              </div>
+
+              {selectedBed && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    data-testid="field_mode_water_bed_btn"
+                    aria-pressed={isSelectedBedWateredToday}
+                    onClick={handleWaterBedTap}
+                    className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${FOCUS_RING} ${
+                      isSelectedBedWateredToday
+                        ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                        : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                    }`}
+                  >
+                    {isSelectedBedWateredToday ? (
+                      <Check size={15} aria-hidden="true" />
+                    ) : (
+                      <Droplets size={15} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                    )}
+                    <span>
+                      {isSelectedBedWateredToday
+                        ? isEn
+                          ? 'Watered today'
+                          : 'Täna kastetud'
+                        : isEn
+                          ? 'Mark watered'
+                          : 'Kastetud'}
+                    </span>
+                  </button>
+
+                  {weatherSignalChip && (
+                    <span
+                      data-testid="field_mode_weather_signal"
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border ${
+                        weatherSignalChip.tone === 'danger'
+                          ? 'border-[var(--kulv-danger-border,#D8A49B)] bg-[var(--kulv-danger-soft,#FBEAE7)] text-[var(--kulv-danger-text,#8C1D18)]'
+                          : weatherSignalChip.tone === 'warn'
+                            ? 'border-[var(--kulv-warning-border,#D8BE86)] bg-[var(--kulv-warning-soft,#FAF1DC)] text-[var(--kulv-warning-text,#7A4A0B)] dark:text-amber-200'
+                            : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)]'
                       }`}
                     >
-                      {isEn ? 'General' : 'Üldine'}
-                    </button>
-                    {beds.map((bed) => {
-                      const active = selectedBedId === bed.id;
-                      return (
-                        <button
-                          key={bed.id}
-                          type="button"
-                          aria-pressed={active}
-                          data-testid={`field_mode_bed_${bed.id}`}
-                          onClick={() => setSelectedBedId(bed.id)}
-                          className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs whitespace-nowrap shrink-0 cursor-pointer ${FOCUS_RING} ${
-                            active
-                              ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
-                              : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-semibold'
-                          }`}
-                        >
-                          {bed.name}
-                        </button>
-                      );
-                    })}
-                  </div>
+                      {weatherSignalChip.icon === 'frost' ? (
+                        <Snowflake size={12} aria-hidden="true" />
+                      ) : weatherSignalChip.icon === 'sun' ? (
+                        <Sun size={12} aria-hidden="true" />
+                      ) : (
+                        <Droplets size={12} aria-hidden="true" />
+                      )}
+                      <span className="font-mono tabular-nums">{weatherSignalChip.label}</span>
+                    </span>
+                  )}
+
+                  <span className="ml-auto text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
+                    {isEn
+                      ? `${selectedBedOpenTasks.length} task${selectedBedOpenTasks.length === 1 ? '' : 's'}`
+                      : formatEtCount(selectedBedOpenTasks.length, 'töö', 'tööd')}
+                    {todayHarvestStats.bedKg > 0
+                      ? ` · ${isEn ? todayHarvestStats.bedKg.toFixed(1) : formatEtDecimal(todayHarvestStats.bedKg, 1)} kg`
+                      : ''}
+                  </span>
                 </div>
               )}
 
+              {/* Quick-jump bed chips */}
+              <div
+                role="group"
+                aria-label={isEn ? 'Select garden bed' : 'Vali aiapeenar'}
+                className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+              >
+                <button
+                  type="button"
+                  aria-pressed={selectedBedId === ''}
+                  onClick={() => setSelectedBedId('')}
+                  className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs whitespace-nowrap shrink-0 cursor-pointer ${FOCUS_RING} ${
+                    selectedBedId === ''
+                      ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold'
+                  }`}
+                >
+                  {isEn ? 'General' : 'Üldine'}
+                </button>
+                {beds.map((bed) => {
+                  const active = selectedBedId === bed.id;
+                  const watered = wateredBedIdsToday.has(bed.id);
+                  return (
+                    <button
+                      key={bed.id}
+                      type="button"
+                      aria-pressed={active}
+                      data-testid={`field_mode_bed_${bed.id}`}
+                      onClick={() => setSelectedBedId(bed.id)}
+                      className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer ${FOCUS_RING} ${
+                        active
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                          : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-semibold'
+                      }`}
+                    >
+                      <span>{bed.name}</span>
+                      {watered && (
+                        <Droplets
+                          size={12}
+                          className={active ? 'text-white/90' : 'text-[var(--kulv-primary,#4F6B45)]'}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {activeTab === 'photo' && (
+            <form id="field-mode-photo-form" onSubmit={handleSaveFieldNote} className="flex flex-col gap-3">
               {/* Category Quick Segment */}
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-                  {isEn ? '2. Log Type' : '2. Kirje tüüp'}
+                  {isEn ? 'Log Type' : 'Kirje tüüp'}
                 </span>
                 <div
                   role="group"
@@ -497,9 +986,9 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
               </div>
 
               {/* Camera-First Photo Capture */}
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-                  {isEn ? '3. Snap or Attach Photo' : '3. Tee või lisa foto'}
+                  {isEn ? 'Snap or Attach Photo' : 'Tee või lisa foto'}
                 </span>
                 <input
                   ref={cameraInputRef}
@@ -524,7 +1013,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
                 />
 
                 {photoUrl ? (
-                  <div className="relative w-full aspect-[4/3] max-h-56 overflow-hidden rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]">
+                  <div className="relative w-full aspect-[4/3] max-h-52 overflow-hidden rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]">
                     <img
                       src={photoUrl}
                       alt={isEn ? 'Captured field photo preview' : 'Lisatud põllufoto eelvaade'}
@@ -592,7 +1081,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
                 )}
               </div>
 
-              {/* Optional Crop & 1-Line Note (zero-typing default supported) */}
+              {/* Optional Crop & 1-Line Note */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <label className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
@@ -634,7 +1123,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
                     value={noteText}
                     onChange={(e) => setNoteText(e.target.value)}
                     placeholder={
-                      isEn ? 'Leave blank for instant auto-title...' : 'Jäta tühjaks kiirpealkirja jaoks...'
+                      isEn ? 'Leave blank for auto-title...' : 'Jäta tühjaks kiirpealkirja jaoks...'
                     }
                     className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING}`}
                   />
@@ -644,13 +1133,16 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
           )}
 
           {activeTab === 'harvest' && (
-            <div className="flex flex-col gap-4" data-testid="field_mode_harvest_panel">
-              <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] p-3.5 flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-3" data-testid="field_mode_harvest_panel">
+              <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] px-3.5 py-2.5 flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                  <div className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                     {isEn ? "Today's logged harvest" : 'Tänane salvestatud saak'}
                   </div>
-                  <div className="text-lg font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] mt-0.5">
+                  <div
+                    data-testid="field_mode_today_harvest_total"
+                    className="text-base font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                  >
                     {isEn ? todayHarvestStats.totalKg.toFixed(2) : formatEtDecimal(todayHarvestStats.totalKg, 2)} kg
                   </div>
                 </div>
@@ -661,32 +1153,201 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
                 </span>
               </div>
 
-              {beds.length > 0 && (
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
-                    {isEn ? 'Select bed to harvest from' : 'Vali peenar saagikoristuseks'}
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {beds.map((bed) => {
-                      const active = selectedBedId === bed.id;
+              {onSaveQuickHarvest && plants.length > 0 && (
+                <form
+                  id="field-mode-harvest-form"
+                  onSubmit={handleSaveInlineHarvest}
+                  className="flex flex-col gap-3"
+                >
+                  {/* 1-Tap Crop Selector */}
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                      {prioritizedPlants.inBed.length > 0
+                        ? isEn
+                          ? 'Crop in this bed'
+                          : 'Taim selles peenras'
+                        : isEn
+                          ? 'Crop'
+                          : 'Taim'}
+                    </span>
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                      {cropChoicePool.map((plant) => {
+                        const active = selectedHarvestPlant?.id === plant.id;
+                        return (
+                          <button
+                            key={plant.id}
+                            type="button"
+                            aria-pressed={active}
+                            data-testid={`field_mode_harvest_crop_${plant.id}`}
+                            onClick={() => {
+                              setHarvestPlantId(plant.id);
+                              setHarvestVarietyName('');
+                              setHarvestSeedPacketId(null);
+                              setHarvestError(null);
+                            }}
+                            className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs whitespace-nowrap shrink-0 cursor-pointer ${FOCUS_RING} ${
+                              active
+                                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                                : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] font-semibold'
+                            }`}
+                          >
+                            {isEn && plant.nameEn ? plant.nameEn : plant.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Auto-Detected Variety 1-Tap Chips */}
+                  {harvestVarietyOptions.length > 0 && (
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                        {isEn ? 'Variety (optional)' : 'Sort (valikuline)'}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {harvestVarietyOptions.slice(0, 6).map((opt) => {
+                          const active = harvestVarietyName === opt.varietyName;
+                          return (
+                            <button
+                              key={`${opt.source}-${opt.varietyName}`}
+                              type="button"
+                              aria-pressed={active}
+                              data-testid={`field_mode_harvest_variety_${opt.varietyName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`}
+                              onClick={() => {
+                                if (active) {
+                                  setHarvestVarietyName('');
+                                  setHarvestSeedPacketId(null);
+                                } else {
+                                  setHarvestVarietyName(opt.varietyName);
+                                  setHarvestSeedPacketId(opt.seedPacketId ?? null);
+                                }
+                              }}
+                              className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs font-semibold cursor-pointer ${FOCUS_RING} ${
+                                active
+                                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold'
+                                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)]'
+                              }`}
+                            >
+                              {opt.varietyName}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Thumb-Zone Unit, Presets & Stepper */}
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                        {isEn ? 'Quantity' : 'Kogus'}
+                      </span>
+                      <div className="inline-flex rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] p-0.5">
+                        {(['kg', 'g', 'tk'] as const).map((unit) => {
+                          const active = harvestUnit === unit;
+                          return (
+                            <button
+                              key={unit}
+                              type="button"
+                              aria-pressed={active}
+                              data-testid={`field_mode_harvest_unit_${unit}`}
+                              onClick={() => handleSwitchHarvestUnit(unit)}
+                              className={`min-h-[44px] min-w-[44px] px-2.5 rounded-lg border-none text-xs font-bold cursor-pointer ${FOCUS_RING} ${
+                                active
+                                  ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                                  : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)]'
+                              }`}
+                            >
+                              {unit}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        data-testid="field_mode_harvest_dec_btn"
+                        onClick={() => handleStepHarvestQty(-1)}
+                        aria-label={isEn ? 'Decrease quantity' : 'Vähenda kogust'}
+                        className={`kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 ${FOCUS_RING}`}
+                      >
+                        <Minus size={16} aria-hidden="true" />
+                      </button>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        data-testid="field_mode_harvest_qty_input"
+                        aria-label={isEn ? 'Harvest quantity' : 'Saagi kogus'}
+                        value={harvestQtyStr}
+                        onChange={(e) => {
+                          setHarvestQtyStr(e.target.value);
+                          setHarvestError(null);
+                        }}
+                        className={`flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-center text-base font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] ${FOCUS_RING}`}
+                      />
+                      <button
+                        type="button"
+                        data-testid="field_mode_harvest_inc_btn"
+                        onClick={() => handleStepHarvestQty(1)}
+                        aria-label={isEn ? 'Increase quantity' : 'Suurenda kogust'}
+                        className={`kulv-spring-press min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer shrink-0 ${FOCUS_RING}`}
+                      >
+                        <Plus size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {HARVEST_UNIT_PRESETS[harvestUnit].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          data-testid={`field_mode_harvest_preset_${preset}`}
+                          onClick={() => {
+                            setHarvestQtyStr(String(preset));
+                            setHarvestError(null);
+                          }}
+                          className={`kulv-spring-press min-h-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-mono font-bold tabular-nums text-[var(--kulv-text,#2A2E24)] cursor-pointer ${FOCUS_RING}`}
+                        >
+                          {preset} {harvestUnit}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Compact Quality Row */}
+                  <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={isEn ? 'Harvest quality' : 'Saagi kvaliteet'}>
+                    {QUALITY_OPTIONS.map((q) => {
+                      const active = harvestQuality === q.value;
                       return (
                         <button
-                          key={bed.id}
+                          key={q.value}
                           type="button"
                           aria-pressed={active}
-                          onClick={() => setSelectedBedId(bed.id)}
-                          className={`kulv-spring-press min-h-[44px] px-3 rounded-xl border text-xs font-semibold cursor-pointer ${FOCUS_RING} ${
+                          onClick={() => setHarvestQuality(q.value)}
+                          className={`kulv-spring-press min-h-[44px] px-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer ${FOCUS_RING} ${
                             active
-                              ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                              ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold'
                               : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)]'
                           }`}
                         >
-                          {bed.name}
+                          {isEn ? q.labelEn : q.labelEt}
                         </button>
                       );
                     })}
                   </div>
-                </div>
+
+                  {harvestError && (
+                    <div
+                      role="alert"
+                      data-testid="field_mode_harvest_error"
+                      className="text-xs font-semibold text-[var(--kulv-danger-text,#8C1D18)]"
+                    >
+                      {harvestError}
+                    </div>
+                  )}
+                </form>
               )}
 
               <button
@@ -696,13 +1357,17 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
                   onClose();
                   onLaunchQuickHarvest(selectedBedId || undefined);
                 }}
-                className={`kulv-spring-press w-full min-h-[52px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer ${FOCUS_RING}`}
+                className={`kulv-spring-press w-full min-h-[44px] px-4 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer ${FOCUS_RING} ${
+                  onSaveQuickHarvest
+                    ? 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                    : 'border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] min-h-[52px] text-sm'
+                }`}
               >
-                <Scale size={18} aria-hidden="true" />
+                <Scale size={16} aria-hidden="true" />
                 <span>
                   {selectedBed
                     ? isEn
-                      ? `Log Harvest + Photo (${selectedBed.name})`
+                      ? `Full Harvest + Photo (${selectedBed.name})`
                       : `Lisa saak + foto (${selectedBed.name})`
                     : isEn
                       ? 'Open Quick Harvest + Photo'
@@ -714,16 +1379,54 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
 
           {activeTab === 'tasks' && (
             <div className="flex flex-col gap-2.5" data-testid="field_mode_tasks_panel">
-              <div className="flex items-center justify-between text-xs text-[var(--kulv-text-muted,#5F675A)]">
+              <div className="flex items-center justify-between gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)]">
                 <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">
-                  {isEn ? "Today's outdoor checklist" : 'Tänased aiatööd'}
+                  {selectedBed && taskFilter === 'bed' && selectedBedTasksCount > 0
+                    ? isEn
+                      ? `Tasks · ${selectedBed.name}`
+                      : `Tööd · ${selectedBed.name}`
+                    : isEn
+                      ? "Today's outdoor checklist"
+                      : 'Tänased aiatööd'}
                 </span>
-                <span className="font-mono tabular-nums">
-                  {isEn ? `${openTaskCount} open` : `${openTaskCount} ootel`}
-                </span>
+
+                {selectedBed && selectedBedTasksCount > 0 && selectedBedTasksCount < allDueTasks.length ? (
+                  <div className="inline-flex rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] p-0.5">
+                    <button
+                      type="button"
+                      data-testid="field_mode_tasks_filter_bed"
+                      aria-pressed={taskFilter === 'bed'}
+                      onClick={() => setTaskFilter('bed')}
+                      className={`min-h-[44px] px-2.5 rounded-md border-none text-[11px] font-bold cursor-pointer ${FOCUS_RING} ${
+                        taskFilter === 'bed'
+                          ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                          : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)]'
+                      }`}
+                    >
+                      {isEn ? `This bed (${selectedBedTasksCount})` : `See peenar (${selectedBedTasksCount})`}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="field_mode_tasks_filter_all"
+                      aria-pressed={taskFilter === 'all'}
+                      onClick={() => setTaskFilter('all')}
+                      className={`min-h-[44px] px-2.5 rounded-md border-none text-[11px] font-bold cursor-pointer ${FOCUS_RING} ${
+                        taskFilter === 'all'
+                          ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                          : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)]'
+                      }`}
+                    >
+                      {isEn ? `All (${allDueTasks.length})` : `Kõik (${allDueTasks.length})`}
+                    </button>
+                  </div>
+                ) : (
+                  <span className="font-mono tabular-nums">
+                    {isEn ? `${openTaskCount} open` : `${openTaskCount} ootel`}
+                  </span>
+                )}
               </div>
 
-              {fieldTasks.length === 0 ? (
+              {visibleTasks.length === 0 ? (
                 <div className="py-8 px-4 text-center rounded-xl border border-dashed border-[var(--kulv-border,#C9BFA9)] text-xs text-[var(--kulv-text-muted,#5F675A)]">
                   {isEn
                     ? 'All garden tasks are caught up for today.'
@@ -731,7 +1434,7 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
                 </div>
               ) : (
                 <ul className="m-0 p-0 list-none flex flex-col gap-2">
-                  {fieldTasks.map((task) => (
+                  {visibleTasks.map((task) => (
                     <li key={task.id}>
                       <button
                         type="button"
@@ -775,9 +1478,9 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
           )}
         </div>
 
-        {/* Thumb-Zone Sticky Footer for Photo Note tab */}
+        {/* Thumb-Zone Sticky Footer for Photo Note or Inline Harvest */}
         {activeTab === 'photo' && (
-          <div className="px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)]/90 flex items-center gap-2 shrink-0">
+          <div className="px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)]/95 flex items-center gap-2 shrink-0">
             <button
               type="submit"
               form="field-mode-photo-form"
@@ -787,6 +1490,20 @@ export const MobileFieldModeSheet: React.FC<MobileFieldModeSheetProps> = ({
             >
               <Check size={17} aria-hidden="true" />
               <span>{isEn ? 'Save Field Note' : 'Salvesta põllumärge'}</span>
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'harvest' && onSaveQuickHarvest && plants.length > 0 && (
+          <div className="px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)]/95 flex items-center gap-2 shrink-0">
+            <button
+              type="submit"
+              form="field-mode-harvest-form"
+              data-testid="field_mode_quick_harvest_save_btn"
+              className={`kulv-spring-press flex-1 min-h-[48px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer ${FOCUS_RING}`}
+            >
+              <Scale size={17} aria-hidden="true" />
+              <span>{isEn ? 'Save Harvest' : 'Salvesta saak'}</span>
             </button>
           </div>
         )}

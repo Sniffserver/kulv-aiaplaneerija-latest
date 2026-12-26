@@ -840,7 +840,7 @@
   scroll-padding-block-start: 4.75rem;
   scroll-padding-block-end: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   background-color: var(--kulv-bg, #faf6ed);
-  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {

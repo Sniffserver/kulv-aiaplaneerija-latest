@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   CalendarClock,
   CheckCircle2,
+  Compass,
   Droplets,
   Grid,
   History,
@@ -41,6 +42,7 @@ interface GardenBedTrackerPanelProps {
   onLocateBedOnMap: (bedId: string) => void;
   onOpenAddBed: () => void;
   onOpenQuickHarvest?: (bedId?: string) => void;
+  onOpenFieldModeForBed?: (bedId: string) => void;
   onOpenRotationForBed?: (bedId: string) => void;
 }
 
@@ -81,6 +83,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
   onLocateBedOnMap,
   onOpenAddBed,
   onOpenQuickHarvest,
+  onOpenFieldModeForBed,
   onOpenRotationForBed
 }) => {
   const isEn = language === 'en';
@@ -614,6 +617,17 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                   >
                     <Scale size={14} aria-hidden="true" />
                     <span>{isEn ? 'Harvest' : 'Saak'}</span>
+                  </button>
+                )}
+                {onOpenFieldModeForBed && (
+                  <button
+                    type="button"
+                    data-testid={`tracker_field_mode_${item.bedId}`}
+                    onClick={() => onOpenFieldModeForBed(item.bedId)}
+                    aria-label={isEn ? `Walk ${item.bedName} in Field Mode` : `Ava ${item.bedName} põllurežiimis`}
+                    className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary,#4F6B45)] hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 cursor-pointer kulv-spring-press"
+                  >
+                    <Compass size={16} aria-hidden="true" />
                   </button>
                 )}
                 <button
