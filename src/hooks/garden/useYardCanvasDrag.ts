@@ -28,6 +28,7 @@ export interface UseYardCanvasDragParams {
   yardLength: number;
   zoom: number;
   snapToGrid: boolean;
+  bedsLocked?: boolean;
   isLayerVisible: (layerId?: string) => boolean;
   getWorldPoint: (clientX: number, clientY: number) => Point2D | null;
   setSelectedEntityId: (id: string | null) => void;
@@ -43,6 +44,7 @@ export function useYardCanvasDrag({
   yardLength,
   zoom,
   snapToGrid,
+  bedsLocked = false,
   isLayerVisible,
   getWorldPoint,
   setSelectedEntityId,
@@ -75,7 +77,7 @@ export function useYardCanvasDrag({
     (e: React.MouseEvent, entity: GardenEntity) => {
       e.stopPropagation();
       setSelectedEntityId(entity.id);
-      if (entity.locked) {
+      if (entity.locked || bedsLocked) {
         return;
       }
 
@@ -86,7 +88,7 @@ export function useYardCanvasDrag({
       setEntityOrigPos({ x: entity.x, y: entity.y });
       setDragOverlapWarning(null);
     },
-    [setSelectedEntityId]
+    [setSelectedEntityId, bedsLocked]
   );
 
   const handleEntityTouchStart = useCallback(
@@ -99,7 +101,7 @@ export function useYardCanvasDrag({
       if (e.touches.length === 1) {
         const touch = e.touches[0];
         setSelectedEntityId(entity.id);
-        if (!entity.locked) {
+        if (!entity.locked && !bedsLocked) {
           dragPointerTypeRef.current = 'touch';
           hasCrossedThresholdRef.current = false;
           setDraggedEntityId(entity.id);
@@ -109,7 +111,7 @@ export function useYardCanvasDrag({
         }
       }
     },
-    [setSelectedEntityId, cancelDrag]
+    [setSelectedEntityId, cancelDrag, bedsLocked]
   );
 
   const processDragMove = useCallback(

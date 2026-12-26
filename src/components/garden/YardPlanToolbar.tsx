@@ -20,7 +20,9 @@ import {
   ChevronDown,
   ChevronUp,
   HelpCircle,
-  Maximize2
+  Maximize2,
+  Lock,
+  Unlock
 } from 'lucide-react';
 import { SOLAR_SEASON_PRESETS, SolarSeasonPresetId } from '../../logic/solarEngine';
 import { useComfortPreferences } from '../../hooks/useComfortPreferences';
@@ -48,6 +50,8 @@ interface YardPlanToolbarProps {
   zoomPercentage?: number;
   snapToGrid: boolean;
   onToggleSnap: () => void;
+  bedsLocked?: boolean;
+  onToggleBedsLocked?: () => void;
   toolMode: 'select' | 'polygon' | 'polyline';
   onSelectTool: (tool: 'select' | 'polygon' | 'polyline') => void;
   deletedCount: number;
@@ -93,6 +97,8 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
   zoomPercentage,
   snapToGrid,
   onToggleSnap,
+  bedsLocked = false,
+  onToggleBedsLocked,
   toolMode,
   onSelectTool,
   deletedCount,
@@ -366,6 +372,44 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               <ZoomIn size={16} aria-hidden="true" />
             </button>
           </div>
+
+          {onToggleBedsLocked && (
+            <button
+              type="button"
+              data-testid="yard_lock_beds_toggle"
+              aria-pressed={bedsLocked}
+              onClick={onToggleBedsLocked}
+              title={
+                bedsLocked
+                  ? isEn
+                    ? 'Beds locked — tap to unlock dragging'
+                    : 'Peenrad lukus — puuduta lohistamise lubamiseks'
+                  : isEn
+                    ? 'Lock beds to prevent accidental dragging while scrolling'
+                    : 'Lukusta peenrad, et kerimine neid kogemata ei nihutaks'
+              }
+              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
+                bedsLocked
+                  ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)]'
+              }`}
+            >
+              {bedsLocked ? (
+                <Lock size={15} aria-hidden="true" />
+              ) : (
+                <Unlock size={15} aria-hidden="true" />
+              )}
+              <span>
+                {bedsLocked
+                  ? isEn
+                    ? 'Locked'
+                    : 'Lukus'
+                  : isEn
+                    ? 'Lock beds'
+                    : 'Lukusta'}
+              </span>
+            </button>
+          )}
 
           <button
             type="button"

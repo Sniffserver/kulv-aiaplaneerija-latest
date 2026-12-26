@@ -92,6 +92,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   const [showTrashDrawer, setShowTrashDrawer] = useState<boolean>(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
   const [showPresetsModal, setShowPresetsModal] = useState<boolean>(false);
+  const [showBedInspector, setShowBedInspector] = useState<boolean>(false);
   const [presetToast, setPresetToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -135,6 +136,24 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
 
   // Tool, snapping & overlay controls
   const [snapToGrid, setSnapToGrid] = useState<boolean>(true);
+  const [bedsLocked, setBedsLocked] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem('kulv_yard_beds_locked_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const toggleBedsLocked = useCallback(() => {
+    setBedsLocked((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('kulv_yard_beds_locked_v1', String(next));
+      } catch {
+        // Ignore storage quota/privacy mode failures
+      }
+      return next;
+    });
+  }, []);
   const [toolMode, setToolMode] = useState<'select' | 'polygon' | 'polyline'>('select');
   const [drawPoints, setDrawPoints] = useState<Point2D[]>([]);
   const [drawError, setDrawError] = useState<string | null>(null);
@@ -282,6 +301,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     yardLength,
     zoom: camera.zoom,
     snapToGrid,
+    bedsLocked,
     isLayerVisible,
     getWorldPoint: camera.getWorldPoint,
     setSelectedEntityId: selection.setSelectedEntityId,
@@ -397,6 +417,11 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     rotateEntity(selection.selectedEntity.id, 45);
   }, [selection.selectedEntity, rotateEntity]);
 
+  const handleRotate90Selected = useCallback(() => {
+    if (!selection.selectedEntity) return;
+    rotateEntity(selection.selectedEntity.id, 90);
+  }, [selection.selectedEntity, rotateEntity]);
+
   const handleDuplicateSelected = useCallback(() => {
     const entity = selection.selectedEntity;
     if (!entity || entity.locked) return;
@@ -435,6 +460,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
 
   useEffect(() => {
     setShowMoveNudgePad(false);
+    setShowBedInspector(false);
     if (!canEditSelectedShape) {
       setIsEditingShape(false);
       setDraggingVertexIdx(null);
@@ -709,6 +735,8 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
         zoomPercentage={camera.zoomPercentage}
         snapToGrid={snapToGrid}
         onToggleSnap={() => setSnapToGrid((s) => !s)}
+        bedsLocked={bedsLocked}
+        onToggleBedsLocked={toggleBedsLocked}
         toolMode={toolMode}
         onSelectTool={(mode) => {
           setToolMode(mode);
@@ -760,16 +788,14 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
           showMoveNudgePad={showMoveNudgePad}
           canEditSelectedShape={canEditSelectedShape}
           isEditingShape={isEditingShape}
+          canUndo={canUndo}
+          onUndo={handleUndoWithFeedback}
+          bedsLocked={bedsLocked}
+          onToggleBedsLocked={toggleBedsLocked}
           onSelectBedDetail={onSelectBedDetail}
           onEditSelected={() => {
-            if (selectedMatchedBed && onSelectBedDetail) {
-              onSelectBedDetail(selectedMatchedBed.id);
-            } else if (canEditSelectedShape) {
-              setIsEditingShape((prev) => !prev);
-              setDraggingVertexIdx(null);
-              setDrawError(null);
-            } else if (selection.selectedEntity) {
-              selection.setSelectedEntityId(selection.selectedEntity.id);
+            if (selection.selectedEntity) {
+              setShowBedInspector(true);
             }
           }}
           onToggleMoveNudgePad={() => setShowMoveNudgePad((prev) => !prev)}
@@ -779,9 +805,11 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
             setDrawError(null);
           }}
           onRotateSelected={handleRotateSelected}
+          onRotate90Selected={handleRotate90Selected}
           onDuplicateSelected={handleDuplicateSelected}
           onDeleteSelected={handleDeleteSelected}
           onNudgeSelected={handleNudgeSelected}
+          onDeselect={() => selection.setSelectedEntityId(null)}
         />
       )}
 
@@ -1200,8 +1228,8 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
       </React.Suspense>
 
       <BedInspector
-        isOpen={Boolean(selection.selectedEntity)}
-        onClose={() => selection.setSelectedEntityId(null)}
+        isOpen={showBedInspector && Boolean(selection.selectedEntity)}
+        onClose={() => setShowBedInspector(false)}
         entity={selection.selectedEntity}
         bed={beds.find((b) => b.id === selection.selectedEntity?.id)}
         plants={plants || []}
