@@ -363,6 +363,10 @@
           "type": "boolean",
           "description": "Whether sanitized upcoming seasonal care tasks are included in snapshot.careTasks."
         },
+        "includeHealthLog": {
+          "type": "boolean",
+          "description": "Whether sanitized, PII-free active pest/disease & Plant Clinic treatment summaries are included in snapshot.healthIssues."
+        },
         "allowPlanCopy": {
           "type": "boolean",
           "description": "Whether recipients can copy the shared bed layout into their own garden workspace."
@@ -378,7 +382,7 @@
         },
         "snapshot": {
           "type": "object",
-          "description": "PII-free yard geometry, bed layouts, planted crops, and optional bounded seasonal care tasks."
+          "description": "PII-free yard geometry, bed layouts, planted crops, optional bounded seasonal care tasks, and optional bounded bed health/treatment summaries."
         },
         "createdAt": {
           "type": "string",

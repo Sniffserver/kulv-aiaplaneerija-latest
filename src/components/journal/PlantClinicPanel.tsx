@@ -67,6 +67,9 @@ export interface PlantClinicPanelProps {
   onSwitchToJournalFeed?: () => void;
   onOpenPricing?: () => void;
   initialQuota?: PlantClinicQuotaSnapshot | null;
+  initialBedId?: string | null;
+  initialPlantId?: string | null;
+  focusNonce?: number;
 }
 
 function buildDefaultQuotaSnapshot(): PlantClinicQuotaSnapshot {
@@ -174,16 +177,37 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
   onScheduleTreatmentTask,
   onSwitchToJournalFeed,
   onOpenPricing,
-  initialQuota
+  initialQuota,
+  initialBedId,
+  initialPlantId,
+  focusNonce
 }) => {
   const isEn = language === 'en';
   const { cloudClinicUsed, entitlementsRevision, recordClinicUsageToCloud } = useCloudSync();
 
   const [photo, setPhoto] = useState<PreparedPlantPhoto | null>(null);
-  const [selectedBedId, setSelectedBedId] = useState<string>('');
-  const [selectedPlantId, setSelectedPlantId] = useState<string>('');
+  const [selectedBedId, setSelectedBedId] = useState<string>(() =>
+    initialBedId && beds.some((b) => b.id === initialBedId) ? initialBedId : ''
+  );
+  const [selectedPlantId, setSelectedPlantId] = useState<string>(() =>
+    initialPlantId && plants.some((p) => p.id === initialPlantId) ? initialPlantId : ''
+  );
   const [symptomsNote, setSymptomsNote] = useState<string>('');
   const [isDragging, setIsDragging] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!focusNonce) return;
+    if (initialBedId && beds.some((b) => b.id === initialBedId)) {
+      setSelectedBedId(initialBedId);
+    } else if (initialBedId === null) {
+      setSelectedBedId('');
+    }
+    if (initialPlantId && plants.some((p) => p.id === initialPlantId)) {
+      setSelectedPlantId(initialPlantId);
+    } else if (initialPlantId === null) {
+      setSelectedPlantId('');
+    }
+  }, [focusNonce, initialBedId, initialPlantId, beds, plants]);
 
   const [phase, setPhase] = useState<'idle' | 'compressing' | 'analyzing' | 'result' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

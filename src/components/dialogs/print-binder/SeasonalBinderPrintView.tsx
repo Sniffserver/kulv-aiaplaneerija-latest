@@ -3,6 +3,7 @@ import { Flower2, Home, LayoutGrid } from 'lucide-react';
 import type { GardenBed, Plant, YardPlan } from '../../../types';
 import type { BedSuccessionSlot } from '../../../types/rotation';
 import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
+import type { BedHealthIssueRecord } from '../../../logic/bedHealthLogEngine';
 import type { BinderPageKey } from '../GardenBinderPrintDialog';
 
 export interface SeasonalBinderPrintViewProps {
@@ -24,6 +25,7 @@ export interface SeasonalBinderPrintViewProps {
   getFamilyLabel: (familyKey: string | undefined) => string;
   getPlantDisplayName: (plantId: string | undefined, fallbackName: string) => string;
   seasonalCalendarCards: Array<{ month: string; task: string }>;
+  bedHealthIssues?: BedHealthIssueRecord[];
 }
 
 export const SeasonalBinderPrintView: React.FC<SeasonalBinderPrintViewProps> = ({
@@ -44,7 +46,8 @@ export const SeasonalBinderPrintView: React.FC<SeasonalBinderPrintViewProps> = (
   getCoverLabel,
   getFamilyLabel,
   getPlantDisplayName,
-  seasonalCalendarCards
+  seasonalCalendarCards,
+  bedHealthIssues = []
 }) => {
   if (selectedBinderPageCount === 0) {
     return (
@@ -741,6 +744,62 @@ export const SeasonalBinderPrintView: React.FC<SeasonalBinderPrintViewProps> = (
               </tbody>
             </table>
           </div>
+
+          {/* Active Pest & Treatment Watchlist */}
+          {bedHealthIssues.length > 0 && (
+            <div
+              data-testid="binder_field_log_health_watchlist"
+              style={{
+                backgroundColor: '#FFFFFF',
+                border: '1.5px solid #8C1D18',
+                borderRadius: '8px',
+                padding: '12px 14px',
+                marginBottom: '18px'
+              }}
+            >
+              <div style={{ fontSize: '11px', fontWeight: 700, color: '#8C1D18', marginBottom: '8px', letterSpacing: '0.03em' }}>
+                {isEn
+                  ? 'ACTIVE PEST, DISEASE & TREATMENT WATCHLIST:'
+                  : 'AKTIIVSED KAHJURID, HAIGUSED JA RAVITEGEVUSED:'}
+              </div>
+              <table style={{ width: '100%', fontSize: '11px', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #D5CEBE', textAlign: 'left', color: '#4E5648' }}>
+                    <th style={{ padding: '4px 6px 6px 0' }}>{isEn ? 'Bed / Crop' : 'Peenar / Taim'}</th>
+                    <th style={{ padding: '4px 6px 6px 6px' }}>{isEn ? 'Issue / Source' : 'Probleem / Allikas'}</th>
+                    <th style={{ padding: '4px 6px 6px 6px' }}>{isEn ? 'Treatment' : 'Ravi'}</th>
+                    <th style={{ padding: '4px 0 6px 6px', width: '24%' }}>{isEn ? 'Follow-up Note' : 'Järelkontroll'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bedHealthIssues.slice(0, 6).map((issue) => (
+                    <tr key={issue.id} style={{ borderBottom: '1px solid #EAE5D9' }}>
+                      <td style={{ padding: '6px 6px 6px 0', verticalAlign: 'top', fontWeight: 600, color: '#2B3A26' }}>
+                        {issue.bedName || (isEn ? 'Garden' : 'Aed')}
+                        {issue.plantName ? ` · ${issue.plantName}` : ''}
+                      </td>
+                      <td style={{ padding: '6px', verticalAlign: 'top', color: '#22251F' }}>
+                        {issue.title}{' '}
+                        <span style={{ fontSize: '10px', color: '#555C4F' }}>
+                          ({issue.source === 'clinic' ? (isEn ? 'Clinic' : 'Kliinik') : (isEn ? 'Log' : 'Vaatlus')})
+                        </span>
+                      </td>
+                      <td style={{ padding: '6px', verticalAlign: 'top', color: '#3B4236' }}>
+                        {issue.linkedTaskTitle
+                          ? `${issue.treatmentStatus === 'done' ? '✓ ' : '• '}${issue.linkedTaskTitle}`
+                          : isEn
+                            ? 'Needs task'
+                            : 'Vajab ravitööd'}
+                      </td>
+                      <td style={{ padding: '6px 0 6px 6px', verticalAlign: 'bottom' }}>
+                        <div style={{ borderBottom: '1px dashed #9CA395', height: '16px' }} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {/* Field Notes Section */}
           <div

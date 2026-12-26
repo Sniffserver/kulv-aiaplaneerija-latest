@@ -655,12 +655,23 @@ export const AppShell: React.FC = () => {
     [navigateTo]
   );
 
-  const [journalClinicFocusRequest, setJournalClinicFocusRequest] = useState<{ nonce: number } | null>(null);
+  const [journalClinicFocusRequest, setJournalClinicFocusRequest] = useState<{
+    nonce: number;
+    bedId?: string | null;
+    plantId?: string | null;
+  } | null>(null);
 
-  const openPlantClinic = useCallback(() => {
-    setJournalClinicFocusRequest({ nonce: Date.now() });
-    navigateTo('journal');
-  }, [navigateTo]);
+  const openPlantClinic = useCallback(
+    (opts?: { bedId?: string | null; plantId?: string | null }) => {
+      setJournalClinicFocusRequest({
+        nonce: Date.now(),
+        bedId: opts?.bedId ?? null,
+        plantId: opts?.plantId ?? null
+      });
+      navigateTo('journal');
+    },
+    [navigateTo]
+  );
   const [showAddPlant, setShowAddPlant] = useState(false);
   const [showAddJournal, setShowAddJournal] = useState(false);
   const [advisorLaunch, setAdvisorLaunch] = useState<{
@@ -1178,7 +1189,7 @@ export const AppShell: React.FC = () => {
                   onOpenWeeklyScheduler={openWeeklyScheduler}
                   onOpenWateringPlanner={openWateringPlanner}
                   onOpenHealthReport={() => openBinderMode('health')}
-                  onOpenPlantClinic={openPlantClinic}
+                  onOpenPlantClinic={() => openPlantClinic()}
                   onAskAdvisor={openGardenAdvisor}
                   onOpenSoilRecipes={() => setShowSoilRecipes(true)}
                   onOpenSettings={() => openSettingsTab('general')}
@@ -1318,7 +1329,7 @@ export const AppShell: React.FC = () => {
             onClose={() => setShowMoreSheet(false)}
             onNavigate={(screen) => navigateTo(screen)}
             onOpenFieldMode={() => openFieldMode('photo')}
-            onOpenPlantClinic={openPlantClinic}
+            onOpenPlantClinic={() => openPlantClinic()}
             onOpenGardenAdvisor={() => openGardenAdvisor()}
             onOpenSoilRecipes={() => setShowSoilRecipes(true)}
             onOpenBinder={() => setShowBinderDialog(true)}
@@ -1355,7 +1366,7 @@ export const AppShell: React.FC = () => {
             onOpenAddTask={() => setShowAddTask(true)}
             onOpenAddBed={() => setShowAddBed(true)}
             onOpenSeedPlanner={(tab) => openSeedPlanner(tab)}
-            onOpenPlantClinic={openPlantClinic}
+            onOpenPlantClinic={() => openPlantClinic()}
             onOpenGardenAdvisor={() => openGardenAdvisor()}
             onOpenCareWorkspace={(subTab) => openWateringPlanner(subTab)}
             onOpenSoilRecipes={() => setShowSoilRecipes(true)}
@@ -1645,6 +1656,7 @@ export const AppShell: React.FC = () => {
             onJumpToSeeds={() => openSeedPlanner('ledger')}
             onJumpToWatering={openWateringPlanner}
             onJumpToGarden={() => navigateTo('garden')}
+            onJumpToPlantClinic={openPlantClinic}
           />
         )}
 

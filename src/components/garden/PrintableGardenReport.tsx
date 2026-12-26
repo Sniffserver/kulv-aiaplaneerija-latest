@@ -7,14 +7,24 @@ import {
   formatLocaleNumber,
   formatLocalizedCount
 } from '../../i18n/localeFormat';
+import { buildBedHealthLog } from '../../logic/bedHealthLogEngine';
 
 export const PrintableGardenReport: React.FC = () => {
-  const { beds, plants, journal, language } = useGarden();
+  const { beds, plants, journal, tasks, language } = useGarden();
   const isEn = language === 'en';
   const currentYear = new Date().getFullYear();
   const yearHarvests = (journal || []).filter(
     (entry) => entry.category === 'harvest' && entry.date?.startsWith(`${currentYear}-`)
   );
+  const bedHealth = buildBedHealthLog({
+    journal: journal || [],
+    tasks: tasks || [],
+    beds,
+    plants,
+    language,
+    selectedYear: currentYear,
+    maxIssues: 8
+  });
   const totalHarvestKg = yearHarvests.reduce((sum, entry) => {
     if (typeof entry.harvestWeightKg === 'number') return sum + entry.harvestWeightKg;
     if (typeof entry.yieldAmount === 'number') {
@@ -115,6 +125,26 @@ export const PrintableGardenReport: React.FC = () => {
             })}{' '}
             · {formatLocaleNumber(totalHarvestKg, language, 2)} kg {isEn ? 'total' : 'kokku'}
           </p>
+        </div>
+      )}
+
+      {bedHealth.issues.length > 0 && (
+        <div className="printable-report-card" style={{ marginBottom: '24px' }}>
+          <h2 style={{ fontSize: '18px', color: '#2B3A26', borderBottom: '1px solid #C9BFA9', paddingBottom: '6px' }}>
+            {isEn ? `${currentYear} Pest & Treatment Log` : `${currentYear}. aasta kahjurite ja ravi logi`}
+          </h2>
+          <ul style={{ margin: '8px 0 0 18px', padding: 0, fontSize: '12px', color: '#22251F', lineHeight: 1.45 }}>
+            {bedHealth.issues.map((issue) => (
+              <li key={issue.id} style={{ marginBottom: '4px' }}>
+                <strong>{issue.bedName ? `${issue.bedName}: ` : ''}{issue.title}</strong> ({issue.date})
+                {issue.linkedTaskTitle
+                  ? ` — ${issue.treatmentStatus === 'done' ? (isEn ? 'Done:' : 'Tehtud:') : (isEn ? 'Scheduled:' : 'Planeeritud:')} ${issue.linkedTaskTitle}`
+                  : isEn
+                    ? ' — Needs follow-up task'
+                    : ' — Vajab ravitööd'}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

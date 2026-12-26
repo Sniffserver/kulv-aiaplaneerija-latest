@@ -323,6 +323,7 @@ service cloud.firestore {
           'regionLabel',
           'familyNote',
           'includeCareChecklist',
+          'includeHealthLog',
           'allowPlanCopy',
           'seasonYear',
           'bedCount',
@@ -343,6 +344,7 @@ service cloud.firestore {
         && (!('regionLabel' in data) || (data.regionLabel is string && data.regionLabel.size() <= 80))
         && (!('familyNote' in data) || (data.familyNote is string && data.familyNote.size() <= 400))
         && (!('includeCareChecklist' in data) || data.includeCareChecklist is bool)
+        && (!('includeHealthLog' in data) || data.includeHealthLog is bool)
         && (!('allowPlanCopy' in data) || data.allowPlanCopy is bool)
         && data.seasonYear is number
         && data.seasonYear >= 2000
@@ -355,7 +357,7 @@ service cloud.firestore {
         && data.plantCount <= 2000
         && data.snapshot is map
         && data.snapshot.keys().hasAll(['yardWidthM', 'yardLengthM', 'beds'])
-        && data.snapshot.keys().hasOnly(['yardWidthM', 'yardLengthM', 'beds', 'careTasks'])
+        && data.snapshot.keys().hasOnly(['yardWidthM', 'yardLengthM', 'beds', 'careTasks', 'healthIssues'])
         && data.snapshot.yardWidthM is number
         && data.snapshot.yardWidthM >= 1
         && data.snapshot.yardWidthM <= 500
@@ -366,6 +368,7 @@ service cloud.firestore {
         && data.snapshot.beds.size() <= 200
         && (data.snapshot.beds.size() == 0 || data.snapshot.beds[0] is map)
         && (!('careTasks' in data.snapshot) || (data.snapshot.careTasks is list && data.snapshot.careTasks.size() <= 40 && (data.snapshot.careTasks.size() == 0 || data.snapshot.careTasks[0] is map)))
+        && (!('healthIssues' in data.snapshot) || (data.snapshot.healthIssues is list && data.snapshot.healthIssues.size() <= 20 && (data.snapshot.healthIssues.size() == 0 || data.snapshot.healthIssues[0] is map)))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }

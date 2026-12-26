@@ -63,7 +63,7 @@ interface JournalScreenProps {
   onOpenAddEntry: () => void;
   onOpenQuickHarvest?: (bedId?: string) => void;
   onOpenFieldMode?: () => void;
-  clinicFocusRequest?: { nonce: number } | null;
+  clinicFocusRequest?: { nonce: number; bedId?: string | null; plantId?: string | null } | null;
   onOpenPricing?: () => void;
 }
 
@@ -540,6 +540,9 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             plants={plants}
             journal={journal}
             language={isEn ? 'en' : 'et'}
+            initialBedId={clinicFocusRequest?.bedId ?? null}
+            initialPlantId={clinicFocusRequest?.plantId ?? null}
+            focusNonce={clinicFocusRequest?.nonce}
             onSaveJournalEntry={(title, content, category, date, photoUrl, plantId, plantName, bedMeta) => {
               addJournalEntry(
                 title,

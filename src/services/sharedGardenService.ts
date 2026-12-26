@@ -11,10 +11,16 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { CLOUD_SCHEMA_VERSION, stripUndefinedDeep, truncateCloudString } from './cloudSyncService';
 import { getBedGridDimensions } from '../logic/bedGridMetrics';
 import { getLocalTodayDateStr } from '../logic/dateTime';
+import {
+  buildSharedHealthIssueSnapshots,
+  type SharedHealthIssueSnapshot
+} from '../logic/bedHealthLogEngine';
+export type { SharedHealthIssueSnapshot };
 
 export const SHARE_ID_RE = /^[a-zA-Z0-9_-]{16,64}$/;
 export const FAMILY_NOTE_MAX_LENGTH = 400;
 export const MAX_SHARED_CARE_TASKS = 40;
+export const MAX_SHARED_HEALTH_ISSUES = 20;
 const SHARE_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 const SHARE_STORAGE_PREFIX = 'kulv_active_share_id_v1_';
 const HELPER_CARE_DONE_PREFIX = 'kulv_shared_care_done_v1_';
@@ -52,6 +58,7 @@ export interface SharedGardenSnapshotPayload {
   yardLengthM: number;
   beds: SharedBedSnapshot[];
   careTasks?: SharedCareTaskSnapshot[];
+  healthIssues?: SharedHealthIssueSnapshot[];
 }
 
 export interface SharedGardenDraft {
@@ -59,6 +66,7 @@ export interface SharedGardenDraft {
   regionLabel?: string;
   familyNote?: string;
   includeCareChecklist?: boolean;
+  includeHealthLog?: boolean;
   allowPlanCopy?: boolean;
   seasonYear: number;
   bedCount: number;
@@ -74,6 +82,7 @@ export interface SharedGardenRecord extends SharedGardenDraft {
 export interface BuildSharedGardenOptions {
   familyNote?: string;
   includeCareChecklist?: boolean;
+  includeHealthLog?: boolean;
   allowPlanCopy?: boolean;
 }
 
@@ -379,6 +388,7 @@ export function buildSharedGardenSnapshot(
   const familyNote = rawFamilyNote ? rawFamilyNote.slice(0, FAMILY_NOTE_MAX_LENGTH) : undefined;
 
   const includeCareChecklist = Boolean(options?.includeCareChecklist);
+  const includeHealthLog = Boolean(options?.includeHealthLog);
   const allowPlanCopy = options?.allowPlanCopy !== undefined ? Boolean(options.allowPlanCopy) : true;
 
   let careTasks: SharedCareTaskSnapshot[] | undefined;
@@ -398,6 +408,18 @@ export function buildSharedGardenSnapshot(
     }));
   }
 
+  let healthIssues: SharedHealthIssueSnapshot[] | undefined;
+  if (includeHealthLog) {
+    healthIssues = buildSharedHealthIssueSnapshots({
+      journal: backup.journal || [],
+      tasks: backup.tasks || [],
+      beds: backup.beds || [],
+      plants,
+      language: isEn ? 'en' : 'et',
+      maxItems: MAX_SHARED_HEALTH_ISSUES
+    });
+  }
+
   const yearNow = new Date().getFullYear();
   const seasonYear = Math.min(2100, Math.max(2000, yearNow));
 
@@ -415,6 +437,7 @@ export function buildSharedGardenSnapshot(
     ...(regionLabel ? { regionLabel } : {}),
     ...(familyNote ? { familyNote } : {}),
     includeCareChecklist,
+    ...(includeHealthLog ? { includeHealthLog: true } : {}),
     allowPlanCopy,
     seasonYear,
     bedCount: Math.min(200, beds.length),
@@ -423,7 +446,8 @@ export function buildSharedGardenSnapshot(
       yardWidthM,
       yardLengthM,
       beds,
-      ...(careTasks ? { careTasks } : {})
+      ...(careTasks ? { careTasks } : {}),
+      ...(healthIssues && healthIssues.length > 0 ? { healthIssues } : {})
     }
   });
 }
@@ -455,6 +479,7 @@ export async function publishSharedGarden(
     title?: string;
     familyNote?: string;
     includeCareChecklist?: boolean;
+    includeHealthLog?: boolean;
     allowPlanCopy?: boolean;
     existingShareId?: string | null;
     language?: 'et' | 'en';
@@ -472,6 +497,7 @@ export async function publishSharedGarden(
     {
       familyNote: options?.familyNote,
       includeCareChecklist: options?.includeCareChecklist,
+      includeHealthLog: options?.includeHealthLog,
       allowPlanCopy: options?.allowPlanCopy
     }
   );
@@ -531,6 +557,7 @@ export async function publishSharedGarden(
       ...(draft.regionLabel ? { regionLabel: draft.regionLabel } : {}),
       familyNote: draft.familyNote ?? '',
       includeCareChecklist: Boolean(draft.includeCareChecklist),
+      includeHealthLog: Boolean(draft.includeHealthLog),
       allowPlanCopy: draft.allowPlanCopy !== false,
       seasonYear: draft.seasonYear,
       bedCount: draft.bedCount,
@@ -546,6 +573,7 @@ export async function publishSharedGarden(
       ...(draft.regionLabel ? { regionLabel: draft.regionLabel } : {}),
       ...(draft.familyNote ? { familyNote: draft.familyNote } : {}),
       includeCareChecklist: Boolean(draft.includeCareChecklist),
+      includeHealthLog: Boolean(draft.includeHealthLog),
       allowPlanCopy: draft.allowPlanCopy !== false,
       seasonYear: draft.seasonYear,
       bedCount: draft.bedCount,
@@ -591,6 +619,30 @@ function sanitizeCareTasks(raw: unknown): SharedCareTaskSnapshot[] | undefined {
     }));
 }
 
+function sanitizeHealthIssues(raw: unknown): SharedHealthIssueSnapshot[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  return raw
+    .slice(0, MAX_SHARED_HEALTH_ISSUES)
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item, idx) => ({
+      id: typeof item.id === 'string' && item.id.trim() ? item.id.slice(0, 64) : `health_${idx + 1}`,
+      title: typeof item.title === 'string' && item.title.trim() ? item.title.slice(0, 120) : 'Taimeprobleem',
+      date: typeof item.date === 'string' ? item.date.slice(0, 32) : '',
+      ...(typeof item.bedName === 'string' && item.bedName.trim() ? { bedName: item.bedName.slice(0, 80) } : {}),
+      ...(typeof item.plantName === 'string' && item.plantName.trim() ? { plantName: item.plantName.slice(0, 80) } : {}),
+      source: item.source === 'clinic' ? 'clinic' : 'problem',
+      treatmentStatus:
+        item.treatmentStatus === 'done'
+          ? 'done'
+          : item.treatmentStatus === 'open'
+            ? 'open'
+            : 'none',
+      ...(typeof item.treatmentNote === 'string' && item.treatmentNote.trim()
+        ? { treatmentNote: item.treatmentNote.slice(0, 120) }
+        : {})
+    }));
+}
+
 export async function fetchSharedGarden(shareId: string): Promise<SharedGardenRecord | null> {
   if (!db || !isValidShareId(shareId)) {
     return null;
@@ -603,6 +655,7 @@ export async function fetchSharedGarden(shareId: string): Promise<SharedGardenRe
     const rawSnapshot = (data.snapshot || {}) as Partial<SharedGardenSnapshotPayload>;
     const rawFamilyNote = typeof data.familyNote === 'string' ? data.familyNote.trim() : '';
     const parsedCareTasks = sanitizeCareTasks(rawSnapshot.careTasks);
+    const parsedHealthIssues = sanitizeHealthIssues(rawSnapshot.healthIssues);
 
     return {
       shareId,
@@ -613,6 +666,10 @@ export async function fetchSharedGarden(shareId: string): Promise<SharedGardenRe
         typeof data.includeCareChecklist === 'boolean'
           ? data.includeCareChecklist
           : Boolean(parsedCareTasks && parsedCareTasks.length > 0),
+      includeHealthLog:
+        typeof data.includeHealthLog === 'boolean'
+          ? data.includeHealthLog
+          : Boolean(parsedHealthIssues && parsedHealthIssues.length > 0),
       allowPlanCopy: typeof data.allowPlanCopy === 'boolean' ? data.allowPlanCopy : true,
       seasonYear: typeof data.seasonYear === 'number' ? data.seasonYear : new Date().getFullYear(),
       bedCount: typeof data.bedCount === 'number' ? data.bedCount : 0,
@@ -621,7 +678,8 @@ export async function fetchSharedGarden(shareId: string): Promise<SharedGardenRe
         yardWidthM: Number(rawSnapshot.yardWidthM) || 14,
         yardLengthM: Number(rawSnapshot.yardLengthM) || 10,
         beds: Array.isArray(rawSnapshot.beds) ? rawSnapshot.beds : [],
-        ...(parsedCareTasks ? { careTasks: parsedCareTasks } : {})
+        ...(parsedCareTasks ? { careTasks: parsedCareTasks } : {}),
+        ...(parsedHealthIssues ? { healthIssues: parsedHealthIssues } : {})
       },
       updatedAtIso: timestampToIso(data.updatedAt)
     };

@@ -15,7 +15,8 @@ import {
   JournalEntry,
   Plant,
   SeedPacket,
-  ShoppingItemCheckState
+  ShoppingItemCheckState,
+  Task
 } from '../types';
 import { BedSuccessionSlot, BedYearHistoryRecord } from '../types/rotation';
 import { buildYardRotationAudit } from './yardRotationAuditEngine';
@@ -24,6 +25,7 @@ import { buildSeedShoppingReport } from './seedTransplantShoppingEngine';
 import { evaluatePacketViability, reconcileSeedShopping } from './seedInventoryEngine';
 import { IrrigationAdvisor, SoilType } from './irrigationAdvisor';
 import { normalizeHarvestWeightKg } from './harvestAnalytics';
+import { buildBedHealthLog, type BedHealthLogSummary } from './bedHealthLogEngine';
 
 export interface RotationAlertSummaryItem {
   bedId: string;
@@ -42,7 +44,7 @@ export interface CompanionConflictSummaryItem {
 
 export interface HealthPriorityAction {
   id: string;
-  area: 'rotation' | 'companions' | 'seeds' | 'watering';
+  area: 'rotation' | 'companions' | 'seeds' | 'watering' | 'health';
   severity: 'high' | 'medium' | 'info';
   title: string;
   detail: string;
@@ -96,6 +98,7 @@ export interface SeasonalGardenHealthReport {
     topCropName: string | null;
     topCropKg: number;
   };
+  bedHealth: BedHealthLogSummary;
   priorityActions: HealthPriorityAction[];
 }
 
@@ -103,6 +106,7 @@ export interface BuildSeasonalGardenHealthParams {
   beds: GardenBed[];
   plants: Plant[];
   journal: JournalEntry[];
+  tasks?: Task[];
   dailyForecast: DailyForecastItem[];
   successionSlots: BedSuccessionSlot[];
   historyRecords: BedYearHistoryRecord[];
@@ -124,6 +128,7 @@ export function buildSeasonalGardenHealthReport(
     beds,
     plants,
     journal,
+    tasks = [],
     dailyForecast,
     successionSlots,
     historyRecords,
@@ -291,8 +296,36 @@ export function buildSeasonalGardenHealthReport(
     }
   });
 
+  // 6b. Active Pest, Disease & Plant Clinic Treatment Log
+  const bedHealth = buildBedHealthLog({
+    journal,
+    tasks,
+    beds,
+    plants,
+    language,
+    selectedYear,
+    maxIssues: 12
+  });
+
   // 7. Priority Action Checklist (max 4 clear, non-redundant actions)
   const priorityActions: HealthPriorityAction[] = [];
+
+  if (bedHealth.unresolvedWithoutTaskCount > 0) {
+    const firstOpen = bedHealth.issues.find((i) => i.treatmentStatus === 'none') || bedHealth.issues[0];
+    priorityActions.push({
+      id: 'action-bed-health-treatments',
+      area: 'health',
+      severity: 'high',
+      title: isEn
+        ? `Schedule treatment for ${bedHealth.unresolvedWithoutTaskCount} active pest/disease ${bedHealth.unresolvedWithoutTaskCount === 1 ? 'issue' : 'issues'}`
+        : `Planeeri ravi ${bedHealth.unresolvedWithoutTaskCount} aktiivsele taimeprobleemile`,
+      detail: firstOpen
+        ? `${firstOpen.bedName ? `${firstOpen.bedName}: ` : ''}${firstOpen.title}`
+        : isEn
+          ? 'Open Plant Clinic or add a follow-up inspection task.'
+          : 'Ava taimekliinik või lisa järelkontrolli ülesanne.'
+    });
+  }
 
   if (rotationAudit.conflictBeds > 0) {
     const firstConflict = rotationAlerts.find((a) => a.severity === 'danger') || rotationAlerts[0];
@@ -421,6 +454,7 @@ export function buildSeasonalGardenHealthReport(
       topCropName,
       topCropKg
     },
+    bedHealth,
     priorityActions: priorityActions.slice(0, 4)
   };
 }

@@ -1,4 +1,5 @@
 import type { BedPlantingCell, Plant } from '../types';
+import type { SharedHealthIssueSnapshot } from './bedHealthLogEngine';
 import { getBedGridDimensions } from './bedGridMetrics';
 import { getLocalTodayDateStr } from './dateTime';
 
@@ -32,11 +33,14 @@ export interface SharedCareTaskSnapshot {
   bedName?: string;
 }
 
+export type { SharedHealthIssueSnapshot };
+
 export interface SharedGardenSnapshotPayload {
   yardWidthM: number;
   yardLengthM: number;
   beds: SharedBedSnapshot[];
   careTasks?: SharedCareTaskSnapshot[];
+  healthIssues?: SharedHealthIssueSnapshot[];
 }
 
 export interface SharedGardenDraft {
@@ -44,6 +48,7 @@ export interface SharedGardenDraft {
   regionLabel?: string;
   familyNote?: string;
   includeCareChecklist?: boolean;
+  includeHealthLog?: boolean;
   allowPlanCopy?: boolean;
   seasonYear: number;
   bedCount: number;

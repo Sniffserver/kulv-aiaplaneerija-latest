@@ -11,7 +11,9 @@ import {
   MessageSquareText,
   Printer,
   RotateCcw,
-  Sprout
+  ShieldAlert,
+  Sprout,
+  Stethoscope
 } from 'lucide-react';
 import {
   buildShareUrl,
@@ -215,7 +217,18 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
   };
 
   const careTasks = record?.snapshot.careTasks ?? [];
+  const healthIssues = record?.snapshot.healthIssues ?? [];
   const completedCareCount = careTasks.filter((t) => checkedTaskIds.includes(t.id)).length;
+  const completedHealthCount = healthIssues.filter((h) => checkedTaskIds.includes(`health:${h.id}`)).length;
+  const issueCountByBedName = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const issue of record?.snapshot.healthIssues ?? []) {
+      if (!issue.bedName) continue;
+      const key = issue.bedName.trim().toLowerCase();
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }, [record?.snapshot.healthIssues]);
   const canCopyPlan =
     Boolean(record) &&
     record?.allowPlanCopy !== false &&
@@ -669,6 +682,117 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
               </section>
             )}
 
+            {/* Optional Bed Health & Treatment Log (Local Helper Check-Off) */}
+            {healthIssues.length > 0 && (
+              <section
+                data-testid="shared_garden_health_log"
+                className="kulv-organic-enter p-4 sm:p-5 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ShieldAlert
+                      size={17}
+                      className="text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <h2 className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)]">
+                      {isEn ? 'Bed health & treatments' : 'Peenarde tervise- ja tõrjelogi'}
+                    </h2>
+                  </div>
+                  <span className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                    {completedHealthCount} / {healthIssues.length}{' '}
+                    {isEn ? 'checked locally' : 'kontrollitud'}
+                  </span>
+                </div>
+
+                <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                  {isEn
+                    ? 'Active pest, disease, and Plant Clinic summaries shared by the owner. Check off follow-ups on this device.'
+                    : 'Omaniku jagatud kahjuri-, haigus- ja taimekliiniku kokkuvõtted. Märgi ülevaadatud tegevused selles seadmes tehtuks.'}
+                </p>
+
+                <ul className="m-0 p-0 list-none flex flex-col divide-y divide-[var(--kulv-border,#C9BFA9)]/60">
+                  {healthIssues.map((issue) => {
+                    const helperKey = `health:${issue.id}`;
+                    const isChecked = checkedTaskIds.includes(helperKey);
+                    const statusLabel =
+                      issue.treatmentStatus === 'done'
+                        ? isEn
+                          ? 'Treated'
+                          : 'Tõrje tehtud'
+                        : issue.treatmentStatus === 'open'
+                          ? isEn
+                            ? 'Scheduled'
+                            : 'Tõrje plaanis'
+                          : isEn
+                            ? 'Watch'
+                            : 'Jälgi';
+                    return (
+                      <li key={issue.id}>
+                        <label className="min-h-[48px] py-2.5 flex items-start gap-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            data-testid={`shared_health_issue_${issue.id}`}
+                            checked={isChecked}
+                            onChange={() => handleToggleHelperTask(helperKey)}
+                            className="mt-1 w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] cursor-pointer shrink-0"
+                          />
+                          <span className="flex-1 min-w-0 flex flex-col gap-1">
+                            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                              <span
+                                className={`text-sm font-semibold ${
+                                  isChecked
+                                    ? 'line-through text-[var(--kulv-text-muted,#5F675A)]'
+                                    : 'text-[var(--kulv-text,#2A2E24)]'
+                                }`}
+                              >
+                                {issue.title}
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                                {issue.source === 'clinic' && (
+                                  <Stethoscope size={12} aria-hidden="true" />
+                                )}
+                                <span>
+                                  {issue.source === 'clinic'
+                                    ? isEn
+                                      ? 'Clinic'
+                                      : 'Kliinik'
+                                    : isEn
+                                      ? 'Field'
+                                      : 'Põllul'}
+                                </span>
+                              </span>
+                              <span
+                                className={`text-[11px] font-semibold ${
+                                  issue.treatmentStatus === 'done'
+                                    ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                                    : issue.treatmentStatus === 'open'
+                                      ? 'text-[var(--kulv-warning-text,#92400E)] dark:text-amber-300'
+                                      : 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300'
+                                }`}
+                              >
+                                · {statusLabel}
+                              </span>
+                            </span>
+                            <span className="text-xs text-[var(--kulv-text-muted,#5F675A)] font-mono tabular-nums">
+                              {issue.date}
+                              {issue.bedName ? ` · ${issue.bedName}` : ''}
+                              {issue.plantName ? ` · ${issue.plantName}` : ''}
+                            </span>
+                            {issue.treatmentNote && (
+                              <span className="text-xs text-[var(--kulv-text,#2A2E24)] leading-snug">
+                                {issue.treatmentNote}
+                              </span>
+                            )}
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+
             {/* Bed & Crop Breakdown */}
             <section className="kulv-organic-enter flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
@@ -690,6 +814,7 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 {record.snapshot.beds.map((bed) => {
                   const isSelected = selectedBedId === bed.id;
+                  const bedIssueCount = issueCountByBedName.get(bed.name.trim().toLowerCase()) ?? 0;
                   return (
                     <div
                       key={bed.id}
@@ -722,6 +847,22 @@ export const SharedGardenViewer: React.FC<SharedGardenViewerProps> = ({
                           {bed.width}×{bed.length} m · {coverLabel(bed.coverType)}
                         </span>
                       </div>
+
+                      {bedIssueCount > 0 && (
+                        <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300">
+                          <ShieldAlert size={13} aria-hidden="true" />
+                          <span>
+                            {bedIssueCount}{' '}
+                            {isEn
+                              ? bedIssueCount === 1
+                                ? 'health note'
+                                : 'health notes'
+                              : bedIssueCount === 1
+                                ? 'tervisemärge'
+                                : 'tervisemärget'}
+                          </span>
+                        </div>
+                      )}
 
                       {bed.crops.length === 0 ? (
                         <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">

@@ -5,6 +5,8 @@ import { useSeedInventoryStore } from '../../stores/seedInventoryStore';
 import { useGarden } from '../../context/GardenContext';
 import { BOTANICAL_FAMILY_DETAILS } from '../../logic/cropRotationEngine';
 import { buildSeasonalGardenHealthReport } from '../../logic/gardenHealthReportEngine';
+import { buildSuggestedTreatmentTaskTitle, type BedHealthIssueRecord } from '../../logic/bedHealthLogEngine';
+import { getTodayInTimeZone } from '../../logic/dateTime';
 import { buildYardYieldReport } from '../../logic/harvestAnalytics';
 import { buildSeedShoppingReport } from '../../logic/seedTransplantShoppingEngine';
 import { reconcileSeedShopping } from '../../logic/seedInventoryEngine';
@@ -39,6 +41,7 @@ interface GardenBinderPrintDialogProps {
   onJumpToSeeds?: () => void;
   onJumpToWatering?: () => void;
   onJumpToGarden?: () => void;
+  onJumpToPlantClinic?: (opts?: { bedId?: string | null; plantId?: string | null }) => void;
 }
 
 export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = ({
@@ -49,10 +52,11 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
   onJumpToRotation,
   onJumpToSeeds,
   onJumpToWatering,
-  onJumpToGarden
+  onJumpToGarden,
+  onJumpToPlantClinic
 }) => {
   const plan = useYardStore((s) => s.plan);
-  const { beds, plants, journal, weather, settings } = useGarden();
+  const { beds, plants, journal, tasks, weather, settings, addTask } = useGarden();
   const successionSlots = useCropRotationStore((s) => s.successionSlots);
   const historyRecords = useCropRotationStore((s) => s.historyRecords);
   const selectedYear = useCropRotationStore((s) => s.selectedYear);
@@ -103,6 +107,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
             beds,
             plants,
             journal,
+            tasks,
             dailyForecast: weather?.dailyForecast || [],
             successionSlots,
             historyRecords,
@@ -121,6 +126,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
       beds,
       plants,
       journal,
+      tasks,
       weather?.dailyForecast,
       successionSlots,
       historyRecords,
@@ -724,6 +730,20 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
               onJumpToSeeds={onJumpToSeeds}
               onJumpToWatering={onJumpToWatering}
               onJumpToGarden={onJumpToGarden}
+              onJumpToPlantClinic={onJumpToPlantClinic}
+              onAddTreatmentTask={
+                addTask
+                  ? (issue: BedHealthIssueRecord) => {
+                      const dueDate = getTodayInTimeZone(weather?.timezone);
+                      addTask(buildSuggestedTreatmentTaskTitle(issue, language), dueDate, 'general', {
+                        plantId: issue.plantId,
+                        bedId: issue.bedId,
+                        bedName: issue.bedName,
+                        source: 'manual'
+                      });
+                    }
+                  : undefined
+              }
             />
           ) : printMode === 'labels' ? (
             <BedLabelsPrintView
@@ -759,6 +779,7 @@ export const GardenBinderPrintDialog: React.FC<GardenBinderPrintDialogProps> = (
               getFamilyLabel={getFamilyLabel}
               getPlantDisplayName={getPlantDisplayName}
               seasonalCalendarCards={seasonalCalendarCards}
+              bedHealthIssues={healthReport?.bedHealth.issues ?? []}
             />
           )}
         </div>

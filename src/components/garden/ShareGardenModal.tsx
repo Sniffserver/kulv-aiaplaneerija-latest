@@ -33,6 +33,7 @@ interface StoredSharePrefs {
   title?: string;
   familyNote?: string;
   includeCareChecklist?: boolean;
+  includeHealthLog?: boolean;
   allowPlanCopy?: boolean;
 }
 
@@ -90,6 +91,9 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
   const [includeCareChecklist, setIncludeCareChecklist] = useState<boolean>(
     Boolean(initialPrefs.includeCareChecklist)
   );
+  const [includeHealthLog, setIncludeHealthLog] = useState<boolean>(
+    Boolean(initialPrefs.includeHealthLog)
+  );
   const [allowPlanCopy, setAllowPlanCopy] = useState<boolean>(
     initialPrefs.allowPlanCopy !== undefined ? Boolean(initialPrefs.allowPlanCopy) : true
   );
@@ -116,10 +120,16 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
     [tasks]
   );
 
+  const activeHealthIssueCount = useMemo(
+    () => (journal || []).filter((e) => e.category === 'problem').length,
+    [journal]
+  );
+
   const currentConfigSignature = JSON.stringify({
     t: title.trim() || defaultTitle,
     n: familyNote.trim(),
     c: includeCareChecklist,
+    h: includeHealthLog,
     p: allowPlanCopy
   });
 
@@ -129,17 +139,25 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
     const nextTitle = saved.title || defaultTitle;
     const nextNote = saved.familyNote || '';
     const nextChecklist = Boolean(saved.includeCareChecklist);
+    const nextHealth = Boolean(saved.includeHealthLog);
     const nextCopy = saved.allowPlanCopy !== undefined ? Boolean(saved.allowPlanCopy) : true;
 
     setTitle(nextTitle);
     setFamilyNote(nextNote);
     setIncludeCareChecklist(nextChecklist);
+    setIncludeHealthLog(nextHealth);
     setAllowPlanCopy(nextCopy);
     setActiveShareId(user ? getStoredShareId(user.uid) : null);
     setLastPublishedAt(readStoredPublishedAt(user?.uid));
     setLastPublishedTitle(nextTitle);
     setLastPublishedSignature(
-      JSON.stringify({ t: nextTitle, n: nextNote.trim(), c: nextChecklist, p: nextCopy })
+      JSON.stringify({
+        t: nextTitle,
+        n: nextNote.trim(),
+        c: nextChecklist,
+        h: nextHealth,
+        p: nextCopy
+      })
     );
     setConfirmRevoke(false);
     setStatusMessage(null);
@@ -201,6 +219,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
           title: cleanTitle,
           familyNote: cleanNote,
           includeCareChecklist,
+          includeHealthLog,
           allowPlanCopy,
           existingShareId: activeShareId,
           language: isEn ? 'en' : 'et'
@@ -214,6 +233,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
           t: cleanTitle,
           n: cleanNote,
           c: includeCareChecklist,
+          h: includeHealthLog,
           p: allowPlanCopy
         })
       );
@@ -222,6 +242,7 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
         title: cleanTitle,
         familyNote: cleanNote,
         includeCareChecklist,
+        includeHealthLog,
         allowPlanCopy
       });
       if (publishedStorageKey && typeof window !== 'undefined') {
@@ -439,10 +460,10 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
               aria-hidden="true"
             />
             <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
-              {includeCareChecklist
+              {includeCareChecklist || includeHealthLog
                 ? isEn
-                  ? 'Shares your bed layout, crops, optional family care note, and upcoming care checklist titles. Private journal entries, photos, and your email are never shared.'
-                  : 'Jagatakse peenarde paigutust, taimi, valikulist peremärkust ja lähiaja aiatööde nimekirja. Privaatsed päevikumärkmed, fotod ja Sinu e-post jäävad alati privaatseks.'
+                  ? `Shares your bed layout, crops, optional family care note${includeCareChecklist ? ', upcoming care checklist titles' : ''}${includeHealthLog ? ', and sanitized bed pest/treatment summaries' : ''}. Private journal text, photos, and your email are never shared.`
+                  : `Jagatakse peenarde paigutust, taimi, valikulist peremärkust${includeCareChecklist ? ', lähiaja aiatööde nimekirja' : ''}${includeHealthLog ? ' ning puhastatud kahjuri- ja tõrjekokkuvõtteid' : ''}. Privaatsed päevikumärkmed, fotod ja Sinu e-post jäävad alati privaatseks.`
                 : isEn
                   ? 'Only your bed layout, dimensions, planted crops, and optional family note are included. Private journal notes, photos, tasks, and your email are never shared.'
                   : 'Jagatakse ainult peenarde paigutust, mõõte, taimede nimekirja ja valikulist peremärkust. Privaatsed päevikumärkmed, fotod, ülesanded ja Sinu e-post jäävad alati privaatseks.'}
@@ -555,6 +576,28 @@ export const ShareGardenModal: React.FC<ShareGardenModalProps> = ({
                       {isEn
                         ? 'Helpers can tick off watering & harvest steps locally on their phone.'
                         : 'Abilised saavad kastmis- ja koristustööd oma telefonis kohapeal tehtuks märkida.'}
+                    </span>
+                  </span>
+                </label>
+
+                <label className="min-h-[48px] px-3.5 py-2.5 flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    data-testid="share_garden_include_health_toggle"
+                    checked={includeHealthLog}
+                    onChange={(e) => setIncludeHealthLog(e.target.checked)}
+                    className="mt-1 w-4 h-4 accent-[var(--kulv-primary,#4F6B45)] cursor-pointer shrink-0"
+                  />
+                  <span className="flex flex-col gap-0.5 min-w-0">
+                    <span className="text-xs font-semibold text-[var(--kulv-text,#2A2E24)]">
+                      {isEn
+                        ? `Include bed health & treatment log (${activeHealthIssueCount})`
+                        : `Lisa peenarde tervise- ja tõrjelogi (${activeHealthIssueCount})`}
+                    </span>
+                    <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-snug">
+                      {isEn
+                        ? 'Shares only pest, disease, Clinic diagnosis, and treatment summaries — no photos or emails.'
+                        : 'Jagab ainult kahjuri-, haigus-, kliiniku diagnoosi ja tõrjekokkuvõtteid — ilma fotode ja e-postita.'}
                     </span>
                   </span>
                 </label>
