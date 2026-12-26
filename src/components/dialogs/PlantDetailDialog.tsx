@@ -396,6 +396,25 @@ export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onD
                           ? 'Not in seed vault'
                           : 'Pole seemnevarus'}
                   </span>
+                  {(() => {
+                    const plantedBedCount = beds.filter((b) =>
+                      (b.plantings || []).some((p) => p.plantId === plant.id)
+                    ).length;
+                    if (plantedBedCount === 0) return null;
+                    return (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span
+                          data-testid="plant_detail_bed_status"
+                          className="font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
+                        >
+                          {isEn
+                            ? `In ${plantedBedCount} ${plantedBedCount === 1 ? 'bed' : 'beds'}`
+                            : `${formatEtCount(plantedBedCount, 'peenras', 'peenras')}`}
+                        </span>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <div className="mt-2.5 flex items-center gap-2 flex-wrap">

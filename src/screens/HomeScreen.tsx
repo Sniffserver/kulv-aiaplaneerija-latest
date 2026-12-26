@@ -17,7 +17,7 @@ import {
 } from '../logic/estonianRegions';
 import { formatCount } from '../logic/pluralize';
 import type { EstonianRegionId } from '../types/rotation';
-import type { DailyForecastItem, Task } from '../types';
+import type { DailyForecastItem, Plant, Task } from '../types';
 import {
   COMFORT_PREFS_EVENT,
   loadComfortPreferences,
@@ -70,6 +70,7 @@ import {
   markWeatherBriefingKeysSynced,
   readSyncedWeatherBriefingKeys
 } from '../logic/morningBriefingEngine';
+import { buildBedHealthLog } from '../logic/bedHealthLogEngine';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import {
   buildFrostRemindersIcs,
@@ -105,6 +106,7 @@ interface HomeScreenProps {
   onNavigateToPlants: () => void;
   onNavigateToJournal: () => void;
   onNavigateToCalendar: () => void;
+  onOpenPlantInBed?: (plant: Plant) => void;
   onOpenAddTask: () => void;
   onOpenAddJournal: () => void;
   onOpenQuickHarvest?: (bedId?: string) => void;
@@ -134,8 +136,10 @@ interface HomeScreenProps {
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToGarden,
+  onNavigateToPlants,
   onNavigateToJournal,
   onNavigateToCalendar,
+  onOpenPlantInBed,
   onOpenAddBed,
   onOpenAddTask,
   onOpenAddJournal,
@@ -1212,6 +1216,30 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     };
   }, [yardSeedReport, plants, isEn]);
 
+  const bedHealthSummary = useMemo(
+    () =>
+      buildBedHealthLog({
+        journal: journal || [],
+        tasks: tasks || [],
+        beds: beds || [],
+        plants: plants || [],
+        language: langCode
+      }),
+    [journal, tasks, beds, plants, langCode]
+  );
+
+  const handleQuickPlantPick = useCallback(
+    (plantId: string) => {
+      const targetPlant = (plants || []).find((p) => p.id === plantId);
+      if (targetPlant && onOpenPlantInBed) {
+        onOpenPlantInBed(targetPlant);
+      } else {
+        onNavigateToPlants();
+      }
+    },
+    [plants, onOpenPlantInBed, onNavigateToPlants]
+  );
+
   const handleQuickWater = () => {
     const res = quickWaterAllPlants();
     showCalmToast(
@@ -1331,7 +1359,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         hideLocation={true}
       />
 
-      {/* BLOCK 1: 15-Second Weather-Smart Morning Garden Briefing (shown once user has real beds) */}
+      {/* BLOCK 1: Unified 15-Second Morning Garden Briefing & Scan Strip */}
       {!calmFocusMode && (beds || []).length > 0 && (
         <MorningGardenBriefingCard
           briefing={morningBriefing}
@@ -1345,6 +1373,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onOpenWateringPlanner ? onOpenWateringPlanner() : onNavigateToCalendar()
           }
           onOpenClimateDetails={() => openDeepDiveTab('climate')}
+          sowingPicks={upcomingSowings.slice(0, 2).map((item) => ({
+            id: item.id,
+            plantId: item.plantId,
+            name: item.name,
+            date: item.date,
+            detail: item.detail
+          }))}
+          onQuickPlantPick={handleQuickPlantPick}
+          onOpenCatalog={onNavigateToPlants}
+          rotationConflictCount={conflictBeds.length}
+          rotationConflictBedNames={conflictBeds.map((b) => b.bedName)}
+          onOpenRotation={() =>
+            onOpenRotation ? onOpenRotation(conflictBeds[0]?.bedId) : onNavigateToGarden()
+          }
+          unresolvedHealthCount={bedHealthSummary.unresolvedWithoutTaskCount}
+          onOpenHealthReport={() =>
+            onOpenHealthReport ? onOpenHealthReport() : onNavigateToJournal()
+          }
         />
       )}
 
@@ -1424,8 +1470,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         )
       )}
 
-      {/* Alert-Only Banner: Crop Rotation Conflict (shown strictly when active conflicts exist) */}
-      {conflictBeds.length > 0 && (
+      {/* Alert-Only Banner: Crop Rotation Conflict (shown outside Morning Briefing when calmFocusMode or empty beds) */}
+      {conflictBeds.length > 0 && (calmFocusMode || (beds || []).length === 0) && (
         <aside
           role="note"
           data-testid="home_rotation_conflict_banner"

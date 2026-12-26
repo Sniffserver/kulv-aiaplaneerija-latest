@@ -1176,6 +1176,7 @@ export const AppShell: React.FC = () => {
                   onNavigateToPlants={() => navigateTo('plants')}
                   onNavigateToJournal={() => navigateTo('journal')}
                   onNavigateToCalendar={() => navigateTo('calendar')}
+                  onOpenPlantInBed={(plant) => openPlantInBed(plant)}
                   onOpenAddBed={() => {
                     setSampleGardenMode(false);
                     setShowAddBed(true);
@@ -1233,6 +1234,7 @@ export const AppShell: React.FC = () => {
                 <PlantsCatalogScreen
                   onSelectPlant={(plant) => setSelectedPlantDetail(plant)}
                   onOpenAddCustomPlant={() => setShowAddPlant(true)}
+                  onPlantInBed={(plant) => openPlantInBed(plant)}
                 />
               )}
 

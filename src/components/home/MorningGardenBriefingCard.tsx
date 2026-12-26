@@ -1,11 +1,14 @@
 import React from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   Check,
   CheckCircle2,
   ClipboardCheck,
   Droplets,
+  ShieldAlert,
   Snowflake,
+  Sprout,
   Sun,
   ThermometerSun
 } from 'lucide-react';
@@ -14,6 +17,14 @@ import type {
   MorningSignalStatus
 } from '../../logic/morningBriefingEngine';
 import { formatEtCount } from '../../i18n/estonianGrammar';
+
+export interface MorningSowingPick {
+  id: string;
+  plantId: string;
+  name: string;
+  date: string;
+  detail: string;
+}
 
 export interface MorningGardenBriefingCardProps {
   briefing: MorningGardenBriefing;
@@ -25,6 +36,17 @@ export interface MorningGardenBriefingCardProps {
   onQuickWater?: () => void;
   onOpenWateringPlanner?: () => void;
   onOpenClimateDetails?: () => void;
+  // Unified Morning Scan Strip extensions (optional, home variant)
+  sowingPicks?: MorningSowingPick[];
+  onQuickPlantPick?: (plantId: string) => void;
+  onOpenCatalog?: () => void;
+  activeTaskCount?: number;
+  onOpenAddTask?: () => void;
+  rotationConflictCount?: number;
+  rotationConflictBedNames?: string[];
+  onOpenRotation?: () => void;
+  unresolvedHealthCount?: number;
+  onOpenHealthReport?: () => void;
 }
 
 function getStatusAccent(status: MorningSignalStatus): {
@@ -62,7 +84,15 @@ export const MorningGardenBriefingCard: React.FC<MorningGardenBriefingCardProps>
   temperatureC,
   onQuickWater,
   onOpenWateringPlanner,
-  onOpenClimateDetails
+  onOpenClimateDetails,
+  sowingPicks = [],
+  onQuickPlantPick,
+  onOpenCatalog,
+  rotationConflictCount = 0,
+  rotationConflictBedNames = [],
+  onOpenRotation,
+  unresolvedHealthCount = 0,
+  onOpenHealthReport
 }) => {
   const isEn = language === 'en';
   const waterStyle = getStatusAccent(briefing.watering.status);
@@ -79,6 +109,10 @@ export const MorningGardenBriefingCard: React.FC<MorningGardenBriefingCardProps>
 
   const headingId =
     variant === 'care' ? 'care-morning-briefing-heading' : 'home-morning-briefing-heading';
+
+  const hasScanRow =
+    variant === 'home' &&
+    (sowingPicks.length > 0 || rotationConflictCount > 0 || unresolvedHealthCount > 0);
 
   return (
     <section
@@ -172,7 +206,7 @@ export const MorningGardenBriefingCard: React.FC<MorningGardenBriefingCardProps>
         {/* Signal 1: Watering */}
         <div
           data-testid="briefing_signal_watering"
-          className="px-4 py-3.5 flex flex-col gap-1 min-w-0"
+          className="px-4 py-3 flex flex-col gap-1 min-w-0"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--kulv-text-muted,#5F675A)]">
@@ -200,7 +234,7 @@ export const MorningGardenBriefingCard: React.FC<MorningGardenBriefingCardProps>
         {/* Signal 2: Frost & Greenhouse */}
         <div
           data-testid="briefing_signal_frost"
-          className="px-4 py-3.5 flex flex-col gap-1 min-w-0"
+          className="px-4 py-3 flex flex-col gap-1 min-w-0"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--kulv-text-muted,#5F675A)]">
@@ -224,7 +258,7 @@ export const MorningGardenBriefingCard: React.FC<MorningGardenBriefingCardProps>
         {/* Signal 3: Today's Care Actions */}
         <div
           data-testid="briefing_signal_care"
-          className="px-4 py-3.5 flex flex-col gap-1 min-w-0"
+          className="px-4 py-3 flex flex-col gap-1 min-w-0"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--kulv-text-muted,#5F675A)]">
@@ -245,6 +279,87 @@ export const MorningGardenBriefingCard: React.FC<MorningGardenBriefingCardProps>
           </p>
         </div>
       </div>
+
+      {/* Unified Morning Scan Row: Sowing Picks + Active Garden Alerts (Rotation & Health) */}
+      {hasScanRow && (
+        <div
+          data-testid="home_morning_scan_strip"
+          className="border-t border-[var(--kulv-border,#C9BFA9)]/65 bg-[var(--kulv-surface-muted,#EFE6D4)]/30 px-4 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5"
+        >
+          {/* Sowing Picks */}
+          {sowingPicks.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
+                <Sprout size={13} aria-hidden="true" />
+                <span>{isEn ? 'Sow picks:' : 'Külvisoovitused:'}</span>
+              </span>
+              {sowingPicks.slice(0, 2).map((pick) => (
+                <button
+                  key={pick.id}
+                  type="button"
+                  data-testid={`home_scan_sow_pick_${pick.plantId}`}
+                  onClick={() => (onQuickPlantPick ? onQuickPlantPick(pick.plantId) : onOpenCatalog?.())}
+                  className="kulv-spring-press min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                >
+                  <span>{pick.name}</span>
+                  <span className="font-mono text-[11px] text-[var(--kulv-text-muted,#5F675A)] tabular-nums">
+                    · {pick.date}
+                  </span>
+                </button>
+              ))}
+              {onOpenCatalog && (
+                <button
+                  type="button"
+                  data-testid="home_scan_open_catalog_btn"
+                  onClick={onOpenCatalog}
+                  className="min-h-[44px] px-2 rounded-lg border-0 bg-transparent text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                >
+                  <span>{isEn ? 'Catalog' : 'Kataloog'}</span>
+                  <ArrowRight size={12} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Active Garden Alerts (Rotation conflicts + Unresolved pest/health issues) */}
+          {(rotationConflictCount > 0 || unresolvedHealthCount > 0) && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {rotationConflictCount > 0 && (
+                <button
+                  type="button"
+                  data-testid="home_rotation_conflict_btn"
+                  onClick={onOpenRotation}
+                  title={rotationConflictBedNames.join(', ')}
+                  className="kulv-spring-press min-h-[44px] px-3 rounded-xl border border-[var(--kulv-danger,#B85C33)]/45 bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-danger,#B85C33)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                >
+                  <AlertTriangle size={13} aria-hidden="true" />
+                  <span data-testid="home_rotation_conflict_banner">
+                    {isEn
+                      ? `${rotationConflictCount} rotation ${rotationConflictCount === 1 ? 'conflict' : 'conflicts'}`
+                      : `${rotationConflictCount} külvikorra konflikt${rotationConflictCount === 1 ? '' : 'i'}`}
+                  </span>
+                </button>
+              )}
+
+              {unresolvedHealthCount > 0 && (
+                <button
+                  type="button"
+                  data-testid="home_health_alert_btn"
+                  onClick={onOpenHealthReport}
+                  className="kulv-spring-press min-h-[44px] px-3 rounded-xl border border-[var(--kulv-danger,#B85C33)]/45 bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-danger,#B85C33)] text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                >
+                  <ShieldAlert size={13} aria-hidden="true" />
+                  <span>
+                    {isEn
+                      ? `${unresolvedHealthCount} health ${unresolvedHealthCount === 1 ? 'issue' : 'issues'}`
+                      : `${formatEtCount(unresolvedHealthCount, 'tervisemärge', 'tervisemärget')}`}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 };

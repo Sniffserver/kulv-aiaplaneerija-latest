@@ -21,7 +21,8 @@ import {
   GitCompareArrows,
   Layers,
   MapPin,
-  Sparkles
+  Sparkles,
+  Check
 } from 'lucide-react';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
@@ -36,6 +37,10 @@ import {
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
 import { getEstonianVarietiesForPlant } from '../data/estonianVarieties';
+import { useSeedInventoryStore } from '../stores/seedInventoryStore';
+import { useCropRotationStore } from '../stores/cropRotationStore';
+import { buildPlantCatalogStatus, buildQuickSeedPacketDraft } from '../logic/plantCatalogStatus';
+import { formatEtCount } from '../i18n/estonianGrammar';
 
 const CompanionMatrixExplorer = lazyWithRetry(() =>
   import('../components/plants/CompanionMatrixExplorer').then((m) => ({ default: m.CompanionMatrixExplorer }))
@@ -58,6 +63,7 @@ const PlantsPanelFallback: React.FC = () => (
 interface PlantsCatalogScreenProps {
   onSelectPlant: (plant: Plant) => void;
   onOpenAddCustomPlant: () => void;
+  onPlantInBed?: (plant: Plant) => void;
 }
 
 type PlantsScreenMode = 'catalog' | 'matrix' | 'guilds';
@@ -69,9 +75,18 @@ type SowMethodFilter = 'all' | 'indoor' | 'direct';
 type SowTimingFilter = 'all' | 'early-spring' | 'late-spring' | 'summer' | 'autumn';
 type SortOption = 'name-asc' | 'name-desc' | 'days-asc' | 'days-desc' | 'sow-asc';
 
-export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSelectPlant, onOpenAddCustomPlant }) => {
+export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
+  onSelectPlant,
+  onOpenAddCustomPlant,
+  onPlantInBed
+}) => {
   const { plants, beds, settings, language } = useGarden();
+  const seedPackets = useSeedInventoryStore((s) => s.packets);
+  const addSeedPacket = useSeedInventoryStore((s) => s.addPacket);
+  const selectedYear = useCropRotationStore((s) => s.selectedYear);
   const comfortPrefs = useComfortPreferences();
+  const [recentVaultIds, setRecentVaultIds] = useState<string[]>([]);
+  const [quickToast, setQuickToast] = useState<string | null>(null);
 
   const [screenMode, setScreenMode] = useState<PlantsScreenMode>('catalog');
   const handleScreenModeTabKeyDown = useTablistNavigation(
@@ -126,21 +141,52 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
         isSowOrPlantNow: boolean;
         isInGarden: boolean;
         isEasy: boolean;
+        usablePackets: number;
+        expiredPackets: number;
       }
     >();
 
     for (const plant of plants) {
       const timeline = PlantingCalendar.calculateTimeline(plant, springFrostDate, todayParts.year, 'none');
       const activity = getMonthlyPlantActivity(timeline, todayParts.month);
+      const quickStatus = buildPlantCatalogStatus({
+        plant,
+        beds: beds || [],
+        seedPackets,
+        referenceYear: selectedYear,
+        isSowOrPlantNow: activity.isSowOrPlantNow
+      });
       map.set(plant.id, {
         sowingWindowLabel: formatShortPlantSowingWindow(timeline, language),
         isSowOrPlantNow: activity.isSowOrPlantNow,
         isInGarden: plantedPlantIds.has(plant.id),
-        isEasy: isEasyNordicCrop(plant)
+        isEasy: isEasyNordicCrop(plant),
+        usablePackets: quickStatus.usablePackets,
+        expiredPackets: quickStatus.expiredPackets
       });
     }
     return map;
-  }, [plants, settings?.springFrostDate, todayParts.year, todayParts.month, language, plantedPlantIds]);
+  }, [plants, beds, seedPackets, selectedYear, settings?.springFrostDate, todayParts.year, todayParts.month, language, plantedPlantIds]);
+
+  const handleQuickAddToVault = (plant: Plant) => {
+    const draft = buildQuickSeedPacketDraft(plant, todayParts.year);
+    addSeedPacket(draft);
+    const label = language === 'en' && plant.nameEn ? plant.nameEn : plant.name;
+    setRecentVaultIds((prev) => (prev.includes(plant.id) ? prev : [...prev, plant.id]));
+    setQuickToast(
+      language === 'en'
+        ? `Added ${label} to Seed Vault (1 packet).`
+        : `Lisatud ${formatEtCount(1, 'pakk', 'pakki')} (${label}) seemnevarusse.`
+    );
+    window.setTimeout(() => {
+      setRecentVaultIds((prev) => prev.filter((id) => id !== plant.id));
+    }, 2400);
+    window.setTimeout(() => {
+      setQuickToast((current) =>
+        current && current.includes(label) ? null : current
+      );
+    }, 3600);
+  };
 
   const intentCounts = useMemo(() => {
     let sowNow = 0;
@@ -329,6 +375,32 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
 
   return (
     <div className="flex flex-col gap-3.5 sm:gap-5 p-3 sm:p-6 max-w-7xl mx-auto w-full">
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className={quickToast ? undefined : 'sr-only'}
+      >
+        {quickToast && (
+          <div
+            data-testid="plants_catalog_feedback_toast"
+            className="p-3 sm:px-4 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs sm:text-sm font-semibold flex items-center justify-between gap-2"
+          >
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <Check size={15} className="shrink-0" aria-hidden="true" />
+              <span className="truncate">{quickToast}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setQuickToast(null)}
+              className="min-h-[44px] px-2.5 rounded-lg border-0 bg-transparent text-xs font-semibold cursor-pointer text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)]"
+            >
+              {language === 'en' ? 'Dismiss' : 'Sulge'}
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Modern Botanical Herbarium Encyclopedia Masthead */}
       <header className="relative overflow-hidden p-3.5 sm:p-5 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3 sm:gap-4 kulv-organic-enter">
         <BotanicalSprigAccent variant="fern" position="top-right" />
@@ -919,14 +991,23 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({ onSele
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
-              {filteredPlants.map((plant) => (
-                <PlantCard
-                  key={plant.id}
-                  plant={plant}
-                  sowingWindowLabel={plantMetaById.get(plant.id)?.sowingWindowLabel}
-                  onClick={() => onSelectPlant(plant)}
-                />
-              ))}
+              {filteredPlants.map((plant) => {
+                const meta = plantMetaById.get(plant.id);
+                return (
+                  <PlantCard
+                    key={plant.id}
+                    plant={plant}
+                    sowingWindowLabel={meta?.sowingWindowLabel}
+                    isSowOrPlantNow={meta?.isSowOrPlantNow}
+                    usablePackets={meta?.usablePackets ?? 0}
+                    expiredPackets={meta?.expiredPackets ?? 0}
+                    justAddedToVault={recentVaultIds.includes(plant.id)}
+                    onQuickAddToBed={onPlantInBed}
+                    onQuickAddToVault={handleQuickAddToVault}
+                    onClick={() => onSelectPlant(plant)}
+                  />
+                );
+              })}
             </div>
           )}
         </>
