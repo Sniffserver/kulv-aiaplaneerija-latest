@@ -17,6 +17,8 @@ import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import { TaskCard } from '../TaskCard';
 import { TaskBulkActionBar } from '../tasks/TaskBulkActionBar';
 import { QuickTaskCaptureBar } from './QuickTaskCaptureBar';
+import { WeatherAutoShiftBanner } from '../calendar/WeatherAutoShiftBanner';
+import type { WeatherAutoShiftBannerState } from '../../logic/weatherTaskAutoShiftEngine';
 import {
   BotanicalBloomBurst,
   BotanicalSprigAccent,
@@ -45,6 +47,9 @@ export interface HomeTodayTasksSectionProps {
     message: string;
     snapshots: TaskBatchSnapshot[];
   } | null;
+  weatherShiftBanner?: WeatherAutoShiftBannerState | null;
+  onUndoWeatherShift?: () => void;
+  onDismissWeatherShift?: () => void;
   calmFocusMode: boolean;
   defaultSprintMinutes: SprintDurationMinutes;
   focusQueue: {
@@ -96,6 +101,9 @@ export const HomeTodayTasksSection: React.FC<HomeTodayTasksSectionProps> = ({
   selectedTaskIds,
   allPendingSelected,
   bulkUndoState,
+  weatherShiftBanner = null,
+  onUndoWeatherShift,
+  onDismissWeatherShift,
   calmFocusMode,
   defaultSprintMinutes,
   focusQueue,
@@ -206,6 +214,16 @@ export const HomeTodayTasksSection: React.FC<HomeTodayTasksSectionProps> = ({
             </button>
           </div>
         </div>
+      )}
+
+      {weatherShiftBanner && onUndoWeatherShift && onDismissWeatherShift && (
+        <WeatherAutoShiftBanner
+          banner={weatherShiftBanner}
+          language={langCode}
+          testIdPrefix="home_weather_autoshift"
+          onUndo={onUndoWeatherShift}
+          onDismiss={onDismissWeatherShift}
+        />
       )}
 
       {!isBulkMode && (

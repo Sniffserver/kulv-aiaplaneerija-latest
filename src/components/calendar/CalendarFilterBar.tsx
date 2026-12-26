@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Calendar as CalendarIcon,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Filter,
   Search,
   Snowflake,
@@ -58,6 +60,8 @@ export const CalendarFilterBar: React.FC<CalendarFilterBarProps> = ({
   springFrostDate,
   autumnFrostDate
 }) => {
+  const [showLegend, setShowLegend] = useState(false);
+
   return (
     <>
       <section
@@ -274,46 +278,68 @@ export const CalendarFilterBar: React.FC<CalendarFilterBarProps> = ({
         </div>
       )}
 
-      {/* Quiet Unboxed Legend & Frost Markers */}
-      <div className="flex flex-wrap justify-between items-center gap-3 px-1 text-xs text-[var(--kulv-text-muted,#5F675A)]">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
-            <span className="w-2.5 h-2.5 rounded-xs bg-[#2E5A36] dark:bg-[#6E9C6B]" aria-hidden="true" />
-            <span>{isEn ? 'Indoor start' : 'Külv toas'}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
-            <span className="w-2.5 h-2.5 rounded-xs bg-[#70856A] dark:bg-[#95AE8D]" aria-hidden="true" />
-            <span>{isEn ? 'Greenhouse' : 'Kasvuhoone'}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
-            <span
-              className="w-2.5 h-2.5 rounded-xs bg-[var(--kulv-primary,#4F6B45)]"
-              aria-hidden="true"
-            />
-            <span>{isEn ? 'Outdoor planting' : 'Avamaale istutus'}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
-            <span
-              className="w-2.5 h-2.5 rounded-xs bg-[var(--kulv-accent,#D97A3D)]"
-              aria-hidden="true"
-            />
-            <span>{isEn ? 'Harvest' : 'Saagikoristus'}</span>
-          </span>
-        </div>
+      {/* Collapsible Legend & Frost Threshold Details (hidden by default for calmer scanning) */}
+      <div className="flex flex-col gap-2 px-1">
+        <button
+          type="button"
+          data-testid="calendar_legend_toggle"
+          aria-expanded={showLegend}
+          onClick={() => setShowLegend((prev) => !prev)}
+          className="self-start min-h-[44px] px-2.5 rounded-lg border border-transparent bg-transparent text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>{isEn ? 'Legend & frost dates' : 'Legend ja külmakuupäevad'}</span>
+          {showLegend ? (
+            <ChevronUp size={14} aria-hidden="true" />
+          ) : (
+            <ChevronDown size={14} aria-hidden="true" />
+          )}
+        </button>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums text-[11px]">
-          <span className="inline-flex items-center gap-1">
-            <Snowflake size={12} className="text-[#2A6F97] dark:text-[#7ECAE0]" aria-hidden="true" />
-            <span className="font-sans">{isEn ? 'Frost-free:' : 'Öökülmavaba:'}</span>
-            <strong className="text-[var(--kulv-text,#2A2E24)]">{springFrostDate}</strong>
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="inline-flex items-center gap-1">
-            <Snowflake size={12} className="text-[var(--kulv-accent,#D97A3D)]" aria-hidden="true" />
-            <span className="font-sans">{isEn ? 'Autumn frost:' : 'Sügiskülm:'}</span>
-            <strong className="text-[var(--kulv-text,#2A2E24)]">{autumnFrostDate}</strong>
-          </span>
-        </div>
+        {showLegend && (
+          <div
+            data-testid="calendar_legend_panel"
+            className="flex flex-wrap justify-between items-center gap-3 text-xs text-[var(--kulv-text-muted,#5F675A)]"
+          >
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#2E5A36] dark:bg-[#6E9C6B]" aria-hidden="true" />
+                <span>{isEn ? 'Indoor start' : 'Külv toas'}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#70856A] dark:bg-[#95AE8D]" aria-hidden="true" />
+                <span>{isEn ? 'Greenhouse' : 'Kasvuhoone'}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
+                <span
+                  className="w-2.5 h-2.5 rounded-xs bg-[var(--kulv-primary,#4F6B45)]"
+                  aria-hidden="true"
+                />
+                <span>{isEn ? 'Outdoor planting' : 'Avamaale istutus'}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kulv-text,#2A2E24)]">
+                <span
+                  className="w-2.5 h-2.5 rounded-xs bg-[var(--kulv-accent,#D97A3D)]"
+                  aria-hidden="true"
+                />
+                <span>{isEn ? 'Harvest' : 'Saagikoristus'}</span>
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums text-[11px]">
+              <span className="inline-flex items-center gap-1">
+                <Snowflake size={12} className="text-[#2A6F97] dark:text-[#7ECAE0]" aria-hidden="true" />
+                <span className="font-sans">{isEn ? 'Frost-free:' : 'Öökülmavaba:'}</span>
+                <strong className="text-[var(--kulv-text,#2A2E24)]">{springFrostDate}</strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1">
+                <Snowflake size={12} className="text-[var(--kulv-accent,#D97A3D)]" aria-hidden="true" />
+                <span className="font-sans">{isEn ? 'Autumn frost:' : 'Sügiskülm:'}</span>
+                <strong className="text-[var(--kulv-text,#2A2E24)]">{autumnFrostDate}</strong>
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

@@ -9,6 +9,7 @@ import { HomeMoreDrawerSection } from '../components/home/HomeMoreDrawerSection'
 import { HomeTodayTasksSection } from '../components/home/HomeTodayTasksSection';
 import { HomeOnboardingChecklist } from '../components/onboarding/HomeOnboardingChecklist';
 import { HomeFirstRunAndSampleCards } from '../components/home/HomeFirstRunAndSampleCards';
+import { useWeatherTaskAutoShift } from '../hooks/useWeatherTaskAutoShift';
 import { ESTONIAN_REGIONS } from '../logic/estonianFrostEngine';
 import {
   resolveEstonianCountyProfile,
@@ -195,6 +196,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     clearAutomationLog,
     startupReconciliation
   } = useGarden();
+
+  const homeDailyForecast = useMemo(() => weather?.dailyForecast || [], [weather?.dailyForecast]);
+  const { weatherShiftBanner, undoWeatherShift, dismissWeatherShiftBanner } = useWeatherTaskAutoShift({
+    tasks,
+    beds,
+    dailyForecast: homeDailyForecast,
+    localNightOffsetC: microclimateProfile?.averageNightOffset ?? 0,
+    completeTasksBatch,
+    rescheduleTask,
+    restoreTasksSnapshot,
+    enabled: !sampleGardenMode
+  });
 
   const [feedbackToast, setFeedbackToast] = useState<{ title: string; subtitle: string } | null>(
     null
@@ -1574,6 +1587,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         selectedTaskIds={selectedTaskIds}
         allPendingSelected={allPendingSelected}
         bulkUndoState={bulkUndoState}
+        weatherShiftBanner={weatherShiftBanner}
+        onUndoWeatherShift={undoWeatherShift}
+        onDismissWeatherShift={dismissWeatherShiftBanner}
         calmFocusMode={calmFocusMode}
         defaultSprintMinutes={comfortPrefs.defaultSprintMinutes}
         focusQueue={focusQueue}

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Bell, BellOff, Calendar, Check, CheckCircle2, Clock, Sprout } from 'lucide-react';
-import type { GardenBed, Task } from '../../types';
+import { Bell, BellOff, Calendar, Check, CheckCircle2, Clock, CloudRain, Snowflake, Sprout } from 'lucide-react';
+import type { DailyForecastItem, GardenBed, Task } from '../../types';
 import {
   formatEstonianTaskDate,
   isValidReminderTime,
@@ -8,10 +8,16 @@ import {
   TASK_REMINDER_QUICK_TIMES,
   type TaskNotificationPermissionState
 } from '../../logic/taskReminders';
+import {
+  WEATHER_FROST_SHIFT_MAX_C,
+  WEATHER_RAIN_SKIP_MM
+} from '../../logic/weatherTaskAutoShiftEngine';
 
 export interface CalendarUpcomingTasksPanelProps {
   tasks: Task[];
   beds: GardenBed[];
+  dailyForecast?: DailyForecastItem[];
+  localNightOffsetC?: number;
   language: 'et' | 'en';
   onToggleTask: (taskId: string) => void;
   onUpdateTaskReminder: (taskId: string, enabled: boolean, time: string | null) => void;
@@ -23,6 +29,8 @@ const FOCUS_RING =
 export const CalendarUpcomingTasksPanel: React.FC<CalendarUpcomingTasksPanelProps> = ({
   tasks,
   beds,
+  dailyForecast = [],
+  localNightOffsetC = 0,
   language,
   onToggleTask,
   onUpdateTaskReminder
@@ -44,6 +52,14 @@ export const CalendarUpcomingTasksPanel: React.FC<CalendarUpcomingTasksPanelProp
     }
     return map;
   }, [beds]);
+
+  const forecastByDate = useMemo(() => {
+    const map = new Map<string, DailyForecastItem>();
+    for (const day of dailyForecast) {
+      if (day?.date) map.set(day.date, day);
+    }
+    return map;
+  }, [dailyForecast]);
 
   const upcomingTasks = useMemo(() => {
     return tasks
@@ -124,6 +140,12 @@ export const CalendarUpcomingTasksPanel: React.FC<CalendarUpcomingTasksPanelProp
             const isPickerOpen = editingReminderTaskId === task.id;
             const feedback =
               permissionFeedback?.taskId === task.id ? permissionFeedback : null;
+            const dayForecast = forecastByDate.get(task.dueDate);
+            const hasRain = Boolean(dayForecast && dayForecast.precipitationSum >= WEATHER_RAIN_SKIP_MM);
+            const nightMinC = dayForecast
+              ? Math.round((dayForecast.tempMin + localNightOffsetC) * 10) / 10
+              : null;
+            const hasFrost = nightMinC !== null && nightMinC <= WEATHER_FROST_SHIFT_MAX_C;
 
             return (
               <li
@@ -163,6 +185,18 @@ export const CalendarUpcomingTasksPanel: React.FC<CalendarUpcomingTasksPanelProp
                           <Sprout size={13} aria-hidden="true" className="text-[var(--kulv-primary,#4F6B45)]" />
                           <span>{resolvedBedName}</span>
                         </span>
+                        {hasFrost && nightMinC !== null && (
+                          <span className="inline-flex items-center gap-1 font-mono tabular-nums font-semibold text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]">
+                            <Snowflake size={12} aria-hidden="true" />
+                            <span>{nightMinC}°C</span>
+                          </span>
+                        )}
+                        {hasRain && dayForecast && (
+                          <span className="inline-flex items-center gap-1 font-mono tabular-nums font-semibold text-[#2A6F97] dark:text-[#7ECAE0]">
+                            <CloudRain size={12} aria-hidden="true" />
+                            <span>{dayForecast.precipitationSum} mm</span>
+                          </span>
+                        )}
                         {task.reminderEnabled && task.reminderTime && (
                           <span
                             data-testid={`calendar_task_reminder_badge_${task.id}`}

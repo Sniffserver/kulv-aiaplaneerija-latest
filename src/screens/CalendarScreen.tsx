@@ -13,6 +13,8 @@ import { CalendarGanttView, type TimelineRowEntry } from '../components/calendar
 import { CalendarCardsView } from '../components/calendar/CalendarCardsView';
 import { useTablistNavigation } from '../hooks/useTablistNavigation';
 import { useSeedInventoryStore } from '../stores/seedInventoryStore';
+import { useWeatherTaskAutoShift } from '../hooks/useWeatherTaskAutoShift';
+import { WeatherAutoShiftBanner } from '../components/calendar/WeatherAutoShiftBanner';
 
 const PlantDetailDialog = lazyWithRetry(() =>
   import('../components/dialogs/PlantDetailDialog').then((m) => ({ default: m.PlantDetailDialog }))
@@ -66,7 +68,10 @@ import {
   Droplets,
   FlaskConical,
   Printer,
-  Repeat
+  Repeat,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { GddEngine } from '../logic/gddEngine';
 import { EmptyState } from '../components/common/EmptyState';
@@ -212,6 +217,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
   const [showForecastDetails, setShowForecastDetails] = useState(false);
   const [inspectingPlant, setInspectingPlant] = useState<Plant | null>(null);
   const [showPrintDialog, setShowPrintDialog] = useState<boolean>(false);
+  const [showSecondaryTools, setShowSecondaryTools] = useState<boolean>(false);
 
   useEffect(() => {
     if (comfortPrefs.calmFocusMode) {
@@ -244,10 +250,30 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
   const nextMonthShort = getMonthLabel(nextMonthNumber, language, 'short');
 
   // Forecast metrics
-  const dailyForecast = weather.dailyForecast || [];
+  const dailyForecast = useMemo(() => weather.dailyForecast || [], [weather.dailyForecast]);
   const lowestNightTemp =
     weather.lowestUpcomingNightTemp ??
     (dailyForecast.length > 0 ? Math.min(...dailyForecast.map((d) => d.tempMin)) : weather.tempMin);
+
+  const localNightOffsetC = microclimateProfile?.averageNightOffset ?? 0;
+
+  // Automatic weather-smart task adjustments with Undo banner (rain skips watering, frost shifts sowing/planting)
+  const { weatherShiftBanner, undoWeatherShift, dismissWeatherShiftBanner } = useWeatherTaskAutoShift({
+    tasks,
+    beds,
+    dailyForecast,
+    localNightOffsetC,
+    completeTasksBatch,
+    rescheduleTask,
+    restoreTasksSnapshot,
+    enabled: !sampleGardenMode
+  });
+
+  const openTasksCount = useMemo(() => tasks.filter((t) => !t.completed).length, [tasks]);
+  const openTodayTasksCount = useMemo(
+    () => tasks.filter((t) => !t.completed && t.dueDate <= tallinnToday.isoDate).length,
+    [tasks, tallinnToday.isoDate]
+  );
   const severeFrostDays = dailyForecast.filter((d) => d.tempMin <= 0);
   const lightFrostDays = dailyForecast.filter((d) => d.tempMin > 0 && d.tempMin <= 3);
   const hasSevereFrost = severeFrostDays.length > 0;
@@ -442,41 +468,86 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
         <BotanicalSprigAccent variant="oat" position="top-right" />
         <div
           className={`relative z-10 grid grid-cols-1 gap-3.5 sm:gap-5 ${
-            comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
+            comfortPrefs.calmFocusMode || !showSecondaryTools ? '' : 'lg:grid-cols-12 lg:items-center'
           }`}
         >
           <div
             className={`min-w-0 flex flex-col gap-2.5 sm:gap-3.5 ${
-              comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'
+              comfortPrefs.calmFocusMode || !showSecondaryTools ? 'w-full' : 'lg:col-span-8'
             }`}
           >
-            <div className="min-w-0">
-              <h1
-                data-testid="calendar_screen_title"
-                className="font-serif-display text-balance text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] m-0"
-              >
-                {language === 'en'
-                  ? 'Nordic Sowing Calendar & 7-Day Forecast'
-                  : 'Põhjamaine külvikalender ja 7 päeva ilm'}
-              </h1>
-              <p className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0 max-w-2xl leading-relaxed">
-                {language === 'en'
-                  ? `Frost-adjusted sowing schedule (last spring frost ${settings.springFrostDate}) with live 7-day frost radar.`
-                  : `Külviajad kevadise öökülmapiiri (${settings.springFrostDate}) ja 7 päeva öökülmaradari järgi.`}
-              </p>
-            </div>
+            <div className="flex flex-wrap items-start justify-between gap-2.5">
+              <div className="min-w-0">
+                <h1
+                  data-testid="calendar_screen_title"
+                  className="font-serif-display text-balance text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--kulv-text,#2A2E24)] m-0"
+                >
+                  {language === 'en'
+                    ? 'Nordic Sowing Calendar & 7-Day Forecast'
+                    : 'Põhjamaine külvikalender ja 7 päeva ilm'}
+                </h1>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+                {/* Clear daily summary shown first before secondary tools */}
+                <p
+                  data-testid="calendar_daily_summary"
+                  className="text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] mt-1 mb-0 max-w-2xl leading-relaxed font-mono tabular-nums"
+                >
+                  {isEn
+                    ? `${openTodayTasksCount} due today · ${openTasksCount} open · ${
+                        hasSevereFrost
+                          ? `Night frost ${lowestNightTemp}°C ahead`
+                          : hasLightFrost
+                            ? `Cool nights (${lowestNightTemp}°C)`
+                            : `Frost-free (${Math.round(totalRain7Days)} mm rain / 7d)`
+                      }`
+                    : `${openTodayTasksCount} täna · ${openTasksCount} avatud · ${
+                        hasSevereFrost
+                          ? `Öökülm ${lowestNightTemp}°C tulekul`
+                          : hasLightFrost
+                            ? `Jahedad ööd (${lowestNightTemp}°C)`
+                            : `Öökülmavaba (${Math.round(totalRain7Days)} mm vihma / 7 p)`
+                      }`}
+                </p>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setShowPrintDialog(true)}
-                data-testid="open_sowing_print_dialog_btn"
-                className="kulv-spring-press min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
+                data-testid="calendar_secondary_tools_toggle"
+                aria-expanded={showSecondaryTools}
+                onClick={() => setShowSecondaryTools((prev) => !prev)}
+                className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Printer size={15} aria-hidden="true" />
-                <span>{language === 'en' ? 'Print Schedule & CSV' : 'Prindi külvikava või CSV'}</span>
+                <SlidersHorizontal size={14} aria-hidden="true" />
+                <span>{isEn ? 'Tools & print' : 'Tööriistad ja print'}</span>
+                {showSecondaryTools ? (
+                  <ChevronUp size={14} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={14} aria-hidden="true" />
+                )}
               </button>
             </div>
+
+            {showSecondaryTools && (
+              <div
+                data-testid="calendar_secondary_tools_panel"
+                className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface-muted,#EFE6D4)]/45 p-2.5"
+              >
+                <span className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                  {language === 'en'
+                    ? `Spring frost threshold: ${settings.springFrostDate} · Autumn: ${settings.autumnFrostDate}`
+                    : `Kevadine öökülmapiir: ${settings.springFrostDate} · Sügis: ${settings.autumnFrostDate}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowPrintDialog(true)}
+                  data-testid="open_sowing_print_dialog_btn"
+                  className="kulv-spring-press min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)]"
+                >
+                  <Printer size={15} aria-hidden="true" />
+                  <span>{language === 'en' ? 'Print Schedule & CSV' : 'Prindi külvikava või CSV'}</span>
+                </button>
+              </div>
+            )}
 
             {/* Calm Segmented View Mode Switcher */}
             <div
@@ -571,37 +642,39 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               </button>
             </div>
 
-            <p
-              data-testid="calendar_mode_helper"
-              className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed"
-            >
-              {viewMode === 'gantt'
-                ? isEn
-                  ? 'See every crop’s indoor start, outdoor sowing, and harvest windows across the whole year.'
-                  : 'Näed ühe pilguga kogu aasta ettekülvi-, istutus- ja saagiaegu.'
-                : viewMode === 'cycles'
+            {showSecondaryTools && (
+              <p
+                data-testid="calendar_mode_helper"
+                className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed"
+              >
+                {viewMode === 'gantt'
                   ? isEn
-                    ? 'Track each individual sowing or planting from planned date to outcome, re-sow separately, and copy plans into next year.'
-                    : 'Jälgi iga konkreetset külvi või istutust plaanist tulemuseni, tee korduskülve eraldi kirjetena ja kopeeri plaan järgmisse aastasse.'
-                  : viewMode === 'weekly'
+                    ? 'See every crop’s indoor start, outdoor sowing, and harvest windows across the whole year.'
+                    : 'Näed ühe pilguga kogu aasta ettekülvi-, istutus- ja saagiaegu.'
+                  : viewMode === 'cycles'
                     ? isEn
-                      ? 'Focus on one week at a time and turn sowing steps into doable tasks.'
-                      : 'Keskendu ühele nädalale korraga ja lisa külvisammud oma tööde hulka.'
-                    : viewMode === 'care'
+                      ? 'Track each individual sowing or planting from planned date to outcome, re-sow separately, and copy plans into next year.'
+                      : 'Jälgi iga konkreetset külvi või istutust plaanist tulemuseni, tee korduskülve eraldi kirjetena ja kopeeri plaan järgmisse aastasse.'
+                    : viewMode === 'weekly'
                       ? isEn
-                        ? 'Manage rain-aware bed watering, four-season Estonian orchard & berry care, and soil pH, compost batches, and organic fertilizers.'
-                        : 'Halda vihmapõhist peenarde kastmist, Eesti viljapuude ja marjapõõsaste aastaringset hooldust ning mulla pH-d, komposti ja maheväetisi.'
-                      : viewMode === 'cards'
+                        ? 'Focus on one week at a time and turn sowing steps into doable tasks.'
+                        : 'Keskendu ühele nädalale korraga ja lisa külvisammud oma tööde hulka.'
+                      : viewMode === 'care'
                         ? isEn
-                          ? 'Browse calm crop cards with exact sowing and transplant dates.'
-                          : 'Sirvi taimekaarte koos täpsete külvi- ja istutuskuupäevadega.'
-                        : isEn
-                          ? 'Check your seed packets and build a simple shopping list for missing varieties.'
-                          : 'Kontrolli oma seemnevaru ja kogu puuduvad sordid ostunimekirja.'}
-            </p>
+                          ? 'Manage rain-aware bed watering, four-season Estonian orchard & berry care, and soil pH, compost batches, and organic fertilizers.'
+                          : 'Halda vihmapõhist peenarde kastmist, Eesti viljapuude ja marjapõõsaste aastaringset hooldust ning mulla pH-d, komposti ja maheväetisi.'
+                        : viewMode === 'cards'
+                          ? isEn
+                            ? 'Browse calm crop cards with exact sowing and transplant dates.'
+                            : 'Sirvi taimekaarte koos täpsete külvi- ja istutuskuupäevadega.'
+                          : isEn
+                            ? 'Check your seed packets and build a simple shopping list for missing varieties.'
+                            : 'Kontrolli oma seemnevaru ja kogu puuduvad sordid ostunimekirja.'}
+              </p>
+            )}
           </div>
 
-          {!comfortPrefs.calmFocusMode && (
+          {!comfortPrefs.calmFocusMode && showSecondaryTools && (
             <div className="lg:col-span-4 w-full">
               <HerbariumPlateFrame
                 plateId="sowingAlmanac"
@@ -614,6 +687,17 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
           )}
         </div>
       </header>
+
+      {/* Weather-Smart Auto-Reschedule Undo Banner */}
+      {weatherShiftBanner && (
+        <WeatherAutoShiftBanner
+          banner={weatherShiftBanner}
+          language={isEn ? 'en' : 'et'}
+          testIdPrefix="calendar_weather_autoshift"
+          onUndo={undoWeatherShift}
+          onDismiss={dismissWeatherShiftBanner}
+        />
+      )}
 
       {/* CALM WEATHER & FROST RADAR SUMMARY + EXPANDABLE 7-DAY DRAWER */}
       <CalendarWeatherRadarSection
@@ -641,6 +725,8 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
         <CalendarUpcomingTasksPanel
           tasks={tasks}
           beds={beds}
+          dailyForecast={dailyForecast}
+          localNightOffsetC={localNightOffsetC}
           language={isEn ? 'en' : 'et'}
           onToggleTask={toggleTask}
           onUpdateTaskReminder={updateTaskReminder}
