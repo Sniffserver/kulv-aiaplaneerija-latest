@@ -211,7 +211,7 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
                 data-testid="harvest_plant_select"
                 value={plantId}
                 onChange={(e) => setPlantId(e.target.value)}
-                className="flex-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[44px] sm:min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                className="flex-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 {bedPlantOptions.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -230,7 +230,7 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
               data-testid="harvest_date_input"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] min-h-[44px] sm:min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             />
           </label>
 
@@ -293,7 +293,7 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
                           setSeedPacketId(opt.seedPacketId || null);
                         }
                       }}
-                      className={`kulv-spring-press inline-flex items-center gap-1 min-h-[44px] sm:min-h-[36px] px-3 rounded-lg border text-xs whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                      className={`kulv-spring-press inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg border text-xs whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                         active
                           ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                           : opt.source === 'bed'
@@ -325,7 +325,7 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
                   ? 'Other variety (e.g. Valve, Malle F1)...'
                   : 'Muu sort (nt Valve, Malle F1)...'
               }
-              className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[44px] sm:min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             />
           </div>
 
@@ -342,7 +342,7 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
                   data-testid="harvest_quantity_input"
                   value={quantityStr}
                   onChange={(e) => setQuantityStr(e.target.value)}
-                  className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] min-h-[44px] sm:min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 />
               </label>
               <label className="w-24 flex flex-col gap-1 text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)]">
@@ -351,7 +351,7 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
                   data-testid="harvest_unit_select"
                   value={unit}
                   onChange={(e) => setUnit(e.target.value as 'kg' | 'g' | 'tk')}
-                  className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[44px] sm:min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   <option value="kg">kg</option>
                   <option value="g">g</option>
@@ -365,7 +365,7 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
                   key={delta}
                   type="button"
                   onClick={() => handleQuickAdd(delta)}
-                  className="kulv-spring-press flex-1 min-h-[44px] sm:min-h-[34px] px-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 text-xs sm:text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  className="kulv-spring-press flex-1 min-h-[44px] px-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 text-xs sm:text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 >
                   +{delta}
                 </button>
@@ -380,7 +380,7 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
               data-testid="harvest_quality_select"
               value={quality}
               onChange={(e) => setQuality(e.target.value as HarvestQuality)}
-              className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[44px] sm:min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               {QUALITY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -415,7 +415,7 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
                     aria-pressed={active}
                     data-testid={`bed_harvest_grow_again_${opt.value}`}
                     onClick={() => setGrowAgain(active ? null : opt.value)}
-                    className={`kulv-spring-press min-h-[44px] sm:min-h-[36px] px-2 rounded-lg border text-xs sm:text-[11px] font-semibold cursor-pointer truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                    className={`kulv-spring-press min-h-[44px] px-2 rounded-lg border text-xs sm:text-[11px] font-semibold cursor-pointer truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                       active
                         ? opt.value === 'no'
                           ? 'border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] font-bold'
@@ -446,7 +446,7 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
                 data-testid="harvest_weight_kg_input"
                 value={optionalWeightKgStr}
                 onChange={(e) => setOptionalWeightKgStr(e.target.value)}
-                className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] min-h-[44px] sm:min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               />
             </label>
           )}
@@ -464,7 +464,7 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
                 ? 'e.g. Sweet sun-ripened fruit, no cracking'
                 : 'nt Magusad küpsed viljad, lõhedeta'
             }
-            className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[44px] sm:min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 px-2.5 py-2 text-xs text-[var(--kulv-text,#2A2E24)] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           />
         </label>
 

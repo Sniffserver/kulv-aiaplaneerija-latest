@@ -258,6 +258,10 @@ describe('Round 47 — Seasonal Guides, AI Polish, Seed Vault, Frost/Rotation & 
       </GardenProvider>
     );
 
+    // Season & bed-match filters start collapsed
+    expect(screen.queryByTestId('blog_secondary_filters_panel')).toBeNull();
+    fireEvent.click(screen.getByTestId('blog_secondary_filters_toggle'));
+
     // Filter to winter guides
     fireEvent.click(screen.getByTestId('blog_season_winter'));
     expect(screen.getByText(/Talvine seemneplaan/i)).toBeInTheDocument();

@@ -38,6 +38,7 @@ import { BedConstructionPanel } from './garden/bed-designer/BedConstructionPanel
 import { SeasonalWaveSwitcher } from './garden/bed-designer/SeasonalWaveSwitcher';
 import { BedPlantPickerDock } from './garden/bed-designer/BedPlantPickerDock';
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
+import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import {
   calculateSpecializedBedInsights,
   resolveComposableBed
@@ -155,6 +156,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     }
   }, [initialDesignerTab]);
   const { calmFocusMode } = useComfortPreferences();
+  const isMobile = useIsMobileViewport();
   const [activeWave, setActiveWave] = useState<SeasonWaveFilter>('all');
   const [undoHistory, setUndoHistory] = useState<
     Array<{
@@ -250,6 +252,20 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     plantings: BedPlantingCell[];
     collisions: GridConversionCollision[];
   } | null>(null);
+
+  const activeInspectionKey = inspectingFreeId
+    ? `free:${inspectingFreeId}`
+    : inspectingCell
+      ? `cell:${inspectingCell.x}:${inspectingCell.y}:${inspectingCell.planting.id}`
+      : null;
+
+  // Auto-collapse secondary designer drawers on mobile when inspecting a planted cell or free-placed plant
+  useEffect(() => {
+    if (isMobile && activeInspectionKey) {
+      setShowViewOptions(false);
+      setShowHarmonyDrawer(false);
+    }
+  }, [isMobile, activeInspectionKey]);
 
   const writeWave: SeasonWave | undefined = activeWave === 'all' ? undefined : activeWave;
   const visiblePlantings = useMemo(
@@ -679,7 +695,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         role="tablist"
         aria-label={language === 'en' ? 'Bed Designer modes' : 'Peenrakujundaja režiimid'}
         onKeyDown={handleDesignerModeTabKeyDown}
-        className="grid grid-cols-3 gap-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-1"
+        className="shrink-0 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-1"
       >
         <button
           type="button"
@@ -688,7 +704,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           tabIndex={designerMode === 'layout' ? 0 : -1}
           data-testid="bed_designer_mode_layout"
           onClick={() => handleSelectDesignerMode('layout')}
-          className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors kulv-spring-press ${
+          className={`flex-1 min-w-fit flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors kulv-spring-press ${
             designerMode === 'layout'
               ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] shadow-xs'
               : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -705,7 +721,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           tabIndex={designerMode === 'construction' ? 0 : -1}
           data-testid="bed_designer_mode_construction"
           onClick={() => handleSelectDesignerMode('construction')}
-          className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors kulv-spring-press ${
+          className={`flex-1 min-w-fit flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors kulv-spring-press ${
             designerMode === 'construction'
               ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] shadow-xs'
               : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -722,7 +738,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           tabIndex={designerMode === 'growing' ? 0 : -1}
           data-testid="bed_designer_mode_growing"
           onClick={() => handleSelectDesignerMode('growing')}
-          className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors kulv-spring-press ${
+          className={`flex-1 min-w-fit flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border-none transition-colors kulv-spring-press ${
             designerMode === 'growing'
               ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] shadow-xs'
               : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -853,7 +869,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 aria-pressed={activeMode === 'grid'}
                 data-testid="bed_mode_grid_btn"
                 onClick={() => handleModeSwitch('grid')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors kulv-spring-press ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors kulv-spring-press ${
                   activeMode === 'grid'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -867,7 +883,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 aria-pressed={activeMode === 'free'}
                 data-testid="bed_mode_free_btn"
                 onClick={() => handleModeSwitch('free')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors kulv-spring-press ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors kulv-spring-press ${
                   activeMode === 'free'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -1010,7 +1026,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 type="button"
                 aria-label={language === 'en' ? 'Close harmony breakdown' : 'Sulge koosmõju vaade'}
                 onClick={() => setShowHarmonyDrawer(false)}
-                className="w-9 h-9 flex items-center justify-center border-none bg-transparent cursor-pointer text-[var(--kulv-text-muted,#5F675A)]"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center border-none bg-transparent cursor-pointer text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <X size={15} aria-hidden="true" />
               </button>
@@ -1264,19 +1280,20 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 ↕ {bed.width} m
               </div>
 
-              <div className="relative flex-1">
+              <div className="relative flex-1 min-w-0 overflow-x-auto pb-1">
                 <div
                   role="grid"
                   aria-label={language === 'en' ? `${bed.name} planting grid` : `${bed.name} istutusruudustik`}
                   style={{
                     width: '100%',
+                    minWidth: 'fit-content',
                     backgroundColor: isDarkMode ? '#2B211A' : '#5A4638',
                     border: '4px solid #79634F',
                     boxShadow: 'inset 0 0 0 2px #433226, inset 0 2px 8px rgba(0,0,0,0.25)',
                     borderRadius: '12px',
                     padding: '10px',
                     display: 'grid',
-                    gridTemplateColumns: `repeat(${cols}, 1fr)`,
+                    gridTemplateColumns: `repeat(${cols}, minmax(44px, 1fr))`,
                     gap: '8px',
                     minHeight: '150px'
                   }}
@@ -1865,6 +1882,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
             setSelectedVarietyName(varietyName);
             setSelectedSeedPacketId(seedPacketId || null);
           }}
+          autoCollapseTrigger={activeInspectionKey}
         />
       )}
       </div>

@@ -139,7 +139,7 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
           <button
             type="button"
             onClick={handleSavePlan}
-            className="kulv-spring-press inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg border-0 bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] font-bold text-xs cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            className="kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg border-0 bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] font-bold text-xs cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             {savedBanner ? <Check size={14} aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}
             <span>
@@ -169,7 +169,7 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => handleTemplateChange(key)}
-                className={`kulv-spring-press px-3 py-1.5 min-h-[36px] rounded-lg text-[11px] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                className={`kulv-spring-press px-3 py-1.5 min-h-[44px] rounded-lg text-[11px] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                   isSelected
                     ? 'border-2 border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold'
                     : 'border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] font-medium'
@@ -260,7 +260,7 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
                     type="button"
                     aria-pressed={isFamilyActive}
                     onClick={() => handleYearFamilyToggle(activeYearPlan.yearOffset, fam)}
-                    className={`kulv-spring-press px-2.5 py-1.5 min-h-[38px] rounded-lg text-[11px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                    className={`kulv-spring-press px-2.5 py-1.5 min-h-[44px] rounded-lg text-[11px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                       isFamilyActive
                         ? 'font-bold'
                         : 'border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium'
@@ -301,7 +301,7 @@ export const BedRotationCycleEditor: React.FC<BedRotationCycleEditorProps> = ({ 
                 type="text"
                 value={activeYearPlan.soilTreatmentEt}
                 onChange={(e) => handleSoilTreatmentChange(activeYearPlan.yearOffset, e.target.value)}
-                className="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] text-xs bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                className="w-full min-h-[44px] px-2.5 py-1.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] text-xs bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                 aria-label="Mulla töötlus"
               />
             </div>

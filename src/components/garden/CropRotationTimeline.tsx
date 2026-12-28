@@ -238,7 +238,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
             type="button"
             onClick={() => setShowPrintDialog(true)}
             data-testid="open_timeline_print_dialog_btn"
-            className="kulv-spring-press inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            className="kulv-spring-press inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             <Printer size={15} aria-hidden="true" />
             <span>{language === 'en' ? 'Print Schedule & CSV' : 'Külvikava eksport ja print'}</span>
@@ -247,14 +247,14 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
             type="button"
             onClick={resetToDemoHistory}
             title={language === 'en' ? 'Restore authentic multi-year demo history' : 'Taasta näidisajalugu'}
-            className="kulv-spring-press px-3 py-2 min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-medium text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            className="kulv-spring-press px-3 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-medium text-[var(--kulv-text,#2A2E24)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             {language === 'en' ? 'Reset Demo' : 'Algseadista näidis'}
           </button>
           <button
             type="button"
             onClick={toggleShowWarnings}
-            className={`kulv-spring-press px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+            className={`kulv-spring-press px-3.5 py-2 min-h-[44px] rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
               showWarnings
                 ? 'border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                 : 'border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#252A22)] hover:border-[var(--kulv-primary,#4F6B45)]'
@@ -283,7 +283,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
             value={selectedRegion}
             onChange={(e) => setSelectedRegion(e.target.value as EstonianRegionId)}
             aria-label={language === 'en' ? 'Estonian Climate Zone' : 'Eesti agrokliima vöönd'}
-            className="px-2.5 py-1.5 min-h-[36px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+            className="px-2.5 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
           >
             {Object.values(ESTONIAN_REGIONS).map((reg) => (
               <option key={reg.id} value={reg.id}>

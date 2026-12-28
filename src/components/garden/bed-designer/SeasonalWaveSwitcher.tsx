@@ -61,7 +61,7 @@ export const SeasonalWaveSwitcher: React.FC<SeasonalWaveSwitcherProps> = ({
                 aria-selected={isActive}
                 data-testid={`wave_tab_${opt.id}`}
                 onClick={() => onSelectWave(opt.id)}
-                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
                   isActive
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -86,7 +86,7 @@ export const SeasonalWaveSwitcher: React.FC<SeasonalWaveSwitcherProps> = ({
               type="button"
               data-testid="wave_undo_btn"
               onClick={onUndo}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw size={13} aria-hidden="true" />
               <span>{language === 'en' ? 'Undo' : 'Võta tagasi'}</span>
@@ -98,7 +98,7 @@ export const SeasonalWaveSwitcher: React.FC<SeasonalWaveSwitcherProps> = ({
               type="button"
               data-testid={`clear_wave_${activeWave}_btn`}
               onClick={() => onClearWave(activeWave)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Trash2 size={13} aria-hidden="true" />
               <span>{language === 'en' ? 'Clear Wave' : 'Tühjenda laine'}</span>

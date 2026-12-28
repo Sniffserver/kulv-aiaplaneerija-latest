@@ -254,7 +254,7 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
                       data-testid="smart_row_pattern_orthogonal"
                       aria-pressed={rowPattern === 'orthogonal'}
                       onClick={() => setRowPattern('orthogonal')}
-                      className={`px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none ${
+                      className={`px-2.5 py-1.5 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none ${
                         rowPattern === 'orthogonal'
                           ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                           : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -267,7 +267,7 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
                       data-testid="smart_row_pattern_staggered"
                       aria-pressed={rowPattern === 'staggered'}
                       onClick={() => setRowPattern('staggered')}
-                      className={`px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none ${
+                      className={`px-2.5 py-1.5 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none ${
                         rowPattern === 'staggered'
                           ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                           : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -287,7 +287,7 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
                       data-testid="smart_row_mode_open"
                       aria-pressed={fillMode === 'open-soil'}
                       onClick={() => setFillMode('open-soil')}
-                      className={`px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none ${
+                      className={`px-2.5 py-1.5 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none ${
                         fillMode === 'open-soil'
                           ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                           : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -300,7 +300,7 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
                       data-testid="smart_row_mode_replace"
                       aria-pressed={fillMode === 'replace-wave'}
                       onClick={() => setFillMode('replace-wave')}
-                      className={`px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none ${
+                      className={`px-2.5 py-1.5 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none ${
                         fillMode === 'replace-wave'
                           ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                           : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -317,7 +317,7 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
                       type="button"
                       data-testid="smart_row_undo_btn"
                       onClick={onUndo}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <RotateCcw size={13} aria-hidden="true" />
                       <span>{language === 'en' ? 'Undo' : 'Võta tagasi'}</span>
@@ -329,7 +329,7 @@ export const BedCapacitySpacingPanel: React.FC<BedCapacitySpacingPanelProps> = (
                     data-testid="smart_row_fill_apply_btn"
                     disabled={rowPreview.addedCount === 0}
                     onClick={handleApplyRowFill}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
                   >
                     <Rows3 size={14} aria-hidden="true" />
                     <span>

@@ -220,7 +220,7 @@ export const BedDetailDrawer: React.FC<BedDetailDrawerProps> = ({
                       : `Soovita põhjamaist istutusplaani peenrale „${currentBed.name}“ (${currentBed.length}×${currentBed.width} m, ${currentBed.calculatedSunHours}h päikest).`;
                   onAskAdvisor({ initialPrompt: prompt, focusBedId: currentBed.id });
                 }}
-                className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
+                className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
               >
                 <Compass size={15} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]" aria-hidden="true" />
                 <span className="hidden sm:inline">{language === 'en' ? 'Ask Advisor' : 'Küsi nõustajalt'}</span>

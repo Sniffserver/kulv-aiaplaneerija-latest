@@ -15,7 +15,10 @@ import {
   ChevronUp,
   History,
   Stethoscope,
-  Camera
+  Camera,
+  SlidersHorizontal,
+  CalendarPlus,
+  CheckCircle2
 } from 'lucide-react';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
@@ -25,7 +28,8 @@ import { ConfirmDeleteDialog } from '../components/dialogs/ConfirmDeleteDialog';
 import { EmptyState } from '../components/common/EmptyState';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { useTablistNavigation } from '../hooks/useTablistNavigation';
-import { getLocalTodayDateStr } from '../logic/dateTime';
+import { addCalendarDays, getLocalTodayDateStr } from '../logic/dateTime';
+import { buildClinicEntryMilestoneKey } from '../logic/guideCropMatchEngine';
 import { JournalEmptyIllustration } from '../components/common/EmptyStateIllustrations';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
 import { BotanicalPlantIcon } from '../components/icons/BotanicalPlantIcon';
@@ -78,6 +82,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
     journal,
     beds,
     plants,
+    tasks = [],
     weather,
     lastUsedBedId,
     addJournalEntry,
@@ -107,7 +112,23 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
   const [selectedPhotoModal, setSelectedPhotoModal] = useState<{ url: string; title: string } | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<JournalEntry | null>(null);
   const [showTimelineDrawer, setShowTimelineDrawer] = useState<boolean>(false);
+  const [showFeedTools, setShowFeedTools] = useState<boolean>(false);
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
+  const [localFollowUpKeys, setLocalFollowUpKeys] = useState<Record<string, boolean>>({});
+
+  const scheduledMilestoneKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const task of tasks) {
+      if (task.milestoneKey) keys.add(task.milestoneKey);
+    }
+    for (const [k, v] of Object.entries(localFollowUpKeys)) {
+      if (v) keys.add(k);
+    }
+    return keys;
+  }, [tasks, localFollowUpKeys]);
+
+  const activeFeedFilterCount =
+    (entryTypeFilter !== 'all' ? 1 : 0) + (selectedCategory !== 'all' ? 1 : 0);
 
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
   const exportToggleRef = useRef<HTMLButtonElement | null>(null);
@@ -516,7 +537,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
           </div>
 
           {!comfortPrefs.calmFocusMode && (
-            <div className="lg:col-span-4 w-full">
+            <div className="hidden sm:block lg:col-span-4 w-full">
               <HerbariumPlateFrame
                 plateId={journalView === 'clinic' ? 'plantClinic' : 'journalFieldbook'}
                 language={isEn ? 'en' : 'et'}
@@ -539,6 +560,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             beds={beds}
             plants={plants}
             journal={journal}
+            tasks={tasks}
             language={isEn ? 'en' : 'et'}
             initialBedId={clinicFocusRequest?.bedId ?? null}
             initialPlantId={clinicFocusRequest?.plantId ?? null}
@@ -564,6 +586,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                 plantId: meta.plantId ?? null,
                 bedId: meta.bedId ?? null,
                 bedName: meta.bedName ?? null,
+                milestoneKey: meta.milestoneKey ?? null,
                 source: 'manual'
               });
             }}
@@ -592,155 +615,182 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
         </Suspense>
       ) : (
         <>
-          {/* Expandable Seasonal Growth & Yield Timeline Drawer (collapsed by default so notes lead immediately) */}
-          <section className="rounded-2xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] overflow-hidden">
+          {/* Calm Feed-First Row: Search + Collapsible Filters & Chart Toggle */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="relative flex-1 min-w-0 sm:max-w-sm">
+              <Search
+                size={15}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--kulv-text-muted,#5F675A)] pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                data-testid="journal_search_input"
+                aria-label={isEn ? 'Search journal entries' : 'Otsi päeviku sissekannetest'}
+                value={searchQuery}
+                placeholder={isEn ? 'Search entries, plants, beds...' : 'Otsi märkmeid, taimi, peenraid...'}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px]"
+              />
+              {searchQuery.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="journal_search_clear_btn"
+                  onClick={() => setSearchQuery('')}
+                  aria-label={isEn ? 'Clear journal search' : 'Tühjenda päeviku otsing'}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl inline-flex items-center justify-center bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                >
+                  <X size={15} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
             <button
               type="button"
-              data-testid="journal_timeline_drawer_toggle"
-              aria-expanded={showTimelineDrawer}
-              onClick={() => setShowTimelineDrawer((prev) => !prev)}
-              className="w-full min-h-[48px] px-3.5 sm:px-4 py-2.5 sm:py-3 bg-transparent border-0 flex items-center justify-between gap-2.5 sm:gap-3 text-left cursor-pointer hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/45 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-            >
-              <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
-                <BarChart3
-                  size={16}
-                  className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
-                  aria-hidden="true"
-                />
-                <span>{isEn ? 'Seasonal Growth & Harvest Chart' : 'Hooaja kasvu ja saagikuse graafik'}</span>
-                <span className="text-xs font-normal text-[var(--kulv-text-muted,#5F675A)] hidden sm:inline">
-                  · {isEn ? 'Tap to expand timeline' : 'Klõpsa graafiku avamiseks'}
-                </span>
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
-                <span>
-                  {showTimelineDrawer
-                    ? isEn
-                      ? 'Hide'
-                      : 'Peida'
-                    : isEn
-                      ? 'Show'
-                      : 'Näita'}
-                </span>
-                {showTimelineDrawer ? (
-                  <ChevronUp size={15} aria-hidden="true" />
-                ) : (
-                  <ChevronDown size={15} aria-hidden="true" />
-                )}
-              </span>
-            </button>
-
-            {showTimelineDrawer && (
-              <div className="px-3 sm:px-4 pb-3.5 sm:pb-4 pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/65">
-                <Suspense fallback={<JournalPanelFallback />}>
-                  <JournalTimelineChart entries={journal} plants={plants} />
-                </Suspense>
-              </div>
-            )}
-          </section>
-
-      {/* Entry Source Filter: All vs User Notes vs Activity Events in Unified Timeline */}
-      <div
-        role="group"
-        aria-label={isEn ? 'Filter by entry origin' : 'Filtreeri kirje päritolu järgi'}
-        data-testid="journal_entry_type_filter_bar"
-        className="flex flex-wrap items-center gap-1.5"
-      >
-        {(
-          [
-            { id: 'all', et: 'Kõik ajajoones', en: 'All timeline', count: entryTypeCounts.all },
-            { id: 'user_note', et: 'Minu märkmed', en: 'My notes', count: entryTypeCounts.user_note },
-            {
-              id: 'activity_event',
-              et: 'Tegevuste sündmused',
-              en: 'Activity events',
-              count: entryTypeCounts.activity_event
-            }
-          ] as const
-        ).map((item) => {
-          const active = entryTypeFilter === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              data-testid={`journal_source_filter_${item.id}`}
-              aria-pressed={active}
-              onClick={() => setEntryTypeFilter(item.id)}
-              className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer transition-colors border inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
-                active
-                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)] font-bold'
-                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] font-medium hover:text-[var(--kulv-text,#2A2E24)]'
+              data-testid="journal_secondary_tools_toggle"
+              aria-expanded={showFeedTools}
+              onClick={() => setShowFeedTools((prev) => !prev)}
+              className={`shrink-0 min-h-[44px] px-3 sm:px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                showFeedTools || activeFeedFilterCount > 0
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
               }`}
             >
-              <span>{isEn ? item.en : item.et}</span>
-              <span className="font-mono text-[11px] tabular-nums">{item.count}</span>
+              <SlidersHorizontal size={15} aria-hidden="true" />
+              <span>
+                <span className="sm:hidden">{isEn ? 'Filters' : 'Filtrid'}</span>
+                <span className="hidden sm:inline">{isEn ? 'Filters & Chart' : 'Filtrid ja graafik'}</span>
+                {activeFeedFilterCount > 0 ? ` (${activeFeedFilterCount})` : ''}
+              </span>
+              {showFeedTools ? (
+                <ChevronUp size={15} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={15} aria-hidden="true" />
+              )}
             </button>
-          );
-        })}
-      </div>
+          </div>
 
-      {/* Search & Filter Bar */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 mt-1">
-        {/* Category Tabs */}
-        <div
-          role="tablist"
-          aria-label={isEn ? 'Filter journal entries' : 'Päevikukirjete filter'}
-          onKeyDown={handleCategoryTabKeyDown}
-          className="flex flex-wrap gap-1.5"
-        >
-          {categories.map((cat) => {
-            const active = selectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                role="tab"
-                data-testid={`journal_category_tab_${cat.id}`}
-                aria-selected={active}
-                tabIndex={active ? 0 : -1}
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer transition-colors border inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
-                  active
-                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
-                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
-                }`}
-              >
-                <span>{cat.label}</span>
-                <span className="font-mono text-[11px] tabular-nums">{cat.count}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Search Input */}
-        <div className="relative w-full md:max-w-xs">
-          <Search
-            size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--kulv-text-muted,#5F675A)] pointer-events-none"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            data-testid="journal_search_input"
-            aria-label={isEn ? 'Search journal entries' : 'Otsi päeviku sissekannetest'}
-            value={searchQuery}
-            placeholder={isEn ? 'Search entries, plants, beds...' : 'Otsi märkmeid, taimi, peenraid...'}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px]"
-          />
-          {searchQuery.length > 0 && (
-            <button
-              type="button"
-              data-testid="journal_search_clear_btn"
-              onClick={() => setSearchQuery('')}
-              aria-label={isEn ? 'Clear journal search' : 'Tühjenda päeviku otsing'}
-              className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl inline-flex items-center justify-center bg-transparent border-0 text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+          {showFeedTools && (
+            <div
+              data-testid="journal_secondary_tools_panel"
+              className="flex flex-col gap-3 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/75 p-3 sm:p-4"
             >
-              <X size={15} aria-hidden="true" />
-            </button>
+              {/* Expandable Seasonal Growth & Yield Timeline Drawer */}
+              <section className="rounded-xl bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border,#C9BFA9)] overflow-hidden">
+                <button
+                  type="button"
+                  data-testid="journal_timeline_drawer_toggle"
+                  aria-expanded={showTimelineDrawer}
+                  onClick={() => setShowTimelineDrawer((prev) => !prev)}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-transparent border-0 flex items-center justify-between gap-2.5 text-left cursor-pointer hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/45 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                >
+                  <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--kulv-text,#2A2E24)]">
+                    <BarChart3
+                      size={16}
+                      className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{isEn ? 'Seasonal Growth & Harvest Chart' : 'Hooaja kasvu ja saagikuse graafik'}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
+                    <span>
+                      {showTimelineDrawer
+                        ? isEn
+                          ? 'Hide'
+                          : 'Peida'
+                        : isEn
+                          ? 'Show'
+                          : 'Näita'}
+                    </span>
+                    {showTimelineDrawer ? (
+                      <ChevronUp size={15} aria-hidden="true" />
+                    ) : (
+                      <ChevronDown size={15} aria-hidden="true" />
+                    )}
+                  </span>
+                </button>
+
+                {showTimelineDrawer && (
+                  <div className="px-3 sm:px-4 pb-3.5 sm:pb-4 pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/65">
+                    <Suspense fallback={<JournalPanelFallback />}>
+                      <JournalTimelineChart entries={journal} plants={plants} />
+                    </Suspense>
+                  </div>
+                )}
+              </section>
+
+              {/* Entry Source Filter */}
+              <div
+                role="group"
+                aria-label={isEn ? 'Filter by entry origin' : 'Filtreeri kirje päritolu järgi'}
+                data-testid="journal_entry_type_filter_bar"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                {(
+                  [
+                    { id: 'all', et: 'Kõik ajajoones', en: 'All timeline', count: entryTypeCounts.all },
+                    { id: 'user_note', et: 'Minu märkmed', en: 'My notes', count: entryTypeCounts.user_note },
+                    {
+                      id: 'activity_event',
+                      et: 'Tegevuste sündmused',
+                      en: 'Activity events',
+                      count: entryTypeCounts.activity_event
+                    }
+                  ] as const
+                ).map((item) => {
+                  const active = entryTypeFilter === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-testid={`journal_source_filter_${item.id}`}
+                      aria-pressed={active}
+                      onClick={() => setEntryTypeFilter(item.id)}
+                      className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer transition-colors border inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                        active
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)] font-bold'
+                          : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] font-medium hover:text-[var(--kulv-text,#2A2E24)]'
+                      }`}
+                    >
+                      <span>{isEn ? item.en : item.et}</span>
+                      <span className="font-mono text-[11px] tabular-nums">{item.count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Category Tabs */}
+              <div
+                role="tablist"
+                aria-label={isEn ? 'Filter journal entries' : 'Päevikukirjete filter'}
+                onKeyDown={handleCategoryTabKeyDown}
+                className="flex flex-wrap gap-1.5"
+              >
+                {categories.map((cat) => {
+                  const active = selectedCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      role="tab"
+                      data-testid={`journal_category_tab_${cat.id}`}
+                      aria-selected={active}
+                      tabIndex={active ? 0 : -1}
+                      onClick={() => setSelectedCategory(cat.id)}
+                      className={`min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer transition-colors border inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                        active
+                          ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                          : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
+                      }`}
+                    >
+                      <span>{cat.label}</span>
+                      <span className="font-mono text-[11px] tabular-nums">{cat.count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
-        </div>
-      </div>
 
       {/* Journal Entries List */}
       {filteredJournal.length === 0 ? (() => {
@@ -988,6 +1038,51 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                     </button>
                   </div>
                 )}
+                {/* Problem Follow-Up Task Link */}
+                {entry.category === 'problem' && (() => {
+                  const followUpKey = buildClinicEntryMilestoneKey(entry.id);
+                  const isScheduled = scheduledMilestoneKeys.has(followUpKey);
+                  return (
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        data-testid={`journal_schedule_followup_${entry.id}`}
+                        disabled={isScheduled}
+                        onClick={() => {
+                          if (isScheduled) return;
+                          const dueDate = addCalendarDays(getLocalTodayDateStr(weather?.timezone), 3);
+                          const title = isEn
+                            ? `Follow up: ${entry.title}`
+                            : `Järelkontroll: ${entry.title}`;
+                          addTask(title, dueDate, 'general', {
+                            plantId: entry.plantId ?? null,
+                            bedId: entry.bedId ?? null,
+                            bedName: entry.bedName ?? null,
+                            milestoneKey: followUpKey,
+                            source: 'manual'
+                          });
+                          setLocalFollowUpKeys((prev) => ({ ...prev, [followUpKey]: true }));
+                        }}
+                        className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-65 disabled:cursor-default transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                      >
+                        {isScheduled ? (
+                          <CheckCircle2 size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                        ) : (
+                          <CalendarPlus size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                        )}
+                        <span>
+                          {isScheduled
+                            ? isEn
+                              ? 'Follow-up scheduled'
+                              : 'Järelkontroll lisatud'
+                            : isEn
+                              ? 'Schedule 3-day follow-up'
+                              : 'Lisa järelkontroll (+3 päeva)'}
+                        </span>
+                      </button>
+                    </div>
+                  );
+                })()}
               </article>
             );
           })}

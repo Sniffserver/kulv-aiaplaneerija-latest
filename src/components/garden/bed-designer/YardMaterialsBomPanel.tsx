@@ -122,7 +122,7 @@ export const YardMaterialsBomPanel: React.FC<YardMaterialsBomPanelProps> = ({
               data-testid="bom_scope_bed_btn"
               aria-pressed={scope === 'bed'}
               onClick={() => setScope('bed')}
-              className={`px-3 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+              className={`px-3 py-1.5 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                 scope === 'bed'
                   ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -135,7 +135,7 @@ export const YardMaterialsBomPanel: React.FC<YardMaterialsBomPanelProps> = ({
               data-testid="bom_scope_yard_btn"
               aria-pressed={scope === 'yard'}
               onClick={() => setScope('yard')}
-              className={`px-3 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+              className={`px-3 py-1.5 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                 scope === 'yard'
                   ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -150,7 +150,7 @@ export const YardMaterialsBomPanel: React.FC<YardMaterialsBomPanelProps> = ({
             type="button"
             data-testid="bom_copy_list_btn"
             onClick={handleCopyShoppingList}
-            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             {copyState === 'copied' ? (
               <>
@@ -170,7 +170,7 @@ export const YardMaterialsBomPanel: React.FC<YardMaterialsBomPanelProps> = ({
             type="button"
             data-testid="bom_download_csv_btn"
             onClick={handleDownloadCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <Download size={14} aria-hidden="true" />
             <span>{isEn ? 'Download CSV' : 'Laadi CSV'}</span>
@@ -391,7 +391,7 @@ export const YardMaterialsBomPanel: React.FC<YardMaterialsBomPanelProps> = ({
               type="button"
               data-testid="bom_toggle_per_bed_btn"
               onClick={() => setShowPerBed((prev) => !prev)}
-              className="w-full flex items-center justify-between text-xs font-bold text-[var(--kulv-text,#2A2E24)] bg-transparent border-none p-0 cursor-pointer min-h-[44px] sm:min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] rounded-md"
+              className="w-full flex items-center justify-between text-xs font-bold text-[var(--kulv-text,#2A2E24)] bg-transparent border-none p-0 cursor-pointer min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] rounded-md"
             >
               <span>
                 {isEn

@@ -830,13 +830,14 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
 
       {/* Main Layout: Canvas + Right Inspector */}
       <div className="flex flex-col lg:flex-row gap-3 min-h-[420px] lg:min-h-[520px] relative">
-        <div
-          data-testid="yard_canvas_touch_wrapper"
-          className={`flex-1 h-[420px] sm:h-[500px] lg:h-[560px] max-h-[72dvh] rounded-[10px] border-[1.5px] bg-[var(--kulv-workspace,#F5F2EB)] overflow-auto relative touch-none transition-shadow ${
-            drag.isDragOverCanvas
-              ? 'border-[var(--kulv-primary,#4F6B45)] ring-2 ring-[var(--kulv-primary,#4F6B45)]/45'
-              : 'border-[var(--kulv-border,#C9BFA9)]'
-          }`}
+        <div className="relative flex-1 min-w-0">
+          <div
+            data-testid="yard_canvas_touch_wrapper"
+            className={`w-full h-[420px] sm:h-[500px] lg:h-[560px] max-h-[72dvh] rounded-[10px] border-[1.5px] bg-[var(--kulv-workspace,#F5F2EB)] overflow-auto relative touch-none transition-shadow ${
+              drag.isDragOverCanvas
+                ? 'border-[var(--kulv-primary,#4F6B45)] ring-2 ring-[var(--kulv-primary,#4F6B45)]/45'
+                : 'border-[var(--kulv-border,#C9BFA9)]'
+            }`}
           style={{
             cursor: drag.dragPreviewPos ? 'grabbing' : 'default'
           }}
@@ -1030,6 +1031,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
               )}
             </g>
           </svg>
+        </div>
 
           {drag.isDragOverCanvas && drag.dropPreviewWorldPos && (
             <div
@@ -1137,6 +1139,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
             canvasWidth={800}
             canvasHeight={560}
             onPanChange={camera.setPanOffset}
+            selectedEntityId={selection.selectedEntityId}
             language={language === 'en' ? 'en' : 'et'}
           />
         </div>

@@ -222,7 +222,7 @@ export const BedConstructionVisualizer: React.FC<BedConstructionVisualizerProps>
               data-testid="iso_cutaway_toggle_btn"
               aria-pressed={cutaway}
               onClick={() => setCutaway((c) => !c)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] rounded-lg text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[44px] rounded-lg text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 cutaway
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -235,7 +235,7 @@ export const BedConstructionVisualizer: React.FC<BedConstructionVisualizerProps>
               type="button"
               data-testid="iso_rotate_view_btn"
               onClick={() => setYaw(((yaw + 1) % 4) as IsoCameraYaw)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] rounded-lg text-xs font-semibold border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[44px] rounded-lg text-xs font-semibold border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCw size={13} aria-hidden="true" />
               <span className="font-mono tabular-nums">{['NE', 'SE', 'SW', 'NW'][yaw]}</span>

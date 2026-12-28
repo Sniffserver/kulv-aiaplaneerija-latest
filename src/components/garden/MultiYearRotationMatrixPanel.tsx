@@ -579,7 +579,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
             <button
               type="button"
               onClick={onClearFocusedBed}
-              className="min-h-[36px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               {isEn ? 'Show all beds' : 'Näita kõiki peenraid'}
             </button>

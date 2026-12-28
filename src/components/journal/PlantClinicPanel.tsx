@@ -19,7 +19,11 @@ import {
   WifiOff
 } from 'lucide-react';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
-import type { GardenBed, JournalEntry, Plant } from '../../types';
+import type { GardenBed, JournalEntry, Plant, Task } from '../../types';
+import {
+  buildClinicEntryMilestoneKey,
+  buildClinicStepMilestoneKey
+} from '../../logic/guideCropMatchEngine';
 import { getLocalTodayDateStr } from '../../logic/dateTime';
 import type {
   DiagnosisCategory,
@@ -47,6 +51,7 @@ export interface PlantClinicPanelProps {
   beds: GardenBed[];
   plants: Plant[];
   journal: JournalEntry[];
+  tasks?: Task[];
   language: 'et' | 'en';
   onSaveJournalEntry: (
     title: string,
@@ -62,7 +67,12 @@ export interface PlantClinicPanelProps {
     title: string,
     dueDate: string,
     category: 'general' | 'water' | 'feed',
-    meta: { plantId?: string | null; bedId?: string | null; bedName?: string | null }
+    meta: {
+      plantId?: string | null;
+      bedId?: string | null;
+      bedName?: string | null;
+      milestoneKey?: string | null;
+    }
   ) => void;
   onSwitchToJournalFeed?: () => void;
   onOpenPricing?: () => void;
@@ -172,6 +182,7 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
   beds,
   plants,
   journal,
+  tasks = [],
   language,
   onSaveJournalEntry,
   onScheduleTreatmentTask,
@@ -219,6 +230,17 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
 
   const [savedToJournal, setSavedToJournal] = useState<boolean>(false);
   const [scheduledTask, setScheduledTask] = useState<boolean>(false);
+  const [localScheduledKeys, setLocalScheduledKeys] = useState<Record<string, boolean>>({});
+  const scheduledMilestoneKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const task of tasks) {
+      if (task.milestoneKey) keys.add(task.milestoneKey);
+    }
+    for (const [k, v] of Object.entries(localScheduledKeys)) {
+      if (v) keys.add(k);
+    }
+    return keys;
+  }, [tasks, localScheduledKeys]);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : pwaLifecycle.getState().isOnline
   );
@@ -480,13 +502,46 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
       : baseTaskTitle;
     const dueDate = computeDueDateOffset(result.recommendedTask?.dueInDays ?? 1);
     const taskCategory = result.recommendedTask?.category ?? 'general';
+    const milestoneKey = buildClinicStepMilestoneKey(result.conditionName, -1);
 
     onScheduleTreatmentTask(fullTaskTitle, dueDate, taskCategory, {
       plantId: selectedPlantOption?.id || null,
       bedId: selectedBed?.id || null,
-      bedName: selectedBed?.name || null
+      bedName: selectedBed?.name || null,
+      milestoneKey
     });
+    setLocalScheduledKeys((prev) => ({ ...prev, [milestoneKey]: true }));
     setScheduledTask(true);
+  };
+
+  const handleScheduleTreatmentStep = (stepTitle: string, stepIndex: number) => {
+    if (!result) return;
+    const milestoneKey = buildClinicStepMilestoneKey(result.conditionName, stepIndex);
+    if (scheduledMilestoneKeys.has(milestoneKey)) return;
+    const fullTaskTitle = selectedPlantOption ? `${selectedPlantOption.name} — ${stepTitle}` : stepTitle;
+    const dueDate = computeDueDateOffset(stepIndex === 0 ? 1 : Math.min(14, stepIndex + 2));
+    onScheduleTreatmentTask(fullTaskTitle, dueDate, 'general', {
+      plantId: selectedPlantOption?.id || null,
+      bedId: selectedBed?.id || null,
+      bedName: selectedBed?.name || null,
+      milestoneKey
+    });
+    setLocalScheduledKeys((prev) => ({ ...prev, [milestoneKey]: true }));
+  };
+
+  const handleScheduleRecentFollowUp = (entry: JournalEntry) => {
+    const milestoneKey = buildClinicEntryMilestoneKey(entry.id);
+    if (scheduledMilestoneKeys.has(milestoneKey)) return;
+    const taskTitle = isEn
+      ? `Follow up: ${entry.title}`
+      : `Järelkontroll: ${entry.title}`;
+    onScheduleTreatmentTask(taskTitle, computeDueDateOffset(3), 'general', {
+      plantId: entry.plantId || null,
+      bedId: entry.bedId || null,
+      bedName: entry.bedName || null,
+      milestoneKey
+    });
+    setLocalScheduledKeys((prev) => ({ ...prev, [milestoneKey]: true }));
   };
 
   const severityMeta = result ? getSeverityMeta(result.severity, isEn) : null;
@@ -1140,21 +1195,49 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
                     <span>{isEn ? 'Organic & biological care steps' : 'Mahedad hooldus- ja tõrjesammud'}</span>
                   </h4>
                   <ol className="m-0 p-0 list-none divide-y divide-[var(--kulv-border,#C9BFA9)]/60">
-                    {result.organicTreatments.map((step, idx) => (
-                      <li key={idx} className="py-2.5 first:pt-0 last:pb-0">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <span className="text-xs sm:text-[13px] font-bold text-[var(--kulv-text,#2A2E24)]">
-                            {String(idx + 1).padStart(2, '0')}. {step.title}
-                          </span>
-                          <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-primary,#4F6B45)] font-semibold">
-                            {step.timing}
-                          </span>
-                        </div>
-                        <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-1 leading-relaxed">
-                          {step.instructions}
-                        </p>
-                      </li>
-                    ))}
+                    {result.organicTreatments.map((step, idx) => {
+                      const stepKey = buildClinicStepMilestoneKey(result.conditionName, idx);
+                      const isStepScheduled = scheduledMilestoneKeys.has(stepKey);
+                      return (
+                        <li key={idx} className="py-2.5 first:pt-0 last:pb-0 flex flex-col gap-1.5">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <span className="text-xs sm:text-[13px] font-bold text-[var(--kulv-text,#2A2E24)]">
+                              {String(idx + 1).padStart(2, '0')}. {step.title}
+                            </span>
+                            <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-primary,#4F6B45)] font-semibold">
+                              {step.timing}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 leading-relaxed">
+                            {step.instructions}
+                          </p>
+                          <div>
+                            <button
+                              type="button"
+                              data-testid={`clinic_step_schedule_btn_${idx}`}
+                              disabled={isStepScheduled}
+                              onClick={() => handleScheduleTreatmentStep(step.title, idx)}
+                              className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-65 disabled:cursor-default transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                            >
+                              {isStepScheduled ? (
+                                <CheckCircle2 size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                              ) : (
+                                <CalendarPlus size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                              )}
+                              <span>
+                                {isStepScheduled
+                                  ? isEn
+                                    ? 'Task scheduled'
+                                    : 'Töö lisatud'
+                                  : isEn
+                                    ? 'Add step as task'
+                                    : 'Lisa samm ülesandeks'}
+                              </span>
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ol>
                 </div>
               )}
@@ -1374,40 +1457,68 @@ export const PlantClinicPanel: React.FC<PlantClinicPanelProps> = ({
           </div>
 
           <div className="divide-y divide-[var(--kulv-border,#C9BFA9)]/65">
-            {recentProblemEntries.map((entry) => (
-              <div key={entry.id} className="py-3 first:pt-0 last:pb-0 flex items-start gap-3">
-                {entry.photoUrl ? (
-                  <img
-                    src={entry.photoUrl}
-                    alt={entry.title}
-                    referrerPolicy="no-referrer"
-                    className="w-12 h-12 rounded-xl object-cover border border-[var(--kulv-border,#C9BFA9)] shrink-0"
-                  />
-                ) : (
-                  <div className="w-12 h-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] flex items-center justify-center text-[var(--kulv-danger-text,#8C1D18)] shrink-0">
-                    <Stethoscope size={18} aria-hidden="true" />
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2 text-xs">
-                    <span className="font-bold text-[var(--kulv-text,#2A2E24)] truncate">
-                      {entry.title}
-                    </span>
-                    <span className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                      · {entry.date}
-                    </span>
-                    {entry.plantName && (
-                      <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
-                        · {entry.plantName}
-                      </span>
+            {recentProblemEntries.map((entry) => {
+              const entryKey = buildClinicEntryMilestoneKey(entry.id);
+              const isScheduled = scheduledMilestoneKeys.has(entryKey);
+              return (
+                <div key={entry.id} className="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start gap-3">
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                    {entry.photoUrl ? (
+                      <img
+                        src={entry.photoUrl}
+                        alt={entry.title}
+                        referrerPolicy="no-referrer"
+                        className="w-12 h-12 rounded-xl object-cover border border-[var(--kulv-border,#C9BFA9)] shrink-0"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] flex items-center justify-center text-[var(--kulv-danger-text,#8C1D18)] shrink-0">
+                        <Stethoscope size={18} aria-hidden="true" />
+                      </div>
                     )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-x-2 text-xs">
+                        <span className="font-bold text-[var(--kulv-text,#2A2E24)] truncate">
+                          {entry.title}
+                        </span>
+                        <span className="font-mono tabular-nums text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                          · {entry.date}
+                        </span>
+                        {entry.plantName && (
+                          <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
+                            · {entry.plantName}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-1 line-clamp-2">
+                        {entry.content}
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-xs text-[var(--kulv-text-muted,#5F675A)] m-0 mt-1 line-clamp-2">
-                    {entry.content}
-                  </p>
+                  <button
+                    type="button"
+                    data-testid={`clinic_recent_schedule_btn_${entry.id}`}
+                    disabled={isScheduled}
+                    onClick={() => handleScheduleRecentFollowUp(entry)}
+                    className="min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#F7F1E8)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] disabled:opacity-65 disabled:cursor-default transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                  >
+                    {isScheduled ? (
+                      <CheckCircle2 size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                    ) : (
+                      <CalendarPlus size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                    )}
+                    <span>
+                      {isScheduled
+                        ? isEn
+                          ? 'Follow-up scheduled'
+                          : 'Järelkontroll lisatud'
+                        : isEn
+                          ? 'Schedule follow-up'
+                          : 'Lisa järelkontroll'}
+                    </span>
+                  </button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

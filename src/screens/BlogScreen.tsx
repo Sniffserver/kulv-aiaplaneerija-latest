@@ -31,7 +31,10 @@ import {
   Printer,
   CalendarPlus,
   Sprout,
-  ExternalLink
+  ExternalLink,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { BotanicalArticleSvgPlate } from '../components/blog/BotanicalArticleSvgPlate';
 import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
@@ -43,6 +46,13 @@ import {
 } from '../data/kulvIllustrations';
 import { clearArticleSeoMetadata, syncArticleSeoMetadata } from '../lib/seoMetadata';
 import { addCalendarDays, getTodayInTimeZone } from '../logic/dateTime';
+import {
+  getGuideCropMatchSummary,
+  getGuideTaskProgress,
+  sortGuidesByGardenRelevance,
+  type GuideCropMatchSummary,
+  type GuideTaskProgress
+} from '../logic/guideCropMatchEngine';
 
 type ReadingMode = 'full' | 'skim';
 type FilterCategory = 'all' | BlogCategory;
@@ -154,10 +164,12 @@ const IllustrationFrame: React.FC<IllustrationFrameProps> = ({
 };
 
 export const BlogScreen: React.FC = () => {
-  const { language, plants = [], addTasksBatch, weather } = useGarden();
+  const { language, plants = [], beds = [], tasks = [], addTasksBatch, weather } = useGarden();
   const comfortPrefs = useComfortPreferences();
   const [selectedCategory, setSelectedCategory] = useState<FilterCategory>('all');
   const [selectedSeason, setSelectedSeason] = useState<FilterSeason>('all');
+  const [onlyMyBedCrops, setOnlyMyBedCrops] = useState<boolean>(false);
+  const [showSecondaryFilters, setShowSecondaryFilters] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeArticle, setActiveArticle] = useState<BlogArticle | null>(null);
   const [readingMode, setReadingMode] = useState<ReadingMode>('full');
@@ -294,13 +306,43 @@ export const BlogScreen: React.FC = () => {
     return counts;
   }, []);
 
+  const cropMatchMap = useMemo(() => {
+    const map = new Map<string, GuideCropMatchSummary>();
+    for (const article of BLOG_ARTICLES) {
+      map.set(article.id, getGuideCropMatchSummary(article, beds, plants, language));
+    }
+    return map;
+  }, [beds, plants, language]);
+
+  const taskProgressMap = useMemo(() => {
+    const map = new Map<string, GuideTaskProgress>();
+    for (const article of BLOG_ARTICLES) {
+      const tips = language === 'en' ? article.tipsAndTricksEn : article.tipsAndTricksEt;
+      map.set(article.id, getGuideTaskProgress(article.id, tips.length, tasks));
+    }
+    return map;
+  }, [tasks, language]);
+
+  const matchingBedsGuideCount = useMemo(() => {
+    let count = 0;
+    for (const summary of cropMatchMap.values()) {
+      if (summary.hasMatches) count += 1;
+    }
+    return count;
+  }, [cropMatchMap]);
+
+  const secondaryFilterCount = (selectedSeason !== 'all' ? 1 : 0) + (onlyMyBedCrops ? 1 : 0);
+
   const filteredArticles = useMemo(() => {
     const normalizedQuery = normalizeEstonianSearch(searchQuery);
-    return BLOG_ARTICLES.filter((article) => {
+    const matches = BLOG_ARTICLES.filter((article) => {
       if (selectedCategory !== 'all' && article.category !== selectedCategory) {
         return false;
       }
       if (selectedSeason !== 'all' && !getArticleSeasons(article).includes(selectedSeason)) {
+        return false;
+      }
+      if (onlyMyBedCrops && !cropMatchMap.get(article.id)?.hasMatches) {
         return false;
       }
       if (normalizedQuery) {
@@ -325,7 +367,8 @@ export const BlogScreen: React.FC = () => {
       }
       return true;
     });
-  }, [selectedCategory, selectedSeason, searchQuery]);
+    return sortGuidesByGardenRelevance(matches, cropMatchMap);
+  }, [selectedCategory, selectedSeason, onlyMyBedCrops, searchQuery, cropMatchMap]);
 
   const folkCount = useMemo(
     () => BLOG_ARTICLES.filter((a) => a.sourceKind === 'folk_wisdom').length,
@@ -347,6 +390,11 @@ export const BlogScreen: React.FC = () => {
     const takeaways = language === 'en' ? activeArticle.keyTakeawaysEn : activeArticle.keyTakeawaysEt;
     const sections = language === 'en' ? activeArticle.sectionsEn : activeArticle.sectionsEt;
     const tips = language === 'en' ? activeArticle.tipsAndTricksEn : activeArticle.tipsAndTricksEt;
+    const activeMatch = cropMatchMap.get(activeArticle.id);
+    const activeTaskProgress = taskProgressMap.get(activeArticle.id);
+    const isChecklistFullyAdded = Boolean(
+      activeTaskProgress?.isFullyAdded || addedTipsArticleIds[activeArticle.id]
+    );
 
     return (
       <div className="flex flex-col gap-3.5 sm:gap-5 p-3 sm:p-6 max-w-4xl mx-auto w-full">
@@ -467,6 +515,32 @@ export const BlogScreen: React.FC = () => {
             <p className="m-0 text-sm sm:text-base text-[var(--kulv-text-muted,#5F675A)] leading-relaxed max-w-prose">
               {language === 'en' ? activeArticle.summaryEn : activeArticle.summaryEt}
             </p>
+
+            {(activeMatch?.hasMatches || (activeTaskProgress && activeTaskProgress.addedCount > 0)) && (
+              <div
+                data-testid="blog_article_live_status"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+              >
+                {activeMatch?.hasMatches && (
+                  <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                    <Sprout size={14} aria-hidden="true" />
+                    <span>
+                      {language === 'en' ? 'In your beds:' : 'Sinu peenardes:'}{' '}
+                      {activeMatch.matchedNames.slice(0, 3).join(', ')}
+                    </span>
+                  </span>
+                )}
+                {activeTaskProgress && activeTaskProgress.addedCount > 0 && (
+                  <span className="inline-flex items-center gap-1 font-mono tabular-nums font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                    <CheckCircle2 size={14} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                    <span>
+                      {activeTaskProgress.addedCount}/{activeTaskProgress.totalCount}{' '}
+                      {language === 'en' ? 'tasks scheduled' : 'tööd lisatud'}
+                    </span>
+                  </span>
+                )}
+              </div>
+            )}
           </header>
 
           {/* Framed Botanical Illustration */}
@@ -603,7 +677,7 @@ export const BlogScreen: React.FC = () => {
               <button
                 type="button"
                 data-testid="blog_add_tips_to_tasks_btn"
-                disabled={Boolean(addedTipsArticleIds[activeArticle.id])}
+                disabled={isChecklistFullyAdded}
                 onClick={() => {
                   const baseDate = getTodayInTimeZone(weather?.timezone);
                   const drafts = tips.map((tip, index) => ({
@@ -624,13 +698,17 @@ export const BlogScreen: React.FC = () => {
               >
                 <CalendarPlus size={14} aria-hidden="true" />
                 <span>
-                  {addedTipsArticleIds[activeArticle.id]
+                  {isChecklistFullyAdded
                     ? language === 'en'
                       ? 'Added to tasks'
                       : 'Töödesse lisatud'
-                    : language === 'en'
-                      ? 'Add checklist to tasks'
-                      : 'Lisa kontrollnimekiri töödesse'}
+                    : activeTaskProgress && activeTaskProgress.addedCount > 0
+                      ? language === 'en'
+                        ? `Add remaining (${activeTaskProgress.addedCount}/${activeTaskProgress.totalCount})`
+                        : `Lisa ülejäänud (${activeTaskProgress.addedCount}/${activeTaskProgress.totalCount})`
+                      : language === 'en'
+                        ? 'Add checklist to tasks'
+                        : 'Lisa kontrollnimekiri töödesse'}
                 </span>
               </button>
             </div>
@@ -932,61 +1010,111 @@ export const BlogScreen: React.FC = () => {
           })}
         </div>
 
-        {/* Search Input */}
-        <div className="inline-flex items-center gap-1.5 bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border-control,#8C826E)] rounded-xl pl-3 pr-1 min-h-[44px] w-full md:w-[300px] shrink-0 focus-within:border-[var(--kulv-focus,#4F6B45)] focus-within:ring-2 focus-within:ring-[var(--kulv-focus,#4F6B45)]">
-          <Search size={16} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
-          <input
-            type="text"
-            data-testid="blog_search_input"
-            aria-label={language === 'en' ? 'Search articles' : 'Otsi artikleid'}
-            placeholder={language === 'en' ? 'Search articles, tips, folk lore...' : 'Otsi artiklit, nippi, rahvatarkust...'}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="border-none bg-transparent min-h-[44px] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] outline-none w-full min-w-0"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              data-testid="blog_search_clear_btn"
-              onClick={() => setSearchQuery('')}
-              aria-label={language === 'en' ? 'Clear search' : 'Tühjenda otsing'}
-              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-            >
-              <X size={14} aria-hidden="true" />
-            </button>
-          )}
+        {/* Search & Secondary Filters Toggle */}
+        <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
+          <div className="inline-flex items-center gap-1.5 bg-[var(--kulv-surface,#FFFDF8)] border border-[var(--kulv-border-control,#8C826E)] rounded-xl pl-3 pr-1 min-h-[44px] flex-1 md:w-[260px] focus-within:border-[var(--kulv-focus,#4F6B45)] focus-within:ring-2 focus-within:ring-[var(--kulv-focus,#4F6B45)]">
+            <Search size={16} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
+            <input
+              type="text"
+              data-testid="blog_search_input"
+              aria-label={language === 'en' ? 'Search articles' : 'Otsi artikleid'}
+              placeholder={language === 'en' ? 'Search articles, tips, folk lore...' : 'Otsi artiklit, nippi, rahvatarkust...'}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="border-none bg-transparent min-h-[44px] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] outline-none w-full min-w-0"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                data-testid="blog_search_clear_btn"
+                onClick={() => setSearchQuery('')}
+                aria-label={language === 'en' ? 'Clear search' : 'Tühjenda otsing'}
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            data-testid="blog_secondary_filters_toggle"
+            aria-expanded={showSecondaryFilters}
+            onClick={() => setShowSecondaryFilters((prev) => !prev)}
+            className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+              showSecondaryFilters || secondaryFilterCount > 0
+                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
+                : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+            }`}
+          >
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            <span>
+              {language === 'en' ? 'Seasons' : 'Hooaeg'}
+              {secondaryFilterCount > 0 ? ` (${secondaryFilterCount})` : ''}
+            </span>
+            {showSecondaryFilters ? (
+              <ChevronUp size={14} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={14} aria-hidden="true" />
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Season Quick-Filter Strip */}
-      <div
-        role="group"
-        aria-label={language === 'en' ? 'Filter articles by Estonian season' : 'Filtreeri juhendeid aastaaja järgi'}
-        className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap pb-1 sm:pb-0 -mx-1 px-1"
-      >
-        {seasons.map((season) => {
-          const isSelected = selectedSeason === season.id;
-          return (
-            <button
-              key={season.id}
-              type="button"
-              data-testid={season.testId}
-              aria-pressed={isSelected}
-              onClick={() => setSelectedSeason(season.id)}
-              className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl text-xs cursor-pointer border whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
-                isSelected
-                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
-                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] font-medium hover:border-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-text,#2A2E24)]'
-              }`}
-            >
-              <span>{language === 'en' ? season.labelEn : season.labelEt}</span>
-              <span aria-hidden="true" className="font-mono tabular-nums text-[11px]">
-                {seasonCounts[season.id]}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Collapsible Season & My-Beds Quick-Filter Strip */}
+      {showSecondaryFilters && (
+        <div
+          data-testid="blog_secondary_filters_panel"
+          className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/80 p-2.5"
+        >
+          <div
+            role="group"
+            aria-label={language === 'en' ? 'Filter articles by Estonian season' : 'Filtreeri juhendeid aastaaja järgi'}
+            className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap"
+          >
+            {seasons.map((season) => {
+              const isSelected = selectedSeason === season.id;
+              return (
+                <button
+                  key={season.id}
+                  type="button"
+                  data-testid={season.testId}
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedSeason(season.id)}
+                  className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl text-xs cursor-pointer border whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                    isSelected
+                      ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] font-bold'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] font-medium hover:border-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-text,#2A2E24)]'
+                  }`}
+                >
+                  <span>{language === 'en' ? season.labelEn : season.labelEt}</span>
+                  <span aria-hidden="true" className="font-mono tabular-nums text-[11px]">
+                    {seasonCounts[season.id]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            data-testid="blog_filter_my_beds"
+            aria-pressed={onlyMyBedCrops}
+            onClick={() => setOnlyMyBedCrops((prev) => !prev)}
+            className={`kulv-spring-press inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl text-xs cursor-pointer border whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+              onlyMyBedCrops
+                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
+                : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] font-medium hover:border-[var(--kulv-primary,#4F6B45)]'
+            }`}
+          >
+            <Sprout size={14} aria-hidden="true" />
+            <span>{language === 'en' ? 'Matching my beds' : 'Sobib minu peenardesse'}</span>
+            <span aria-hidden="true" className="font-mono tabular-nums text-[11px]">
+              {matchingBedsGuideCount}
+            </span>
+          </button>
+        </div>
+      )}
 
       {/* Empty Search Result */}
       {filteredArticles.length === 0 ? (
@@ -1001,6 +1129,7 @@ export const BlogScreen: React.FC = () => {
             onClick={() => {
               setSelectedCategory('all');
               setSelectedSeason('all');
+              setOnlyMyBedCrops(false);
               setSearchQuery('');
             }}
             className="min-h-[44px] px-4 py-2 rounded-lg bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] border-none text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
@@ -1014,6 +1143,8 @@ export const BlogScreen: React.FC = () => {
           {filteredArticles.map((article) => {
             const isFolk = article.sourceKind === 'folk_wisdom';
             const evidence = getArticleEvidenceMeta(article, language);
+            const cropMatch = cropMatchMap.get(article.id);
+            const taskProgress = taskProgressMap.get(article.id);
             return (
               <button
                 key={article.id}
@@ -1064,6 +1195,32 @@ export const BlogScreen: React.FC = () => {
                     <p className="m-0 text-xs sm:text-[13px] leading-relaxed text-[var(--kulv-text-muted,#5F675A)]">
                       {language === 'en' ? article.summaryEn : article.summaryEt}
                     </p>
+
+                    {(cropMatch?.hasMatches || (taskProgress && taskProgress.addedCount > 0)) && (
+                      <div
+                        data-testid={`blog_card_live_status_${article.id}`}
+                        className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] pt-0.5"
+                      >
+                        {cropMatch?.hasMatches && (
+                          <span className="inline-flex items-center gap-1 font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                            <Sprout size={12} aria-hidden="true" />
+                            <span>
+                              {language === 'en' ? 'In your beds:' : 'Peenras:'}{' '}
+                              {cropMatch.matchedNames.slice(0, 2).join(', ')}
+                            </span>
+                          </span>
+                        )}
+                        {taskProgress && taskProgress.addedCount > 0 && (
+                          <span className="inline-flex items-center gap-1 font-mono tabular-nums font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                            <CheckCircle2 size={12} className="text-[var(--kulv-primary,#4F6B45)]" aria-hidden="true" />
+                            <span>
+                              {taskProgress.addedCount}/{taskProgress.totalCount}{' '}
+                              {language === 'en' ? 'tasks' : 'tööd'}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 

@@ -1,6 +1,7 @@
 import React, { useRef, useCallback, useState, useEffect } from 'react';
 import { YardPlan, GardenEntity } from '../../types';
 import { Map, ChevronDown, ChevronUp, Compass } from 'lucide-react';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 
 interface CanvasMinimapProps {
   plan: YardPlan;
@@ -10,6 +11,7 @@ interface CanvasMinimapProps {
   canvasWidth: number;
   canvasHeight: number;
   onPanChange: (newPan: { x: number; y: number }) => void;
+  selectedEntityId?: string | null;
   language?: 'et' | 'en';
 }
 
@@ -26,10 +28,13 @@ export const CanvasMinimap: React.FC<CanvasMinimapProps> = ({
   canvasWidth,
   canvasHeight,
   onPanChange,
+  selectedEntityId = null,
   language = 'et'
 }) => {
+  const isMobile = useIsMobileViewport();
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => isCompactViewport());
   const userToggledRef = useRef(false);
+  const prevSelectionRef = useRef<string | null>(selectedEntityId);
   const [isDragging, setIsDragging] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
@@ -43,6 +48,14 @@ export const CanvasMinimap: React.FC<CanvasMinimapProps> = ({
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // Auto-collapse minimap on mobile whenever a new yard entity is selected
+  useEffect(() => {
+    if (isMobile && selectedEntityId && selectedEntityId !== prevSelectionRef.current) {
+      setIsCollapsed(true);
+    }
+    prevSelectionRef.current = selectedEntityId;
+  }, [isMobile, selectedEntityId]);
 
   // Yard dimensions in metres
   const yardWidthM = Math.max(10, plan.widthM || 20);
@@ -139,7 +152,7 @@ export const CanvasMinimap: React.FC<CanvasMinimapProps> = ({
       onMouseDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
       onTouchMove={(e) => e.stopPropagation()}
-      className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-20 flex flex-col overflow-hidden select-none rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-md transition-all duration-200 motion-reduce:transition-none"
+      className="absolute bottom-[112px] right-3 sm:bottom-[52px] sm:right-4 z-20 flex flex-col overflow-hidden select-none rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-md transition-all duration-200 motion-reduce:transition-none"
     >
       {/* Minimap header */}
       <div

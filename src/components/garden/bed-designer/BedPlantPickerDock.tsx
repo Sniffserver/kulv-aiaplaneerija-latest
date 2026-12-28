@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BedPlantingCell, Plant, SeedPacket } from '../../../types';
 import { CompanionEngine } from '../../../logic/companionEngine';
 import { normalizeEstonianSearch } from '../../../logic/quickJumpEngine';
@@ -7,8 +7,19 @@ import {
   buildVarietyOptionsForPlant,
   getUsableVaultPacketsForPlant
 } from '../../../logic/seedToBedLinker';
+import { useIsMobileViewport } from '../../../hooks/useIsMobileViewport';
 import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
-import { Search, X, CheckCircle, AlertTriangle, Sparkles, Sprout, Package } from 'lucide-react';
+import {
+  Search,
+  X,
+  CheckCircle,
+  AlertTriangle,
+  Sparkles,
+  Sprout,
+  Package,
+  ChevronDown,
+  ChevronUp
+} from 'lucide-react';
 
 export type BedPlantFilterMode = 'all' | 'in_vault' | 'good_here' | 'in_bed' | 'easy';
 
@@ -25,6 +36,7 @@ interface BedPlantPickerDockProps {
   selectedVarietyName?: string | null;
   selectedSeedPacketId?: string | null;
   onSelectVariety?: (varietyName: string | null, seedPacketId?: string | null) => void;
+  autoCollapseTrigger?: string | null;
 }
 
 type PlantBedCompatStatus = 'good' | 'caution' | 'neutral';
@@ -53,12 +65,30 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
   referenceYear,
   selectedVarietyName = null,
   selectedSeedPacketId = null,
-  onSelectVariety
+  onSelectVariety,
+  autoCollapseTrigger = null
 }) => {
   const isEn = language === 'en';
+  const isMobile = useIsMobileViewport();
   const effectiveYear = referenceYear || new Date().getFullYear();
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [filterMode, setFilterMode] = useState<BedPlantFilterMode>('all');
+  const [isMobileCollapsed, setIsMobileCollapsed] = useState<boolean>(false);
+  const prevCollapseTriggerRef = useRef<string | null>(autoCollapseTrigger);
+
+  // Auto-collapse plant picker dock on mobile whenever a planted cell or free-placed plant is selected
+  useEffect(() => {
+    if (
+      isMobile &&
+      autoCollapseTrigger &&
+      autoCollapseTrigger !== prevCollapseTriggerRef.current
+    ) {
+      setIsMobileCollapsed(true);
+    }
+    prevCollapseTriggerRef.current = autoCollapseTrigger;
+  }, [isMobile, autoCollapseTrigger]);
+
+  const showBody = !isMobile || !isMobileCollapsed;
 
   const uniqueBedPlantIds = useMemo(() => {
     const ids = new Set<string>();
@@ -236,22 +266,49 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
       className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-2.5"
     >
       {/* Streamlined Header Row */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
-          <Sprout size={14} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
-          <span>{isEn ? 'Choose a plant' : 'Vali taim'}</span>
-        </div>
-        {selectedPlant && activePlantLabel && (
-          <div
-            data-testid="bed_dock_active_selection"
-            className="text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] truncate max-w-full"
-          >
-            {activePlantLabel}
-            {selectedVarietyName ? ` · ${selectedVarietyName}` : ''} · {selectedPlant.spacingCm} cm
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-0.5 min-w-0">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+            <Sprout size={14} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+            <span>{isEn ? 'Choose a plant' : 'Vali taim'}</span>
           </div>
-        )}
+          {selectedPlant && activePlantLabel && (
+            <div
+              data-testid="bed_dock_active_selection"
+              className="text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] truncate max-w-full"
+            >
+              {activePlantLabel}
+              {selectedVarietyName ? ` · ${selectedVarietyName}` : ''} · {selectedPlant.spacingCm} cm
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          data-testid="bed_plant_picker_toggle"
+          aria-expanded={!isMobileCollapsed}
+          aria-label={
+            isMobileCollapsed
+              ? isEn
+                ? 'Expand plant picker'
+                : 'Ava taimevalija'
+              : isEn
+                ? 'Collapse plant picker'
+                : 'Peida taimevalija'
+          }
+          onClick={() => setIsMobileCollapsed((prev) => !prev)}
+          className="md:hidden inline-flex items-center gap-1 min-h-[44px] min-w-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold text-[var(--kulv-text,#2A2E24)] cursor-pointer shrink-0 whitespace-nowrap kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+        >
+          <span>{isMobileCollapsed ? (isEn ? 'Open' : 'Ava') : isEn ? 'Hide' : 'Peida'}</span>
+          {isMobileCollapsed ? (
+            <ChevronDown size={16} aria-hidden="true" />
+          ) : (
+            <ChevronUp size={16} aria-hidden="true" />
+          )}
+        </button>
       </div>
 
+      {showBody && (
+        <>
       {/* Inline Variety Selector Bar (prioritizes owned Seed Vault packets, then Estonian varieties) */}
       {selectedPlant && onSelectVariety && selectedPlantVarieties.length > 0 && (
         <div
@@ -269,7 +326,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                 type="button"
                 data-testid="bed_dock_variety_clear_btn"
                 onClick={() => onSelectVariety(null, null)}
-                className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none p-0 cursor-pointer underline-offset-2 hover:underline"
+                className="inline-flex items-center min-h-[44px] px-2.5 text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] bg-transparent border-none rounded-lg cursor-pointer underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 {isEn ? 'Use generic crop' : 'Üldine taim'}
               </button>
@@ -297,7 +354,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                       isActive ? null : opt.seedPacketId || null
                     )
                   }
-                  className={`inline-flex items-center gap-1.5 min-h-[38px] px-2.5 rounded-lg border text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                  className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-lg border text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                     isActive
                       ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                       : opt.source === 'vault'
@@ -495,7 +552,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                     key={gp.id}
                     type="button"
                     onClick={() => onSelectPlant(gp)}
-                    className="inline-flex items-center gap-1.5 px-2.5 min-h-[40px] sm:min-h-[34px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-primary-soft,#E2ECE3)]/75 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs sm:text-[11px] font-semibold cursor-pointer hover:bg-[var(--kulv-primary-soft,#E2ECE3)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                    className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-primary-soft,#E2ECE3)]/75 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold cursor-pointer hover:bg-[var(--kulv-primary-soft,#E2ECE3)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
                     <BotanicalPlantIcon plantId={gp.id} plantName={gpLabel} plantIcon={gp.icon} size={15} ariaHidden />
                     <span>{gpLabel}</span>
@@ -519,6 +576,8 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
             </div>
           )}
         </div>
+      )}
+        </>
       )}
     </div>
   );

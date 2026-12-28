@@ -463,7 +463,7 @@ export const BedAgronomyAdvisorPanel: React.FC<BedAgronomyAdvisorPanelProps> = (
                   disabled={isBlocked || isScheduled}
                   data-testid={`schedule_succession_${rec.plant.id}`}
                   onClick={() => handleScheduleSuccession(rec)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-[11px] font-semibold cursor-pointer disabled:opacity-50 shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-[11px] font-semibold cursor-pointer disabled:opacity-50 shrink-0"
                 >
                   {isScheduled ? (
                     <>

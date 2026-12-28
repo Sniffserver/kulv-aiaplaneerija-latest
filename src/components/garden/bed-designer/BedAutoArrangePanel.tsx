@@ -298,7 +298,7 @@ export const BedAutoArrangePanel: React.FC<BedAutoArrangePanelProps> = ({
                   <button
                     type="button"
                     onClick={handleUseCurrentBedCrops}
-                    className="text-xs font-semibold px-2.5 py-1.5 min-h-[36px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                    className="text-xs font-semibold px-2.5 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer"
                   >
                     {language === 'en' ? 'Use current crops' : 'Kasuta peenra taimi'}
                   </button>
@@ -359,7 +359,7 @@ export const BedAutoArrangePanel: React.FC<BedAutoArrangePanelProps> = ({
                       type="button"
                       data-testid="optimizer_add_missing_seeds_btn"
                       onClick={handleAddMissingGuildSeedsToShopping}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] text-xs font-bold cursor-pointer"
                     >
                       <ShoppingBag size={13} aria-hidden="true" />
                       <span>

@@ -327,7 +327,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                   type="button"
                   data-testid={`structure_opt_${opt.id}`}
                   onClick={() => handleStructureChange(opt.id)}
-                  className={`px-2.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-semibold border cursor-pointer text-left transition-colors truncate ${
+                  className={`px-2.5 py-2 min-h-[44px] rounded-lg text-xs font-semibold border cursor-pointer text-left transition-colors truncate ${
                     active
                       ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                       : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -354,7 +354,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                     type="button"
                     data-testid={`method_opt_${opt.id}`}
                     onClick={() => handleMethodChange(opt.id)}
-                    className={`px-2.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-semibold border cursor-pointer transition-colors truncate ${
+                    className={`px-2.5 py-2 min-h-[44px] rounded-lg text-xs font-semibold border cursor-pointer transition-colors truncate ${
                       active
                         ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -381,7 +381,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                       features: { ...spec.features, material: e.target.value as BedMaterial }
                     })
                   }
-                  className="px-2.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+                  className="px-2.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
                 >
                   {MATERIAL_OPTIONS.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -395,7 +395,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                   data-testid="construction_cover_select"
                   value={spec.coverType}
                   onChange={(e) => handleCoverTypeChange(e.target.value as GardenBed['coverType'])}
-                  className="px-2.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+                  className="px-2.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
                 >
                   <option value="none">{isEn ? 'No cover (Open)' : 'Katteta (avamaa)'}</option>
                   <option value="coldFrame">{isEn ? 'Cold Frame lid' : 'Külmraam (kaanega)'}</option>
@@ -406,7 +406,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
             </div>
 
             <div className="flex items-center gap-3 flex-wrap pt-0.5">
-              <label className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[36px] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer">
+              <label className="inline-flex items-center gap-2 min-h-[44px] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={Boolean(spec.features.irrigationEnabled)}
@@ -439,7 +439,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                       }
                     })
                   }
-                  className="w-16 px-2 py-1.5 min-h-[40px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs text-[var(--kulv-text,#2A2E24)]"
+                  className="w-16 px-2 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs text-[var(--kulv-text,#2A2E24)]"
                 />
                 <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">cm</span>
               </div>
@@ -501,7 +501,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                     aria-label={`${isEn ? layer.labelEn : layer.labelEt} cm`}
                     value={layer.thicknessCm}
                     onChange={(e) => updateLayerThickness(layer.id, parseInt(e.target.value, 10) || 2)}
-                    className="w-16 px-2 py-1.5 min-h-[40px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs text-right text-[var(--kulv-text,#2A2E24)]"
+                    className="w-16 px-2 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs text-right text-[var(--kulv-text,#2A2E24)]"
                   />
                   <span className="text-[11px] text-[var(--kulv-text-muted,#5F675A)]">cm</span>
                   {spec.soilLayers.length > 1 && (
@@ -509,7 +509,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                       type="button"
                       onClick={() => removeLayer(layer.id)}
                       aria-label={isEn ? 'Remove layer' : 'Eemalda kiht'}
-                      className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-[var(--kulv-danger-text,#8C1D18)] bg-transparent border-none cursor-pointer"
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-[var(--kulv-danger-text,#8C1D18)] bg-transparent border-none cursor-pointer"
                     >
                       <Trash2 size={14} aria-hidden="true" />
                     </button>
@@ -528,7 +528,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                 key={tpl.type}
                 type="button"
                 onClick={() => addLayer(tpl)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap shrink-0 cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[11px] font-semibold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap shrink-0 cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <Plus size={11} aria-hidden="true" />
                 <span>{isEn ? tpl.labelEn : tpl.labelEt}</span>
@@ -561,7 +561,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs min-h-[44px]"
                   />
                 </label>
                 <label className="text-[11px] flex flex-col gap-1">
@@ -580,7 +580,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs min-h-[44px]"
                   />
                 </label>
                 <label className="text-[11px] flex flex-col gap-1">
@@ -598,7 +598,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs min-h-[44px]"
                   >
                     <option value="lengthwise">{isEn ? 'Lengthwise' : 'Pikisuunas'}</option>
                     <option value="crosswise">{isEn ? 'Crosswise' : 'Ristisuunas'}</option>
@@ -625,7 +625,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         dimensions: { ...spec.dimensions, moundProfile: e.target.value as 'trapezoid' | 'dome' }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs min-h-[44px]"
                   >
                     <option value="trapezoid">{isEn ? 'Trapezoid (flat crown)' : 'Trapets (tasane hari)'}</option>
                     <option value="dome">{isEn ? 'Rounded dome' : 'Kaarjas kühm'}</option>
@@ -681,7 +681,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs min-h-[44px]"
                   >
                     <option value="polycarbonate">{isEn ? 'Twin-wall polycarbonate' : 'Kihtplastik (polükarbonaat)'}</option>
                     <option value="glass">{isEn ? 'Tempered glass' : 'Klaas'}</option>
@@ -753,7 +753,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs min-h-[44px]"
                   >
                     <option value="greenhouse">{isEn ? 'Greenhouse' : 'Kasvuhoone'}</option>
                     <option value="polytunnel">{isEn ? 'Polytunnel' : 'Polütunnel'}</option>
@@ -782,7 +782,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs min-h-[44px]"
                   />
                 </label>
                 <label className="text-[11px] flex flex-col gap-1">
@@ -808,7 +808,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs min-h-[44px]"
                   />
                 </label>
               </div>
@@ -837,7 +837,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs min-h-[44px]"
                   />
                 </label>
                 <label className="text-[11px] flex flex-col gap-1">
@@ -859,7 +859,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs min-h-[44px]"
                   />
                 </label>
                 <label className="text-[11px] flex flex-col gap-1">
@@ -877,7 +877,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs min-h-[44px]"
                   >
                     <option value="south">{isEn ? 'South' : 'Lõuna'}</option>
                     <option value="north">{isEn ? 'North' : 'Põhi'}</option>
@@ -917,7 +917,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs min-h-[44px]"
                   />
                 </label>
                 <label className="text-[11px] flex flex-col gap-1">
@@ -939,7 +939,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs min-h-[44px]"
                   />
                 </label>
                 <label className="text-[11px] flex flex-col gap-1">
@@ -961,7 +961,7 @@ export const BedConstructionPanel: React.FC<BedConstructionPanelProps> = ({
                         }
                       })
                     }
-                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs"
+                    className="px-2 py-1.5 rounded border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs min-h-[44px]"
                   />
                 </label>
               </div>

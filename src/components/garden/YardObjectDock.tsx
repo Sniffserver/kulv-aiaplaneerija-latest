@@ -4,6 +4,7 @@ import { GardenBed, Plant } from '../../types';
 import { CompanionEngine, CompanionRecommendation } from '../../logic/companionEngine';
 import { normalizeEstonianSearch } from '../../logic/quickJumpEngine';
 import { useComfortPreferences } from '../../hooks/useComfortPreferences';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 import { YardPresetArtwork } from './YardPresetArtwork';
 import { formatDimensionsM, formatLocaleNumber, formatLocalizedCount } from '../../i18n/localeFormat';
 import {
@@ -30,6 +31,7 @@ export interface YardObjectDockProps {
   onDragStartPreset?: (e: React.DragEvent, preset: EntityPreset) => void;
   advancedMode?: boolean;
   selectedBed?: GardenBed | null;
+  selectedEntityId?: string | null;
   beds?: GardenBed[];
   plants?: Plant[];
   language?: 'et' | 'en';
@@ -118,11 +120,13 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
   onDragStartPreset,
   advancedMode = false,
   selectedBed = null,
+  selectedEntityId = null,
   beds = [],
   plants = [],
   language = 'et'
 }) => {
   const { calmFocusMode } = useComfortPreferences();
+  const isMobile = useIsMobileViewport();
   const [activeTab, setActiveTab] = useState<TabKey>('growing');
   // Compact single-row quick-add strip by default so the 2D garden map stays immediately above the fold.
   const [isCatalogExpanded, setIsCatalogExpanded] = useState<boolean>(false);
@@ -136,12 +140,23 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
 
   const tabButtonRefs = useRef<Partial<Record<TabKey, HTMLButtonElement | null>>>({});
   const subFilterRefs = useRef<Partial<Record<GrowingFilterKey, HTMLButtonElement | null>>>({});
+  const prevSelectionRef = useRef<string | null>(selectedEntityId ?? selectedBed?.id ?? null);
 
   useEffect(() => {
     if (calmFocusMode) {
       setIsCatalogExpanded(false);
     }
   }, [calmFocusMode]);
+
+  // Auto-collapse dock and expanded catalog on mobile when a yard bed or entity is selected
+  useEffect(() => {
+    const currentSelection = selectedEntityId ?? selectedBed?.id ?? null;
+    if (isMobile && currentSelection && currentSelection !== prevSelectionRef.current) {
+      setIsCollapsed(true);
+      setIsCatalogExpanded(false);
+    }
+    prevSelectionRef.current = currentSelection;
+  }, [isMobile, selectedEntityId, selectedBed?.id]);
 
   // Reset back to unified Plants & Beds tab whenever Advanced Mode is turned off
   useEffect(() => {

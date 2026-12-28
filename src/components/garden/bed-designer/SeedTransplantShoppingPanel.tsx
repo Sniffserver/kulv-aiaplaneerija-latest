@@ -480,7 +480,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                 data-testid="seed_scope_bed_btn"
                 aria-pressed={scope === 'bed'}
                 onClick={() => setScope('bed')}
-                className={`px-2.5 py-1.5 min-h-[38px] sm:min-h-[34px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
+                className={`px-2.5 py-1.5 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
                   scope === 'bed'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -493,7 +493,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                 data-testid="seed_scope_yard_btn"
                 aria-pressed={scope === 'yard'}
                 onClick={() => setScope('yard')}
-                className={`px-2.5 py-1.5 min-h-[38px] sm:min-h-[34px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
+                className={`px-2.5 py-1.5 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
                   scope === 'yard'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -508,7 +508,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
             type="button"
             data-testid="seed_add_packet_btn"
             onClick={() => handleOpenAddPacket()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus size={14} aria-hidden="true" />
             <span>{isEn ? 'Add Packet' : 'Lisa pakk'}</span>
@@ -525,7 +525,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
               data-testid="seed_copy_list_btn"
               disabled={reconciled.items.length === 0 && customItems.length === 0}
               onClick={handleCopyList}
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[44px] sm:min-h-[38px] border-none bg-transparent text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[44px] border-none bg-transparent text-xs font-semibold text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45"
             >
               {copyState === 'copied' ? (
                 <>
@@ -545,7 +545,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
               data-testid="seed_download_csv_btn"
               disabled={viewTab === 'vault' ? packets.length === 0 : reconciled.items.length === 0 && customItems.length === 0}
               onClick={handleDownloadCsv}
-              className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[44px] sm:min-h-[38px] border-none bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45"
+              className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[44px] border-none bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45"
             >
               <Download size={14} aria-hidden="true" />
               <span>CSV</span>
@@ -556,7 +556,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
               data-testid="seed_print_list_btn"
               disabled={reconciled.items.length === 0 && customItems.length === 0 && packets.length === 0}
               onClick={handlePrintShoppingList}
-              className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[44px] sm:min-h-[38px] border-none bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45"
+              className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[44px] border-none bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45"
             >
               <Printer size={14} aria-hidden="true" />
               <span>{isEn ? 'Print' : 'Prindi'}</span>
@@ -589,7 +589,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                 data-testid={`seed_wave_filter_${w}`}
                 aria-pressed={waveFilter === w}
                 onClick={() => setWaveFilter(w)}
-                className={`px-2.5 py-1.5 min-h-[40px] sm:min-h-[36px] rounded-md text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                className={`px-2.5 py-1.5 min-h-[44px] rounded-md text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   waveFilter === w
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)]'
@@ -606,7 +606,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
               data-testid="seed_method_filter_select"
               value={methodFilter}
               onChange={(e) => setMethodFilter(e.target.value as SeedShoppingMethodFilter)}
-              className="px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="px-2.5 py-1.5 min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <option value="all">{isEn ? 'All Methods' : 'Kõik viisid'}</option>
               <option value="indoor_transplant">{isEn ? 'Indoor Starts' : 'Ettekasvatus'}</option>
@@ -626,7 +626,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                   data-testid={`seed_buffer_${pct}`}
                   aria-pressed={bufferPct === pct}
                   onClick={() => setBufferPct(pct)}
-                  className={`px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-mono tabular-nums font-bold border-none cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                  className={`px-2.5 py-1.5 min-h-[44px] text-xs font-mono tabular-nums font-bold border-none cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
                     bufferPct === pct
                       ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                       : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -1033,7 +1033,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                 onClick={() =>
                                   setShoppingQuantity(row.checkKey, Math.max(0, row.plannedBuyUnits - 1))
                                 }
-                                className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                                className="min-w-[44px] min-h-[44px] sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                               >
                                 <Minus size={14} aria-hidden="true" />
                               </button>
@@ -1047,7 +1047,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                 type="button"
                                 aria-label={isEn ? `Increase buy quantity for ${name}` : `Suurenda ostukogust: ${name}`}
                                 onClick={() => setShoppingQuantity(row.checkKey, row.plannedBuyUnits + 1)}
-                                className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                                className="min-w-[44px] min-h-[44px] sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                               >
                                 <Plus size={14} aria-hidden="true" />
                               </button>
@@ -1066,7 +1066,7 @@ export const SeedTransplantShoppingPanel: React.FC<SeedTransplantShoppingPanelPr
                                 const raw = e.target.value;
                                 setShoppingPrice(row.checkKey, raw === '' ? undefined : Number(raw));
                               }}
-                              className="w-20 sm:w-16 min-h-[44px] sm:min-h-[34px] text-right px-2 py-1.5 font-mono tabular-nums rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                              className="w-20 sm:w-16 min-h-[44px] text-right px-2 py-1.5 font-mono tabular-nums rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-xs text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                             />
                           </td>
 

@@ -531,6 +531,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             }}
             advancedMode={Boolean(settings?.advancedMode)}
             selectedBed={activeCanvasBed}
+            selectedEntityId={canvasSelectedEntityId}
             beds={displayedBeds}
             plants={plants}
             language={language}

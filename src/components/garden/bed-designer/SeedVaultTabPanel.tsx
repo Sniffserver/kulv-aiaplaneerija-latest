@@ -243,7 +243,7 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
             value={vaultQuery}
             onChange={(e) => onChangeVaultQuery(e.target.value)}
             placeholder={isEn ? 'Search crop, variety, brand...' : 'Otsi taime, sorti või tootjat...'}
-            className="w-full min-w-0 min-h-[40px] border-none bg-transparent text-base sm:text-xs text-[var(--kulv-text,#2A2E24)] outline-none"
+            className="w-full min-w-0 min-h-[44px] border-none bg-transparent text-base sm:text-xs text-[var(--kulv-text,#2A2E24)] outline-none"
           />
           {vaultQuery.length > 0 && (
             <button
@@ -520,7 +520,7 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
                                       type="button"
                                       data-testid={`vault_choose_bed_${packet.id}_${bed.id}`}
                                       onClick={() => handleChooseBedForPacket(packet, resolvedPlant, bed.id)}
-                                      className={`min-h-[40px] px-3 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/70 bg-[var(--kulv-surface,#FFFDF8)] hover:bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${FOCUS_RING}`}
+                                      className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/70 bg-[var(--kulv-surface,#FFFDF8)] hover:bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)] hover:text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${FOCUS_RING}`}
                                     >
                                       {isGh && <Warehouse size={12} aria-hidden="true" />}
                                       <span>{bed.name}</span>
@@ -533,7 +533,7 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
                                 type="button"
                                 onClick={() => setChoosingBedForPacketId(null)}
                                 aria-label={isEn ? 'Cancel bed selection' : 'Sulge peenra valik'}
-                                className={`min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-md border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer ${FOCUS_RING}`}
+                                className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] cursor-pointer ${FOCUS_RING}`}
                               >
                                 <X size={14} aria-hidden="true" />
                               </button>

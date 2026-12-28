@@ -388,7 +388,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
                 setCustomPoints([]);
                 setGeoError(null);
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                 isDrawingCustom
                   ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -403,7 +403,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
                 type="button"
                 data-testid="geometry_duplicate_bed_btn"
                 onClick={onDuplicateBed}
-                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]"
+                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]"
               >
                 <Copy size={13} aria-hidden="true" />
                 <span>{isEn ? 'Duplicate Bed' : 'Tee koopia'}</span>
@@ -424,7 +424,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
                 type="button"
                 data-testid={`shape_preset_${preset.id}`}
                 onClick={() => handleSelectPreset(preset.id)}
-                className={`px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                className={`px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                   isActive
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -438,7 +438,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
             <button
               type="button"
               onClick={handleConvertToEditablePolygon}
-              className="px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border border-dashed border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-primary,#385A40)] bg-transparent"
+              className="px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border border-dashed border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-primary,#385A40)] bg-transparent"
             >
               {isEn ? 'Convert to editable vertices' : 'Muuda tipupunktideks'}
             </button>
@@ -966,14 +966,14 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
                 step="1"
                 value={Math.round(bed.rotation || 0)}
                 onChange={(e) => handleRotationChange(parseFloat(e.target.value) || 0)}
-                className="w-20 px-2.5 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
+                className="w-20 px-2.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]"
               />
               {[15, 45, 90].map((delta) => (
                 <button
                   key={delta}
                   type="button"
                   onClick={() => handleRotationChange((bed.rotation || 0) + delta)}
-                  className="px-2.5 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold font-mono tabular-nums whitespace-nowrap shrink-0 text-[var(--kulv-text,#2A2E24)] cursor-pointer"
+                  className="px-2.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-bold font-mono tabular-nums whitespace-nowrap shrink-0 text-[var(--kulv-text,#2A2E24)] cursor-pointer"
                 >
                   +{delta}°
                 </button>
@@ -981,7 +981,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
               <button
                 type="button"
                 onClick={() => handleRotationChange(0)}
-                className="px-2.5 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-xs font-semibold font-mono tabular-nums whitespace-nowrap shrink-0 text-[var(--kulv-text-muted,#5F675A)] cursor-pointer"
+                className="px-2.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-xs font-semibold font-mono tabular-nums whitespace-nowrap shrink-0 text-[var(--kulv-text-muted,#5F675A)] cursor-pointer"
               >
                 0°
               </button>
@@ -1003,7 +1003,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
                     type="button"
                     aria-pressed={active}
                     onClick={() => handleToggleAccessSide(side.id)}
-                    className={`py-2 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold border whitespace-nowrap cursor-pointer transition-colors ${
+                    className={`py-2 min-h-[44px] rounded-lg text-xs font-bold border whitespace-nowrap cursor-pointer transition-colors ${
                       active
                         ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                         : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -1092,7 +1092,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
               type="button"
               data-testid="add_compost_core_btn"
               onClick={() => applyCutoutMutation(addBedCutoutHole(geometry, 'circle'))}
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <CircleDot size={13} aria-hidden="true" />
               <span>{isEn ? '+ Compost Core' : '+ Kompostikorv'}</span>
@@ -1102,7 +1102,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
               type="button"
               data-testid="add_walkway_cutout_btn"
               onClick={() => applyCutoutMutation(addBedCutoutHole(geometry, 'rectangle'))}
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Footprints size={13} aria-hidden="true" />
               <span>{isEn ? '+ Walkway Hole' : '+ Astumisava'}</span>
@@ -1113,7 +1113,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
                 type="button"
                 data-testid="undo_cutout_btn"
                 onClick={handleUndoCutout}
-                className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <RotateCcw size={13} aria-hidden="true" />
                 <span>{isEn ? 'Undo' : 'Võta tagasi'}</span>
@@ -1125,7 +1125,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
                 type="button"
                 data-testid="clear_cutouts_btn"
                 onClick={() => applyCutoutMutation(clearAllBedCutoutHoles(geometry))}
-                className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>{isEn ? 'Clear all' : 'Eemalda kõik'}</span>
               </button>
@@ -1204,7 +1204,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
                               );
                             }
                           }}
-                          className="w-16 px-2 py-1.5 min-h-[38px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs font-bold text-[var(--kulv-text,#2A2E24)]"
+                          className="w-16 px-2 py-1.5 min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs font-bold text-[var(--kulv-text,#2A2E24)]"
                         />
                       </label>
                     ) : (
@@ -1226,7 +1226,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
                                 );
                               }
                             }}
-                            className="w-16 px-2 py-1.5 min-h-[38px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs font-bold text-[var(--kulv-text,#2A2E24)]"
+                            className="w-16 px-2 py-1.5 min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs font-bold text-[var(--kulv-text,#2A2E24)]"
                           />
                         </label>
                         <label className="inline-flex items-center gap-1 text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
@@ -1246,7 +1246,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
                                 );
                               }
                             }}
-                            className="w-16 px-2 py-1.5 min-h-[38px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs font-bold text-[var(--kulv-text,#2A2E24)]"
+                            className="w-16 px-2 py-1.5 min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs font-bold text-[var(--kulv-text,#2A2E24)]"
                           />
                         </label>
                       </>
@@ -1270,7 +1270,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
                             );
                           }
                         }}
-                        className="w-16 px-2 py-1.5 min-h-[38px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+                        className="w-16 px-2 py-1.5 min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
                       />
                     </label>
 
@@ -1292,7 +1292,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
                             );
                           }
                         }}
-                        className="w-16 px-2 py-1.5 min-h-[38px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+                        className="w-16 px-2 py-1.5 min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] font-mono tabular-nums text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
                       />
                     </label>
 
@@ -1301,7 +1301,7 @@ export const BedGeometryEditorPanel: React.FC<BedGeometryEditorPanelProps> = ({
                       data-testid={`remove_cutout_btn_${cutout.index}`}
                       aria-label={isEn ? `Remove cutout ${cutout.index + 1}` : `Eemalda siseava ${cutout.index + 1}`}
                       onClick={() => applyCutoutMutation(removeBedCutoutHole(geometry, cutout.index))}
-                      className="inline-flex items-center justify-center p-2 min-h-[38px] min-w-[38px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-danger-text,#8C1D18)] cursor-pointer"
+                      className="inline-flex items-center justify-center p-2 min-h-[44px] min-w-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-danger-text,#8C1D18)] cursor-pointer"
                     >
                       <Trash2 size={14} aria-hidden="true" />
                     </button>

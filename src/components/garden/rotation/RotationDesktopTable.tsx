@@ -131,7 +131,7 @@ export const RotationDesktopTable: React.FC<RotationDesktopTableProps> = ({
                           data-testid={`rotation_toggle_alerts_${bedAudit.bedId}`}
                           aria-expanded={isExpanded}
                           onClick={() => onToggleBedAlerts(bedAudit.bedId)}
-                          className="mt-2 min-h-[34px] px-2 -ml-2 rounded-lg bg-transparent border-none text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] inline-flex items-center gap-1 cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                          className="mt-2 min-h-[44px] px-2 -ml-2 rounded-lg bg-transparent border-none text-xs font-semibold text-[var(--kulv-primary,#4F6B45)] inline-flex items-center gap-1 cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                         >
                           {isExpanded ? (
                             <ChevronUp size={14} aria-hidden="true" />
@@ -245,7 +245,7 @@ export const RotationDesktopTable: React.FC<RotationDesktopTableProps> = ({
                                   type="button"
                                   data-testid={`rotation_plan_next_${bedAudit.bedId}_${plant.id}`}
                                   onClick={() => onPlanNextSeasonCrop(bedAudit, plant)}
-                                  className="min-h-[36px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-primary,#4F6B45)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                                  className="min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-primary,#4F6B45)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                                 >
                                   <BotanicalPlantIcon
                                     plantId={plant.id}
@@ -270,7 +270,7 @@ export const RotationDesktopTable: React.FC<RotationDesktopTableProps> = ({
                           type="button"
                           data-testid={`rotation_edit_history_${bedAudit.bedId}`}
                           onClick={() => onOpenHistoryEditor(bedAudit.bedId)}
-                          className="min-h-[38px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                          className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                         >
                           <History size={13} aria-hidden="true" />
                           <span>{isEn ? 'Edit History' : 'Muuda ajalugu'}</span>
@@ -279,7 +279,7 @@ export const RotationDesktopTable: React.FC<RotationDesktopTableProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenBedDesigner(bedAudit.bedId)}
-                            className="min-h-[36px] px-3 rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                            className="min-h-[44px] px-3 rounded-lg border-none bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                           >
                             <Grid size={13} aria-hidden="true" />
                             <span>{isEn ? 'Design Bed' : 'Kujunda peenar'}</span>
@@ -290,7 +290,7 @@ export const RotationDesktopTable: React.FC<RotationDesktopTableProps> = ({
                             type="button"
                             data-testid={`rotation_ask_advisor_${bedAudit.bedId}`}
                             onClick={() => onAskAdvisor(bedAudit)}
-                            className="min-h-[36px] px-3 rounded-lg border-none bg-transparent text-[var(--kulv-primary,#4F6B45)] hover:underline text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                            className="min-h-[44px] px-3 rounded-lg border-none bg-transparent text-[var(--kulv-primary,#4F6B45)] hover:underline text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                           >
                             <Compass size={13} aria-hidden="true" />
                             <span>{isEn ? 'Ask Advisor' : 'Küsi nõustajalt'}</span>

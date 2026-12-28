@@ -219,6 +219,10 @@ describe('Round 36 — Catalog, Calendar, Journal & Touch Polish', () => {
   it('JournalScreen supports diacritic+bed search, category counts, Escape-dismissable export/lightbox with focus restore, and bilingual delete modal', async () => {
     const { container } = render(<JournalScreen onOpenAddEntry={vi.fn()} />);
 
+    // Secondary filters and timeline chart start collapsed for a calm feed-first view
+    expect(screen.queryByTestId('journal_secondary_tools_panel')).toBeNull();
+    fireEvent.click(screen.getByTestId('journal_secondary_tools_toggle'));
+
     // Category tabs show inline counts
     expect(screen.getByTestId('journal_category_tab_all').textContent).toContain('2');
     expect(screen.getByTestId('journal_category_tab_harvest').textContent).toContain('1');

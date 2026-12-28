@@ -410,7 +410,7 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                         onChange={(e) => setPlantQuery(e.target.value)}
                         placeholder={isEn ? 'Filter plants...' : 'Otsi taime...'}
                         aria-label={isEn ? 'Filter plants' : 'Otsi taime'}
-                        className={`w-full min-h-[40px] pl-8 pr-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] placeholder:text-[var(--kulv-text-muted,#5F675A)] ${FOCUS_RING}`}
+                        className={`w-full min-h-[44px] pl-8 pr-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-sm text-[var(--kulv-text,#2A2E24)] placeholder:text-[var(--kulv-text-muted,#5F675A)] ${FOCUS_RING}`}
                       />
                     </label>
 

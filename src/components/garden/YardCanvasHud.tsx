@@ -169,7 +169,7 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
       {/* Always-visible Ground Distance Scale Bar */}
       <div
         data-testid="canvas_scale_bar"
-        className="pointer-events-none absolute bottom-3 right-3 z-[5] flex items-center gap-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/95 px-2.5 py-1.5 text-[11px] shadow-xs"
+        className="pointer-events-none absolute bottom-[76px] right-3 sm:bottom-3 sm:right-3 z-[5] flex items-center gap-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/95 px-2.5 py-1.5 text-[11px] shadow-xs"
       >
         <div
           style={{ width: `${Math.round(5 * zoom)}px` }}
@@ -312,13 +312,13 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
 
         {selectedEntity && !selectedEntity.locked && (
           <>
-            <div className="w-px h-6 bg-[var(--kulv-border,#C9BFA9)] mx-0.5" aria-hidden="true" />
+            <div className="hidden md:block w-px h-6 bg-[var(--kulv-border,#C9BFA9)] mx-0.5" aria-hidden="true" />
             <button
               type="button"
               onClick={onRotateSelected}
               title={isEn ? 'Rotate 45°' : 'Pööra 45°'}
               aria-label={isEn ? 'Rotate selected' : 'Pööra'}
-              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+              className={`hidden md:inline-flex w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
             >
               <RotateCw size={18} aria-hidden="true" />
             </button>
@@ -329,7 +329,7 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
                 onClick={onDuplicateSelected}
                 title={isEn ? 'Duplicate selected item (Ctrl+D)' : 'Dubleeri valitud objekt (Ctrl+D)'}
                 aria-label={isEn ? 'Duplicate selected' : 'Dubleeri valitud objekt'}
-                className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+                className={`hidden md:inline-flex w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
               >
                 <Copy size={18} aria-hidden="true" />
               </button>
@@ -339,7 +339,7 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
               onClick={onDeleteSelected}
               title={isEn ? 'Delete selected item' : 'Kustuta valitud objekt'}
               aria-label={isEn ? 'Delete selected' : 'Kustuta'}
-              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+              className={`hidden md:inline-flex w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-danger,#B85C33)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-danger-text,#8C1D18)] items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
             >
               <Trash2 size={18} aria-hidden="true" />
             </button>

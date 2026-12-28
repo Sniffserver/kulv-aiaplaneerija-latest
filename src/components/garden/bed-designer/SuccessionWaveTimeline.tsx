@@ -147,7 +147,7 @@ export const SuccessionWaveTimeline: React.FC<SuccessionWaveTimelineProps> = ({
             type="button"
             data-testid="timeline_undo_btn"
             onClick={onUndo}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RotateCcw size={13} aria-hidden="true" />
             <span>{language === 'en' ? 'Undo Plan' : 'Võta tagasi'}</span>
@@ -279,7 +279,7 @@ export const SuccessionWaveTimeline: React.FC<SuccessionWaveTimelineProps> = ({
               type="button"
               aria-pressed={pattern === 'orthogonal'}
               onClick={() => setPattern('orthogonal')}
-              className={`px-2.5 py-1 min-h-[36px] rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none ${
+              className={`px-2.5 py-1 min-h-[44px] rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none ${
                 pattern === 'orthogonal'
                   ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -291,7 +291,7 @@ export const SuccessionWaveTimeline: React.FC<SuccessionWaveTimelineProps> = ({
               type="button"
               aria-pressed={pattern === 'staggered'}
               onClick={() => setPattern('staggered')}
-              className={`px-2.5 py-1 min-h-[36px] rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none ${
+              className={`px-2.5 py-1 min-h-[44px] rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none ${
                 pattern === 'staggered'
                   ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -356,7 +356,7 @@ export const SuccessionWaveTimeline: React.FC<SuccessionWaveTimelineProps> = ({
                     type="button"
                     data-testid={`apply_3wave_preset_${preset.id}`}
                     onClick={() => handleApplyPreset(preset)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {isApplied ? (
                       <>

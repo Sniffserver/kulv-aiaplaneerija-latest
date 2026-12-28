@@ -241,7 +241,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={isEn ? 'Search bed or planted crop...' : 'Otsi peenart või istutatud kultuuri...'}
               aria-label={isEn ? 'Search beds or crops' : 'Otsi peenraid või taimi'}
-              className="w-full pl-8 pr-8 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)]"
+              className="w-full pl-8 pr-8 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs text-[var(--kulv-text,#2A2E24)]"
             />
             {query && (
               <button
@@ -261,7 +261,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
               data-testid="tracker_sort_select"
               value={sort}
               onChange={(e) => setSort(e.target.value as BedTrackerSort)}
-              className="px-2.5 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
+              className="px-2.5 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)]"
             >
               <option value="next_action">{isEn ? 'Sort: Next Action' : 'Järjestus: Järgmine töö'}</option>
               <option value="name">{isEn ? 'Sort: Name' : 'Järjestus: Nimi'}</option>
@@ -280,7 +280,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                 aria-pressed={layoutView === 'cards'}
                 aria-label={isEn ? 'Card view' : 'Kaardivaade'}
                 onClick={() => setLayoutView('cards')}
-                className={`p-2 min-h-[38px] min-w-[38px] rounded-md border-none cursor-pointer flex items-center justify-center kulv-spring-press ${
+                className={`p-2 min-h-[44px] min-w-[44px] rounded-md border-none cursor-pointer flex items-center justify-center kulv-spring-press ${
                   layoutView === 'cards'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -294,7 +294,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                 aria-pressed={layoutView === 'table'}
                 aria-label={isEn ? 'Table view' : 'Tabelivaade'}
                 onClick={() => setLayoutView('table')}
-                className={`p-2 min-h-[38px] min-w-[38px] rounded-md border-none cursor-pointer flex items-center justify-center kulv-spring-press ${
+                className={`p-2 min-h-[44px] min-w-[44px] rounded-md border-none cursor-pointer flex items-center justify-center kulv-spring-press ${
                   layoutView === 'table'
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -308,7 +308,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
               type="button"
               data-testid="tracker_add_bed_btn"
               onClick={onOpenAddBed}
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[42px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer kulv-spring-press"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer kulv-spring-press"
             >
               <Plus size={14} aria-hidden="true" />
               <span>{isEn ? 'New Bed' : 'Uus peenar'}</span>
@@ -332,7 +332,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
               data-testid={`tracker_filter_${tab.id}`}
               aria-pressed={filter === tab.id}
               onClick={() => setFilter(tab.id)}
-              className={`px-3 py-1.5 min-h-[38px] rounded-lg text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer transition-colors kulv-spring-press ${
+              className={`px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer transition-colors kulv-spring-press ${
                 filter === tab.id
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)]'
@@ -367,7 +367,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                 setFilter('all');
                 setQuery('');
               }}
-              className="mt-1 px-3 py-2 min-h-[40px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer kulv-spring-press"
+              className="mt-1 px-3 py-2 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer kulv-spring-press"
             >
               {isEn ? 'Reset filters' : 'Lähtesta filtrid'}
             </button>
@@ -586,7 +586,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                           type="button"
                           data-testid={`tracker_open_rotation_${item.bedId}`}
                           onClick={() => onOpenRotationForBed(item.bedId)}
-                          className="min-h-[32px] px-1.5 bg-transparent border-none text-[var(--kulv-primary,#4F6B45)] font-semibold hover:underline whitespace-nowrap shrink-0 cursor-pointer kulv-spring-press"
+                          className="min-h-[44px] px-1.5 bg-transparent border-none text-[var(--kulv-primary,#4F6B45)] font-semibold hover:underline whitespace-nowrap shrink-0 cursor-pointer kulv-spring-press"
                         >
                           {isEn ? 'Rotation' : 'Külvikord'}
                         </button>
@@ -766,7 +766,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenBedDesigner(item.bedId)}
-                          className="px-2.5 py-1.5 min-h-[40px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold cursor-pointer kulv-spring-press"
+                          className="px-2.5 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-semibold cursor-pointer kulv-spring-press"
                         >
                           {isEn ? 'Open' : 'Ava'}
                         </button>
@@ -775,7 +775,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                             type="button"
                             data-testid={`tracker_table_harvest_${item.bedId}`}
                             onClick={() => onOpenQuickHarvest(item.bedId)}
-                            className="px-2.5 py-1.5 min-h-[40px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-accent-strong,#8F3E14)] text-xs font-semibold cursor-pointer kulv-spring-press"
+                            className="px-2.5 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-accent-strong,#8F3E14)] text-xs font-semibold cursor-pointer kulv-spring-press"
                           >
                             {isEn ? 'Harvest' : 'Saak'}
                           </button>
@@ -785,7 +785,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                             type="button"
                             data-testid={`tracker_table_rotation_${item.bedId}`}
                             onClick={() => onOpenRotationForBed(item.bedId)}
-                            className="px-2.5 py-1.5 min-h-[40px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary,#385A40)] text-xs font-semibold cursor-pointer kulv-spring-press"
+                            className="px-2.5 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary,#385A40)] text-xs font-semibold cursor-pointer kulv-spring-press"
                           >
                             {isEn ? 'Rotation' : 'Külvikord'}
                           </button>
@@ -793,7 +793,7 @@ export const GardenBedTrackerPanel: React.FC<GardenBedTrackerPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => onLocateBedOnMap(item.bedId)}
-                          className="px-2.5 py-1.5 min-h-[40px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer kulv-spring-press"
+                          className="px-2.5 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-bg,#FAF6ED)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold cursor-pointer kulv-spring-press"
                         >
                           {isEn ? 'Map' : 'Kaart'}
                         </button>
