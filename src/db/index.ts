@@ -91,3 +91,11 @@ export function getSqlDb(): SqlDatabase {
   }
   return cachedDb;
 }
+
+export async function closeSqlPool(): Promise<void> {
+  const pool = globalThis._postgresPool;
+  globalThis._postgresPool = undefined;
+  cachedDb = null;
+  if (!pool) return;
+  await pool.end();
+}

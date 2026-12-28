@@ -65,6 +65,7 @@ describe('Firestore Security Rules & Blueprint Invariants', () => {
     expect(blueprint.entities.SharedGardenDoc.properties.familyNote.maxLength).toBe(400);
     expect(rules).toContain('data.familyNote.size() <= 400');
     expect(rules).toContain('data.includeCareChecklist is bool');
+    expect(rules).toContain("'includeHealthLog'");
     expect(rules).toContain('data.allowPlanCopy is bool');
     expect(rules).toContain('data.snapshot.careTasks.size() <= 40');
     expect(rules).toContain("data.snapshot.keys().hasAll(['yardWidthM', 'yardLengthM', 'beds'])");

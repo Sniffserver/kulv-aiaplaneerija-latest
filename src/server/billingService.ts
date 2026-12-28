@@ -973,7 +973,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     if (!warnedMissingEntitlementSecret) {
       warnedMissingEntitlementSecret = true;
       console.warn(
-        '[KÜLV Billing] KULV_ENTITLEMENT_SECRET is missing or too weak in production; using ephemeral 256-bit process secret (Pro tokens reset on server restart).'
+        '[KÜLV Billing] KULV_ENTITLEMENT_SECRET is missing or too weak in production; entitlement signing and verification will fail closed (HTTP 503) until configured.'
       );
     }
   };
@@ -984,10 +984,18 @@ export function createBillingService(config: BillingServiceConfig = {}) {
 
   const getEntitlementSigningSecret = (): string => {
     const env = getEnv();
+    const isProdEnv = env.NODE_ENV === 'production' || Boolean(env.K_SERVICE);
     const configured = env.KULV_ENTITLEMENT_SECRET?.trim();
     warnProductionEntitlementSecretIfNeeded(env);
     if (isValidEntitlementSecret(configured)) {
       return configured;
+    }
+    if (isProdEnv) {
+      throw new BillingServiceError(
+        503,
+        'ENTITLEMENT_SECRET_MISSING',
+        'Billing entitlement signing secret is not configured in production.'
+      );
     }
     return ephemeralEntitlementSecret;
   };

@@ -1,5 +1,5 @@
-# Stage 1: Build the client PWA using Node.js 22 Alpine
-FROM node:22-alpine AS builder
+# Stage 1: Build the client PWA using Node.js 22.24.0 Alpine
+FROM node:22.24.0-alpine AS builder
 
 WORKDIR /app
 
@@ -13,8 +13,8 @@ COPY . .
 # Run production build and generate dist/precache-manifest.json + stamped dist/sw.js
 RUN npm run build
 
-# Stage 2: Minimal unprivileged Node.js 22 production server (serves SPA + /health + /readyz + /api/weather)
-FROM node:22-alpine AS runtime
+# Stage 2: Minimal unprivileged Node.js 22.24.0 production server (serves SPA + /health + /readyz + /api/*)
+FROM node:22.24.0-alpine AS runtime
 
 WORKDIR /app
 
@@ -29,6 +29,8 @@ COPY --from=builder /app/dist ./dist
 COPY server.ts ./server.ts
 COPY firebase-applet-config.json ./firebase-applet-config.json
 COPY src/server ./src/server
+COPY src/db ./src/db
+COPY src/logic/estonianRegions.ts ./src/logic/estonianRegions.ts
 COPY src/types ./src/types
 
 USER node

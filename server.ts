@@ -51,7 +51,7 @@ import {
 } from './src/server/firebaseAdmin.ts';
 import { createFirestoreOrderStore, type BillingOrderStore } from './src/server/orderStore.ts';
 import { createFirestoreQuotaBackend } from './src/server/firestoreQuotaBackend.ts';
-import { getSqlDb, getSqlPoolStats, isCloudSqlConfigured } from './src/db/index.ts';
+import { closeSqlPool, getSqlDb, getSqlPoolStats, isCloudSqlConfigured } from './src/db/index.ts';
 import {
   computeBillingAnalyticsFromRecords,
   createSqlAffiliateMetricsStore,
@@ -2054,6 +2054,10 @@ export function setupGracefulShutdown(
           message: 'Graceful shutdown timed out, forcing exit'
         })
       );
+      if (typeof server.closeAllConnections === 'function') {
+        server.closeAllConnections();
+      }
+      void closeSqlPool().catch(() => {});
       if (!process.env.VITEST && !process.env.JEST_WORKER_ID) {
         process.exit(1);
       }
@@ -2063,6 +2067,16 @@ export function setupGracefulShutdown(
     return new Promise<void>((resolve, reject) => {
       server.close((err) => {
         clearTimeout(forceTimer);
+        const poolCleanup = closeSqlPool().catch((poolErr: unknown) => {
+          console.error(
+            JSON.stringify({
+              timestamp: new Date().toISOString(),
+              level: 'error',
+              message: 'Error closing SQL pool',
+              error: poolErr instanceof Error ? poolErr.message : 'unknown'
+            })
+          );
+        });
         if (err) {
           console.error(
             JSON.stringify({
@@ -2072,17 +2086,20 @@ export function setupGracefulShutdown(
               error: err.message
             })
           );
-          return reject(err);
+          void poolCleanup.finally(() => reject(err));
+          return;
         }
 
-        console.log(
-          JSON.stringify({
-            timestamp: new Date().toISOString(),
-            level: 'info',
-            message: 'Server closed gracefully'
-          })
-        );
-        resolve();
+        void poolCleanup.finally(() => {
+          console.log(
+            JSON.stringify({
+              timestamp: new Date().toISOString(),
+              level: 'info',
+              message: 'Server closed gracefully'
+            })
+          );
+          resolve();
+        });
       });
     });
   };

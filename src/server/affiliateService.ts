@@ -235,7 +235,12 @@ export function createAffiliateService(options: {
       byCategory[category] += 1;
       byMedium[medium] += 1;
       if (durableStore) {
-        void durableStore.recordClick(normalizedId, category, medium);
+        void durableStore.recordClick(normalizedId, category, medium).catch((err: unknown) => {
+          console.warn(
+            '[KÜLV Affiliate] Durable click recording failed:',
+            err instanceof Error ? err.message : 'unknown'
+          );
+        });
       }
     }
 

@@ -661,6 +661,7 @@ service cloud.firestore {
           'regionLabel',
           'familyNote',
           'includeCareChecklist',
+          'includeHealthLog',
           'allowPlanCopy',
           'seasonYear',
           'bedCount',
