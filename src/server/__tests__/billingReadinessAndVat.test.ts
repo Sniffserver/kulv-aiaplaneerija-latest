@@ -98,7 +98,7 @@ describe('Estonian 24% VAT Breakdown & Live Payment Readiness API', () => {
       const montonioSecret = 'MONTONIO_SECRET_VALUE_8822';
       const mcShopId = 'MC_SHOP_ID_7733';
       const mcSecret = 'MC_SECRET_KEY_6644';
-      const entitlementSecret = 'ENTITLEMENT_HMAC_SECRET_5555';
+      const entitlementSecret = 'ENTITLEMENT_HMAC_SECRET_5555_0123456';
       const geminiSecret = 'AIzaSySUPER_SECRET_GEMINI_KEY_12345';
       const weatherSecret = 'OPENWEATHER_SUPER_SECRET_67890';
 

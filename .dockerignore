@@ -13,3 +13,5 @@ test-results/
 npm-audit.json
 .vitest/
 .adsum/
+bun.lock
+bun.lockb

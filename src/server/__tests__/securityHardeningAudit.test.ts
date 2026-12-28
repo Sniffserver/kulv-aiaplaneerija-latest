@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../../server.ts';
 import {
+  BillingServiceError,
   createBillingService,
   isValidEntitlementSecret,
   merchantReferenceParamSchema,
@@ -660,6 +661,40 @@ describe('Security Hardening Regression & PoC Verification', () => {
       expect(cfg.idleTimeoutMillis).toBe(SQL_POOL_IDLE_TIMEOUT_MS);
       expect(cfg.statement_timeout).toBe(SQL_STATEMENT_TIMEOUT_MS);
       expect(cfg.query_timeout).toBe(SQL_STATEMENT_TIMEOUT_MS);
+    });
+
+    it('whitelists BillingServiceError.details keys on POST /api/billing/checkout responses', async () => {
+      const baseService = createBillingService({ env: {} });
+      const leakingBillingService = {
+        ...baseService,
+        initiateCheckout: vi.fn().mockRejectedValue(
+          new BillingServiceError(400, 'INVALID_REFERRAL_CODE', 'Bad code', {
+            messageEt: 'Vigane kood',
+            messageEn: 'Invalid code',
+            internalStack: 'secret-stack-trace',
+            providerApiKey: 'should-never-leak'
+          })
+        )
+      };
+
+      const app = createApp({ billingService: leakingBillingService });
+      const res = await request(app).post('/api/billing/checkout').send({
+        planId: 'pro_annual',
+        paymentMethod: 'swedbank',
+        customerEmail: 'alice@example.com',
+        acceptedTerms: true,
+        acceptedWithdrawalWaiver: true,
+        language: 'en'
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('INVALID_REFERRAL_CODE');
+      expect(res.body.details).toEqual({
+        messageEt: 'Vigane kood',
+        messageEn: 'Invalid code'
+      });
+      expect(res.body.details).not.toHaveProperty('internalStack');
+      expect(res.body.details).not.toHaveProperty('providerApiKey');
     });
   });
 });

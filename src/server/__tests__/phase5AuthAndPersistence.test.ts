@@ -141,6 +141,60 @@ describe('Phase 5: Server-Side Firebase Auth, UID-Bound Entitlements & Durable P
     }
   });
 
+  it('defaults REQUIRE_FIREBASE_AUTH to true in production across diagnose-plant, garden-advisor, and checkout', async () => {
+    const prevRequireAuth = process.env.REQUIRE_FIREBASE_AUTH;
+    const prevNodeEnv = process.env.NODE_ENV;
+    delete process.env.REQUIRE_FIREBASE_AUTH;
+    process.env.NODE_ENV = 'production';
+    try {
+      const authVerifier = createMockAuthVerifier({
+        [ALICE_TOKEN]: ALICE
+      });
+      const billingService = createBillingService({ env: { NODE_ENV: 'production' } });
+      const app = createApp({
+        billingService,
+        authVerifier
+      });
+
+      const unauthDiagnose = await request(app).post('/api/diagnose-plant').send({
+        imageBase64: Buffer.alloc(120, 0xab).toString('base64'),
+        mimeType: 'image/jpeg',
+        language: 'et'
+      });
+      expect(unauthDiagnose.status).toBe(401);
+      expect(unauthDiagnose.body.code).toBe('AUTH_REQUIRED');
+
+      const unauthAdvisor = await request(app).post('/api/garden-advisor').send({
+        question: 'Millal tomat kasvuhoonesse istutada?',
+        language: 'et'
+      });
+      expect(unauthAdvisor.status).toBe(401);
+      expect(unauthAdvisor.body.code).toBe('AUTH_REQUIRED');
+
+      const unauthCheckout = await request(app).post('/api/billing/checkout').send({
+        planId: 'pro_annual',
+        paymentMethod: 'swedbank',
+        customerEmail: 'alice@example.com',
+        acceptedTerms: true,
+        acceptedWithdrawalWaiver: true,
+        language: 'et'
+      });
+      expect(unauthCheckout.status).toBe(401);
+      expect(unauthCheckout.body.code).toBe('AUTH_REQUIRED');
+    } finally {
+      if (prevRequireAuth === undefined) {
+        delete process.env.REQUIRE_FIREBASE_AUTH;
+      } else {
+        process.env.REQUIRE_FIREBASE_AUTH = prevRequireAuth;
+      }
+      if (prevNodeEnv === undefined) {
+        delete process.env.NODE_ENV;
+      } else {
+        process.env.NODE_ENV = prevNodeEnv;
+      }
+    }
+  });
+
   it('binds checkout orders and entitlement tokens to ownerUid and blocks cross-account IDOR', async () => {
     const { store, synced } = createSharedDurableOrderStore();
     const billingEnv = {

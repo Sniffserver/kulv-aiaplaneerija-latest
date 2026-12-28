@@ -183,8 +183,10 @@ describe('Round 18: Herbarium Extension across Sowing Calendar, Blog, and Public
   });
 
   it('CalendarScreen renders Plate V herbarium masthead, spring forecast controls, hides Plate V in Calm Focus, and passes axe', async () => {
+    const user = userEvent.setup();
     const { container } = render(<CalendarScreen />);
 
+    await user.click(screen.getByTestId('calendar_secondary_tools_toggle'));
     expect(screen.getByTestId('calendar_herbarium_banner_plate')).toBeInTheDocument();
     expect(screen.getByText('Plate V')).toBeInTheDocument();
     expect(screen.getByTestId('open_sowing_print_dialog_btn').className).toContain('kulv-spring-press');

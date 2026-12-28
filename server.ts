@@ -82,6 +82,11 @@ import {
   injectAbsoluteSeoUrls,
   resolvePublicOrigin
 } from './src/server/seoService.ts';
+import {
+  isValidCspFrameAncestor,
+  logServerEnvValidation,
+  validateServerEnv
+} from './src/server/envValidation.ts';
 
 export const WEATHER_CACHE_TTL_MS = 5 * 60 * 1000;
 export const WEATHER_STALE_TTL_MS = 60 * 60 * 1000;
@@ -203,6 +208,50 @@ export function isProduction(): boolean {
     return false;
   }
   return Boolean(process.env.K_SERVICE) || Boolean(process.env.K_REVISION);
+}
+
+export function isFirebaseAuthRequired(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = env.REQUIRE_FIREBASE_AUTH?.trim().toLowerCase();
+  if (raw === 'true') {
+    return true;
+  }
+  if (raw === 'false') {
+    return false;
+  }
+  if (env === process.env) {
+    return isProduction();
+  }
+  if (env.NODE_ENV === 'production') {
+    return true;
+  }
+  if (env.NODE_ENV === 'development' || env.NODE_ENV === 'test') {
+    return false;
+  }
+  return Boolean(env.K_SERVICE) || Boolean(env.K_REVISION);
+}
+
+const ALLOWED_BILLING_ERROR_DETAIL_KEYS = new Set([
+  'messageEt',
+  'messageEn',
+  'merchantReference',
+  'amountCents',
+  'currency',
+  'supportedProviders'
+]);
+
+export function sanitizeBillingErrorDetails(
+  details: Record<string, unknown> | undefined
+): Record<string, unknown> | undefined {
+  if (!details || typeof details !== 'object') {
+    return undefined;
+  }
+  const filtered: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(details)) {
+    if (ALLOWED_BILLING_ERROR_DETAIL_KEYS.has(key)) {
+      filtered[key] = value;
+    }
+  }
+  return Object.keys(filtered).length > 0 ? filtered : undefined;
 }
 
 export function getHost(env: NodeJS.ProcessEnv = process.env): string {
@@ -672,11 +721,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   const configuredFrameAncestors = (process.env.CSP_FRAME_ANCESTORS ?? '')
     .split(/[,\s]+/)
     .map((entry) => entry.trim())
-    .filter((entry) =>
-      entry === "'self'" ||
-      entry === "'none'" ||
-      /^https:\/\/[a-z0-9*.-]+(?::\d+)?$/i.test(entry)
-    );
+    .filter((entry) => isValidCspFrameAncestor(entry));
   const effectiveFrameAncestors =
     configuredFrameAncestors.length > 0 ? configuredFrameAncestors : ["'none'"];
   const allowCustomFrameAncestors =
@@ -1082,7 +1127,7 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   app.get('/api/diagnose-plant/quota', billingLimiter, async (req: Request, res: Response) => {
     const auth = await resolveRequestUser(req, res, {
-      required: process.env.REQUIRE_FIREBASE_AUTH === 'true'
+      required: isFirebaseAuthRequired()
     });
     if (!auth.ok) return;
 
@@ -1110,7 +1155,7 @@ export function createApp(deps: AppDependencies = {}): Express {
         : sanitizeRequestId(req.header('x-request-id'));
 
     const auth = await resolveRequestUser(req, res, {
-      required: process.env.REQUIRE_FIREBASE_AUTH === 'true'
+      required: isFirebaseAuthRequired()
     });
     if (!auth.ok) return;
 
@@ -1189,7 +1234,7 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   app.get('/api/garden-advisor/quota', billingLimiter, async (req: Request, res: Response) => {
     const auth = await resolveRequestUser(req, res, {
-      required: process.env.REQUIRE_FIREBASE_AUTH === 'true'
+      required: isFirebaseAuthRequired()
     });
     if (!auth.ok) return;
 
@@ -1216,7 +1261,7 @@ export function createApp(deps: AppDependencies = {}): Express {
         : sanitizeRequestId(req.header('x-request-id'));
 
     const auth = await resolveRequestUser(req, res, {
-      required: process.env.REQUIRE_FIREBASE_AUTH === 'true'
+      required: isFirebaseAuthRequired()
     });
     if (!auth.ok) return;
 
@@ -1341,7 +1386,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.post('/api/billing/checkout', billingLimiter, async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     const auth = await resolveRequestUser(req, res, {
-      required: process.env.REQUIRE_FIREBASE_AUTH === 'true'
+      required: isFirebaseAuthRequired()
     });
     if (!auth.ok) return;
 
@@ -1362,10 +1407,11 @@ export function createApp(deps: AppDependencies = {}): Express {
       return res.status(201).json(session);
     } catch (error: unknown) {
       if (error instanceof BillingServiceError) {
+        const safeDetails = sanitizeBillingErrorDetails(error.details);
         return res.status(error.status).json({
           error: error.message,
           code: error.code,
-          details: error.details
+          ...(safeDetails ? { details: safeDetails } : {})
         });
       }
       return res.status(502).json({
@@ -1998,6 +2044,13 @@ export function shouldAutoStartServer(
 }
 
 export async function startServer(): Promise<http.Server> {
+  const envValidation = validateServerEnv(process.env);
+  logServerEnvValidation(envValidation);
+  if (!envValidation.ok && envValidation.isProduction) {
+    const invalidVars = envValidation.errors.map((issue) => issue.variable).join(', ');
+    throw new Error(`Invalid production environment configuration: ${invalidVars}`);
+  }
+
   const app = createApp();
 
   await registerStaticServing(app);

@@ -80,6 +80,7 @@ Kõik serveri seadistused toimuvad läbi keskkonnamuutujate. Klientrakendus (Vit
 | `CORS_ORIGINS` | `string` (komaeraldusega) | Lubatud CORS päringute domeenid (nt `https://app.kulv.ee,http://localhost:3000`). |
 | `OPENWEATHER_API_KEY` | `string` (valikuline) | OpenWeatherMap API võti ilmapäringute vahendamiseks (`/api/weather`). Kui puudub, tagastab API mõistliku ja ohutu lokaalse tagavaravastuse (offline/fallback). |
 | `NODE_ENV` | `string` (`production` / `development`) | Tootmisrežiimi lipp. Määrab karmi CSP, HSTS päised ja staatilise `dist/` serveerimise. |
+| `REQUIRE_FIREBASE_AUTH` | `boolean` (vaikimisi `true` tootmises, `false` arenduses) | Nõuab Firebase ID-žetooni (`/api/diagnose-plant`, `/api/garden-advisor`, `/api/billing/checkout`). Määrates selgelt `false`, lülitatakse nõue välja ainult teadlikult. |
 
 Vaata ka näidisfaili `.env.example`.
 

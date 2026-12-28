@@ -80,7 +80,7 @@ type EncyclopediaDomain =
   | 'reliability';
 
 export const PlantDetailDialog: React.FC<PlantDetailDialogProps> = ({ plant, onDismiss, onPlantInBed }) => {
-  const { language, addTask, addTasksBatch, tasks, weather, plants, beds, settings } = useGarden();
+  const { language, addTask, addTasksBatch, tasks, weather, plants, beds = [], settings } = useGarden();
   const selectedYear = useCropRotationStore((s) => s.selectedYear);
   const seedPackets = useSeedInventoryStore((s) => s.packets);
   const addSeedPacket = useSeedInventoryStore((s) => s.addPacket);

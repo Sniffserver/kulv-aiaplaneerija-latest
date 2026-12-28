@@ -184,7 +184,7 @@ function escapePromptTag(value: string): string {
   return value.replace(/<\/?untrusted_user_context>/gi, '').trim();
 }
 
-function buildUserPrompt(req: PlantDiagnosisRequest): string {
+export function buildUserPrompt(req: PlantDiagnosisRequest): string {
   const instruction =
     req.language === 'en'
       ? 'Analyze this garden plant photo and return a structured JSON diagnosis.'
@@ -221,7 +221,7 @@ function buildUserPrompt(req: PlantDiagnosisRequest): string {
   return `${instruction}\n\n<untrusted_user_context>\n${contextLines.join('\n')}\n</untrusted_user_context>`;
 }
 
-function sanitizeDiagnosisResult(raw: unknown, language: 'et' | 'en'): PlantDiagnosisResult {
+export function sanitizeDiagnosisResult(raw: unknown, language: 'et' | 'en'): PlantDiagnosisResult {
   if (!raw || typeof raw !== 'object') {
     throw new PlantDiagnosisServiceError(
       language === 'en'

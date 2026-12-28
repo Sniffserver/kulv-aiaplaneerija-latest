@@ -21,12 +21,23 @@ import {
 import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 
 const EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST;
+const IS_CI = process.env.CI === 'true' || process.env.CI === '1';
 
 function parseEmulatorHost(hostPort: string): { host: string; port: number } {
   const [host, portRaw] = hostPort.split(':');
   const port = Number.parseInt(portRaw || '8080', 10);
   return { host: host || '127.0.0.1', port: Number.isFinite(port) ? port : 8080 };
 }
+
+describe('Firestore Security Rules Emulator Availability', () => {
+  it('fails (never silently skips) in CI when FIRESTORE_EMULATOR_HOST is unset', () => {
+    if (IS_CI && !EMULATOR_HOST) {
+      throw new Error(
+        'FIRESTORE_EMULATOR_HOST must be set in CI. Run via firebase emulators:exec --only firestore "npm run test:rules:emulator".'
+      );
+    }
+  });
+});
 
 describe.skipIf(!EMULATOR_HOST)('Firestore Security Rules (Emulator)', () => {
   let testEnv: RulesTestEnvironment;
@@ -345,6 +356,12 @@ describe.skipIf(!EMULATOR_HOST)('Firestore Security Rules (Emulator)', () => {
     await assertSucceeds(
       updateDoc(doc(alice.firestore(), `sharedGardens/${shareId}`), {
         includeHealthLog: true,
+        updatedAt: serverTimestamp()
+      })
+    );
+    await assertFails(
+      updateDoc(doc(bob.firestore(), `sharedGardens/${shareId}`), {
+        includeHealthLog: false,
         updatedAt: serverTimestamp()
       })
     );

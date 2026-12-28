@@ -8,7 +8,12 @@ export default defineConfig({
     globals: true,
     testTimeout: 30_000,
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.{test,spec}.{ts,tsx}', 'server.test.ts', 'firestore.rules.test.ts'],
+    include: [
+      'src/**/*.{test,spec}.{ts,tsx}',
+      'server.test.ts',
+      'firestore.rules.test.ts',
+      'firestore.rules.emulator.test.ts'
+    ],
     exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
     coverage: {
       provider: 'v8',

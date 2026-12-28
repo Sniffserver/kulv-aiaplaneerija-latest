@@ -1,4 +1,6 @@
 # Stage 1: Build the client PWA using Node.js 22.24.0 Alpine
+# TODO(F-02): Pin base image by immutable SHA-256 digest:
+#   docker pull node:22.24.0-alpine && docker inspect --format='{{index .RepoDigests 0}}' node:22.24.0-alpine
 FROM node:22.24.0-alpine AS builder
 
 WORKDIR /app
@@ -14,6 +16,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: Minimal unprivileged Node.js 22.24.0 production server (serves SPA + /health + /readyz + /api/*)
+# TODO(F-02): Replace tag with the same @sha256:<digest> from the command above once verified.
 FROM node:22.24.0-alpine AS runtime
 
 WORKDIR /app

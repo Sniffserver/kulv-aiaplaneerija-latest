@@ -535,7 +535,7 @@ export function resolveSafePublicBaseUrl(env: NodeJS.ProcessEnv, fallbackHostHea
   return env.NODE_ENV === 'production' ? 'https://kulv.ee' : 'http://localhost:3000';
 }
 
-export const MIN_ENTITLEMENT_SECRET_LENGTH = 16;
+export const MIN_ENTITLEMENT_SECRET_LENGTH = 32;
 
 export function isValidEntitlementSecret(raw: string | undefined): raw is string {
   if (typeof raw !== 'string') return false;
@@ -692,6 +692,9 @@ export function createBillingService(config: BillingServiceConfig = {}) {
     const env = getEnv();
     const nowMs = getNow();
     const merchantReference = `KULV-${nowMs.toString(36).toUpperCase()}-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
+
+    // Fail closed in production before creating a gateway session if signing secret is absent or < 32 chars.
+    getEntitlementSigningSecret();
 
     if (provider === 'unconfigured') {
       throw new BillingServiceError(
@@ -954,39 +957,32 @@ export function createBillingService(config: BillingServiceConfig = {}) {
   };
 
   const ephemeralEntitlementSecret = crypto.randomBytes(32).toString('hex');
-  let warnedMissingEntitlementSecret = false;
-  let warnedShortProdEntitlementSecret = false;
+  let loggedMissingEntitlementSecret = false;
 
-  const warnProductionEntitlementSecretIfNeeded = (env: NodeJS.ProcessEnv): void => {
+  const logProductionEntitlementSecretIfNeeded = (env: NodeJS.ProcessEnv): void => {
     const isProdEnv = env.NODE_ENV === 'production' || Boolean(env.K_SERVICE);
     if (!isProdEnv) return;
     const configured = env.KULV_ENTITLEMENT_SECRET?.trim();
     if (isValidEntitlementSecret(configured)) {
-      if (configured.length < 32 && !warnedShortProdEntitlementSecret) {
-        warnedShortProdEntitlementSecret = true;
-        console.warn(
-          '[KÜLV Billing] KULV_ENTITLEMENT_SECRET is shorter than 32 characters in production; rotate to a 32+ character secret.'
-        );
-      }
       return;
     }
-    if (!warnedMissingEntitlementSecret) {
-      warnedMissingEntitlementSecret = true;
-      console.warn(
-        '[KÜLV Billing] KULV_ENTITLEMENT_SECRET is missing or too weak in production; entitlement signing and verification will fail closed (HTTP 503) until configured.'
+    if (!loggedMissingEntitlementSecret) {
+      loggedMissingEntitlementSecret = true;
+      console.error(
+        `[KÜLV Billing] KULV_ENTITLEMENT_SECRET is missing or shorter than ${MIN_ENTITLEMENT_SECRET_LENGTH} characters in production; checkout and entitlement signing will fail closed (HTTP 503) until configured.`
       );
     }
   };
 
   if (process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
-    warnProductionEntitlementSecretIfNeeded(getEnv());
+    logProductionEntitlementSecretIfNeeded(getEnv());
   }
 
   const getEntitlementSigningSecret = (): string => {
     const env = getEnv();
     const isProdEnv = env.NODE_ENV === 'production' || Boolean(env.K_SERVICE);
     const configured = env.KULV_ENTITLEMENT_SECRET?.trim();
-    warnProductionEntitlementSecretIfNeeded(env);
+    logProductionEntitlementSecretIfNeeded(env);
     if (isValidEntitlementSecret(configured)) {
       return configured;
     }
@@ -994,7 +990,7 @@ export function createBillingService(config: BillingServiceConfig = {}) {
       throw new BillingServiceError(
         503,
         'ENTITLEMENT_SECRET_MISSING',
-        'Billing entitlement signing secret is not configured in production.'
+        `Billing entitlement signing secret is missing or shorter than ${MIN_ENTITLEMENT_SECRET_LENGTH} characters in production.`
       );
     }
     return ephemeralEntitlementSecret;
