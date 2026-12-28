@@ -1,21 +1,16 @@
 /**
- * Client-side Firestore readers & monotonic AI Plant Clinic usage ledger.
+ * Client-side Firestore readers for server-managed subscriptions and AI Plant Clinic usage.
  *
  * Security model:
  * - `/users/{uid}/subscription/active` is read-only for clients; all writes are performed
  *   server-side by Firebase Admin SDK via `POST /api/billing/sync-subscription` and webhooks.
- * - Client writes only under `/users/{uid}/clinicUsage/{YYYY-MM}` (monotonic increment enforced
- *   by Firestore Security Rules).
+ * - `/users/{uid}/clinicUsage/{YYYY-MM}` is read-only for clients; authoritative AI quota
+ *   accounting lives server-side in `aiQuotas/*` (and Postgres when configured).
  * - Server NEVER trusts raw planId strings from Firestore; it cryptographically verifies
  *   the HS256 entitlementToken via `POST /api/billing/verify-entitlement` and API headers.
  */
 
-import {
-  doc,
-  getDoc,
-  serverTimestamp,
-  writeBatch
-} from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import type { StoredReceiptMetadata, StoredVerifiedPlan } from './billingClient';
 import type { EstonianPaymentMethodId, PaidBillingPlanId } from '../types/billing';
@@ -23,7 +18,6 @@ import type { PlantClinicQuotaSnapshot } from '../types/plantDiagnosis';
 
 export const SUBSCRIPTION_DOC_ID = 'active';
 export const MAX_MONTHLY_CLINIC_COUNT = 30;
-const PROFILE_SCHEMA_VERSION = 1;
 
 const ORDER_REF_REGEX = /^KULV-[A-Z0-9-]{6,48}$/;
 const MONTH_KEY_REGEX = /^20[2-9][0-9]-(0[1-9]|1[0-2])$/;
@@ -81,22 +75,6 @@ export function isCompactJwtFormat(token: string): boolean {
     token.length <= 2048 &&
     COMPACT_JWT_REGEX.test(token)
   );
-}
-
-function buildUserProfileSeed(userId: string, userMeta: CloudUserMeta): Record<string, unknown> {
-  const profile: Record<string, unknown> = {
-    ownerId: userId,
-    schemaVersion: PROFILE_SCHEMA_VERSION,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp()
-  };
-  if (userMeta.displayName && userMeta.displayName.trim().length > 0) {
-    profile.displayName = userMeta.displayName.trim().slice(0, 120);
-  }
-  if (userMeta.email && userMeta.email.trim().length > 0) {
-    profile.email = userMeta.email.trim().slice(0, 254);
-  }
-  return profile;
 }
 
 export async function fetchCloudSubscription(
@@ -195,64 +173,20 @@ export async function fetchCloudClinicUsage(
   }
 }
 
+/**
+ * Authoritative AI Plant Clinic quota tracking is enforced strictly server-side
+ * (`/aiQuotas/*` or Postgres). Client writes to `/users/{uid}/clinicUsage/*` are
+ * disallowed by Firestore security rules; this helper simply mirrors the sanitized
+ * server-returned usage count back to caller state.
+ */
 export async function recordCloudClinicDiagnosis(
   userId: string,
-  userMeta: CloudUserMeta,
+  _userMeta: CloudUserMeta,
   snapshot: PlantClinicQuotaSnapshot
 ): Promise<number | null> {
-  if (!db || !userId) return null;
-  const monthKey = isValidMonthKeyFormat(snapshot.monthKey)
-    ? snapshot.monthKey
-    : getCurrentUtcMonthKey();
-  const usagePath = `users/${userId}/clinicUsage/${monthKey}`;
-  const userRef = doc(db, 'users', userId);
-  const usageRef = doc(db, 'users', userId, 'clinicUsage', monthKey);
-
-  try {
-    const [userSnap, usageSnap] = await Promise.all([getDoc(userRef), getDoc(usageRef)]);
-    const batch = writeBatch(db);
-
-    if (!userSnap.exists()) {
-      batch.set(userRef, buildUserProfileSeed(userId, userMeta));
-    }
-
-    const planSnapshot: 'free' | 'pro' = snapshot.plan === 'pro' ? 'pro' : 'free';
-
-    if (usageSnap.exists()) {
-      const existingRaw = usageSnap.data().usedCount;
-      const existingCount =
-        typeof existingRaw === 'number' && Number.isInteger(existingRaw) ? existingRaw : 0;
-      const nextCount = Math.min(
-        MAX_MONTHLY_CLINIC_COUNT,
-        Math.max(existingCount + 1, Math.round(snapshot.used))
-      );
-
-      // Strictly monotonic rule: only commit if count actually advances
-      if (nextCount <= existingCount) {
-        return existingCount;
-      }
-
-      batch.update(usageRef, {
-        usedCount: nextCount,
-        planSnapshot,
-        updatedAt: serverTimestamp()
-      });
-      await batch.commit();
-      return nextCount;
-    }
-
-    const initialCount = Math.max(1, Math.min(MAX_MONTHLY_CLINIC_COUNT, Math.round(snapshot.used || 1)));
-    batch.set(usageRef, {
-      ownerId: userId,
-      monthKey,
-      usedCount: initialCount,
-      planSnapshot,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
-    await batch.commit();
-    return initialCount;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, usagePath);
+  if (!userId) return null;
+  if (typeof snapshot.used !== 'number' || !Number.isFinite(snapshot.used)) {
+    return null;
   }
+  return Math.max(0, Math.min(MAX_MONTHLY_CLINIC_COUNT, Math.round(snapshot.used)));
 }

@@ -62,11 +62,9 @@ import {
   upsertSqlUser
 } from './src/db/repositories.ts';
 import { normalizeEstonianCounty } from './src/logic/estonianRegions.ts';
-import {
-  buildSignedSnapshotFilename,
-  signAdminSnapshot,
-  verifyAdminSnapshot
-} from './src/server/adminSnapshotService.ts';
+import { registerAffiliateRoutes } from './src/server/routes/affiliateRoutes.ts';
+import { registerAdminRoutes } from './src/server/routes/adminRoutes.ts';
+import { registerWebhookRoutes } from './src/server/routes/webhookRoutes.ts';
 import type { AdminMetricsResponse } from './src/types/adminMetrics.ts';
 import type {
   PlantClinicQuotaSnapshot,
@@ -411,6 +409,20 @@ export function createWeatherLimiter(trustProxyHops: number = getTrustProxyHops(
   );
 }
 
+export function createWeatherCacheBurstLimiter(
+  trustProxyHops: number = getTrustProxyHops()
+): RequestHandler {
+  return createEndpointRateLimiter(
+    {
+      limit: 120,
+      endpoint: '/api/weather',
+      error: 'Too many weather requests, please try again later.',
+      logExceeded: true
+    },
+    trustProxyHops
+  );
+}
+
 export function createDiagnosisLimiter(trustProxyHops: number = getTrustProxyHops()): RequestHandler {
   return createEndpointRateLimiter(
     {
@@ -575,6 +587,7 @@ export function createApp(deps: AppDependencies = {}): Express {
         ? createFirestoreOrderStore(adminServices.db)
         : undefined);
   const weatherCache = deps.weatherCache ?? new Map<string, CacheEntry>();
+  const weatherCacheBurstLimiter = createWeatherCacheBurstLimiter(trustProxyHops);
   const weatherLimiter = deps.weatherLimiter ?? createWeatherLimiter(trustProxyHops);
   const diagnosisLimiter = deps.diagnosisLimiter ?? createDiagnosisLimiter(trustProxyHops);
   const advisorLimiter = deps.advisorLimiter ?? createAdvisorLimiter(trustProxyHops);
@@ -880,7 +893,12 @@ export function createApp(deps: AppDependencies = {}): Express {
     next();
   };
 
-  app.get('/api/weather', weatherCacheHitMiddleware, weatherLimiter, async (_req: Request, res: Response) => {
+  app.get(
+    '/api/weather',
+    weatherCacheBurstLimiter,
+    weatherCacheHitMiddleware,
+    weatherLimiter,
+    async (_req: Request, res: Response) => {
     const { lat, lon, cacheKey, apiKey, requestId } = res.locals.weatherRequest as {
       lat: number;
       lon: number;
@@ -1274,39 +1292,12 @@ export function createApp(deps: AppDependencies = {}): Express {
     }
   });
 
-  // Strictly allowlisted Estonian garden-store affiliate redirect gateway (zero open-redirect risk)
-  app.get('/go/store/:storeId', billingLimiter, (req: Request, res: Response) => {
-    const rawStoreId = typeof req.params.storeId === 'string' ? req.params.storeId : '';
-    const resolved = affiliateService.resolveRedirectUrl({
-      storeId: rawStoreId,
-      query: typeof req.query.q === 'string' ? req.query.q : undefined,
-      medium: typeof req.query.medium === 'string' ? req.query.medium : undefined,
-      category: typeof req.query.category === 'string' ? req.query.category : undefined
-    });
-
-    if (!resolved.ok) {
-      res.setHeader('Cache-Control', 'no-store');
-      return res.status(404).json({ error: 'Unknown store partner', code: 'UNKNOWN_STORE' });
-    }
-
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('Referrer-Policy', 'strict-origin');
-    return res.redirect(302, resolved.url);
-  });
-
-  app.get('/api/affiliate/metrics', billingLimiter, async (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
-    if (!isAdmin) {
-      return res.status(403).json({ error: 'Admin privileges required.', code: 'ADMIN_REQUIRED' });
-    }
-    try {
-      const metrics = await affiliateService.getMetricsAsync();
-      return res.json(metrics);
-    } catch (error: unknown) {
-      console.error('[KÜLV API] Failed to load affiliate metrics:', formatSafeErrorSummary(error));
-      return res.status(500).json({ error: 'Failed to load affiliate metrics.', code: 'METRICS_ERROR' });
-    }
+  registerAffiliateRoutes(app, {
+    billingLimiter,
+    affiliateService,
+    authVerifier,
+    verifyAdminRequest,
+    formatSafeErrorSummary
   });
 
   app.get('/api/billing/plans', billingLimiter, (_req: Request, res: Response) => {
@@ -1611,171 +1602,21 @@ export function createApp(deps: AppDependencies = {}): Express {
     };
   };
 
-  app.get('/api/admin/status', billingLimiter, async (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
-    return res.status(200).json({ isAdmin });
-  });
-
-  app.get('/api/admin/metrics', billingLimiter, async (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
-    if (!isAdmin) {
-      return res.status(403).json({
-        error: 'Admin privileges required.',
-        code: 'ADMIN_REQUIRED'
-      });
-    }
-
-    try {
-      const collected = await collectAdminMetricsPayload();
-      if (!collected.ok) {
-        return res.status(collected.status).json({
-          error: collected.error,
-          code: collected.code
-        });
-      }
-      return res.status(200).json(collected.payload);
-    } catch (error: unknown) {
-      console.error('[KÜLV Admin] Unexpected admin metrics error:', formatSafeErrorSummary(error));
-      return res.status(500).json({
-        error: 'Failed to load admin metrics.',
-        code: 'ADMIN_METRICS_ERROR'
-      });
-    }
-  });
-
-  app.get('/api/admin/metrics/snapshot', billingLimiter, async (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
-    if (!isAdmin) {
-      return res.status(403).json({
-        error: 'Admin privileges required.',
-        code: 'ADMIN_REQUIRED'
-      });
-    }
-
-    try {
-      const collected = await collectAdminMetricsPayload();
-      if (!collected.ok) {
-        return res.status(collected.status).json({
-          error: collected.error,
-          code: collected.code
-        });
-      }
-
-      const signedSnapshot = signAdminSnapshot(collected.payload, {
-        env: process.env,
-        secret: deps.adminSnapshotSecret,
-        nowMs: getNow()
-      });
-
-      if (req.query.download === '1' || req.query.download === 'true') {
-        const filename = buildSignedSnapshotFilename(signedSnapshot.issuedAt);
-        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      }
-
-      return res.status(200).json(signedSnapshot);
-    } catch (error: unknown) {
-      console.error(
-        '[KÜLV Admin] Signed snapshot generation failed:',
-        formatSafeErrorSummary(error)
-      );
-      return res.status(500).json({
-        error: 'Failed to generate signed admin snapshot.',
-        code: 'ADMIN_SNAPSHOT_ERROR'
-      });
-    }
-  });
-
-  app.post(
-    '/api/admin/metrics/snapshot/verify',
+  registerAdminRoutes(app, {
     billingLimiter,
-    async (req: Request, res: Response) => {
-      res.setHeader('Cache-Control', 'no-store');
-      const isAdmin = await verifyAdminRequest(req, process.env, authVerifier);
-      if (!isAdmin) {
-        return res.status(403).json({
-          error: 'Admin privileges required.',
-          code: 'ADMIN_REQUIRED'
-        });
-      }
-
-      if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
-        return res.status(400).json({
-          error: 'A JSON snapshot object is required for verification.',
-          code: 'INVALID_SNAPSHOT_INPUT'
-        });
-      }
-
-      const candidate =
-        'snapshot' in req.body &&
-        req.body.snapshot &&
-        typeof req.body.snapshot === 'object'
-          ? (req.body as { snapshot: unknown }).snapshot
-          : req.body;
-
-      try {
-        const verification = verifyAdminSnapshot(candidate, {
-          env: process.env,
-          secret: deps.adminSnapshotSecret,
-          nowMs: getNow()
-        });
-        return res.status(200).json(verification);
-      } catch (error: unknown) {
-        console.error(
-          '[KÜLV Admin] Snapshot verification failed:',
-          formatSafeErrorSummary(error)
-        );
-        return res.status(500).json({
-          error: 'Failed to verify admin snapshot.',
-          code: 'ADMIN_SNAPSHOT_VERIFY_ERROR'
-        });
-      }
-    }
-  );
-
-  app.post('/api/webhooks/montonio', webhookLimiter, async (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const token = typeof req.body?.orderToken === 'string' ? req.body.orderToken : '';
-    if (!token) {
-      return res.status(400).json({ error: 'Missing orderToken.', code: 'INVALID_WEBHOOK' });
-    }
-    try {
-      const verified = await billingService.processMontonioWebhookAsync(token);
-      return res.status(200).json({ received: true, status: verified.status });
-    } catch (error: unknown) {
-      if (error instanceof BillingServiceError) {
-        return res.status(error.status).json({ error: error.message, code: error.code });
-      }
-      console.error('[KÜLV Webhook] Montonio processing error:', formatSafeErrorSummary(error));
-      return res.status(503).json({ error: 'Temporary webhook persistence failure.', code: 'WEBHOOK_STORAGE_ERROR' });
-    }
+    authVerifier,
+    verifyAdminRequest,
+    collectAdminMetricsPayload,
+    adminSnapshotSecret: deps.adminSnapshotSecret,
+    getNow,
+    formatSafeErrorSummary
   });
 
-  app.post(
-    '/api/webhooks/makecommerce',
+  registerWebhookRoutes(app, {
     webhookLimiter,
-    express.urlencoded({ extended: false, limit: '64kb' }),
-    async (req: Request, res: Response) => {
-      res.setHeader('Cache-Control', 'no-store');
-      const jsonString = typeof req.body?.json === 'string' ? req.body.json : '';
-      const mac = typeof req.body?.mac === 'string' ? req.body.mac : '';
-      if (!jsonString || !mac) {
-        return res.status(400).json({ error: 'Missing MakeCommerce json or mac.', code: 'INVALID_WEBHOOK' });
-      }
-      try {
-        const verified = await billingService.processMakeCommerceWebhookAsync(jsonString, mac);
-        return res.status(200).json({ received: true, status: verified.status });
-      } catch (error: unknown) {
-        if (error instanceof BillingServiceError) {
-          return res.status(error.status).json({ error: error.message, code: error.code });
-        }
-        console.error('[KÜLV Webhook] MakeCommerce processing error:', formatSafeErrorSummary(error));
-        return res.status(503).json({ error: 'Temporary webhook persistence failure.', code: 'WEBHOOK_STORAGE_ERROR' });
-      }
-    }
-  );
+    billingService,
+    formatSafeErrorSummary
+  });
 
   app.use('/api', createApiLimiter(trustProxyHops), (_req: Request, res: Response) => {
     res.status(404).json({
@@ -1783,12 +1624,20 @@ export function createApp(deps: AppDependencies = {}): Express {
     });
   });
 
-  app.use('/api', (err: unknown, _req: Request, res: Response, _next: express.NextFunction) => {
-    console.error('[KÜLV API] Unhandled error:', formatSafeErrorSummary(err));
+  app.use('/api', (err: unknown, req: Request, res: Response, next: express.NextFunction) => {
+    const requestId =
+      typeof res.locals.requestId === 'string'
+        ? res.locals.requestId
+        : sanitizeRequestId(req.header('x-request-id'));
+    console.error('[KÜLV API] Unhandled error:', requestId, formatSafeErrorSummary(err));
+    if (res.headersSent) {
+      return next(err);
+    }
     res.setHeader('Cache-Control', 'no-store');
     res.status(500).json({
       error: 'Internal server error.',
-      code: 'INTERNAL_ERROR'
+      code: 'INTERNAL_ERROR',
+      requestId
     });
   });
 

@@ -96,13 +96,10 @@ export function isValidShareId(value: unknown): value is string {
 export function generateShareId(length = 24): string {
   const safeLen = Math.min(64, Math.max(16, length));
   const bytes = new Uint8Array(safeLen);
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < safeLen; i += 1) {
-      bytes[i] = Math.floor(Math.random() * 256);
-    }
+  if (typeof crypto === 'undefined' || typeof crypto.getRandomValues !== 'function') {
+    throw new Error('Secure random generator (crypto.getRandomValues) is unavailable.');
   }
+  crypto.getRandomValues(bytes);
   let id = '';
   for (let i = 0; i < safeLen; i += 1) {
     id += SHARE_ID_ALPHABET[bytes[i] % SHARE_ID_ALPHABET.length];

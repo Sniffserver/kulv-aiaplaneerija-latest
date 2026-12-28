@@ -607,32 +607,12 @@ service cloud.firestore {
         allow create, update, delete: if false;
       }
 
-      // --- Collection 10: Monotonic Monthly AI Plant Clinic Usage Ledger ---
+      // --- Collection 10: Server-Managed Monthly AI Plant Clinic Usage Ledger ---
       match /clinicUsage/{monthKey} {
         allow get: if isOwner(userId) && isValidId(userId) && isValidMonthKey(monthKey);
         allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
 
-        allow create: if isVerifiedOwner(userId)
-          && isValidId(userId)
-          && isValidMonthKey(monthKey)
-          && isValidCloudClinicUsageDoc(incoming(), userId, monthKey)
-          && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time
-          && hasOwnerParentAfter(userId);
-
-        allow update: if isVerifiedOwner(userId)
-          && isValidId(userId)
-          && isValidMonthKey(monthKey)
-          && isValidCloudClinicUsageDoc(incoming(), userId, monthKey)
-          && incoming().ownerId == existing().ownerId
-          && incoming().monthKey == existing().monthKey
-          && incoming().createdAt == existing().createdAt
-          && incoming().updatedAt == request.time
-          && incoming().usedCount >= existing().usedCount + 1
-          && incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'planSnapshot', 'updatedAt'])
-          && hasOwnerParent(userId);
-
-        allow delete: if false;
+        allow create, update, delete: if false;
       }
     }
 

@@ -23,8 +23,8 @@
 10. **Value Poisoning on Allowed Key** (`UPDATE /users/alice/tasks/t1` setting `title: 12345` or `isCompleted: "yes"`): fails `isValidGardenTaskDoc(incoming())` -> DENIED.
 11. **Orphaned Subcollection Write** (`CREATE /users/alice/beds/bed1` without existing `/users/alice` parent document): fails Master Gate `existsAfter` check -> DENIED.
 12. **Blanket User Enumeration** (`LIST /users`): no `allow list` on `/users` -> DENIED.
-13. **Monthly Quota Decrement / Reset** (`UPDATE /users/alice/clinicUsage/2026-05` setting `usedCount: 0` or `existing().usedCount`): fails strict monotonic `incoming().usedCount >= existing().usedCount + 1` -> DENIED.
-14. **Monthly Quota Ledger Deletion** (`DELETE /users/alice/clinicUsage/2026-05`): `allow delete: if false;` -> DENIED.
+13. **Client Monthly Quota Write / Reset** (`CREATE / UPDATE /users/alice/clinicUsage/2026-05`): `allow create, update, delete: if false;` — `clinicUsage` is read-only for the owner and updated strictly server-side alongside `aiQuotas/*`.
+14. **Monthly Quota Ledger Deletion** (`DELETE /users/alice/clinicUsage/2026-05`): `allow create, update, delete: if false;` -> DENIED.
 15. **Non-Singleton Subscription Document / Client Subscription Tampering** (`CREATE / UPDATE / DELETE /users/alice/subscription/*`): blocked for all clients (`allow create, update, delete: if false;`); `/users/{userId}/subscription/active` is written exclusively by the server Admin SDK (`POST /api/billing/sync-subscription` and verified payment webhooks).
 16. **Server-Only Billing & AI Quota Collections** (`READ / WRITE /billingOrders/*` or `/aiQuotas/*`): `allow read, write: if false;` — accessible only via Firebase Admin SDK.
 

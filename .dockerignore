@@ -11,3 +11,5 @@ test-results/
 !*.example
 *.log
 npm-audit.json
+.vitest/
+.adsum/

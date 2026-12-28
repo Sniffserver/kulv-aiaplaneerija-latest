@@ -279,7 +279,13 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('/node_modules/firebase/') || id.includes('/node_modules/@firebase/')) {
-            return 'vendor-firebase';
+            if (id.includes('/firestore') || id.includes('@firebase/firestore')) {
+              return 'vendor-firebase-firestore';
+            }
+            if (id.includes('/auth') || id.includes('@firebase/auth')) {
+              return 'vendor-firebase-auth';
+            }
+            return 'vendor-firebase-app';
           }
           if (
             id.includes('/node_modules/recharts/') ||

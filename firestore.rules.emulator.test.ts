@@ -242,4 +242,220 @@ describe.skipIf(!EMULATOR_HOST)('Firestore Security Rules (Emulator)', () => {
     );
     await assertFails(getDoc(doc(unauth.firestore(), 'billingOrders/KULV-2026-TEST01')));
   });
+
+  it('enforces server-only writes on clinicUsage while allowing owner reads', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const adminDb = ctx.firestore();
+      await setDoc(doc(adminDb, 'users/alice-uid-123'), {
+        ownerId: 'alice-uid-123',
+        displayName: 'Alice',
+        email: 'alice@example.com',
+        schemaVersion: 1,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      await setDoc(doc(adminDb, 'users/alice-uid-123/clinicUsage/2026-12'), {
+        ownerId: 'alice-uid-123',
+        monthKey: '2026-12',
+        usedCount: 2,
+        planSnapshot: 'free',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    });
+
+    const alice = testEnv.authenticatedContext('alice-uid-123', {
+      email: 'alice@example.com',
+      email_verified: true
+    });
+    const bob = testEnv.authenticatedContext('bob-uid-456', {
+      email: 'bob@example.com',
+      email_verified: true
+    });
+
+    await assertSucceeds(getDoc(doc(alice.firestore(), 'users/alice-uid-123/clinicUsage/2026-12')));
+    await assertFails(getDoc(doc(bob.firestore(), 'users/alice-uid-123/clinicUsage/2026-12')));
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'users/alice-uid-123/clinicUsage/2026-12'), {
+        ownerId: 'alice-uid-123',
+        monthKey: '2026-12',
+        usedCount: 1,
+        planSnapshot: 'pro',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      })
+    );
+    await assertFails(
+      updateDoc(doc(alice.firestore(), 'users/alice-uid-123/clinicUsage/2026-12'), {
+        usedCount: 3,
+        updatedAt: serverTimestamp()
+      })
+    );
+    await assertFails(deleteDoc(doc(alice.firestore(), 'users/alice-uid-123/clinicUsage/2026-12')));
+  });
+
+  it('validates sharedGardens creation, public get, includeHealthLog update, and owner-only delete', async () => {
+    const shareId = 'share_abc123def456ghi789';
+    const alice = testEnv.authenticatedContext('alice-uid-123', {
+      email: 'alice@example.com',
+      email_verified: true
+    });
+    const bob = testEnv.authenticatedContext('bob-uid-456', {
+      email: 'bob@example.com',
+      email_verified: true
+    });
+    const unauth = testEnv.unauthenticatedContext();
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'users/alice-uid-123'), {
+        ownerId: 'alice-uid-123',
+        displayName: 'Alice',
+        email: 'alice@example.com',
+        schemaVersion: 1,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      })
+    );
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), `sharedGardens/${shareId}`), {
+        shareId,
+        ownerId: 'alice-uid-123',
+        title: 'Tartu Patio Garden',
+        regionLabel: 'Tartumaa',
+        familyNote: 'Water herbs every morning.',
+        includeCareChecklist: true,
+        includeHealthLog: false,
+        allowPlanCopy: true,
+        seasonYear: 2026,
+        bedCount: 1,
+        plantCount: 2,
+        snapshot: {
+          yardWidthM: 10,
+          yardLengthM: 12,
+          beds: [{ id: 'bed-1', name: 'Herb Bed' }],
+          careTasks: []
+        },
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      })
+    );
+
+    await assertSucceeds(getDoc(doc(unauth.firestore(), `sharedGardens/${shareId}`)));
+    await assertSucceeds(
+      updateDoc(doc(alice.firestore(), `sharedGardens/${shareId}`), {
+        includeHealthLog: true,
+        updatedAt: serverTimestamp()
+      })
+    );
+    await assertFails(
+      updateDoc(doc(bob.firestore(), `sharedGardens/${shareId}`), {
+        title: 'Hijacked',
+        updatedAt: serverTimestamp()
+      })
+    );
+    await assertFails(deleteDoc(doc(bob.firestore(), `sharedGardens/${shareId}`)));
+    await assertSucceeds(deleteDoc(doc(alice.firestore(), `sharedGardens/${shareId}`)));
+  });
+
+  it('enforces owner isolation across gardenState, tasks, journal, journalPhotos, customPlants, and growingCycles', async () => {
+    const alice = testEnv.authenticatedContext('alice-uid-123', {
+      email: 'alice@example.com',
+      email_verified: true
+    });
+    const bob = testEnv.authenticatedContext('bob-uid-456', {
+      email: 'bob@example.com',
+      email_verified: true
+    });
+    const db = alice.firestore();
+
+    await assertSucceeds(
+      setDoc(doc(db, 'users/alice-uid-123'), {
+        ownerId: 'alice-uid-123',
+        displayName: 'Alice',
+        email: 'alice@example.com',
+        schemaVersion: 1,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      })
+    );
+
+    await assertSucceeds(
+      setDoc(doc(db, 'users/alice-uid-123/gardenState/core'), {
+        ownerId: 'alice-uid-123',
+        schemaVersion: 3,
+        settings: {},
+        yardPlan: {},
+        cropRotation: {},
+        microclimateProfile: {},
+        soilCare: {},
+        seedInventory: {},
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'users/alice-uid-123/tasks/task-1'), {
+        ownerId: 'alice-uid-123',
+        taskId: 'task-1',
+        title: 'Water tomatoes',
+        isCompleted: false,
+        payload: {},
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'users/alice-uid-123/journal/entry-1'), {
+        ownerId: 'alice-uid-123',
+        entryId: 'entry-1',
+        title: 'First sprout',
+        date: '2026-05-01',
+        category: 'observation',
+        payload: {},
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'users/alice-uid-123/journalPhotos/entry-1'), {
+        ownerId: 'alice-uid-123',
+        entryId: 'entry-1',
+        photoData: 'data:image/jpeg;base64,AA==',
+        mimeType: 'image/jpeg',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'users/alice-uid-123/customPlants/plant-1'), {
+        ownerId: 'alice-uid-123',
+        plantId: 'plant-1',
+        name: 'Nordic Kale',
+        payload: {},
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'users/alice-uid-123/growingCycles/cycle-1'), {
+        ownerId: 'alice-uid-123',
+        cycleId: 'cycle-1',
+        plantName: 'Pea',
+        seasonYear: 2026,
+        stage: 'planned',
+        method: 'direct_sow',
+        payload: {},
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      })
+    );
+
+    await assertFails(getDoc(doc(bob.firestore(), 'users/alice-uid-123/gardenState/core')));
+    await assertFails(getDoc(doc(bob.firestore(), 'users/alice-uid-123/tasks/task-1')));
+    await assertFails(getDoc(doc(bob.firestore(), 'users/alice-uid-123/journal/entry-1')));
+    await assertFails(getDoc(doc(bob.firestore(), 'users/alice-uid-123/journalPhotos/entry-1')));
+    await assertFails(getDoc(doc(bob.firestore(), 'users/alice-uid-123/customPlants/plant-1')));
+    await assertFails(getDoc(doc(bob.firestore(), 'users/alice-uid-123/growingCycles/cycle-1')));
+  });
 });

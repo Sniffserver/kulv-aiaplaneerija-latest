@@ -17,3 +17,5 @@ playwright-report/
 coverage-test/
 bun.lock
 bun.lockb
+.vitest/
+.adsum/
