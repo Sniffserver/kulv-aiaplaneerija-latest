@@ -43,13 +43,13 @@ export const SeasonalWaveSwitcher: React.FC<SeasonalWaveSwitcherProps> = ({
   return (
     <div
       data-testid="seasonal_wave_switcher"
-      className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2.5 flex flex-col gap-2"
+      className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-2.5 py-1.5 flex flex-col gap-1"
     >
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className="flex items-center justify-between gap-1.5 flex-wrap">
         <div
           role="tablist"
           aria-label={language === 'en' ? 'Seasonal planting waves' : 'Hooajalised külvilained'}
-          className="inline-flex items-center gap-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-0.5 overflow-x-auto max-w-full"
+          className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-0.5 overflow-x-auto max-w-full"
         >
           {options.map((opt) => {
             const isActive = activeWave === opt.id;
@@ -61,7 +61,7 @@ export const SeasonalWaveSwitcher: React.FC<SeasonalWaveSwitcherProps> = ({
                 aria-selected={isActive}
                 data-testid={`wave_tab_${opt.id}`}
                 onClick={() => onSelectWave(opt.id)}
-                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-none transition-colors ${
                   isActive
                     ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
                     : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
@@ -80,13 +80,13 @@ export const SeasonalWaveSwitcher: React.FC<SeasonalWaveSwitcherProps> = ({
           })}
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {canUndo && onUndo && (
             <button
               type="button"
               data-testid="wave_undo_btn"
               onClick={onUndo}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw size={13} aria-hidden="true" />
               <span>{language === 'en' ? 'Undo' : 'Võta tagasi'}</span>
@@ -98,7 +98,7 @@ export const SeasonalWaveSwitcher: React.FC<SeasonalWaveSwitcherProps> = ({
               type="button"
               data-testid={`clear_wave_${activeWave}_btn`}
               onClick={() => onClearWave(activeWave)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Trash2 size={13} aria-hidden="true" />
               <span>{language === 'en' ? 'Clear Wave' : 'Tühjenda laine'}</span>
@@ -107,10 +107,10 @@ export const SeasonalWaveSwitcher: React.FC<SeasonalWaveSwitcherProps> = ({
         </div>
       </div>
 
-      {/* Unboxed tabular seasonal window readout */}
-      <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-[var(--kulv-text-muted,#5F675A)]">
-        <div className="flex items-center gap-1.5 font-mono tabular-nums">
-          <Calendar size={13} aria-hidden="true" className="text-[var(--kulv-primary,#4F6B45)] shrink-0" />
+      {/* Compact unboxed tabular seasonal window readout */}
+      <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] text-[var(--kulv-text-muted,#5F675A)] leading-tight">
+        <div className="flex items-center gap-1 font-mono tabular-nums">
+          <Calendar size={12} aria-hidden="true" className="text-[var(--kulv-primary,#4F6B45)] shrink-0" />
           {activeWindow ? (
             <span data-testid="active_wave_window_label">
               {language === 'en' ? activeWindow.labelEn : activeWindow.labelEt}: {activeWindow.startDate} –{' '}
@@ -124,19 +124,19 @@ export const SeasonalWaveSwitcher: React.FC<SeasonalWaveSwitcherProps> = ({
           ) : (
             <span data-testid="active_wave_window_label">
               {language === 'en'
-                ? `Full season overview · Frost-free ${schedule.springFrostDate} – ${schedule.autumnFrostDate}`
-                : `Kogu hooaja ülevaade · Öökülmavaba ${schedule.springFrostDate} – ${schedule.autumnFrostDate}`}
+                ? `Frost-free ${schedule.springFrostDate} – ${schedule.autumnFrostDate}`
+                : `Öökülmavaba ${schedule.springFrostDate} – ${schedule.autumnFrostDate}`}
             </span>
           )}
         </div>
-        <span className="text-[11px]">
+        <span className="hidden sm:inline text-[10.5px]">
           {activeWave === 'all'
             ? language === 'en'
-              ? 'New plants save to Summer wave unless a wave is selected'
-              : 'Uued taimed lisanduvad Suve lainesse, kui lainet pole valitud'
+              ? 'New plants → Summer wave'
+              : 'Uued taimed → Suve laine'
             : language === 'en'
-              ? 'Spacing & synergy reflect crops growing in this wave'
-              : 'Vahekaugus ja koosmõju kehtivad ainult selle laine taimedele'}
+              ? 'Scoped to active wave'
+              : 'Kehtib ainult sellele lainele'}
         </span>
       </div>
     </div>

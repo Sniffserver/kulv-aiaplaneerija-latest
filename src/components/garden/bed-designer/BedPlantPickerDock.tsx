@@ -263,7 +263,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
   return (
     <div
       data-testid="plant_tray_dock"
-      className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-2.5"
+      className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-2.5 flex flex-col gap-1.5"
     >
       {/* Streamlined Header Row */}
       <div className="flex items-center justify-between gap-2">
@@ -313,7 +313,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
       {selectedPlant && onSelectVariety && selectedPlantVarieties.length > 0 && (
         <div
           data-testid="bed_dock_variety_bar"
-          className="pt-2 pb-1.5 border-y border-[var(--kulv-border,#C9BFA9)]/55 flex flex-col gap-1.5"
+          className="py-1 border-y border-[var(--kulv-border,#C9BFA9)]/55 flex flex-col gap-1"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
@@ -382,7 +382,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
       )}
 
       {/* Instant Search + Compact 1-Tap Filters */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
         <div className="relative flex-1 min-w-[160px]">
           <Search
             size={15}
@@ -474,7 +474,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
       ) : (
         <div
           data-testid="plant_picker_grid"
-          className="grid grid-cols-[repeat(auto-fill,minmax(122px,1fr))] gap-2.5 max-h-80 lg:max-h-[440px] overflow-y-auto p-0.5"
+          className="grid grid-cols-[repeat(auto-fill,minmax(122px,1fr))] gap-1.5 max-h-80 lg:max-h-[340px] overflow-y-auto p-0.5"
         >
           {filteredPlants.map((plant) => {
             const isSelected = selectedPlant?.id === plant.id;
@@ -491,13 +491,13 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                 draggable
                 onDragStart={(e) => onDragStartPlant(e, plant)}
                 onClick={() => onSelectPlant(plant)}
-                className={`rounded-xl px-2 py-2 min-h-[82px] flex flex-col items-center justify-center gap-0.5 cursor-pointer select-none transition-colors kulv-spring-press ${
+                className={`rounded-lg px-1.5 py-1.5 min-h-[68px] flex flex-col items-center justify-center gap-0.5 cursor-pointer select-none transition-colors kulv-spring-press ${
                   isSelected
                     ? 'bg-[var(--kulv-accent-soft,#F3D8C2)] border-2 border-[var(--kulv-accent-strong,#8F3E14)]'
                     : 'bg-[var(--kulv-surface-muted,#EFE6D4)]/65 border border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-primary,#4F6B45)]'
                 }`}
               >
-                <BotanicalPlantIcon plantId={plant.id} plantName={displayName} plantIcon={plant.icon} size={26} ariaHidden />
+                <BotanicalPlantIcon plantId={plant.id} plantName={displayName} plantIcon={plant.icon} size={22} ariaHidden />
                 <span className="text-[11px] font-bold mt-0.5 text-center leading-snug w-full whitespace-normal break-words text-[var(--kulv-text,#2A2E24)]">
                   {displayName}
                 </span>
@@ -538,7 +538,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
 
       {/* Companion Quick-Pick Helpers for Currently Active Plant */}
       {selectedPlant && (suggestedCompanions.good.length > 0 || suggestedCompanions.bad.length > 0) && (
-        <div className="pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/55 flex flex-col gap-1.5 text-[11px]">
+        <div className="pt-1.5 border-t border-[var(--kulv-border,#C9BFA9)]/55 flex flex-col gap-1 text-[11px]">
           {suggestedCompanions.good.length > 0 && (
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="inline-flex items-center gap-1 font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">

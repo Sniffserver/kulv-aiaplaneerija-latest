@@ -286,9 +286,9 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
     (hoverState && !hoverState.inside && selectedPlant ? getBoundaryMessage(hoverState.reason) : null);
 
   return (
-    <div className="flex flex-col gap-2.5 w-full">
+    <div className="flex flex-col gap-1.5 w-full">
       {/* Top ruler & orientation bar (unboxed tabular metadata) */}
-      <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-[var(--kulv-text-muted,#5F675A)]">
+      <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
         <div className="flex items-center gap-2 font-mono tabular-nums font-semibold">
           <span>
             {lengthCm} × {widthCm} cm · {spacingAnalysis.dimensions.areaSqm} m²
@@ -321,7 +321,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
 
       {/* True-scale shape-aware interactive SVG bed surface */}
       <div
-        className="relative w-full rounded-xl p-2 border border-[var(--kulv-border,#C9BFA9)] select-none"
+        className="relative w-full rounded-xl p-1.5 border border-[var(--kulv-border,#C9BFA9)] select-none"
         style={{ backgroundColor: guides.hasNonRectangularShape ? voidBg : isDarkMode ? '#2B211A' : '#5A4638' }}
       >
         <svg
@@ -339,7 +339,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
             hoverState && !hoverState.inside && selectedPlant ? 'cursor-not-allowed' : 'cursor-crosshair'
           }`}
           style={{
-            maxHeight: '360px',
+            maxHeight: '290px',
             backgroundColor: guides.hasNonRectangularShape ? voidBg : soilFill
           }}
           onPointerMove={handleSvgPointerMove}
@@ -841,16 +841,16 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
       )}
 
       {/* Inline guidance & crowding readout */}
-      <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-[var(--kulv-text-muted,#5F675A)]">
+      <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
         <span className="inline-flex items-center gap-1.5">
-          <Move size={13} aria-hidden="true" className="shrink-0" />
+          <Move size={12} aria-hidden="true" className="shrink-0" />
           {language === 'en'
             ? 'Tap soil to place crop · Drag markers to reposition in cm.'
             : 'Puuduta mulda taime istutamiseks · Lohista täpseks paigutuseks (cm).'}
         </span>
         {spacingAnalysis.overlaps.length > 0 && (
           <span className="inline-flex items-center gap-1 font-semibold font-mono tabular-nums text-[var(--kulv-danger-text,#8C1D18)]">
-            <AlertTriangle size={13} aria-hidden="true" />
+            <AlertTriangle size={12} aria-hidden="true" />
             {spacingAnalysis.overlaps.length}{' '}
             {language === 'en' ? 'crowded pair(s)' : 'kitsast paari'}
           </span>
@@ -859,7 +859,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
 
       {/* Selected Free Plant Quick Inspector (single elevation, >=44px touch action) */}
       {inspectedNode && (
-        <div className="flex items-center justify-between gap-3 flex-wrap rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-3 py-2.5 text-xs">
+        <div className="flex items-center justify-between gap-2.5 flex-wrap rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] px-2.5 py-2 text-xs">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className="w-8 h-8 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 inline-flex items-center justify-center shrink-0"

@@ -37,6 +37,7 @@ import { BedGeometryEditorPanel } from './garden/bed-designer/BedGeometryEditorP
 import { BedConstructionPanel } from './garden/bed-designer/BedConstructionPanel';
 import { SeasonalWaveSwitcher } from './garden/bed-designer/SeasonalWaveSwitcher';
 import { BedPlantPickerDock } from './garden/bed-designer/BedPlantPickerDock';
+import { BedCompanionQuickView } from './garden/bed-designer/BedCompanionQuickView';
 import { useComfortPreferences } from '../hooks/useComfortPreferences';
 import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import {
@@ -248,6 +249,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   const [showStructureGuides, setShowStructureGuides] = useState(true);
   const [showDesktopGrowthChart, setShowDesktopGrowthChart] = useState(false);
   const [showHarmonyDrawer, setShowHarmonyDrawer] = useState(false);
+  const [showCompanionQuickView, setShowCompanionQuickView] = useState(false);
   const [pendingGridSwitch, setPendingGridSwitch] = useState<{
     plantings: BedPlantingCell[];
     collisions: GridConversionCollision[];
@@ -287,6 +289,29 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     if (!selectedPlant) return { good: [], bad: [] };
     return CompanionEngine.getSuggestedCompanions(selectedPlant.id, allPlants);
   }, [selectedPlant, allPlants]);
+
+  const bedPlantIds = useMemo(
+    () => new Set(visiblePlantings.map((p) => p.plantId)),
+    [visiblePlantings]
+  );
+
+  const inspectedFocusPlant = useMemo(() => {
+    if (inspectingCell) {
+      return allPlants.find((p) => p.id === inspectingCell.planting.plantId) || null;
+    }
+    if (inspectingFreeId) {
+      const node = visiblePlantings.find((p) => p.id === inspectingFreeId);
+      if (node) return allPlants.find((p) => p.id === node.plantId) || null;
+    }
+    return null;
+  }, [inspectingCell, inspectingFreeId, visiblePlantings, allPlants]);
+
+  const quickViewFocusPlant = inspectedFocusPlant || selectedPlant;
+  const quickViewFocusCompanions = useMemo(() => {
+    if (!quickViewFocusPlant) return { good: [], bad: [] };
+    if (quickViewFocusPlant.id === selectedPlant?.id) return suggestedCompanions;
+    return CompanionEngine.getSuggestedCompanions(quickViewFocusPlant.id, allPlants);
+  }, [quickViewFocusPlant, selectedPlant, suggestedCompanions, allPlants]);
 
   const companionConflicts: CompanionConflict[] = useMemo(
     () => CompanionEngine.evaluateBedCompanions(visiblePlantings, allPlants, language),
@@ -688,14 +713,14 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   return (
     <div
       data-testid="interactive_garden_canvas"
-      className="flex flex-col gap-3 h-full"
+      className="flex flex-col gap-2 h-full"
     >
       {/* Calm 3-Mode Primary Bar */}
       <div
         role="tablist"
         aria-label={language === 'en' ? 'Bed Designer modes' : 'Peenrakujundaja režiimid'}
         onKeyDown={handleDesignerModeTabKeyDown}
-        className="shrink-0 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-1"
+        className="shrink-0 flex items-center gap-1 overflow-x-auto [scrollbar-width:none] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-0.5"
       >
         <button
           type="button"
@@ -750,25 +775,25 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         </button>
       </div>
 
-      {/* Guided 2-Step Planting Banner + Single "View Options" Disclosure Toggle */}
-      <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] kulv-herbarium-surface p-3 flex flex-col gap-2.5">
+      {/* Compact Guided Planting Banner + Companion Quick-View & View Options Toggles */}
+      <div className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] kulv-herbarium-surface px-2.5 py-2 flex flex-col gap-1.5">
         <div
           data-testid="guided_planting_banner"
-          className="flex items-center justify-between gap-2.5 flex-wrap"
+          className="flex items-center justify-between gap-2 flex-wrap"
         >
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             {selectedPlant && designerMode !== 'construction' && activeTab !== 'geometry' ? (
-              <div className="w-10 h-10 rounded-xl bg-[var(--kulv-accent-soft,#F3D8C2)]/80 border border-[var(--kulv-accent-strong,#8F3E14)]/30 flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-[var(--kulv-accent-soft,#F3D8C2)]/80 border border-[var(--kulv-accent-strong,#8F3E14)]/30 flex items-center justify-center shrink-0">
                 <BotanicalPlantIcon
                   plantId={selectedPlant.id}
                   plantName={selectedPlant.name}
-                  size={26}
+                  size={22}
                   ariaHidden
                 />
               </div>
             ) : (
-              <div className="w-10 h-10 rounded-xl bg-[var(--kulv-primary-soft,#E2ECE3)] flex items-center justify-center text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
-                <Sprout size={18} aria-hidden="true" />
+              <div className="w-9 h-9 rounded-lg bg-[var(--kulv-primary-soft,#E2ECE3)] flex items-center justify-center text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0">
+                <Sprout size={17} aria-hidden="true" />
               </div>
             )}
 
@@ -825,6 +850,34 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               </button>
             )}
 
+            {/* 1-Tap Companion Plants Quick-View Toggle */}
+            {designerMode !== 'construction' && activeTab !== 'geometry' && (
+              <button
+                type="button"
+                data-testid="bed_companion_quickview_btn"
+                aria-expanded={showCompanionQuickView}
+                aria-controls="bed-companion-quickview"
+                onClick={() => setShowCompanionQuickView((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-2.5 min-h-[44px] rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors kulv-spring-press ${
+                  showCompanionQuickView
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                    : bedHarmony.negativePairs > 0
+                      ? 'border-[var(--kulv-danger,#B85C33)]/55 bg-[var(--kulv-accent-soft,#F3D8C2)]/70 text-[var(--kulv-danger-text,#8C1D18)]'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
+                }`}
+              >
+                {bedHarmony.negativePairs > 0 ? (
+                  <AlertTriangle size={13} aria-hidden="true" />
+                ) : (
+                  <Sprout size={13} className={showCompanionQuickView ? '' : 'text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]'} aria-hidden="true" />
+                )}
+                <span>{language === 'en' ? 'Companions' : 'Kaastaimed'}</span>
+                <span className="font-mono tabular-nums text-[11px] opacity-90">
+                  {bedHarmony.harmonyPercentage}%
+                </span>
+              </button>
+            )}
+
             {/* Single Progressive-Disclosure "View options" toggle */}
             <button
               type="button"
@@ -832,7 +885,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               aria-expanded={showViewOptions}
               aria-controls="bed-view-options-tray"
               onClick={() => setShowViewOptions((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors kulv-spring-press ${
+              className={`inline-flex items-center gap-1.5 px-2.5 min-h-[44px] rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors kulv-spring-press ${
                 showViewOptions || activeViewOverlayCount > 0
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
@@ -855,7 +908,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           aria-hidden={!showViewOptions}
           className={`${
             showViewOptions ? 'flex kulv-organic-enter' : 'hidden'
-          } flex-col gap-2.5 pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/65`}
+          } flex-col gap-1.5 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/65`}
         >
           <div className="flex items-center gap-2 flex-wrap">
             {/* Switchable Grid / Free Mode Segmented Control */}
@@ -1087,10 +1140,10 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
           })}
         </div>
 
-        {/* Calm 1-Line ADHD Orientation Strip for Active Mode / Tool */}
+        {/* Calm 1-Line Orientation Strip for Active Mode / Tool */}
         <div
           data-testid="bed_designer_step_helper"
-          className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] pt-1.5 border-t border-[var(--kulv-border,#C9BFA9)]/45 leading-relaxed"
+          className="text-[10.5px] text-[var(--kulv-text-muted,#5F675A)] pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/45 leading-snug"
         >
           {designerMode === 'construction'
             ? language === 'en'
@@ -1117,6 +1170,36 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                       : '1. Vali alt taim · 2. Puuduta vaba mullapesa · 3. Istutatud pesa avab kastmise ja saagi.'}
         </div>
       </div>
+
+      {/* Expandable Companion Plants Quick-View Panel */}
+      {showCompanionQuickView && designerMode !== 'construction' && activeTab !== 'geometry' && (
+        <BedCompanionQuickView
+          id="bed-companion-quickview"
+          language={language}
+          bedHarmony={bedHarmony}
+          plantedCount={visiblePlantings.length}
+          focusPlant={quickViewFocusPlant}
+          focusIsInspected={Boolean(inspectedFocusPlant)}
+          focusCompanions={quickViewFocusCompanions}
+          bedPlantIds={bedPlantIds}
+          showCompanionLinks={showCompanionLinks}
+          onToggleCompanionLinks={() => {
+            setShowCompanionLinks((prev) => !prev);
+            setHoveredGridEdge(null);
+          }}
+          onSelectCompanionPlant={(plant) => {
+            handleSelectDockPlant(plant);
+            setDesignerMode('layout');
+            setActiveTab('layout');
+          }}
+          onOpenFullAgronomy={() => {
+            setShowCompanionQuickView(false);
+            setDesignerMode('growing');
+            setActiveTab('agronomy');
+          }}
+          onClose={() => setShowCompanionQuickView(false)}
+        />
+      )}
 
       {/* MODE 2: CONSTRUCTION MODE (2.5D Isometric + Layered Cross-Section + Specialized Profiles) */}
       {designerMode === 'construction' && (
@@ -1211,12 +1294,12 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         }
         className={
           designerMode === 'layout' && activeTab === 'layout'
-            ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,430px)] gap-3.5 items-start'
-            : 'flex flex-col gap-3'
+            ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,430px)] gap-2.5 items-start'
+            : 'flex flex-col gap-2'
         }
       >
       <div
-        className={`rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 p-3.5 flex flex-col items-center gap-2.5 ${
+        className={`rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/70 p-2.5 flex flex-col items-center gap-2 ${
           designerMode === 'layout' && activeTab === 'layout' ? 'lg:sticky lg:top-0' : ''
         }`}
       >
@@ -1291,11 +1374,11 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                     border: '4px solid #79634F',
                     boxShadow: 'inset 0 0 0 2px #433226, inset 0 2px 8px rgba(0,0,0,0.25)',
                     borderRadius: '12px',
-                    padding: '10px',
+                    padding: '8px',
                     display: 'grid',
                     gridTemplateColumns: `repeat(${cols}, minmax(44px, 1fr))`,
-                    gap: '8px',
-                    minHeight: '150px'
+                    gap: '6px',
+                    minHeight: '132px'
                   }}
                 >
                 {Array.from({ length: rows }).map((_, r) => (
