@@ -163,7 +163,7 @@ export const SeedVaultTabPanel: React.FC<SeedVaultTabPanelProps> = ({
     <div data-testid="seed_vault_view" className="flex flex-col">
       {/* Streamlined Vault search & viability filter bar */}
       <div className="px-3.5 py-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/60 flex items-center justify-between gap-2.5 flex-wrap bg-[var(--kulv-bg,#FAF6ED)]/40">
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto max-w-full pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {(
             [
               { id: 'all', et: 'Kõik', en: 'All' },

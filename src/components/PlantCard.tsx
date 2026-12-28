@@ -1,6 +1,6 @@
 import React from 'react';
 import { Plant } from '../types';
-import { Calendar, Check, MapPin, Package, Plus, Snowflake, Sprout } from 'lucide-react';
+import { Calendar, Check, MapPin, Package, Plus, ShoppingCart, Snowflake, Sprout } from 'lucide-react';
 import { useGarden } from '../context/GardenContext';
 import { PlantingCalendar } from '../logic/plantingCalendar';
 import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateTime';
@@ -14,9 +14,12 @@ interface PlantCardProps {
   sowingWindowLabel?: string;
   isSowOrPlantNow?: boolean;
   usablePackets?: number;
+  expiringSoonPackets?: number;
   expiredPackets?: number;
+  inShoppingList?: boolean;
   onQuickAddToBed?: (plant: Plant) => void;
   onQuickAddToVault?: (plant: Plant) => void;
+  onQuickAddToShoppingList?: (plant: Plant) => void;
   justAddedToVault?: boolean;
 }
 
@@ -26,9 +29,12 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({
   sowingWindowLabel,
   isSowOrPlantNow = false,
   usablePackets = 0,
+  expiringSoonPackets = 0,
   expiredPackets = 0,
+  inShoppingList = false,
   onQuickAddToBed,
   onQuickAddToVault,
+  onQuickAddToShoppingList,
   justAddedToVault = false
 }) => {
   const garden = useGarden();
@@ -119,13 +125,21 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({
     return computedSowingWindow;
   }, [plantedInfo, isEn, computedSowingWindow]);
 
-  const hasQuickActions = Boolean(onQuickAddToBed || onQuickAddToVault);
+  const showQuickShoppingButton = Boolean(
+    onQuickAddToShoppingList &&
+      (usablePackets === 0 || expiredPackets > 0 || expiringSoonPackets > 0 || inShoppingList)
+  );
+  const hasQuickActions = Boolean(onQuickAddToBed || onQuickAddToVault || showQuickShoppingButton);
 
   const vaultStatusText =
     usablePackets > 0
-      ? isEn
-        ? `${usablePackets} in vault`
-        : `${formatEtCount(usablePackets, 'pakk', 'pakki')} varus`
+      ? expiringSoonPackets > 0
+        ? isEn
+          ? `${usablePackets} in vault · ${expiringSoonPackets} expiring soon`
+          : `${formatEtCount(usablePackets, 'pakk', 'pakki')} varus · ${expiringSoonPackets} aegumas`
+        : isEn
+          ? `${usablePackets} in vault`
+          : `${formatEtCount(usablePackets, 'pakk', 'pakki')} varus`
       : expiredPackets > 0
         ? isEn
           ? 'Expired packet'
@@ -211,9 +225,11 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({
             <span
               data-testid={`plant_card_vault_status_${plant.id}`}
               className={`inline-flex items-center gap-1 font-semibold ${
-                usablePackets > 0
-                  ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
-                  : 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300'
+                usablePackets > 0 && expiringSoonPackets > 0
+                  ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-amber-300'
+                  : usablePackets > 0
+                    ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                    : 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300'
               }`}
             >
               <span aria-hidden="true">·</span>
@@ -336,6 +352,43 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({
                 <Package size={13} aria-hidden="true" />
                 <span>{isEn ? '+ Vault' : '+ Varu'}</span>
               </>
+            )}
+          </button>
+        )}
+        {showQuickShoppingButton && onQuickAddToShoppingList && (
+          <button
+            type="button"
+            data-testid={`plant_quick_add_shopping_${plant.id}`}
+            onClick={() => onQuickAddToShoppingList(plant)}
+            aria-label={
+              inShoppingList
+                ? isEn
+                  ? `${primaryName} is on your shopping list`
+                  : `${primaryName} on juba ostunimekirjas`
+                : isEn
+                  ? `Add ${primaryName} seeds to shopping list`
+                  : `Lisa ${primaryName} seemned ostunimekirja`
+            }
+            title={
+              inShoppingList
+                ? isEn
+                  ? 'On shopping list'
+                  : 'Ostunimekirjas'
+                : isEn
+                  ? 'Add to shopping list'
+                  : 'Lisa ostunimekirja'
+            }
+            aria-pressed={inShoppingList}
+            className={`kulv-spring-press w-11 min-w-[44px] min-h-[44px] shrink-0 rounded-xl border inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+              inShoppingList
+                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-text,#2A2E24)]'
+            }`}
+          >
+            {inShoppingList ? (
+              <Check size={15} aria-hidden="true" />
+            ) : (
+              <ShoppingCart size={15} aria-hidden="true" />
             )}
           </button>
         )}

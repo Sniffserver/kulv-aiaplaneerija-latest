@@ -22,7 +22,9 @@ import {
   Layers,
   MapPin,
   Sparkles,
-  Check
+  Check,
+  Package,
+  ChevronDown
 } from 'lucide-react';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { normalizeEstonianSearch } from '../logic/quickJumpEngine';
@@ -39,8 +41,21 @@ import { HerbariumPlateFrame } from '../components/common/HerbariumPlateFrame';
 import { getEstonianVarietiesForPlant } from '../data/estonianVarieties';
 import { useSeedInventoryStore } from '../stores/seedInventoryStore';
 import { useCropRotationStore } from '../stores/cropRotationStore';
-import { buildPlantCatalogStatus, buildQuickSeedPacketDraft } from '../logic/plantCatalogStatus';
+import {
+  buildPlantCatalogStatus,
+  buildQuickSeedPacketDraft,
+  isPlantInShoppingList,
+  summarizeSeedVaultForCatalog
+} from '../logic/plantCatalogStatus';
+import { evaluatePacketViability } from '../logic/seedInventoryEngine';
 import { formatEtCount } from '../i18n/estonianGrammar';
+import type { SeedPacket, SeedViabilityStatus } from '../types';
+import {
+  SeedVaultTabPanel,
+  type EvaluatedVaultPacket,
+  type VaultViabilityFilter
+} from '../components/garden/bed-designer/SeedVaultTabPanel';
+import { SeedPacketEditorSheet } from '../components/dialogs/SeedPacketEditorSheet';
 
 const CompanionMatrixExplorer = lazyWithRetry(() =>
   import('../components/plants/CompanionMatrixExplorer').then((m) => ({ default: m.CompanionMatrixExplorer }))
@@ -66,14 +81,21 @@ interface PlantsCatalogScreenProps {
   onPlantInBed?: (plant: Plant) => void;
 }
 
-type PlantsScreenMode = 'catalog' | 'matrix' | 'guilds';
-type IntentFilter = 'all' | 'sow_now' | 'in_garden' | 'easy';
+type PlantsScreenMode = 'catalog' | 'vault' | 'matrix' | 'guilds';
+type IntentFilter = 'all' | 'sow_now' | 'in_vault' | 'in_garden' | 'easy';
 
 type SunFilter = 'all' | 'full' | 'partial' | 'shade';
 type WaterFilter = 'all' | 'low' | 'medium' | 'high';
 type SowMethodFilter = 'all' | 'indoor' | 'direct';
 type SowTimingFilter = 'all' | 'early-spring' | 'late-spring' | 'summer' | 'autumn';
 type SortOption = 'name-asc' | 'name-desc' | 'days-asc' | 'days-desc' | 'sow-asc';
+
+const vaultViabilityToneClass = (status: SeedViabilityStatus): string => {
+  if (status === 'expired') return 'text-[var(--kulv-danger-text,#8C1D18)] font-bold';
+  if (status === 'expiring_soon') return 'text-[var(--kulv-warning-text,#7A4B00)] font-bold';
+  if (status === 'aging') return 'text-[var(--kulv-text,#2A2E24)] font-semibold';
+  return 'text-[var(--kulv-primary-strong,#243D2B)] font-semibold';
+};
 
 export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
   onSelectPlant,
@@ -82,17 +104,31 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
 }) => {
   const { plants, beds, settings, language } = useGarden();
   const seedPackets = useSeedInventoryStore((s) => s.packets);
+  const customShoppingItems = useSeedInventoryStore((s) => s.customItems);
   const addSeedPacket = useSeedInventoryStore((s) => s.addPacket);
+  const updateSeedPacket = useSeedInventoryStore((s) => s.updatePacket);
+  const adjustSeedPacketCount = useSeedInventoryStore((s) => s.adjustPacketCount);
+  const deleteSeedPacket = useSeedInventoryStore((s) => s.deletePacket);
+  const addCustomShoppingItem = useSeedInventoryStore((s) => s.addCustomItem);
   const selectedYear = useCropRotationStore((s) => s.selectedYear);
   const comfortPrefs = useComfortPreferences();
   const [recentVaultIds, setRecentVaultIds] = useState<string[]>([]);
   const [quickToast, setQuickToast] = useState<string | null>(null);
 
   const [screenMode, setScreenMode] = useState<PlantsScreenMode>('catalog');
+  const [showSecondaryViews, setShowSecondaryViews] = useState(false);
+  const [vaultViabilityFilter, setVaultViabilityFilter] = useState<VaultViabilityFilter>('all');
+  const [vaultQuery, setVaultQuery] = useState('');
+  const [isPacketSheetOpen, setIsPacketSheetOpen] = useState(false);
+  const [editingPacket, setEditingPacket] = useState<SeedPacket | null>(null);
+
   const handleScreenModeTabKeyDown = useTablistNavigation(
-    ['catalog', 'matrix', 'guilds'] as const,
-    screenMode,
-    setScreenMode
+    ['catalog', 'vault'] as const,
+    screenMode === 'vault' ? 'vault' : 'catalog',
+    (mode) => {
+      setScreenMode(mode);
+      setShowSecondaryViews(false);
+    }
   );
   const [searchQuery, setSearchQuery] = useState('');
   const deferredSearchQuery = useDeferredValue(searchQuery);
@@ -142,7 +178,9 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
         isInGarden: boolean;
         isEasy: boolean;
         usablePackets: number;
+        expiringSoonPackets: number;
         expiredPackets: number;
+        inShoppingList: boolean;
       }
     >();
 
@@ -153,6 +191,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
         plant,
         beds: beds || [],
         seedPackets,
+        customShoppingItems,
         referenceYear: selectedYear,
         isSowOrPlantNow: activity.isSowOrPlantNow
       });
@@ -162,18 +201,116 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
         isInGarden: plantedPlantIds.has(plant.id),
         isEasy: isEasyNordicCrop(plant),
         usablePackets: quickStatus.usablePackets,
-        expiredPackets: quickStatus.expiredPackets
+        expiringSoonPackets: quickStatus.expiringSoonPackets,
+        expiredPackets: quickStatus.expiredPackets,
+        inShoppingList: quickStatus.inShoppingList
       });
     }
     return map;
-  }, [plants, beds, seedPackets, selectedYear, settings?.springFrostDate, todayParts.year, todayParts.month, language, plantedPlantIds]);
+  }, [
+    plants,
+    beds,
+    seedPackets,
+    customShoppingItems,
+    selectedYear,
+    settings?.springFrostDate,
+    todayParts.year,
+    todayParts.month,
+    language,
+    plantedPlantIds
+  ]);
+
+  const vaultSummary = useMemo(
+    () => summarizeSeedVaultForCatalog(seedPackets, selectedYear),
+    [seedPackets, selectedYear]
+  );
+
+  const evaluatedVaultPackets = useMemo<EvaluatedVaultPacket[]>(
+    () =>
+      seedPackets.map((packet) => ({
+        packet,
+        viability: evaluatePacketViability(packet, selectedYear)
+      })),
+    [seedPackets, selectedYear]
+  );
+
+  const vaultStatusCounts = useMemo<Record<VaultViabilityFilter, number>>(() => {
+    let fresh = 0;
+    let low_stock = 0;
+    let expiring_soon = 0;
+    let expired = 0;
+    for (const { packet, viability } of evaluatedVaultPackets) {
+      if (viability.status === 'expired') {
+        expired += 1;
+      } else if (viability.status === 'expiring_soon') {
+        expiring_soon += 1;
+        if (packet.packetsRemaining <= 1) low_stock += 1;
+      } else {
+        fresh += 1;
+        if (packet.packetsRemaining <= 1) low_stock += 1;
+      }
+    }
+    return {
+      all: evaluatedVaultPackets.length,
+      fresh,
+      low_stock,
+      expiring_soon,
+      expired
+    };
+  }, [evaluatedVaultPackets]);
+
+  const filteredVaultPackets = useMemo(() => {
+    const q = normalizeEstonianSearch(vaultQuery);
+    return evaluatedVaultPackets.filter(({ packet, viability }) => {
+      if (vaultViabilityFilter === 'fresh' && viability.status !== 'fresh' && viability.status !== 'aging') {
+        return false;
+      }
+      if (
+        vaultViabilityFilter === 'low_stock' &&
+        (viability.status === 'expired' || packet.packetsRemaining > 1)
+      ) {
+        return false;
+      }
+      if (vaultViabilityFilter === 'expiring_soon' && viability.status !== 'expiring_soon') {
+        return false;
+      }
+      if (vaultViabilityFilter === 'expired' && viability.status !== 'expired') {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        normalizeEstonianSearch(packet.cropName).includes(q) ||
+        normalizeEstonianSearch(packet.cropNameEn || '').includes(q) ||
+        normalizeEstonianSearch(packet.variety || '').includes(q) ||
+        normalizeEstonianSearch(packet.brand || '').includes(q)
+      );
+    });
+  }, [evaluatedVaultPackets, vaultViabilityFilter, vaultQuery]);
+
+  const restockCandidatePackets = useMemo(
+    () =>
+      evaluatedVaultPackets.filter(
+        ({ packet, viability }) =>
+          viability.status === 'expired' ||
+          viability.status === 'expiring_soon' ||
+          packet.packetsRemaining <= 1
+      ),
+    [evaluatedVaultPackets]
+  );
+
+  const showCatalogNotice = (message: string) => {
+    setQuickToast(message);
+    window.setTimeout(() => {
+      setQuickToast((current) => (current === message ? null : current));
+    }, 3600);
+  };
 
   const handleQuickAddToVault = (plant: Plant) => {
     const draft = buildQuickSeedPacketDraft(plant, todayParts.year);
     addSeedPacket(draft);
     const label = language === 'en' && plant.nameEn ? plant.nameEn : plant.name;
     setRecentVaultIds((prev) => (prev.includes(plant.id) ? prev : [...prev, plant.id]));
-    setQuickToast(
+    showCatalogNotice(
       language === 'en'
         ? `Added ${label} to Seed Vault (1 packet).`
         : `Lisatud ${formatEtCount(1, 'pakk', 'pakki')} (${label}) seemnevarusse.`
@@ -181,26 +318,47 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
     window.setTimeout(() => {
       setRecentVaultIds((prev) => prev.filter((id) => id !== plant.id));
     }, 2400);
-    window.setTimeout(() => {
-      setQuickToast((current) =>
-        current && current.includes(label) ? null : current
+  };
+
+  const handleQuickAddToShoppingList = (plant: Plant) => {
+    const label = language === 'en' && plant.nameEn ? plant.nameEn : plant.name;
+    if (isPlantInShoppingList(plant, customShoppingItems)) {
+      showCatalogNotice(
+        language === 'en'
+          ? `${label} seeds are already on your shopping list.`
+          : `${label} seemned on juba ostunimekirjas.`
       );
-    }, 3600);
+      return;
+    }
+    addCustomShoppingItem({
+      name: label,
+      category: 'seeds',
+      quantity: 1,
+      unit: language === 'en' ? 'pkt' : 'pakk'
+    });
+    showCatalogNotice(
+      language === 'en'
+        ? `Added ${label} seeds to your shopping list.`
+        : `Lisatud ${label} seemned ostunimekirja.`
+    );
   };
 
   const intentCounts = useMemo(() => {
     let sowNow = 0;
+    let inVault = 0;
     let inGarden = 0;
     let easy = 0;
     for (const plant of plants) {
       const meta = plantMetaById.get(plant.id);
       if (meta?.isSowOrPlantNow) sowNow += 1;
+      if ((meta?.usablePackets ?? 0) > 0) inVault += 1;
       if (meta?.isInGarden) inGarden += 1;
       if (meta?.isEasy) easy += 1;
     }
     return {
       all: plants.length,
       sow_now: sowNow,
+      in_vault: inVault,
       in_garden: inGarden,
       easy
     };
@@ -284,6 +442,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
       // 2. Quick Intent Filter
       const meta = plantMetaById.get(plant.id);
       if (intentFilter === 'sow_now' && !meta?.isSowOrPlantNow) return false;
+      if (intentFilter === 'in_vault' && (meta?.usablePackets ?? 0) <= 0) return false;
       if (intentFilter === 'in_garden' && !meta?.isInGarden) return false;
       if (intentFilter === 'easy' && !meta?.isEasy) return false;
 
@@ -433,23 +592,38 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={onOpenAddCustomPlant}
-                data-testid="fab_add_plant"
-                className="kulv-spring-press min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)]"
-              >
-                <Plus size={16} aria-hidden="true" />
-                <span>{language === 'en' ? 'Add Plant' : 'Lisa taim'}</span>
-              </button>
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+              {screenMode === 'vault' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingPacket(null);
+                    setIsPacketSheetOpen(true);
+                  }}
+                  data-testid="catalog_vault_add_packet_btn"
+                  className="kulv-spring-press min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)]"
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  <span>{language === 'en' ? 'Add seed packet' : 'Lisa seemnepakk'}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onOpenAddCustomPlant}
+                  data-testid="fab_add_plant"
+                  className="kulv-spring-press min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)]"
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  <span>{language === 'en' ? 'Add Plant' : 'Lisa taim'}</span>
+                </button>
+              )}
 
-              {/* Mode Switcher: Encyclopedia | Companion Matrix | Nordic Guilds */}
+              {/* Primary Mode Switcher: Catalog | Seed Vault + compact More switcher for Matrix & Guilds */}
               <div
                 role="tablist"
-                aria-label={language === 'en' ? 'Plant encyclopedia views' : 'Taimede vaated'}
+                aria-label={language === 'en' ? 'Plant catalog views' : 'Taimede vaated'}
                 onKeyDown={handleScreenModeTabKeyDown}
-                className="kulv-segmented-control max-w-full overflow-x-auto"
+                className="kulv-segmented-control max-w-full"
               >
                 <button
                   type="button"
@@ -457,50 +631,118 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
                   tabIndex={screenMode === 'catalog' ? 0 : -1}
                   aria-selected={screenMode === 'catalog'}
                   data-testid="plants_tab_catalog"
-                  onClick={() => setScreenMode('catalog')}
+                  onClick={() => {
+                    setScreenMode('catalog');
+                    setShowSecondaryViews(false);
+                  }}
                   className={`kulv-segmented-control__item whitespace-nowrap ${
                     screenMode === 'catalog' ? 'kulv-segmented-control__item--active' : ''
                   }`}
                 >
                   <BookOpen size={15} aria-hidden="true" />
-                  <span>{language === 'en' ? 'Encyclopedia' : 'Taimekogu'}</span>
+                  <span>{language === 'en' ? 'Catalog' : 'Taimekogu'}</span>
                 </button>
 
                 <button
                   type="button"
                   role="tab"
-                  tabIndex={screenMode === 'matrix' ? 0 : -1}
-                  aria-selected={screenMode === 'matrix'}
-                  data-testid="plants_tab_companion_matrix"
-                  onClick={() => setScreenMode('matrix')}
+                  tabIndex={screenMode === 'vault' ? 0 : -1}
+                  aria-selected={screenMode === 'vault'}
+                  data-testid="plants_tab_vault"
+                  onClick={() => {
+                    setScreenMode('vault');
+                    setShowSecondaryViews(false);
+                  }}
                   className={`kulv-segmented-control__item whitespace-nowrap ${
-                    screenMode === 'matrix' ? 'kulv-segmented-control__item--active' : ''
+                    screenMode === 'vault' ? 'kulv-segmented-control__item--active' : ''
                   }`}
                 >
-                  <GitCompareArrows size={15} aria-hidden="true" />
+                  <Package size={15} aria-hidden="true" />
+                  <span>{language === 'en' ? 'Seed Vault' : 'Seemnevaru'}</span>
+                  <span className="font-mono text-[11px] tabular-nums opacity-80">
+                    {vaultSummary.totalPackets}
+                  </span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                data-testid="plants_secondary_views_toggle"
+                aria-expanded={showSecondaryViews}
+                onClick={() => setShowSecondaryViews((prev) => !prev)}
+                className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                  screenMode === 'matrix' || screenMode === 'guilds' || showSecondaryViews
+                    ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-text,#EAE6DC)]'
+                    : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                }`}
+              >
+                <span>
+                  {screenMode === 'matrix'
+                    ? language === 'en'
+                      ? 'Companions'
+                      : 'Seltsilistaimed'
+                    : screenMode === 'guilds'
+                      ? language === 'en'
+                        ? 'Guilds'
+                        : 'Taimekooslused'
+                      : language === 'en'
+                        ? 'More views'
+                        : 'Veel vaateid'}
+                </span>
+                <ChevronDown
+                  size={14}
+                  aria-hidden="true"
+                  className={`transition-transform ${showSecondaryViews ? 'rotate-180' : ''}`}
+                />
+              </button>
+            </div>
+
+            {showSecondaryViews && (
+              <div
+                data-testid="plants_secondary_views_menu"
+                className="flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/60"
+              >
+                <button
+                  type="button"
+                  data-testid="plants_tab_companion_matrix"
+                  aria-pressed={screenMode === 'matrix'}
+                  onClick={() => {
+                    setScreenMode('matrix');
+                    setShowSecondaryViews(false);
+                  }}
+                  className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                    screenMode === 'matrix'
+                      ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                  }`}
+                >
+                  <GitCompareArrows size={14} aria-hidden="true" />
                   <span>{language === 'en' ? 'Companion Matrix' : 'Seltsilistaimed'}</span>
                 </button>
 
                 <button
                   type="button"
-                  role="tab"
-                  tabIndex={screenMode === 'guilds' ? 0 : -1}
-                  aria-selected={screenMode === 'guilds'}
                   data-testid="plants_tab_nordic_guilds"
-                  onClick={() => setScreenMode('guilds')}
-                  className={`kulv-segmented-control__item whitespace-nowrap ${
-                    screenMode === 'guilds' ? 'kulv-segmented-control__item--active' : ''
+                  aria-pressed={screenMode === 'guilds'}
+                  onClick={() => {
+                    setScreenMode('guilds');
+                    setShowSecondaryViews(false);
+                  }}
+                  className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
+                    screenMode === 'guilds'
+                      ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                      : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
                   }`}
                 >
-                  <Layers size={15} aria-hidden="true" />
+                  <Layers size={14} aria-hidden="true" />
                   <span>{language === 'en' ? 'Nordic Guilds' : 'Taimekooslused'}</span>
                 </button>
               </div>
-            </div>
+            )}
           </div>
 
-          {!comfortPrefs.calmFocusMode && (
-            <div className="lg:col-span-4 w-full">
+          {!comfortPrefs.calmFocusMode && screenMode !== 'vault' && (
+            <div className="hidden lg:block lg:col-span-4 w-full">
               <HerbariumPlateFrame
                 plateId="plantLibrary"
                 language={language}
@@ -513,7 +755,75 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
         </div>
       </header>
 
-      {screenMode === 'matrix' ? (
+      {screenMode === 'vault' ? (
+        <section
+          data-testid="plants_catalog_vault_panel"
+          className="rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden"
+        >
+          <div className="px-3.5 py-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/70 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--kulv-text-muted,#5F675A)] bg-[var(--kulv-surface-muted,#EFE6D4)]/35">
+            <span className="font-semibold text-[var(--kulv-text,#2A2E24)] font-mono tabular-nums">
+              {language === 'en'
+                ? `${vaultSummary.totalPackets} ${vaultSummary.totalPackets === 1 ? 'packet' : 'packets'} owned`
+                : `${formatEtCount(vaultSummary.totalPackets, 'pakk', 'pakki')} varus`}
+            </span>
+            {vaultSummary.expiringSoonCount > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold text-[var(--kulv-warning-text,#7A4B00)] dark:text-amber-300 font-mono tabular-nums">
+                  {language === 'en'
+                    ? `${vaultSummary.expiringSoonCount} expiring soon`
+                    : `${vaultSummary.expiringSoonCount} aegumas`}
+                </span>
+              </>
+            )}
+            {vaultSummary.expiredCount > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold text-[var(--kulv-danger-text,#8C1D18)] dark:text-red-300 font-mono tabular-nums">
+                  {language === 'en'
+                    ? `${vaultSummary.expiredCount} expired`
+                    : `${vaultSummary.expiredCount} aegunud`}
+                </span>
+              </>
+            )}
+          </div>
+
+          <SeedVaultTabPanel
+            isEn={language === 'en'}
+            packets={seedPackets}
+            filteredVaultPackets={filteredVaultPackets}
+            restockCandidatePackets={restockCandidatePackets}
+            vaultStatusCounts={vaultStatusCounts}
+            vaultViabilityFilter={vaultViabilityFilter}
+            onChangeViabilityFilter={setVaultViabilityFilter}
+            vaultQuery={vaultQuery}
+            onChangeVaultQuery={setVaultQuery}
+            customItems={customShoppingItems}
+            onAddCustomItem={addCustomShoppingItem}
+            onAdjustPacketCount={adjustSeedPacketCount}
+            onDeletePacket={deleteSeedPacket}
+            onOpenAddPacket={() => {
+              setEditingPacket(null);
+              setIsPacketSheetOpen(true);
+            }}
+            onOpenEditPacket={(packet) => {
+              setEditingPacket(packet);
+              setIsPacketSheetOpen(true);
+            }}
+            viabilityToneClass={vaultViabilityToneClass}
+            showNotice={showCatalogNotice}
+            beds={beds || []}
+            allPlants={plants}
+            onPlantInBed={
+              onPlantInBed
+                ? (plant) => {
+                    onPlantInBed(plant);
+                  }
+                : undefined
+            }
+          />
+        </section>
+      ) : screenMode === 'matrix' ? (
         <Suspense fallback={<PlantsPanelFallback />}>
           <CompanionMatrixExplorer plants={plants} language={language} onSelectPlant={onSelectPlant} />
         </Suspense>
@@ -632,6 +942,13 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
                   count: intentCounts.sow_now
                 },
                 {
+                  id: 'in_vault' as const,
+                  testId: 'plant_intent_in_vault',
+                  icon: <Package size={14} aria-hidden="true" />,
+                  label: language === 'en' ? 'In vault' : 'Seemnevarus',
+                  count: intentCounts.in_vault
+                },
+                {
                   id: 'in_garden' as const,
                   testId: 'plant_intent_in_garden',
                   icon: <MapPin size={14} aria-hidden="true" />,
@@ -668,8 +985,12 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
               })}
             </div>
 
-            {/* Category Selector Row */}
-            <div className="flex items-center gap-1.5 overflow-x-auto snap-x snap-mandatory pb-0.5">
+            {/* Category Selector Row (collapsed on phones until Filters is opened) */}
+            <div
+              className={`${
+                showAdvancedFilters ? 'flex' : 'hidden sm:flex'
+              } items-center gap-1.5 overflow-x-auto snap-x snap-mandatory pb-0.5`}
+            >
               {categories.map((cat) => {
                 const isSelected = selectedCategory === cat.id;
                 const count = categoryCounts[cat.id as keyof typeof categoryCounts] ?? 0;
@@ -840,13 +1161,17 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
                         ? language === 'en'
                           ? `Sow now (${currentMonthShort})`
                           : `Külva nüüd (${currentMonthShort})`
-                        : intentFilter === 'in_garden'
+                        : intentFilter === 'in_vault'
                           ? language === 'en'
-                            ? 'In my garden'
-                            : 'Minu peenardes'
-                          : language === 'en'
-                            ? 'Easy to grow'
-                            : 'Lihtne kasvatada'}
+                            ? 'In vault'
+                            : 'Seemnevarus'
+                          : intentFilter === 'in_garden'
+                            ? language === 'en'
+                              ? 'In my garden'
+                              : 'Minu peenardes'
+                            : language === 'en'
+                              ? 'Easy to grow'
+                              : 'Lihtne kasvatada'}
                     </span>
                     <X size={13} aria-hidden="true" />
                   </button>
@@ -1000,10 +1325,13 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
                     sowingWindowLabel={meta?.sowingWindowLabel}
                     isSowOrPlantNow={meta?.isSowOrPlantNow}
                     usablePackets={meta?.usablePackets ?? 0}
+                    expiringSoonPackets={meta?.expiringSoonPackets ?? 0}
                     expiredPackets={meta?.expiredPackets ?? 0}
+                    inShoppingList={meta?.inShoppingList ?? false}
                     justAddedToVault={recentVaultIds.includes(plant.id)}
                     onQuickAddToBed={onPlantInBed}
                     onQuickAddToVault={handleQuickAddToVault}
+                    onQuickAddToShoppingList={handleQuickAddToShoppingList}
                     onClick={() => onSelectPlant(plant)}
                   />
                 );
@@ -1011,6 +1339,35 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
             </div>
           )}
         </>
+      )}
+
+      {isPacketSheetOpen && (
+        <SeedPacketEditorSheet
+          isOpen={isPacketSheetOpen}
+          language={language}
+          referenceYear={selectedYear}
+          allPlants={plants}
+          editingPacket={editingPacket}
+          onClose={() => {
+            setIsPacketSheetOpen(false);
+            setEditingPacket(null);
+          }}
+          onSave={(draft, existingId) => {
+            if (existingId) {
+              updateSeedPacket(existingId, draft);
+              showCatalogNotice(
+                language === 'en' ? 'Seed packet updated.' : 'Seemnepakk uuendatud.'
+              );
+            } else {
+              addSeedPacket(draft);
+              showCatalogNotice(
+                language === 'en' ? 'Added seed packet to vault.' : 'Seemnepakk lisatud varusse.'
+              );
+            }
+            setIsPacketSheetOpen(false);
+            setEditingPacket(null);
+          }}
+        />
       )}
     </div>
   );
