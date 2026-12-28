@@ -255,9 +255,35 @@ export const PublicLandingPricingScreen: React.FC<PublicLandingPricingScreenProp
                 className="m-0 text-xs sm:text-sm font-medium text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]"
               >
                 {isEn
-                  ? 'Pick your Estonian county, set up your first bed, and get a frost-tuned sowing plan in 1 minute.'
-                  : 'Vali maakond, loo esimene peenar ja saa kohalik külviplaan 1 minutiga.'}
+                  ? 'Pick your Estonian county, choose a starter layout, and get frost-tuned sowing tasks in 1 minute.'
+                  : 'Vali maakond, võta valmis peenramall ja saa kohalik külviplaan 1 minutiga.'}
               </p>
+
+              <ol
+                data-testid="landing_hero_setup_steps"
+                className="m-0 p-0 list-none flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--kulv-text-muted,#5F675A)]"
+              >
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                    01
+                  </span>
+                  <span>{isEn ? 'Estonian county' : 'Eesti maakond'}</span>
+                  <span aria-hidden="true" className="ml-1">→</span>
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                    02
+                  </span>
+                  <span>{isEn ? 'Starter bed layout' : 'Näidispeenrad'}</span>
+                  <span aria-hidden="true" className="ml-1">→</span>
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="font-mono tabular-nums font-bold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
+                    03
+                  </span>
+                  <span>{isEn ? 'Auto sowing tasks' : 'Automaatsed külvitööd'}</span>
+                </li>
+              </ol>
 
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--kulv-text-muted,#5F675A)] pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/70">
                 <span>{isEn ? 'No card required for free plan' : 'Tasuta paketil pole pangakaarti vaja'}</span>

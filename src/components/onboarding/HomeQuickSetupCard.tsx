@@ -282,8 +282,8 @@ export const HomeQuickSetupCard: React.FC<HomeQuickSetupCardProps> = ({
               </h3>
               <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                 {isEn
-                  ? `Each template adds beds, companion crops, and frost-tuned sowing tasks for ${currentProfile.county} (${frostProfile.avgLastSpringFrost}).`
-                  : `Iga näidis lisab peenrad, seltsilistaimed ja ${currentProfile.county} öökülma järgi ajastatud külvitööd (${frostProfile.avgLastSpringFrost}).`}
+                  ? `One tap confirms ${currentProfile.county} (${frostProfile.avgLastSpringFrost}), adds starter beds with companion crops, and schedules sowing tasks.`
+                  : `Üks klõps kinnitab ${currentProfile.county} (${frostProfile.avgLastSpringFrost}), lisab seltsilistaimedega peenrad ja loob külvitööd.`}
               </p>
             </div>
           </div>

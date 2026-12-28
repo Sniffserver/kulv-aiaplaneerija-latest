@@ -18,7 +18,9 @@ import {
   Bell,
   Calendar,
   Share2,
-  Shield
+  Shield,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useGarden } from '../context/GardenContext';
@@ -189,6 +191,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showComfortSection, setShowComfortSection] = useState(false);
+  const [showFrostRemindersSection, setShowFrostRemindersSection] = useState(false);
+  const [showShareSection, setShowShareSection] = useState(false);
+  const [showStorageSection, setShowStorageSection] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -812,80 +818,108 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 )}
               </section>
 
-              {/* Focus & Sensory Comfort (ADHD-Friendly Controls) */}
+              {/* Focus & Sensory Comfort (ADHD-Friendly Controls — collapsed by default) */}
               <section
                 data-testid="settings_comfort_section"
-                className="p-3 sm:p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 flex flex-col gap-2.5 sm:gap-3"
+                className="shrink-0 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 overflow-hidden"
               >
-                <div>
-                  <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
-                    {isEn ? 'Focus & Sensory Comfort' : 'Fookus ja lugemismugavus'}
-                  </div>
-                  <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
-                    {isEn
-                      ? 'Saved locally on this device to reduce visual clutter and eye fatigue.'
-                      : 'Salvestatakse sellesse seadmesse, et vähendada ekraanimüra ja silmade väsimust.'}
-                  </p>
-                </div>
-
-                {[
-                  {
-                    key: 'calmFocusMode' as const,
-                    testId: 'settings_toggle_calm_focus',
-                    title: isEn ? 'Calm focus (one step at a time)' : 'Rahulik fookus (üks samm korraga)',
-                    desc: isEn
-                      ? 'Spotlight one task with a silent 5/10/15m timer and tuck extra panels away.'
-                      : 'Tõstab esile ühe aiatöö vaikse 5/10/15 min taimeriga ja peidab lisapaneelid.'
-                  },
-                  {
-                    key: 'easyReadMode' as const,
-                    testId: 'settings_toggle_easy_read',
-                    title: isEn ? 'Easy read typography' : 'Mugav lugemisvaade (suurem kiri)',
-                    desc: isEn
-                      ? 'Slightly larger text size and airier line spacing for easier scanning.'
-                      : 'Veidi suurem kiri ja õhulisem reavahe rahulikumaks lugemiseks.'
-                  },
-                  {
-                    key: 'reducedMotion' as const,
-                    testId: 'settings_toggle_reduced_motion',
-                    title: isEn ? 'Still mode (reduced motion)' : 'Rahulik liikumine (vähem animatsioone)',
-                    desc: isEn
-                      ? 'Turns off transitions and animations across KÜLV.'
-                      : 'Peatab üleminekud ja animatsioonid kogu rakenduses.'
-                  }
-                ].map((item) => {
-                  const active = comfortPrefs[item.key];
-                  return (
-                    <div
-                      key={item.key}
-                      className="flex items-center justify-between gap-3 pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/65 first:pt-0 first:border-t-0"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
-                          {item.title}
-                        </div>
-                        <div className="text-[11.5px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5 leading-snug">
-                          {item.desc}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={active}
-                        data-testid={item.testId}
-                        aria-label={item.title}
-                        onClick={() => toggleComfortSetting(item.key)}
-                        className={`kulv-spring-press min-h-[44px] min-w-[60px] px-2.5 rounded-lg border text-xs font-semibold cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1 ${
-                          active
-                            ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                            : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:border-[var(--kulv-primary,#4F6B45)]'
-                        }`}
-                      >
-                        {active ? (isEn ? 'On' : 'Sees') : isEn ? 'Off' : 'Väljas'}
-                      </button>
+                <button
+                  type="button"
+                  data-testid="settings_comfort_expander_toggle"
+                  aria-expanded={showComfortSection}
+                  onClick={() => setShowComfortSection((prev) => !prev)}
+                  className="w-full min-h-[48px] px-3 sm:px-4 py-2.5 bg-transparent border-0 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/75 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                      {isEn ? 'Focus & Sensory Comfort' : 'Fookus ja lugemismugavus'}
                     </div>
-                  );
-                })}
+                    <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                      {(() => {
+                        const enabledCount =
+                          (comfortPrefs.calmFocusMode ? 1 : 0) +
+                          (comfortPrefs.easyReadMode ? 1 : 0) +
+                          (comfortPrefs.reducedMotion ? 1 : 0);
+                        if (enabledCount > 0) {
+                          return isEn
+                            ? `${enabledCount} active · Calm focus, easy read & motion`
+                            : `${enabledCount} sees · Fookus, suur kiri ja liikumine`;
+                        }
+                        return isEn
+                          ? 'Calm focus, easy read & reduced motion'
+                          : 'Rahulik fookus, suurem kiri ja vähem animatsioone';
+                      })()}
+                    </p>
+                  </div>
+                  {showComfortSection ? (
+                    <ChevronUp size={16} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown size={16} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+
+                {showComfortSection && (
+                  <div className="px-3 sm:px-4 pb-3 sm:pb-4 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/65 flex flex-col gap-2.5 sm:gap-3">
+                    {[
+                      {
+                        key: 'calmFocusMode' as const,
+                        testId: 'settings_toggle_calm_focus',
+                        title: isEn ? 'Calm focus (one step at a time)' : 'Rahulik fookus (üks samm korraga)',
+                        desc: isEn
+                          ? 'Spotlight one task with a silent 5/10/15m timer and tuck extra panels away.'
+                          : 'Tõstab esile ühe aiatöö vaikse 5/10/15 min taimeriga ja peidab lisapaneelid.'
+                      },
+                      {
+                        key: 'easyReadMode' as const,
+                        testId: 'settings_toggle_easy_read',
+                        title: isEn ? 'Easy read typography' : 'Mugav lugemisvaade (suurem kiri)',
+                        desc: isEn
+                          ? 'Slightly larger text size and airier line spacing for easier scanning.'
+                          : 'Veidi suurem kiri ja õhulisem reavahe rahulikumaks lugemiseks.'
+                      },
+                      {
+                        key: 'reducedMotion' as const,
+                        testId: 'settings_toggle_reduced_motion',
+                        title: isEn ? 'Still mode (reduced motion)' : 'Rahulik liikumine (vähem animatsioone)',
+                        desc: isEn
+                          ? 'Turns off transitions and animations across KÜLV.'
+                          : 'Peatab üleminekud ja animatsioonid kogu rakenduses.'
+                      }
+                    ].map((item) => {
+                      const active = comfortPrefs[item.key];
+                      return (
+                        <div
+                          key={item.key}
+                          className="flex items-center justify-between gap-3 pt-2.5 border-t border-[var(--kulv-border,#C9BFA9)]/65 first:pt-0 first:border-t-0"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                              {item.title}
+                            </div>
+                            <div className="text-[11.5px] text-[var(--kulv-text-muted,#5F675A)] mt-0.5 leading-snug">
+                              {item.desc}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={active}
+                            data-testid={item.testId}
+                            aria-label={item.title}
+                            onClick={() => toggleComfortSetting(item.key)}
+                            className={`kulv-spring-press min-h-[44px] min-w-[60px] px-2.5 rounded-lg border text-xs font-semibold cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1 ${
+                              active
+                                ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                                : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:border-[var(--kulv-primary,#4F6B45)]'
+                            }`}
+                          >
+                            {active ? (isEn ? 'On' : 'Sees') : isEn ? 'Off' : 'Väljas'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
 
               {/* Workspace Complexity (Simple vs Advanced) */}
@@ -1145,23 +1179,52 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 )}
               </section>
 
-              {/* Calm Frost Alerts & Seasonal Reminders */}
+              {/* Calm Frost Alerts & Seasonal Reminders (collapsed by default) */}
               <section
                 data-testid="settings_frost_reminders_section"
-                className="p-3 sm:p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-col gap-2.5 sm:gap-3"
+                className="shrink-0 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 overflow-hidden"
               >
-                <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  data-testid="settings_frost_reminders_expander_toggle"
+                  aria-expanded={showFrostRemindersSection}
+                  onClick={() => setShowFrostRemindersSection((prev) => !prev)}
+                  className="w-full min-h-[48px] px-3 sm:px-4 py-2.5 bg-transparent border-0 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
                       <Bell size={15} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
                       <span>
-                        {isEn ? 'Calm frost alerts & reminders' : 'Rahulikud öökülma meelespead'}
+                        {isEn ? 'Frost alerts & calendar export' : 'Öökülma meelespead ja .ics eksport'}
                       </span>
+                    </div>
+                    <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                      {reminderPrefs.enabled
+                        ? isEn
+                          ? 'On · Quiet banner and optional browser alerts'
+                          : 'Sees · Rahulik hoiatus ja valikulised teavitused'
+                        : isEn
+                          ? 'Off · Tap to enable alerts or export .ics'
+                          : 'Väljas · Klõpsa teavituste või .ics ekspordi jaoks'}
+                    </p>
+                  </div>
+                  {showFrostRemindersSection ? (
+                    <ChevronUp size={16} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown size={16} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+                {showFrostRemindersSection && (
+                  <div className="px-3 sm:px-4 pb-3 sm:pb-4 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/65 flex flex-col gap-2.5 sm:gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-[var(--kulv-text,#2A2E24)]">
+                      {isEn ? 'Show frost risk banner on Home' : 'Näita Avalehel öökülma hoiatust'}
                     </div>
                     <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
                       {isEn
-                        ? 'Show a quiet banner on Home whenever a forecast night drops below your frost threshold.'
-                        : 'Näita Avalehel rahulikku hoiatust, kui öine prognoos langeb alla Sinu läve.'}
+                        ? 'Whenever a forecast night drops below your frost threshold.'
+                        : 'Kui öine prognoos langeb alla Sinu läve.'}
                     </p>
                   </div>
                   <button
@@ -1270,6 +1333,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {icsFeedback}
                   </p>
                 )}
+                  </div>
+                )}
               </section>
             </>
           )}
@@ -1299,41 +1364,63 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }
               />
 
-              {/* Shareable Read-Only Garden Plan Snapshot */}
+              {/* Shareable Read-Only Garden Plan Snapshot (collapsed by default) */}
               {onOpenShareGarden && (
                 <section
                   data-testid="settings_share_garden_section"
-                  className="p-3 sm:p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3"
+                  className="shrink-0 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 overflow-hidden"
                 >
-                  <div className="min-w-[200px] flex-1">
-                    <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
-                      <Share2
-                        size={15}
-                        className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        {isEn ? 'Share read-only garden plan' : 'Jaga kirjutuskaitstud aiaplaani'}
-                      </span>
-                    </div>
-                    <p className="m-0 mt-1 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
-                      {isEn
-                        ? 'Publish a private-data-free link to your bed layout and crop plan that you can update or revoke anytime.'
-                        : 'Avalda privaatandmetest puhas link oma peenarde paigutusele ja külvikavale, mida saad igal ajal uuendada või tühistada.'}
-                    </p>
-                  </div>
                   <button
                     type="button"
-                    data-testid="settings_open_share_garden_btn"
-                    onClick={() => {
-                      onClose();
-                      onOpenShareGarden();
-                    }}
-                    className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    data-testid="settings_share_expander_toggle"
+                    aria-expanded={showShareSection}
+                    onClick={() => setShowShareSection((prev) => !prev)}
+                    className="w-full min-h-[48px] px-3 sm:px-4 py-2.5 bg-transparent border-0 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                   >
-                    <Share2 size={14} aria-hidden="true" />
-                    <span>{isEn ? 'Manage share link' : 'Halda jagamislinki'}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
+                        <Share2
+                          size={15}
+                          className="text-[var(--kulv-primary,#4F6B45)] shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {isEn ? 'Share read-only garden plan' : 'Jaga kirjutuskaitstud aiaplaani'}
+                        </span>
+                      </div>
+                      <p className="m-0 mt-0.5 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                        {isEn
+                          ? 'Optional revocable link to your bed layout'
+                          : 'Valikuline tühistatav link peenraplaanile'}
+                      </p>
+                    </div>
+                    {showShareSection ? (
+                      <ChevronUp size={16} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown size={16} className="text-[var(--kulv-text-muted,#5F675A)] shrink-0" aria-hidden="true" />
+                    )}
                   </button>
+                  {showShareSection && (
+                    <div className="px-3 sm:px-4 pb-3 sm:pb-4 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/65 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+                      <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed flex-1 min-w-[200px]">
+                        {isEn
+                          ? 'Publish a private-data-free link to your bed layout and crop plan that you can update or revoke anytime.'
+                          : 'Avalda privaatandmetest puhas link oma peenarde paigutusele ja külvikavale, mida saad igal ajal uuendada või tühistada.'}
+                      </p>
+                      <button
+                        type="button"
+                        data-testid="settings_open_share_garden_btn"
+                        onClick={() => {
+                          onClose();
+                          onOpenShareGarden();
+                        }}
+                        className="kulv-spring-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <Share2 size={14} aria-hidden="true" />
+                        <span>{isEn ? 'Manage share link' : 'Halda jagamislinki'}</span>
+                      </button>
+                    </div>
+                  )}
                 </section>
               )}
 
@@ -1481,50 +1568,67 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 )}
               </section>
 
-              {/* Local Offline Storage Info (clean text, zero decorative status dot) */}
-              <section className="p-3 sm:p-4 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
+              {/* Local Offline Storage Info (collapsed by default; shows status right in header) */}
+              <section className="shrink-0 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] overflow-hidden">
+                <button
+                  type="button"
+                  data-testid="settings_storage_expander_toggle"
+                  aria-expanded={showStorageSection}
+                  onClick={() => setShowStorageSection((prev) => !prev)}
+                  className="w-full min-h-[48px] px-3 sm:px-4 py-2.5 bg-transparent border-0 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/45 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                >
                   <span className="text-sm font-bold text-[var(--kulv-text,#2A2E24)]">
                     {isEn ? 'Local device storage' : 'Lokaalne salvestusmälu'}
                   </span>
-                  <span
-                    className={`text-xs font-semibold ${
-                      saveStatus === 'error'
-                        ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)]'
-                        : saveStatus === 'degraded'
-                          ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[var(--kulv-accent,#E59B6E)]'
-                          : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
-                    }`}
-                  >
-                    {storageStatusText}
-                  </span>
-                </div>
-
-                <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
-                  {isEn
-                    ? 'Your garden data stays privately on this device (IndexedDB with offline fallback).'
-                    : 'Sinu aia andmed püsivad turvaliselt selles seadmes (IndexedDB + võrguühenduseta varumälu).'}
-                </p>
-
-                {saveState.lastError && (
-                  <p className="m-0 text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)]">
-                    {saveState.lastError}
-                  </p>
-                )}
-
-                {(saveStatus === 'error' || saveStatus === 'degraded') && (
-                  <div className="pt-1">
-                    <button
-                      type="button"
-                      data-testid="settings_retry_save_btn"
-                      onClick={() => {
-                        void retrySave();
-                      }}
-                      className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  <span className="inline-flex items-center gap-2 shrink-0">
+                    <span
+                      className={`text-xs font-semibold ${
+                        saveStatus === 'error'
+                          ? 'text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)]'
+                          : saveStatus === 'degraded'
+                            ? 'text-[var(--kulv-warning-text,#7A4B00)] dark:text-[var(--kulv-accent,#E59B6E)]'
+                            : 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
+                      }`}
                     >
-                      <RefreshCw size={14} aria-hidden="true" />
-                      <span>{isEn ? 'Retry save' : 'Proovi uuesti salvestada'}</span>
-                    </button>
+                      {storageStatusText}
+                    </span>
+                    {showStorageSection ? (
+                      <ChevronUp size={16} className="text-[var(--kulv-text-muted,#5F675A)]" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown size={16} className="text-[var(--kulv-text-muted,#5F675A)]" aria-hidden="true" />
+                    )}
+                  </span>
+                </button>
+
+                {(showStorageSection || saveStatus === 'error' || saveStatus === 'degraded') && (
+                  <div className="px-3 sm:px-4 pb-3 sm:pb-4 pt-2 border-t border-[var(--kulv-border,#C9BFA9)]/65 flex flex-col gap-2">
+                    <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] leading-relaxed">
+                      {isEn
+                        ? 'Your garden data stays privately on this device (IndexedDB with offline fallback).'
+                        : 'Sinu aia andmed püsivad turvaliselt selles seadmes (IndexedDB + võrguühenduseta varumälu).'}
+                    </p>
+
+                    {saveState.lastError && (
+                      <p className="m-0 text-xs text-[var(--kulv-danger-text,#8C1D18)] dark:text-[var(--kulv-accent,#E59B6E)]">
+                        {saveState.lastError}
+                      </p>
+                    )}
+
+                    {(saveStatus === 'error' || saveStatus === 'degraded') && (
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          data-testid="settings_retry_save_btn"
+                          onClick={() => {
+                            void retrySave();
+                          }}
+                          className="kulv-spring-press min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <RefreshCw size={14} aria-hidden="true" />
+                          <span>{isEn ? 'Retry save' : 'Proovi uuesti salvestada'}</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </section>

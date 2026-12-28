@@ -465,6 +465,40 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         }
       }
 
+      let confirmedCountyName: string | null = null;
+      if (!isLocationConfirmed) {
+        const cropStore = useCropRotationStore.getState();
+        const fallbackRegionId: EstonianRegionId =
+          settings?.nordicRegion || cropStore.selectedRegion || 'north_coast';
+        const countyProfile = resolveEstonianCountyProfile({
+          locationName: settings?.locationName || weather?.locationName,
+          lat: settings?.lat ?? weather?.lat,
+          lng: settings?.lng ?? weather?.lng,
+          fallbackRegionId
+        });
+        const nextRegion = countyProfile.regionId;
+        const regionalFrost = ESTONIAN_REGIONS[nextRegion];
+        cropStore.setSelectedRegion?.(nextRegion);
+        if (regionalFrost && updateSettings) {
+          updateSettings(
+            isEnglish ? countyProfile.locationLabelEn : countyProfile.locationLabelEt,
+            countyProfile.lat,
+            countyProfile.lng,
+            regionalFrost.avgLastSpringFrost,
+            regionalFrost.avgFirstAutumnFrost,
+            settings?.themeMode,
+            settings?.soilType,
+            settings?.microclimateOffset,
+            settings?.advancedMode,
+            nextRegion
+          );
+        }
+        markOnboardingLocationConfirmed(countyProfile.county);
+        setLocalLocationConfirmed(true);
+        onConfirmOnboardingLocation?.(countyProfile.county);
+        confirmedCountyName = countyProfile.county;
+      }
+
       const presetTitle = isEnglish ? preset.titleEn : preset.titleEt;
       const bedCountText = formatCount(
         preset.beds.length,
@@ -480,14 +514,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           : { one: '{count} öökülmaga sobitatud külvitöö', other: '{count} öökülmaga sobitatud külvitööd' },
         isEnglish ? 'en' : 'et'
       );
+      const countySuffix = confirmedCountyName
+        ? isEnglish
+          ? ` (${confirmedCountyName})`
+          : ` (${confirmedCountyName})`
+        : '';
       const notice =
         generatedTasks.length > 0
           ? isEnglish
-            ? `Added "${presetTitle}" (${bedCountText}) and ${taskCountText} to your plan.`
-            : `Lisatud „${presetTitle}“ (${bedCountText}) ja ${taskCountText} sinu plaani.`
+            ? `Added "${presetTitle}" (${bedCountText}) and ${taskCountText}${countySuffix} to your plan.`
+            : `Lisatud „${presetTitle}“ (${bedCountText}) ja ${taskCountText}${countySuffix} sinu plaani.`
           : isEnglish
-            ? `Added "${presetTitle}" (${bedCountText}) to your garden without changing existing beds.`
-            : `Lisatud näidis „${presetTitle}“ (${bedCountText}) sinu aiaplaanile.`;
+            ? `Added "${presetTitle}" (${bedCountText})${countySuffix} to your garden without changing existing beds.`
+            : `Lisatud näidis „${presetTitle}“ (${bedCountText})${countySuffix} sinu aiaplaanile.`;
       setAppliedPresetNotice(notice);
       showCalmToast(
         isEnglish ? 'Starter garden ready' : 'Stardiaed on valmis',
@@ -501,9 +540,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       addTask,
       plants,
       tasks,
-      settings?.springFrostDate,
+      settings,
+      updateSettings,
+      isLocationConfirmed,
+      onConfirmOnboardingLocation,
       language,
       weather?.timezone,
+      weather?.locationName,
+      weather?.lat,
+      weather?.lng,
       showCalmToast
     ]
   );
