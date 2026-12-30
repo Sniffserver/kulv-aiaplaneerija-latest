@@ -71,13 +71,17 @@ interface YardMasterPlanCanvasProps {
   onOptimizeBedDetail?: (bedId: string) => void;
   onDropPreset?: (preset: EntityPreset, x: number, y: number) => void;
   onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
+  externalHoveredEntityId?: string | null;
+  focusEntityRequest?: { bedId: string; nonce: number } | null;
 }
 
 export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   onSelectBedDetail,
   onOptimizeBedDetail,
   onDropPreset,
-  onAskAdvisor
+  onAskAdvisor,
+  externalHoveredEntityId = null,
+  focusEntityRequest = null
 }) => {
   const { settings, weather, language, t, beds, plants } = useGarden();
 
@@ -196,6 +200,28 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
   }, [isAdvancedMode]);
 
   const svgRef = useRef<SVGSVGElement>(null);
+  const canvasWrapperRef = useRef<HTMLDivElement>(null);
+  const [isInspectorCollapsed, setIsInspectorCollapsed] = useState<boolean>(() => {
+    try {
+      return (
+        typeof window !== 'undefined' &&
+        window.localStorage.getItem('kulv_yard_inspector_collapsed_v1') === 'true'
+      );
+    } catch {
+      return false;
+    }
+  });
+  const toggleInspectorCollapsed = useCallback(() => {
+    setIsInspectorCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('kulv_yard_inspector_collapsed_v1', String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const activeEntities = useMemo(() => plan.entities.filter((e) => !e.deletedAt), [plan.entities]);
   const deletedEntities = useMemo(
@@ -222,6 +248,24 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
     yardLength,
     snapToGrid
   });
+
+  // Smoothly scroll the focused bed into the center of the viewport when picked from the Beds List
+  useEffect(() => {
+    if (!focusEntityRequest) return;
+    const entity = activeEntities.find((e) => e.id === focusEntityRequest.bedId);
+    const wrapper = canvasWrapperRef.current;
+    if (!entity || !wrapper) return;
+    const centerX = (entity.x + entity.width / 2) * camera.zoom + camera.panOffset.x;
+    const centerY = (entity.y + entity.length / 2) * camera.zoom + camera.panOffset.y;
+    const targetLeft = Math.max(0, centerX - wrapper.clientWidth / 2);
+    const targetTop = Math.max(0, centerY - wrapper.clientHeight / 2);
+    if (typeof wrapper.scrollTo === 'function') {
+      wrapper.scrollTo({ left: targetLeft, top: targetTop, behavior: 'smooth' });
+    } else {
+      wrapper.scrollLeft = targetLeft;
+      wrapper.scrollTop = targetTop;
+    }
+  }, [focusEntityRequest, activeEntities, camera.zoom, camera.panOffset.x, camera.panOffset.y]);
 
   // True Tallinn civil-time solar ephemeris & daylight profile
   const gardenLat = settings.lat || 59.437;
@@ -832,6 +876,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
       <div className="flex flex-col lg:flex-row gap-3 min-h-[420px] lg:min-h-[520px] relative">
         <div className="relative flex-1 min-w-0">
           <div
+            ref={canvasWrapperRef}
             data-testid="yard_canvas_touch_wrapper"
             className={`w-full h-[420px] sm:h-[500px] lg:h-[560px] max-h-[72dvh] rounded-[10px] border-[1.5px] bg-[var(--kulv-workspace,#F5F2EB)] overflow-auto relative touch-none transition-shadow ${
               drag.isDragOverCanvas
@@ -925,7 +970,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                 beds={beds}
                 zoom={camera.zoom}
                 selectedEntityId={selection.selectedEntityId}
-                hoveredEntityId={selection.hoveredEntityId}
+                hoveredEntityId={selection.hoveredEntityId || externalHoveredEntityId || null}
                 dragPreviewPos={drag.dragPreviewPos}
                 overlappingEntityIds={overlappingEntityIds}
                 boundaryPolygon={plan.boundaryPolygon}
@@ -949,7 +994,7 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                     entities={activeEntities}
                     beds={beds}
                     selectedEntityId={selection.selectedEntityId}
-                    hoveredEntityId={selection.hoveredEntityId}
+                    hoveredEntityId={selection.hoveredEntityId || externalHoveredEntityId || null}
                     zoom={camera.zoom}
                     allPlants={plants || []}
                     language={language}
@@ -1168,6 +1213,8 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
             setShowSoilDialog(true);
           }}
           onSelectBedDetail={onSelectBedDetail}
+          isCollapsed={isInspectorCollapsed}
+          onToggleCollapse={toggleInspectorCollapsed}
         />
       </div>
 

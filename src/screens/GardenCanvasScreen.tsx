@@ -109,6 +109,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
   const [drawerInitialVarietyName, setDrawerInitialVarietyName] = useState<string | null>(null);
   const [drawerInitialSeedPacketId, setDrawerInitialSeedPacketId] = useState<string | null>(null);
   const [bedToDelete, setBedToDelete] = useState<GardenBed | null>(null);
+  const [hoveredBedId, setHoveredBedId] = useState<string | null>(null);
+  const [focusBedRequest, setFocusBedRequest] = useState<{ bedId: string; nonce: number } | null>(null);
   const [presetAddedNotice, setPresetAddedNotice] = useState<string | null>(null);
   const presetNoticeTimerRef = useRef<number | null>(null);
 
@@ -547,12 +549,15 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               beds={displayedBeds}
               plants={plants}
               selectedBedId={canvasSelectedEntityId || selectedBedId || null}
+              hoveredBedId={hoveredBedId}
               language={language}
               isSampleMode={sampleGardenMode}
               onSelectBed={(bedId) => {
                 setSelectedBedId(bedId);
                 setStoreSelectedEntityId(bedId);
+                setFocusBedRequest({ bedId, nonce: Date.now() });
               }}
+              onHoverBed={setHoveredBedId}
               onOpenBedDetail={handleOpenBedDetail}
               onOpenAddBed={onOpenAddBed}
               onUpdateBedDimensions={handleUpdateBedDimensionsFromList}
@@ -567,6 +572,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                 onOptimizeBedDetail={handleOptimizeBedDetail}
                 onDropPreset={handleDropPreset}
                 onAskAdvisor={onAskAdvisor}
+                externalHoveredEntityId={hoveredBedId}
+                focusEntityRequest={focusBedRequest}
               />
             </div>
           </div>

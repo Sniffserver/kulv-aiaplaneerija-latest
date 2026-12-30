@@ -11,7 +11,9 @@ import {
   FlaskConical,
   Package,
   AlertTriangle,
-  Leaf
+  Leaf,
+  PanelRightClose,
+  PanelRightOpen
 } from 'lucide-react';
 import { GardenBed, GardenEntity, Plant, YardLayer } from '../../types';
 import { CompanionEngine } from '../../logic/companionEngine';
@@ -49,6 +51,8 @@ export interface YardSidebarInspectorProps {
   onDeleteSelected: () => void;
   onOpenSoilRecipes: (dims: { widthM: number; lengthM: number; heightM: number; label?: string }) => void;
   onSelectBedDetail?: (bedId: string) => void;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
@@ -70,16 +74,69 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
   onRotateSelected,
   onDeleteSelected,
   onOpenSoilRecipes,
-  onSelectBedDetail
+  onSelectBedDetail,
+  isCollapsed = false,
+  onToggleCollapse
 }) => {
   const isEn = language === 'en';
+
+  if (isCollapsed && !showTrashDrawer) {
+    return (
+      <aside
+        data-testid="yard_entity_inspector"
+        data-collapsed="true"
+        aria-label={isEn ? 'Yard entity inspector (collapsed)' : 'Aiaobjekti inspektor (ahendatud)'}
+        className="w-full lg:w-[56px] shrink-0 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-1.5 flex lg:flex-col items-center justify-between lg:justify-start gap-2"
+      >
+        <button
+          type="button"
+          data-testid="yard_inspector_expand_btn"
+          onClick={onToggleCollapse}
+          aria-expanded={false}
+          title={isEn ? 'Show details & layers panel' : 'Näita detailide ja kihtide paneeli'}
+          aria-label={isEn ? 'Expand inspector panel' : 'Ava detailide ja kihtide paneel'}
+          className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+        >
+          <PanelRightOpen size={18} aria-hidden="true" />
+        </button>
+        <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)] lg:hidden">
+          {isEn ? 'Details & layers' : 'Detailid ja kihid'}
+        </span>
+      </aside>
+    );
+  }
 
   return (
     <aside
       data-testid="yard_entity_inspector"
+      data-collapsed="false"
       aria-label={isEn ? 'Yard entity inspector' : 'Aiaobjekti inspektor'}
-      className="w-full lg:w-[300px] shrink-0 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-3 overflow-y-auto max-h-[580px]"
+      className="w-full lg:w-[292px] shrink-0 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-3 overflow-y-auto max-h-[580px]"
     >
+      {onToggleCollapse && !showTrashDrawer && (
+        <div className="flex items-center justify-between gap-2 pb-1.5 -mt-1 border-b border-[var(--kulv-border,#C9BFA9)]/65">
+          <span className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] truncate">
+            {selectedEntity
+              ? isEn
+                ? 'Selection details'
+                : 'Valitud objekt'
+              : isEn
+                ? 'Details & layers'
+                : 'Detailid ja kihid'}
+          </span>
+          <button
+            type="button"
+            data-testid="yard_inspector_collapse_btn"
+            onClick={onToggleCollapse}
+            aria-expanded={true}
+            title={isEn ? 'Hide panel to widen map' : 'Peida paneel, et kaardile rohkem ruumi anda'}
+            aria-label={isEn ? 'Collapse inspector panel' : 'Peida detailide ja kihtide paneel'}
+            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-transparent border border-transparent hover:border-[var(--kulv-border,#C9BFA9)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+          >
+            <PanelRightClose size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
       {showTrashDrawer ? (
         <YardTrashDrawer
           deletedEntities={deletedEntities}

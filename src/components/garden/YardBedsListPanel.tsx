@@ -13,11 +13,14 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Cloud,
+  CloudSun,
   ExternalLink,
   Plus,
   Ruler,
   Search,
   Sprout,
+  Sun,
   Trash2,
   X
 } from 'lucide-react';
@@ -26,9 +29,11 @@ export interface YardBedsListPanelProps {
   beds: GardenBed[];
   plants: Plant[];
   selectedBedId: string | null;
+  hoveredBedId?: string | null;
   language: 'et' | 'en';
   isSampleMode?: boolean;
   onSelectBed: (bedId: string) => void;
+  onHoverBed?: (bedId: string | null) => void;
   onOpenBedDetail: (bedId: string) => void;
   onOpenAddBed: () => void;
   onUpdateBedDimensions: (bedId: string, width: number, length: number, name?: string) => void;
@@ -44,9 +49,11 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
   beds,
   plants,
   selectedBedId,
+  hoveredBedId = null,
   language,
   isSampleMode = false,
   onSelectBed,
+  onHoverBed,
   onOpenBedDetail,
   onOpenAddBed,
   onUpdateBedDimensions,
@@ -138,19 +145,19 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
       aria-labelledby="yard-beds-list-heading"
       className="min-w-0 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col overflow-hidden"
     >
-      {/* Header */}
-      <div className="px-3.5 py-3 border-b border-[var(--kulv-border,#C9BFA9)]/80 flex flex-wrap items-center justify-between gap-2">
+      {/* Compact Header */}
+      <div className="px-3 py-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/80 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h2
             id="yard-beds-list-heading"
-            className="font-serif-display m-0 text-base sm:text-lg font-bold text-[var(--kulv-text,#2A2E24)]"
+            className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)] leading-tight"
           >
             {isEn ? `Beds list (${beds.length})` : `Peenarde loend (${beds.length})`}
           </h2>
-          <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)]">
+          <p className="m-0 mt-0.5 text-[11px] leading-snug text-[var(--kulv-text-muted,#5F675A)]">
             {isEn
-              ? 'Open, resize, and manage plants without dragging on the map.'
-              : 'Ava peenar, muuda mõõte ja halda taimi ilma lohistamata.'}
+              ? 'Click a bed to locate it, or manage plants here.'
+              : 'Klõpsa peenral kaardil nägemiseks või halda taimi siit.'}
           </p>
         </div>
 
@@ -232,17 +239,45 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
               }
             }
 
+            const fillPct = totalSlots > 0 ? Math.min(100, Math.round((bed.plantings.length / totalSlots) * 100)) : 0;
+            const isHoveredRow = hoveredBedId === bed.id;
+            const hasSunHours = Number.isFinite(bed.calculatedSunHours) && bed.calculatedSunHours > 0;
+            const sunHoursRounded = hasSunHours ? Math.round(bed.calculatedSunHours * 10) / 10 : 0;
+            const sunLabel = hasSunHours
+              ? bed.calculatedSunHours >= 6
+                ? isEn
+                  ? `Full sun (${sunHoursRounded} h)`
+                  : `Täispäike (${formatEstonianDecimal(sunHoursRounded, 'et')} h)`
+                : bed.calculatedSunHours >= 3
+                  ? isEn
+                    ? `Part shade (${sunHoursRounded} h)`
+                    : `Poolvari (${formatEstonianDecimal(sunHoursRounded, 'et')} h)`
+                  : isEn
+                    ? `Shade (${sunHoursRounded} h)`
+                    : `Vari (${formatEstonianDecimal(sunHoursRounded, 'et')} h)`
+              : null;
+
             return (
               <article
                 key={bed.id}
                 data-testid={`yard_bed_list_item_${bed.id}`}
-                className={`p-3.5 flex flex-col gap-2.5 transition-colors ${
+                onMouseEnter={() => onHoverBed?.(bed.id)}
+                onMouseLeave={() => onHoverBed?.(null)}
+                onFocus={() => onHoverBed?.(bed.id)}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    onHoverBed?.(null);
+                  }
+                }}
+                className={`p-3 flex flex-col gap-2 transition-colors ${
                   isSelected
-                    ? 'bg-[var(--kulv-primary-soft,#E2ECE3)]/45'
-                    : 'bg-[var(--kulv-surface,#FFFDF8)]'
+                    ? 'bg-[var(--kulv-primary-soft,#E2ECE3)]/50'
+                    : isHoveredRow
+                      ? 'bg-[var(--kulv-surface-muted,#EFE6D4)]/55'
+                      : 'bg-[var(--kulv-surface,#FFFDF8)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/35'
                 }`}
               >
-                {/* Row Summary with Botanical Artwork & Crop Preview */}
+                {/* Row Summary with Botanical Artwork, Fill Bar, Sun Cue & Crop Preview */}
                 <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
@@ -264,8 +299,30 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                       data-testid={`yard_list_artwork_${bed.id}`}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-sm text-[var(--kulv-text,#2A2E24)] break-words leading-snug">
-                        {bed.name}
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="font-bold text-sm text-[var(--kulv-text,#2A2E24)] break-words leading-snug min-w-0">
+                          {bed.name}
+                        </div>
+                        {sunLabel && (
+                          <span
+                            data-testid={`yard_list_sun_${bed.id}`}
+                            title={sunLabel}
+                            aria-label={sunLabel}
+                            className={`inline-flex items-center shrink-0 ${
+                              bed.calculatedSunHours >= 6
+                                ? 'text-[#B47A1E] dark:text-[#E5B85C]'
+                                : 'text-[var(--kulv-text-muted,#5F675A)]'
+                            }`}
+                          >
+                            {bed.calculatedSunHours >= 6 ? (
+                              <Sun size={13} aria-hidden="true" />
+                            ) : bed.calculatedSunHours >= 3 ? (
+                              <CloudSun size={13} aria-hidden="true" />
+                            ) : (
+                              <Cloud size={13} aria-hidden="true" />
+                            )}
+                          </span>
+                        )}
                       </div>
                       <div className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
                         {formatEstonianDecimal(bed.width, isEn ? 'en' : 'et')} m ×{' '}
@@ -273,6 +330,29 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                         {isEn
                           ? `${bed.plantings.length}/${totalSlots} slots`
                           : `${bed.plantings.length}/${totalSlots} pesa`}
+                      </div>
+                      {/* Subtle sage fill progress bar */}
+                      <div
+                        data-testid={`yard_list_fill_bar_${bed.id}`}
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={totalSlots}
+                        aria-valuenow={bed.plantings.length}
+                        aria-label={
+                          isEn
+                            ? `Bed fill ${bed.plantings.length} of ${totalSlots} slots`
+                            : `Peenra täituvus ${bed.plantings.length}/${totalSlots} pesa`
+                        }
+                        className="mt-1 h-1.5 w-full rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)] overflow-hidden"
+                      >
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            isBedFull
+                              ? 'bg-[var(--kulv-primary-strong,#243D2B)] dark:bg-[var(--kulv-primary,#A7C080)]'
+                              : 'bg-[var(--kulv-primary,#4F6B45)] dark:bg-[var(--kulv-primary,#A7C080)]'
+                          }`}
+                          style={{ width: `${fillPct}%` }}
+                        />
                       </div>
                       {uniqueCrops.length > 0 && (
                         <div

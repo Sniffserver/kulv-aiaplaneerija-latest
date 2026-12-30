@@ -47,8 +47,31 @@ interface PresetCompanionFeedback {
   source?: string;
 }
 
+const COMPACT_DOCK_LABELS: Record<string, { et: string; en: string }> = {
+  preset_greenhouse: { et: 'Kasvuhoone', en: 'Greenhouse' },
+  preset_cold_frame: { et: 'Külmkasvu', en: 'Cold Frame' },
+  preset_raised_bed: { et: 'Kõrgpeenar', en: 'Raised Bed' },
+  preset_hugelkultur_bed: { et: 'Soojapeenar', en: 'Hugelkultur' },
+  preset_inground_bed: { et: 'Avamaa', en: 'In-Ground' },
+  preset_pot: { et: 'Terrassikast', en: 'Planter Box' },
+  preset_tall_raised_bed: { et: 'Jalgadel kast', en: 'Tall Bed' },
+  preset_vertical_bed: { et: 'Vertikaalpeenar', en: 'Vertical Bed' },
+  preset_polytunnel: { et: 'Kiletunnel', en: 'Polytunnel' },
+  preset_terraced_bed: { et: 'Terrasspeenar', en: 'Terraced Bed' },
+  preset_perennial_bed: { et: 'Püsipeenar', en: 'Perennial Bed' },
+  preset_nodig_bed: { et: 'No-Dig peenar', en: 'No-Dig Bed' },
+  preset_square_foot_bed: { et: 'Ruutjalapeenar', en: 'Sq-Foot Bed' },
+  preset_keyhole_bed: { et: 'Võtmeauk', en: 'Keyhole Bed' }
+};
+
 function getPresetTitle(preset: EntityPreset, language: 'et' | 'en'): string {
   return language === 'en' && preset.nameEn ? preset.nameEn : preset.name;
+}
+
+function getCompactPresetLabel(preset: EntityPreset, language: 'et' | 'en'): string {
+  const mapped = COMPACT_DOCK_LABELS[preset.id];
+  if (mapped) return language === 'en' ? mapped.en : mapped.et;
+  return getPresetTitle(preset, language);
 }
 
 function getPresetDescription(preset: EntityPreset, language: 'et' | 'en'): string {
@@ -534,19 +557,21 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
       {!isCollapsed && !isCatalogExpanded && (
         <div
           data-testid="dock_compact_strip"
-          className="px-3 py-2.5 grid grid-rows-2 grid-flow-col auto-cols-[minmax(196px,max-content)] gap-2 overflow-x-auto bg-[var(--kulv-surface,#FFFDF8)]"
+          className="px-3 py-2.5 grid grid-rows-2 grid-flow-col auto-cols-[max-content] gap-2 overflow-x-auto bg-[var(--kulv-surface,#FFFDF8)]"
         >
           {quickAddBedPresets.map((preset) => {
             const title = getPresetTitle(preset, language);
+            const compactLabel = getCompactPresetLabel(preset, language);
             return (
               <div
                 key={preset.id}
                 draggable
                 onDragStart={(e) => onDragStartPreset && onDragStartPreset(e, preset)}
                 data-testid={`preset_card_${preset.id}`}
-                className="inline-flex items-center justify-between gap-2 pl-2 pr-1 py-1 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55 hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 transition-colors"
+                title={title}
+                className="inline-flex items-center justify-between gap-2.5 pl-2 pr-1 py-1 min-w-[196px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55 hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 transition-colors"
               >
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-2 shrink-0">
                   <YardPresetArtwork
                     presetId={preset.id}
                     category={preset.category}
@@ -562,9 +587,9 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                     loading="eager"
                     data-testid={`compact_artwork_${preset.id}`}
                   />
-                  <div className="flex flex-col leading-tight cursor-grab min-w-0">
-                    <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap truncate max-w-[148px]">
-                      {title}
+                  <div className="flex flex-col leading-tight cursor-grab shrink-0">
+                    <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap">
+                      {compactLabel}
                     </span>
                     <span className="text-[10px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
                       {formatDimensionsM(preset.defaultWidth, preset.defaultLength, language)}

@@ -101,6 +101,23 @@ export const YardEntitiesLayer: React.FC<YardEntitiesLayerProps> = React.memo(
               className="focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--kulv-primary,#4F6B45)]"
               style={{ cursor: entity.locked ? 'pointer' : 'grab', touchAction: 'none' }}
             >
+              {/* Gentle hover spotlight ring (syncs with Peenarde loend hover) */}
+              {isHovered && !isSelected && (
+                <rect
+                  data-testid={`yard_entity_hover_halo_${entity.id}`}
+                  x={-5}
+                  y={-5}
+                  width={widthPx + 10}
+                  height={lengthPx + 10}
+                  fill="rgba(79, 107, 69, 0.14)"
+                  stroke="var(--kulv-primary, #4F6B45)"
+                  strokeWidth={2.2}
+                  strokeDasharray="6 3"
+                  rx={entity.shapeType === 'circle' ? Math.max(widthPx, lengthPx) : 6}
+                  pointerEvents="none"
+                />
+              )}
+
               {/* Gentle boundary crossing dashed indicator (free placement allowed everywhere) */}
               {boundaryStatus.isPartiallyOutside && (
                 <rect
