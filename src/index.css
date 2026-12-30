@@ -25,6 +25,11 @@
   --kulv-border: #c9bfa9;
   --kulv-border-control: #8c826e;
   --kulv-border-hover: #8fa47e;
+  --kulv-yard-ground: #edf3e5;
+  --kulv-yard-ground-alt: #e1ead6;
+  --kulv-yard-border: #6e7f65;
+  --kulv-yard-grid: rgba(116, 126, 98, 0.25);
+  --kulv-yard-grid-major: rgba(92, 106, 77, 0.44);
   --kulv-primary: #4f6b45;
   --kulv-primary-hover: #3e5637;
   --kulv-primary-strong: #243d2b;
@@ -127,6 +132,11 @@
   --kulv-border: #38493a;
   --kulv-border-control: #5f7461;
   --kulv-border-hover: #5a735c;
+  --kulv-yard-ground: #213023;
+  --kulv-yard-ground-alt: #1b281d;
+  --kulv-yard-border: #557159;
+  --kulv-yard-grid: rgba(167, 192, 128, 0.14);
+  --kulv-yard-grid-major: rgba(167, 192, 128, 0.26);
   --kulv-primary: #a7c080;
   --kulv-primary-hover: #b8d49a;
   --kulv-primary-strong: #c5e0a5;

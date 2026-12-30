@@ -173,6 +173,13 @@ export const YardEntitiesLayer: React.FC<YardEntitiesLayerProps> = React.memo(
                         <path
                           d={pathD}
                           fillRule="evenodd"
+                          fill="rgba(22, 32, 20, 0.22)"
+                          transform="translate(2, 3)"
+                          pointerEvents="none"
+                        />
+                        <path
+                          d={pathD}
+                          fillRule="evenodd"
                           fill={entity.category === 'bed' ? '#5C4837' : entity.color || '#556B2F'}
                           stroke={
                             isSelected
@@ -227,6 +234,13 @@ export const YardEntitiesLayer: React.FC<YardEntitiesLayerProps> = React.memo(
                           <path
                             d={pathD}
                             fillRule="evenodd"
+                            fill="rgba(22, 32, 20, 0.22)"
+                            transform="translate(2, 3)"
+                            pointerEvents="none"
+                          />
+                          <path
+                            d={pathD}
+                            fillRule="evenodd"
                             fill="#4E3C2F"
                             stroke={
                               isSelected
@@ -254,6 +268,13 @@ export const YardEntitiesLayer: React.FC<YardEntitiesLayerProps> = React.memo(
                     })()
                   ) : (
                     <>
+                      <circle
+                        cx={widthPx / 2 + 2}
+                        cy={lengthPx / 2 + 3}
+                        r={Math.min(widthPx, lengthPx) / 2}
+                        fill="rgba(22, 32, 20, 0.22)"
+                        pointerEvents="none"
+                      />
                       <circle
                         cx={widthPx / 2}
                         cy={lengthPx / 2}
@@ -296,6 +317,16 @@ export const YardEntitiesLayer: React.FC<YardEntitiesLayerProps> = React.memo(
               ) : (
                 /* Rectangle Shapes (Houses, Beds, Sheds, Paths) */
                 <g>
+                  {/* Subtle grounding contact shadow */}
+                  <rect
+                    x={2}
+                    y={3}
+                    width={widthPx}
+                    height={lengthPx}
+                    rx={entity.category === 'bed' ? 4 : 2}
+                    fill="rgba(22, 32, 20, 0.22)"
+                    pointerEvents="none"
+                  />
                   <rect
                     width={widthPx}
                     height={lengthPx}
@@ -380,17 +411,85 @@ export const YardEntitiesLayer: React.FC<YardEntitiesLayerProps> = React.memo(
                         </>
                       )}
                       {(entity.bedData?.coverType === 'coldFrame' || entity.bedData?.coverType === 'greenhouse') && (
-                        <rect
-                          x={2}
-                          y={2}
-                          width={Math.max(2, widthPx - 4)}
-                          height={Math.max(2, lengthPx - 4)}
-                          rx={3}
-                          fill="rgba(180, 224, 228, 0.28)"
-                          stroke="#6CA2A8"
-                          strokeWidth={1.2}
-                          pointerEvents="none"
-                        />
+                        <g pointerEvents="none">
+                          <rect
+                            x={2}
+                            y={2}
+                            width={Math.max(2, widthPx - 4)}
+                            height={Math.max(2, lengthPx - 4)}
+                            rx={3}
+                            fill="rgba(180, 224, 228, 0.28)"
+                            stroke="#6CA2A8"
+                            strokeWidth={1.2}
+                          />
+                          {widthPx > 22 && lengthPx > 18 && (
+                            <>
+                              <line
+                                x1={6}
+                                y1={lengthPx - 6}
+                                x2={Math.min(widthPx - 6, lengthPx * 0.72 + 6)}
+                                y2={6}
+                                stroke="rgba(255, 255, 255, 0.42)"
+                                strokeWidth={2.2}
+                                strokeLinecap="round"
+                              />
+                              <line
+                                x1={14}
+                                y1={lengthPx - 6}
+                                x2={Math.min(widthPx - 6, lengthPx * 0.72 + 14)}
+                                y2={6}
+                                stroke="rgba(255, 255, 255, 0.22)"
+                                strokeWidth={1.2}
+                                strokeLinecap="round"
+                              />
+                            </>
+                          )}
+                        </g>
+                      )}
+                      {/* Raised timber plank rim highlights & corner joints */}
+                      {widthPx > 14 && (
+                        <>
+                          <line
+                            x1={3}
+                            y1={1.5}
+                            x2={widthPx - 3}
+                            y2={1.5}
+                            stroke="rgba(255, 253, 248, 0.2)"
+                            strokeWidth={0.9}
+                            pointerEvents="none"
+                          />
+                          <line
+                            x1={3}
+                            y1={lengthPx - 1.5}
+                            x2={widthPx - 3}
+                            y2={lengthPx - 1.5}
+                            stroke="rgba(28, 20, 14, 0.28)"
+                            strokeWidth={0.9}
+                            pointerEvents="none"
+                          />
+                        </>
+                      )}
+                      {entity.bedData?.structure !== 'ground' && widthPx > 50 && (
+                        <>
+                          <line
+                            x1={widthPx / 2}
+                            y1={0.5}
+                            x2={widthPx / 2}
+                            y2={3}
+                            stroke="#5A4535"
+                            strokeWidth={0.9}
+                            pointerEvents="none"
+                          />
+                          <line
+                            x1={widthPx / 2}
+                            y1={lengthPx - 3}
+                            x2={widthPx / 2}
+                            y2={lengthPx - 0.5}
+                            stroke="#5A4535"
+                            strokeWidth={0.9}
+                            pointerEvents="none"
+                          />
+                        </>
                       )}
                       <line x1={0} y1={3} x2={3} y2={3} stroke="#5E4939" strokeWidth={1} />
                       <line x1={widthPx - 3} y1={3} x2={widthPx} y2={3} stroke="#5E4939" strokeWidth={1} />
@@ -409,6 +508,34 @@ export const YardEntitiesLayer: React.FC<YardEntitiesLayerProps> = React.memo(
                       strokeWidth={2}
                     />
                   )}
+                  {entity.category === 'structure' &&
+                    (entity.subType?.toLowerCase().includes('greenhouse') ||
+                      entity.subType?.toLowerCase().includes('polytunnel') ||
+                      entity.name.toLowerCase().includes('kasvuhoone') ||
+                      entity.name.toLowerCase().includes('tunnel')) &&
+                    widthPx > 20 &&
+                    lengthPx > 16 && (
+                      <g pointerEvents="none">
+                        <line
+                          x1={6}
+                          y1={lengthPx - 6}
+                          x2={Math.min(widthPx - 6, lengthPx * 0.7 + 6)}
+                          y2={6}
+                          stroke="rgba(255, 255, 255, 0.36)"
+                          strokeWidth={2.4}
+                          strokeLinecap="round"
+                        />
+                        <line
+                          x1={15}
+                          y1={lengthPx - 6}
+                          x2={Math.min(widthPx - 6, lengthPx * 0.7 + 15)}
+                          y2={6}
+                          stroke="rgba(255, 255, 255, 0.18)"
+                          strokeWidth={1.2}
+                          strokeLinecap="round"
+                        />
+                      </g>
+                    )}
                 </g>
               )}
 
@@ -568,20 +695,39 @@ export const YardEntitiesLayer: React.FC<YardEntitiesLayerProps> = React.memo(
                 })()
               )}
 
-              {/* Name label badge if large enough */}
-              {zoom >= 18 && (
-                <text
-                  x={widthPx / 2}
-                  y={lengthPx + 12}
-                  textAnchor="middle"
-                  fill="var(--kulv-text, #2A2E24)"
-                  fontSize={9}
-                  fontWeight={700}
-                  style={{ pointerEvents: 'none' }}
-                >
-                  {entity.name}
-                </text>
-              )}
+              {/* Name label badge on crisp translucent parchment plate */}
+              {zoom >= 18 && (() => {
+                const labelPlateW = Math.max(38, entity.name.length * 5.6 + 12);
+                const labelPlateH = 14;
+                const labelCx = widthPx / 2;
+                const labelY = lengthPx + 5;
+                return (
+                  <g style={{ pointerEvents: 'none', userSelect: 'none' }}>
+                    <rect
+                      x={labelCx - labelPlateW / 2}
+                      y={labelY}
+                      width={labelPlateW}
+                      height={labelPlateH}
+                      rx={4}
+                      fill="var(--kulv-surface, #FFFDF8)"
+                      fillOpacity={0.88}
+                      stroke="var(--kulv-border, #C9BFA9)"
+                      strokeWidth={0.75}
+                    />
+                    <text
+                      x={labelCx}
+                      y={labelY + labelPlateH / 2 + 0.5}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill="var(--kulv-text, #2A2E24)"
+                      fontSize={9}
+                      fontWeight={700}
+                    >
+                      {entity.name}
+                    </text>
+                  </g>
+                );
+              })()}
 
               {/* Selection bounding box handles */}
               {isSelected && (

@@ -8,6 +8,10 @@ import { CanvasMinimap } from './CanvasMinimap';
 import { CompanionConnectionEdge } from '../../logic/companionConnectionEngine';
 import { SunHeatmapOverlayLayer, SunHeatmapLegend } from './SunHeatmapOverlayLayer';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
+import { Cloud, CloudSun, Sun } from 'lucide-react';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
+import { getBedGridDimensions } from '../../logic/bedGridMetrics';
+import { formatEstonianDecimal } from '../../logic/firstRunAndDrafts';
 
 const SoilRecipesDialog = lazyWithRetry(() =>
   import('../dialogs/SoilRecipesDialog').then((m) => ({ default: m.SoilRecipesDialog }))
@@ -1020,6 +1024,9 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
                 yardWidth={yardWidth}
                 yardLength={yardLength}
                 zoom={camera.zoom}
+                entities={activeEntities}
+                dragPreviewPos={drag.dragPreviewPos}
+                language={language === 'en' ? 'en' : 'et'}
                 editingEntity={
                   isEditingShape
                     ? (renderedEntities.find((e) => e.id === selection.selectedEntity?.id) ??
@@ -1077,6 +1084,110 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
             </g>
           </svg>
         </div>
+
+          {/* Non-blocking hover quick-summary tooltip when hovering an entity directly on the 2D canvas */}
+          {selection.hoveredEntityId &&
+            !drag.dragPreviewPos &&
+            !drag.isDragOverCanvas &&
+            toolMode === 'select' &&
+            (() => {
+              const hoveredEntity = activeEntities.find((e) => e.id === selection.hoveredEntityId);
+              if (!hoveredEntity) return null;
+              const isEn = language === 'en';
+              const matchingBed = hoveredEntity.category === 'bed'
+                ? beds.find((b) => b.id === hoveredEntity.id)
+                : undefined;
+              const totalSlots = matchingBed ? getBedGridDimensions(matchingBed).totalSlots : 0;
+              const plantedCount = matchingBed ? matchingBed.plantings.length : 0;
+              const fillPct = totalSlots > 0 ? Math.min(100, Math.round((plantedCount / totalSlots) * 100)) : 0;
+              const hasSun = matchingBed && Number.isFinite(matchingBed.calculatedSunHours) && matchingBed.calculatedSunHours > 0;
+              const sunRounded = hasSun ? Math.round(matchingBed.calculatedSunHours * 10) / 10 : 0;
+              const uniqueCrops: Array<{ plantId: string; plantName: string; plantIcon?: string }> = [];
+              if (matchingBed) {
+                const seen = new Set<string>();
+                for (const cell of matchingBed.plantings) {
+                  if (!seen.has(cell.plantId)) {
+                    seen.add(cell.plantId);
+                    uniqueCrops.push({
+                      plantId: cell.plantId,
+                      plantName: cell.plantName,
+                      plantIcon: cell.plantIcon
+                    });
+                  }
+                }
+              }
+              const dimsText = isEn
+                ? `${hoveredEntity.width.toFixed(1)} × ${hoveredEntity.length.toFixed(1)} m`
+                : `${formatEstonianDecimal(hoveredEntity.width, 'et')} × ${formatEstonianDecimal(hoveredEntity.length, 'et')} m`;
+
+              return (
+                <div
+                  data-testid="yard_canvas_hover_tooltip"
+                  className={`pointer-events-none absolute left-3 z-20 min-w-[180px] max-w-[235px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)]/95 px-3 py-2 shadow-md backdrop-blur-sm ${
+                    showSunHeatmap ? 'bottom-3' : 'top-3'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[12.5px] font-bold leading-snug text-[var(--kulv-text,#2A2E24)] truncate">
+                      {hoveredEntity.name}
+                    </span>
+                    <span className="shrink-0 text-[10.5px] font-medium tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
+                      {dimsText}
+                    </span>
+                  </div>
+
+                  {matchingBed && (
+                    <div className="mt-1.5 flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2 text-[10.5px] text-[var(--kulv-text-muted,#5F675A)]">
+                        <span className="tabular-nums font-medium">
+                          {isEn
+                            ? `${plantedCount}/${totalSlots} slots`
+                            : `${plantedCount}/${totalSlots} pesa`}
+                        </span>
+                        {hasSun && (
+                          <span className="inline-flex items-center gap-1 font-medium tabular-nums">
+                            {matchingBed.calculatedSunHours >= 6 ? (
+                              <Sun size={11} className="text-[#B47A1E] dark:text-[#E5B85C]" aria-hidden="true" />
+                            ) : matchingBed.calculatedSunHours >= 3 ? (
+                              <CloudSun size={11} aria-hidden="true" />
+                            ) : (
+                              <Cloud size={11} aria-hidden="true" />
+                            )}
+                            {isEn
+                              ? `${sunRounded} h`
+                              : `${formatEstonianDecimal(sunRounded, 'et')} h`}
+                          </span>
+                        )}
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--kulv-surface-muted,#EFE6D4)]">
+                        <div
+                          className="h-full rounded-full bg-[var(--kulv-primary,#4F6B45)] transition-all"
+                          style={{ width: `${fillPct}%` }}
+                        />
+                      </div>
+                      {uniqueCrops.length > 0 && (
+                        <div className="flex items-center gap-1 pt-0.5">
+                          {uniqueCrops.slice(0, 4).map((crop) => (
+                            <BotanicalPlantIcon
+                              key={crop.plantId}
+                              plantId={crop.plantId}
+                              plantName={crop.plantName}
+                              plantIcon={crop.plantIcon}
+                              size={18}
+                            />
+                          ))}
+                          {uniqueCrops.length > 4 && (
+                            <span className="text-[10px] font-semibold tabular-nums text-[var(--kulv-text-muted,#5F675A)] pl-0.5">
+                              +{uniqueCrops.length - 4}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
           {drag.isDragOverCanvas && drag.dropPreviewWorldPos && (
             <div
@@ -1175,18 +1286,20 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
             onDeleteSelected={handleDeleteSelected}
           />
 
-          {/* Interactive Canvas Minimap */}
-          <CanvasMinimap
-            plan={plan}
-            entities={activeEntities}
-            zoom={camera.zoom}
-            panOffset={camera.panOffset}
-            canvasWidth={800}
-            canvasHeight={560}
-            onPanChange={camera.setPanOffset}
-            selectedEntityId={selection.selectedEntityId}
-            language={language === 'en' ? 'en' : 'et'}
-          />
+          {/* Interactive Canvas Minimap (hidden while yard is empty so it never covers the CTA card) */}
+          {activeEntities.length > 0 && (
+            <CanvasMinimap
+              plan={plan}
+              entities={activeEntities}
+              zoom={camera.zoom}
+              panOffset={camera.panOffset}
+              canvasWidth={800}
+              canvasHeight={560}
+              onPanChange={camera.setPanOffset}
+              selectedEntityId={selection.selectedEntityId}
+              language={language === 'en' ? 'en' : 'et'}
+            />
+          )}
         </div>
 
         {/* Right Sidebar Inspector & Layer Controls */}

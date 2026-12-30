@@ -13,6 +13,9 @@ export interface YardInteractionOverlayLayerProps {
   yardWidth: number;
   yardLength: number;
   zoom: number;
+  entities?: GardenEntity[];
+  dragPreviewPos?: { id: string; x: number; y: number } | null;
+  language?: 'et' | 'en';
   editingEntity?: GardenEntity | null;
   onStartVertexDrag?: (vertexIndex: number, e: React.MouseEvent) => void;
   onInsertVertexAtEdge?: (edgeIndex: number, e: React.MouseEvent) => void;
@@ -28,11 +31,82 @@ export const YardInteractionOverlayLayer: React.FC<YardInteractionOverlayLayerPr
     yardWidth,
     yardLength,
     zoom,
+    entities,
+    dragPreviewPos,
+    language = 'et',
     editingEntity,
     onStartVertexDrag,
     onInsertVertexAtEdge,
     onRemoveVertex
   }) => {
+    // Live walkway clearance spacing guide to nearest aligned neighbor while dragging
+    const clearanceGuide = React.useMemo(() => {
+      if (!dragPreviewPos || !entities || entities.length < 2) return null;
+      const dragged = entities.find((e) => e.id === dragPreviewPos.id);
+      if (!dragged) return null;
+
+      const dx1 = dragPreviewPos.x;
+      const dy1 = dragPreviewPos.y;
+      const dx2 = dx1 + dragged.width;
+      const dy2 = dy1 + dragged.length;
+
+      let best: {
+        axis: 'x' | 'y';
+        gapM: number;
+        x1: number;
+        y1: number;
+        x2: number;
+        y2: number;
+      } | null = null;
+
+      const consider = (
+        axis: 'x' | 'y',
+        gapM: number,
+        x1: number,
+        y1: number,
+        x2: number,
+        y2: number
+      ) => {
+        if (gapM < 0.05 || gapM > 4.0) return;
+        if (!best || gapM < best.gapM) {
+          best = { axis, gapM, x1, y1, x2, y2 };
+        }
+      };
+
+      for (const other of entities) {
+        if (other.id === dragged.id) continue;
+        const ox1 = other.x;
+        const oy1 = other.y;
+        const ox2 = ox1 + other.width;
+        const oy2 = oy1 + other.length;
+
+        const overlapYStart = Math.max(dy1, oy1);
+        const overlapYEnd = Math.min(dy2, oy2);
+        if (overlapYEnd > overlapYStart) {
+          const midY = (overlapYStart + overlapYEnd) / 2;
+          if (ox1 > dx2) consider('x', ox1 - dx2, dx2, midY, ox1, midY);
+          else if (dx1 > ox2) consider('x', dx1 - ox2, ox2, midY, dx1, midY);
+        }
+
+        const overlapXStart = Math.max(dx1, ox1);
+        const overlapXEnd = Math.min(dx2, ox2);
+        if (overlapXEnd > overlapXStart) {
+          const midX = (overlapXStart + overlapXEnd) / 2;
+          if (oy1 > dy2) consider('y', oy1 - dy2, midX, dy2, midX, oy1);
+          else if (dy1 > oy2) consider('y', dy1 - oy2, midX, oy2, midX, dy1);
+        }
+      }
+
+      return best as {
+        axis: 'x' | 'y';
+        gapM: number;
+        x1: number;
+        y1: number;
+        x2: number;
+        y2: number;
+      } | null;
+    }, [dragPreviewPos, entities]);
+
     // Live area & perimeter while drawing a polygon
     const drawMetrics =
       toolMode === 'polygon' && drawPoints.length >= 2
@@ -305,6 +379,70 @@ export const YardInteractionOverlayLayer: React.FC<YardInteractionOverlayLayerPr
             <line x1={0} y1={-10} x2={0} y2={10} stroke="var(--kulv-primary, #385A40)" strokeWidth={2} />
           </g>
         )}
+
+        {/* Live walkway clearance spacing guide to nearest aligned neighbor during drag */}
+        {clearanceGuide && (() => {
+          const x1 = clearanceGuide.x1 * zoom;
+          const y1 = clearanceGuide.y1 * zoom;
+          const x2 = clearanceGuide.x2 * zoom;
+          const y2 = clearanceGuide.y2 * zoom;
+          const midX = (x1 + x2) / 2;
+          const midY = (y1 + y2) / 2;
+          const isComfortable = clearanceGuide.gapM >= 0.6;
+          const strokeColor = isComfortable ? 'var(--kulv-primary, #4F6B45)' : '#B8761B';
+          const formatted =
+            language === 'en'
+              ? `${clearanceGuide.gapM.toFixed(1)} m`
+              : `${clearanceGuide.gapM.toFixed(1).replace('.', ',')} m`;
+          const badgeW = 42;
+          const badgeH = 16;
+          return (
+            <g data-testid="yard_drag_clearance_guide" pointerEvents="none">
+              <line
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                stroke={strokeColor}
+                strokeWidth={1.6}
+                strokeDasharray="4 2.5"
+              />
+              {clearanceGuide.axis === 'x' ? (
+                <>
+                  <line x1={x1} y1={y1 - 4} x2={x1} y2={y1 + 4} stroke={strokeColor} strokeWidth={1.6} />
+                  <line x1={x2} y1={y2 - 4} x2={x2} y2={y2 + 4} stroke={strokeColor} strokeWidth={1.6} />
+                </>
+              ) : (
+                <>
+                  <line x1={x1 - 4} y1={y1} x2={x1 + 4} y2={y1} stroke={strokeColor} strokeWidth={1.6} />
+                  <line x1={x2 - 4} y1={y2} x2={x2 + 4} y2={y2} stroke={strokeColor} strokeWidth={1.6} />
+                </>
+              )}
+              <rect
+                x={midX - badgeW / 2}
+                y={midY - badgeH / 2}
+                width={badgeW}
+                height={badgeH}
+                rx={badgeH / 2}
+                fill="var(--kulv-surface, #FFFDF8)"
+                fillOpacity={0.96}
+                stroke={strokeColor}
+                strokeWidth={1.1}
+              />
+              <text
+                x={midX}
+                y={midY + 0.5}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={9.5}
+                fontWeight={700}
+                fill="var(--kulv-text, #2A2E24)"
+              >
+                {formatted}
+              </text>
+            </g>
+          );
+        })()}
       </>
     );
   }

@@ -120,7 +120,7 @@ export const YardCanvasSelectionBar: React.FC<YardCanvasSelectionBarProps> = ({
 
             <div
               data-testid="canvas_selected_object_actions"
-              className="flex items-center gap-1.5 flex-wrap shrink-0"
+              className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full"
             >
               {selectedMatchedBed && onSelectBedDetail && (
                 <button
