@@ -283,7 +283,8 @@ function isPublicLandingEntryHash(rawHash: string): boolean {
   }
   try {
     if (typeof window === 'undefined') return false;
-    if (window.localStorage.getItem('kulv_landing_seen_v1') === 'true') return false;
+    const landingSeen = window.localStorage.getItem('kulv_landing_seen_v1');
+    if (landingSeen === '1' || landingSeen === 'true') return false;
     const existingKeys = [
       'kulv_beds',
       'kulv_tasks',

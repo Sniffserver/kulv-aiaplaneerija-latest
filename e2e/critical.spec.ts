@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { mockWeatherApis, navigateToScreen, openSettingsModal } from './helpers';
+import {
+  expandPlantsSecondaryViews,
+  mockWeatherApis,
+  navigateToScreen,
+  openHomeMoreDrawerTab,
+  openSettingsModal
+} from './helpers';
 
 test.describe('KÜLV Critical Flows', () => {
   test.beforeEach(async ({ page }) => {
@@ -102,7 +108,8 @@ test.describe('KÜLV Critical Flows', () => {
   }) => {
     await page.goto('/');
 
-    // Open Quick Harvest Sheet right from Home hero bar
+    // Open Quick Harvest Sheet from Home More -> Overview glance rail
+    await openHomeMoreDrawerTab(page, 'overview');
     await page.getByTestId('home_quick_harvest_btn').click();
     await expect(page.getByTestId('quick_harvest_sheet')).toBeVisible();
 
@@ -230,7 +237,8 @@ test.describe('KÜLV Critical Flows', () => {
   }) => {
     await page.goto('/');
 
-    // Home displays Seed Readiness Strip and deep-links directly to Seed Vault
+    // Home displays Seed Readiness Strip inside More -> Season and deep-links directly to Seed Vault
+    await openHomeMoreDrawerTab(page, 'season');
     await expect(page.getByTestId('home_seed_readiness_banner')).toBeVisible();
     await page.getByTestId('home_open_seed_vault_btn').click();
 
@@ -300,6 +308,7 @@ test.describe('KÜLV Critical Flows', () => {
 
     // 1. Plants Catalog -> Companion Matrix 2-crop comparison
     await navigateToScreen(page, 'plants');
+    await expandPlantsSecondaryViews(page);
     await page.getByTestId('plants_tab_companion_matrix').click();
     await expect(page.getByTestId('companion_matrix_explorer')).toBeVisible();
     await expect(page.getByTestId('companion_compare_verdict')).toBeVisible();
@@ -313,6 +322,7 @@ test.describe('KÜLV Critical Flows', () => {
     expect(matrixOverflow).toBe(false);
 
     // 2. Switch to Nordic Guilds -> Preview & Apply to Bed + Undo
+    await expandPlantsSecondaryViews(page);
     await page.getByTestId('plants_tab_nordic_guilds').click();
     await expect(page.getByTestId('nordic_guilds_explorer')).toBeVisible();
     await page.getByTestId('guild_preview_apply_btn_root-allium-shield').click();
@@ -360,17 +370,34 @@ test.describe('KÜLV Critical Flows', () => {
 
     // Ensure target cells are cleared if occupied, then plant all three species
     const plantAtCell = async (dockBtn: ReturnType<typeof page.getByTestId>, c: number, r: number) => {
+      const pickerToggle = page.getByTestId('bed_plant_picker_toggle');
+      if (
+        (await pickerToggle.isVisible()) &&
+        (await pickerToggle.getAttribute('aria-expanded')) === 'false'
+      ) {
+        await pickerToggle.click();
+      }
       await dockBtn.click();
       const cell = page.getByTestId(`canvas_cell_${c}_${r}`);
-      const removeBtn = cell.locator('..').locator('button[title]').first();
+      const removeBtn = cell.locator('..').locator('button[title]:not([data-testid^="canvas_cell_"])').first();
       if (await removeBtn.isVisible()) {
         await removeBtn.click();
       }
       await cell.click();
       const mobileSheet = page.getByTestId('mobile_cell_sheet');
       if (await mobileSheet.isVisible()) {
-        await page.keyboard.press('Escape');
-        await expect(mobileSheet).toBeHidden();
+        const mobileRemove = mobileSheet.getByTestId('mobile_cell_remove');
+        if (await mobileRemove.isVisible()) {
+          await mobileRemove.click();
+          await expect(mobileSheet).toBeHidden();
+          await cell.click();
+        }
+        if (await mobileSheet.isVisible()) {
+          await mobileSheet
+            .getByRole('button', { name: /Sulge lahtri toimingud|Close cell actions/i })
+            .click();
+          await expect(mobileSheet).toBeHidden();
+        }
       }
     };
 
@@ -429,6 +456,7 @@ test.describe('KÜLV Critical Flows', () => {
     await page.goto('/');
 
     // 1. Verify Home Weekly Schedule strip and deep-link directly to Weekly Tasks tab
+    await openHomeMoreDrawerTab(page, 'season');
     await expect(page.getByTestId('home_weekly_schedule_card')).toBeVisible();
     await page.getByTestId('home_open_weekly_scheduler_btn').click();
     await expect(page.getByTestId('weekly_task_scheduler')).toBeVisible();
@@ -510,6 +538,7 @@ test.describe('KÜLV Critical Flows', () => {
     await page.getByTestId('home_bulk_cancel_btn').click();
 
     // 2. Weekly Task Scheduler bulk selection: Quick-add 2 tasks in current week -> Defer +7d -> Undo -> Complete
+    await openHomeMoreDrawerTab(page, 'season');
     await page.getByTestId('home_open_weekly_scheduler_btn').click();
     await expect(page.getByTestId('weekly_task_scheduler')).toBeVisible();
 
@@ -555,6 +584,7 @@ test.describe('KÜLV Critical Flows', () => {
 
     // 1. Navigate to Plants -> Nordic Guilds and filter by Rahvatarkus
     await navigateToScreen(page, 'plants');
+    await expandPlantsSecondaryViews(page);
     await page.getByTestId('plants_tab_nordic_guilds').click();
     await expect(page.getByTestId('nordic_guilds_explorer')).toBeVisible();
 
@@ -613,6 +643,7 @@ test.describe('KÜLV Critical Flows', () => {
   }) => {
     await page.goto('/');
 
+    await openHomeMoreDrawerTab(page, 'tools');
     await page.getByTestId('home_deep_dive_tab_climate').click();
     const widget = page.getByTestId('estonian_frost_microclimate_widget');
     await expect(widget).toBeVisible();
@@ -650,7 +681,8 @@ test.describe('KÜLV Critical Flows', () => {
     await page.getByTestId('frost_task_undo_btn').click();
     await expect(page.getByTestId('frost_schedule_task_btn')).toBeEnabled();
 
-    // Quick Actions Frost & Climate shortcut is visible and layout has zero horizontal overflow
+    // Quick Actions Frost & Climate shortcut is visible in More -> Overview and layout has zero horizontal overflow
+    await openHomeMoreDrawerTab(page, 'overview');
     await expect(page.getByTestId('quick_action_frost_alerts')).toBeVisible();
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 2
