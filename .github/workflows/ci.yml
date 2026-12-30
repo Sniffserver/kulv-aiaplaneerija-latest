@@ -109,11 +109,11 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Setup Java 21 for Firestore emulator
+      - name: Setup Java 25 for Firestore emulator
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Install dependencies
         run: npm ci
@@ -141,6 +141,9 @@ jobs:
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
+
+      - name: Production build
+        run: npm run build
 
       - name: Run Playwright tests
         run: npm run test:e2e
