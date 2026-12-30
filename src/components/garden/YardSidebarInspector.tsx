@@ -8,7 +8,7 @@ import {
   EyeOff,
   Layers,
   ExternalLink,
-  Sparkles,
+  FlaskConical,
   Package,
   AlertTriangle,
   Leaf
@@ -276,7 +276,7 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                       data-testid="open_bed_soil_recipes_btn"
                       className={`min-h-[44px] w-full px-3 py-2 rounded-lg border border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] inline-flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
                     >
-                      <Sparkles size={14} aria-hidden="true" />
+                      <FlaskConical size={14} aria-hidden="true" />
                       <span>
                         {isEn ? 'Soil Recipe & Bag Calculator' : 'Mullaretsept ja kihiline ehitus'}
                       </span>
@@ -292,7 +292,7 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                           <span>{isEn ? 'Companion Harmony' : 'Naabrustaimede sünergia'}</span>
                         </span>
                         <span
-                          className={`font-mono tabular-nums font-extrabold text-xs ${
+                          className={`font-mono tabular-nums font-bold text-xs ${
                             harmony.harmonyPercentage >= 80
                               ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                               : harmony.harmonyPercentage >= 50
@@ -349,7 +349,7 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
                       type="button"
                       onClick={() => onSelectBedDetail(selectedEntity.id)}
                       data-testid="open_bed_planting_cells_btn"
-                      className={`min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] inline-flex items-center justify-center gap-2 text-xs font-bold cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+                      className={`min-h-[44px] w-full px-3.5 py-2.5 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] inline-flex items-center justify-center gap-2 text-xs font-bold cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
                     >
                       <ExternalLink size={14} aria-hidden="true" />
                       <span>{isEn ? 'Open Bed Planting Grid' : 'Ava peenra külviplaan'}</span>
@@ -380,7 +380,7 @@ export const YardSidebarInspector: React.FC<YardSidebarInspectorProps> = ({
 
       {/* Layers Quick Toggle */}
       <div className="mt-auto border-t border-[var(--kulv-border,#C9BFA9)] pt-2.5">
-        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)] mb-1.5">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] mb-1.5">
           <Layers size={13} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
           <span>{isEn ? 'Yard layers' : 'Krundi kihid'}</span>
         </div>

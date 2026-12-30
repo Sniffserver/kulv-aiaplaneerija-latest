@@ -403,9 +403,9 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
           <div className="grid grid-cols-[180px_1fr] items-center rounded-lg border-b-2 border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] px-3 py-2 mb-3">
             <div
               data-testid="timeline_bed_header_label"
-              className="text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text,#252A22)]"
+              className="text-xs font-semibold text-[var(--kulv-text,#252A22)]"
             >
-              {language === 'en' ? 'GARDEN BED & ROTATION' : 'PEENAR JA SEISUND'}
+              {language === 'en' ? 'Garden bed & rotation' : 'Peenar ja seisund'}
             </div>
 
             {/* Months Strip with Frost Bands */}
@@ -434,7 +434,7 @@ export const CropRotationTimeline: React.FC<CropRotationTimelineProps> = ({ beds
 
               {/* Safe Outdoor Window Label */}
               <div
-                className="absolute -top-1 inline-flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--kulv-primary,#4F6B45)]"
+                className="absolute -top-1 inline-flex items-center justify-center gap-1 text-[11px] font-semibold text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]"
                 style={{
                   left: `${springFrostPct}%`,
                   width: `${autumnFrostPct - springFrostPct}%`

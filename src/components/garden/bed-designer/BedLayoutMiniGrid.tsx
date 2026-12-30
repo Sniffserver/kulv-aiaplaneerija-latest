@@ -60,7 +60,7 @@ export const BedLayoutMiniGrid: React.FC<BedLayoutMiniGridProps> = ({
 
   const harmonyColor =
     harmonyPercentage >= 80
-      ? 'text-[var(--kulv-primary-strong,#243D2B)]'
+      ? 'text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
       : harmonyPercentage >= 50
         ? 'text-[var(--kulv-warning-text,#7A4B00)]'
         : 'text-[var(--kulv-danger-text,#8C1D18)]';
@@ -79,7 +79,7 @@ export const BedLayoutMiniGrid: React.FC<BedLayoutMiniGridProps> = ({
 
       {/* North edge indicator (top) */}
       {northEdge === 'top' && (
-        <div className="flex items-center justify-center gap-1 text-[10px] font-mono uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
+        <div className="flex items-center justify-center gap-1 text-[11px] font-mono text-[var(--kulv-text-muted,#5F675A)]">
           <Compass size={11} aria-hidden="true" />
           <span>{language === 'en' ? 'North · Tall canopy edge' : 'Põhi · Kõrgete taimede serv'}</span>
         </div>
@@ -152,7 +152,7 @@ export const BedLayoutMiniGrid: React.FC<BedLayoutMiniGridProps> = ({
 
       {/* North edge indicator (bottom) */}
       {northEdge === 'bottom' && (
-        <div className="flex items-center justify-center gap-1 text-[10px] font-mono uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
+        <div className="flex items-center justify-center gap-1 text-[11px] font-mono text-[var(--kulv-text-muted,#5F675A)]">
           <Compass size={11} aria-hidden="true" />
           <span>{language === 'en' ? 'North · Tall canopy edge' : 'Põhi · Kõrgete taimede serv'}</span>
         </div>

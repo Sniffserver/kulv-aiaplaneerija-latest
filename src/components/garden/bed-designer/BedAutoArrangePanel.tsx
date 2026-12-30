@@ -432,7 +432,7 @@ export const BedAutoArrangePanel: React.FC<BedAutoArrangePanelProps> = ({
           className="rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3.5 flex flex-col gap-3"
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="text-xs font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
+            <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
               {language === 'en' ? 'Before vs. After Preview' : 'Enne ja pärast eelvaade'}
             </div>
             <div className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">

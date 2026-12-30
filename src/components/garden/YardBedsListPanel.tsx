@@ -5,7 +5,10 @@ import {
   parseEstonianDecimal
 } from '../../logic/firstRunAndDrafts';
 import { getBedGridDimensions } from '../../logic/bedGridMetrics';
-import { resolvePlantDisplayName } from '../../logic/plantDisplayName';
+import { resolvePlantDisplayName, getLocalizedPlantName } from '../../logic/plantDisplayName';
+import { normalizeEstonianSearch } from '../../logic/quickJumpEngine';
+import { YardPresetArtwork } from './YardPresetArtwork';
+import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import {
   Check,
   ChevronDown,
@@ -37,14 +40,6 @@ export interface YardBedsListPanelProps {
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1';
 
-function normalizePlantQuery(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
-}
-
 export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
   beds,
   plants,
@@ -73,10 +68,10 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
   const [isCollapsedMobile, setIsCollapsedMobile] = useState(true);
 
   const filteredPlants = useMemo(() => {
-    const q = normalizePlantQuery(plantQuery);
+    const q = normalizeEstonianSearch(plantQuery);
     if (!q) return plants;
     return plants.filter((plant) => {
-      const hay = normalizePlantQuery(
+      const hay = normalizeEstonianSearch(
         `${plant.name} ${plant.nameEn || ''} ${plant.family || ''}`
       );
       return hay.includes(q);
@@ -165,7 +160,11 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
               type="button"
               data-testid="yard_list_add_bed_btn"
               onClick={onOpenAddBed}
-              className={`min-h-[44px] px-3.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+              className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING} ${
+                beds.length === 0
+                  ? 'border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)]'
+                  : 'lg:hidden border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
+              }`}
             >
               <Plus size={15} aria-hidden="true" />
               <span>
@@ -174,7 +173,7 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                     ? 'Create first bed'
                     : 'Loo esimene peenar'
                   : isEn
-                    ? 'Add bed'
+                    ? 'Add Bed'
                     : 'Lisa peenar'}
               </span>
             </button>
@@ -185,7 +184,7 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
             aria-expanded={!isCollapsedMobile}
             aria-controls="yard-beds-list-body"
             onClick={() => setIsCollapsedMobile((prev) => !prev)}
-            className={`lg:hidden min-h-[44px] min-w-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer ${FOCUS_RING}`}
+            className={`lg:hidden min-h-[44px] min-w-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
             aria-label={
               isCollapsedMobile
                 ? isEn
@@ -221,6 +220,17 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
             const isPlanting = plantingBedId === bed.id;
             const { totalSlots } = getBedGridDimensions(bed);
             const isBedFull = bed.plantings.length >= totalSlots;
+            const uniqueCrops: Array<{ plantId: string; plantName: string }> = [];
+            const seenCropIds = new Set<string>();
+            for (const cell of bed.plantings) {
+              if (!seenCropIds.has(cell.plantId)) {
+                seenCropIds.add(cell.plantId);
+                uniqueCrops.push({
+                  plantId: cell.plantId,
+                  plantName: resolvePlantDisplayName(cell.plantId, cell.plantName, plants, language)
+                });
+              }
+            }
 
             return (
               <article
@@ -232,33 +242,71 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                     : 'bg-[var(--kulv-surface,#FFFDF8)]'
                 }`}
               >
-                {/* Row Summary */}
+                {/* Row Summary with Botanical Artwork & Crop Preview */}
                 <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => onSelectBed(bed.id)}
-                    className={`min-h-[44px] text-left bg-transparent border-none p-0 cursor-pointer min-w-0 flex-1 ${FOCUS_RING} rounded-lg`}
+                    className={`min-h-[44px] text-left bg-transparent border-none p-0 cursor-pointer min-w-0 flex-1 flex items-center gap-2.5 ${FOCUS_RING} rounded-lg`}
                   >
-                    <div className="font-bold text-sm text-[var(--kulv-text,#2A2E24)] break-words">
-                      {bed.name}
-                    </div>
-                    <div className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
-                      {formatEstonianDecimal(bed.width, isEn ? 'en' : 'et')} m ×{' '}
-                      {formatEstonianDecimal(bed.length, isEn ? 'en' : 'et')} m ·{' '}
-                      {isEn
-                        ? `${bed.plantings.length}/${totalSlots} slots`
-                        : `${bed.plantings.length}/${totalSlots} pesa`}
+                    <YardPresetArtwork
+                      bedType={bed.type}
+                      structure={bed.structure}
+                      growingMethod={bed.growingMethod}
+                      coverType={bed.coverType}
+                      enclosureType={bed.features?.greenhouseTunnel?.enclosureType}
+                      shapePreset={
+                        bed.geometry?.type === 'polygon' && (bed.geometry.holes?.length || 0) > 0
+                          ? 'keyhole'
+                          : undefined
+                      }
+                      size="sm"
+                      data-testid={`yard_list_artwork_${bed.id}`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-sm text-[var(--kulv-text,#2A2E24)] break-words leading-snug">
+                        {bed.name}
+                      </div>
+                      <div className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] mt-0.5">
+                        {formatEstonianDecimal(bed.width, isEn ? 'en' : 'et')} m ×{' '}
+                        {formatEstonianDecimal(bed.length, isEn ? 'en' : 'et')} m ·{' '}
+                        {isEn
+                          ? `${bed.plantings.length}/${totalSlots} slots`
+                          : `${bed.plantings.length}/${totalSlots} pesa`}
+                      </div>
+                      {uniqueCrops.length > 0 && (
+                        <div
+                          data-testid={`yard_list_crop_preview_${bed.id}`}
+                          className="inline-flex items-center gap-1 mt-1"
+                          aria-label={uniqueCrops.map((c) => c.plantName).join(', ')}
+                        >
+                          {uniqueCrops.slice(0, 4).map((crop) => (
+                            <BotanicalPlantIcon
+                              key={crop.plantId}
+                              plantId={crop.plantId}
+                              plantName={crop.plantName}
+                              size={16}
+                              ariaHidden
+                            />
+                          ))}
+                          {uniqueCrops.length > 4 && (
+                            <span className="text-[11px] font-mono tabular-nums font-semibold text-[var(--kulv-text-muted,#5F675A)]">
+                              +{uniqueCrops.length - 4}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </button>
                 </div>
 
                 {/* Accessible Action Buttons (>= 44x44 px, keyboard & touch friendly) */}
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1">
                   <button
                     type="button"
                     data-testid={`yard_list_open_bed_${bed.id}`}
                     onClick={() => onOpenBedDetail(bed.id)}
-                    className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                    className={`min-h-[44px] px-2 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-primary-soft,#E2ECE3)]/75 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary-soft,#E2ECE3)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
                   >
                     <ExternalLink size={14} aria-hidden="true" />
                     <span>{isEn ? 'Open' : 'Ava'}</span>
@@ -273,10 +321,10 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                         onClick={() =>
                           isEditing ? setEditingBedId(null) : startEditing(bed)
                         }
-                        className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                        className={`min-h-[44px] px-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
                       >
                         <Ruler size={14} aria-hidden="true" />
-                        <span>{isEn ? 'Resize' : 'Muuda mõõte'}</span>
+                        <span>{isEn ? 'Resize' : 'Mõõdud'}</span>
                       </button>
 
                       <button
@@ -292,9 +340,9 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                             setSelectedPlantId(plants[0].id);
                           }
                         }}
-                        className={`min-h-[44px] px-3 rounded-xl border border-[var(--kulv-primary,#4F6B45)]/60 bg-[var(--kulv-primary-soft,#E2ECE3)]/70 text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                        className={`min-h-[44px] px-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
                       >
-                        <Sprout size={14} aria-hidden="true" />
+                        <Sprout size={14} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)]" aria-hidden="true" />
                         <span>{isEn ? 'Add plant' : 'Lisa taim'}</span>
                       </button>
 
@@ -302,11 +350,12 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                         type="button"
                         data-testid={`yard_list_delete_bed_${bed.id}`}
                         onClick={() => onRequestDeleteBed(bed)}
+                        title={isEn ? `Delete ${bed.name}` : `Kustuta ${bed.name}`}
                         aria-label={isEn ? `Delete ${bed.name}` : `Kustuta ${bed.name}`}
-                        className={`min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-danger-text,#8C1D18)] hover:border-[var(--kulv-danger,#B85C33)] text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                        className={`w-11 h-11 min-h-[44px] min-w-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] hover:border-[var(--kulv-danger,#B85C33)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/40 text-xs font-semibold inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
                       >
-                        <Trash2 size={14} aria-hidden="true" />
-                        <span className="sr-only sm:not-sr-only">
+                        <Trash2 size={15} aria-hidden="true" />
+                        <span className="sr-only">
                           {isEn ? 'Delete' : 'Kustuta'}
                         </span>
                       </button>
@@ -433,7 +482,7 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                           ) : (
                             filteredPlants.map((plant) => (
                               <option key={plant.id} value={plant.id}>
-                                {isEn ? plant.nameEn || plant.name : plant.name}
+                                {getLocalizedPlantName(plant, language)}
                               </option>
                             ))
                           )}
@@ -444,7 +493,7 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                         data-testid={`yard_list_confirm_add_plant_${bed.id}`}
                         disabled={filteredPlants.length === 0 || isBedFull}
                         onClick={() => handleConfirmQuickAddPlant(bed.id)}
-                        className={`self-end min-h-[44px] px-3.5 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] disabled:opacity-50 disabled:cursor-not-allowed text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                        className={`self-end min-h-[44px] px-3.5 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] disabled:opacity-50 disabled:cursor-not-allowed text-[var(--kulv-button-text,#FFFFFF)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
                       >
                         <Plus size={14} aria-hidden="true" />
                         <span>{isEn ? 'Add plant' : 'Lisa taim'}</span>
@@ -477,8 +526,14 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                               key={cell.id}
                               className="flex items-center justify-between gap-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)]/80 bg-[var(--kulv-surface,#FFFDF8)] px-2.5 py-1.5 text-xs"
                             >
-                              <span className="font-medium text-[var(--kulv-text,#2A2E24)] truncate">
-                                {displayCropName}
+                              <span className="inline-flex items-center gap-2 font-medium text-[var(--kulv-text,#2A2E24)] min-w-0">
+                                <BotanicalPlantIcon
+                                  plantId={cell.plantId}
+                                  plantName={displayCropName}
+                                  size={18}
+                                  ariaHidden
+                                />
+                                <span className="truncate">{displayCropName}</span>
                               </span>
                               <button
                                 type="button"

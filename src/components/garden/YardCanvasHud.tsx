@@ -260,7 +260,7 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
           onClick={onZoomIn}
           title={isEn ? 'Zoom in (+)' : 'Suurenda vaadet (+)'}
           aria-label={isEn ? 'Zoom in' : 'Suurenda'}
-          className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+          className={`inline-flex md:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
         >
           <ZoomIn size={18} aria-hidden="true" />
         </button>
@@ -274,7 +274,7 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
               : 'Suumi tase (klõpsa tsükliks 100% → 150% → 200% → 75%)'
           }
           aria-label={isEn ? 'Zoom level' : 'Suumi tase'}
-          className={`h-11 min-w-[48px] min-h-[44px] px-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-mono tabular-nums font-bold inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+          className={`inline-flex md:hidden h-11 min-w-[48px] min-h-[44px] px-2 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-mono tabular-nums font-bold items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
         >
           {zoomPercentage}%
         </button>
@@ -284,7 +284,7 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
           onClick={onZoomOut}
           title={isEn ? 'Zoom out (-)' : 'Vähenda vaadet (-)'}
           aria-label={isEn ? 'Zoom out' : 'Vähenda'}
-          className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] inline-flex items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
+          className={`inline-flex md:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] items-center justify-center cursor-pointer transition-colors kulv-spring-press ${FOCUS_RING}`}
         >
           <ZoomOut size={18} aria-hidden="true" />
         </button>
@@ -294,7 +294,7 @@ export const YardCanvasOverlayChrome: React.FC<YardCanvasOverlayChromeProps> = (
           onClick={onFitView}
           title={isEn ? 'Fit view to yard' : 'Sobita vaade krundile'}
           aria-label={isEn ? 'Fit view' : 'Sobita'}
-          className={`h-11 min-w-[44px] min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
+          className={`inline-flex md:hidden h-11 min-w-[44px] min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-bold items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING}`}
         >
           <Maximize2 size={16} aria-hidden="true" />
           <span className="hidden sm:inline">{isEn ? 'Fit' : 'Sobita'}</span>

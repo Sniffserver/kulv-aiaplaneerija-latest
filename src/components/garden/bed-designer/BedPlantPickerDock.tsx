@@ -14,7 +14,6 @@ import {
   X,
   CheckCircle,
   AlertTriangle,
-  Sparkles,
   Sprout,
   Package,
   ChevronDown,
@@ -382,8 +381,8 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
       )}
 
       {/* Instant Search + Compact 1-Tap Filters */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
-        <div className="relative flex-1 min-w-[160px]">
+      <div className="flex flex-col items-stretch gap-1.5">
+        <div className="relative w-full">
           <Search
             size={15}
             aria-hidden="true"
@@ -415,7 +414,7 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
         <div
           role="group"
           aria-label={isEn ? 'Filter plants' : 'Filtreeri taimi'}
-          className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]"
+          className="flex items-center flex-wrap gap-1.5"
         >
           {filterButtons.map((btn) => {
             const active = effectiveFilterMode === btn.key;
@@ -426,14 +425,14 @@ export const BedPlantPickerDock: React.FC<BedPlantPickerDockProps> = ({
                 aria-pressed={active}
                 data-testid={`plant_filter_${btn.key}`}
                 onClick={() => setFilterMode(btn.key)}
-                className={`inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg border text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors kulv-spring-press ${
+                className={`inline-flex items-center gap-1 min-h-[44px] px-2.5 rounded-lg border text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors kulv-spring-press ${
                   active
                     ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] font-bold'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-[var(--kulv-text,#2A2E24)] font-semibold hover:border-[var(--kulv-primary,#4F6B45)]/60'
                 }`}
               >
                 {btn.key === 'in_vault' && <Package size={13} aria-hidden="true" />}
-                {btn.key === 'good_here' && <Sparkles size={13} aria-hidden="true" />}
+                {btn.key === 'good_here' && <CheckCircle size={13} aria-hidden="true" />}
                 <span>{btn.label}</span>
                 <span className="font-mono tabular-nums text-[11px] opacity-85">{btn.count}</span>
               </button>

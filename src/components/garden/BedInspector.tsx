@@ -188,7 +188,7 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
             data-testid="bed_inspector_artwork"
           />
           <div className="min-w-0">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
+            <div className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
               {isEn ? 'Specimen profile' : 'Objekti profiil'}
             </div>
             <div className="font-serif-display text-sm font-bold text-[var(--kulv-text,#2A2E24)] truncate">
@@ -372,7 +372,7 @@ export const BedInspector: React.FC<BedInspectorProps> = ({
 
       {/* Quick Actions */}
       <div className="flex flex-col gap-2 pt-2">
-        <h3 className="text-xs uppercase font-bold tracking-wider text-[var(--kulv-text-muted,#5F675A)] m-0">
+        <h3 className="text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)] m-0">
           {isEn ? 'Actions' : 'Toimingud'}
         </h3>
 

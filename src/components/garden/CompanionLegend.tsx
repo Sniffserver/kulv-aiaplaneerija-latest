@@ -79,11 +79,11 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
         <div className="flex flex-col gap-2.5 pt-2.5 text-[11px] text-[var(--kulv-text,#2A2E24)]">
           {/* Bed Harmony Indicators (Unboxed Herbarium Style, Zero Pills) */}
           <div className="flex flex-col gap-1.5">
-            <span className="font-bold text-[10px] text-[var(--kulv-text-muted,#5F675A)] uppercase tracking-wider">
+            <span className="font-semibold text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
               {language === 'en' ? 'Bed Harmony Scores' : 'Peenra sobivuse tase'}
             </span>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 min-w-[60px] text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)]">
+              <span className="inline-flex items-center gap-1 min-w-[60px] text-[11px] font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
                 <Leaf size={12} aria-hidden="true" />
                 <span>80%+</span>
               </span>
@@ -113,7 +113,7 @@ export const CompanionLegend: React.FC<CompanionLegendProps> = ({ language, visi
 
           {/* Connection Lines */}
           <div className="flex flex-col gap-1 pt-1.5 border-t border-[var(--kulv-border,#C9BFA9)]/50">
-            <span className="font-bold text-[10px] text-[var(--kulv-text-muted,#5F675A)] uppercase tracking-wider">
+            <span className="font-semibold text-[11px] text-[var(--kulv-text-muted,#5F675A)]">
               {language === 'en' ? 'Species Connection Curves' : 'Taimede seosejooned'}
             </span>
             <div className="flex items-center gap-2">

@@ -1227,6 +1227,7 @@ export const AppShell: React.FC = () => {
                   onAskAdvisor={openGardenAdvisor}
                   sampleGardenMode={sampleGardenMode}
                   onExitSampleGarden={() => setSampleGardenMode(false)}
+                  hideHeaderAddBed
                 />
               )}
 

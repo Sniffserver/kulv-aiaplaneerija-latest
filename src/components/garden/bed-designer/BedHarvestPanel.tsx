@@ -496,7 +496,7 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
         {/* Clean flat metric strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 p-2">
-            <div className="text-[10px] font-semibold uppercase text-[var(--kulv-text-muted,#5F675A)]">
+            <div className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
               {language === 'en' ? 'Total Weight' : 'Kogukaal'}
             </div>
             <div data-testid="bed_yield_total_kg" className="text-base font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]">
@@ -505,16 +505,16 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
           </div>
 
           <div className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 p-2">
-            <div className="text-[10px] font-semibold uppercase text-[var(--kulv-text-muted,#5F675A)]">
+            <div className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
               {language === 'en' ? 'Yield / m²' : 'Saagikus / m²'}
             </div>
-            <div data-testid="bed_yield_per_sqm" className="text-base font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)]">
+            <div data-testid="bed_yield_per_sqm" className="text-base font-bold font-mono tabular-nums text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]">
               {summary.yieldPerSqmKg} kg/m²
             </div>
           </div>
 
           <div className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 p-2">
-            <div className="text-[10px] font-semibold uppercase text-[var(--kulv-text-muted,#5F675A)]">
+            <div className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
               {language === 'en' ? 'Pieces' : 'Tükikaupa'}
             </div>
             <div className="text-base font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]">
@@ -523,7 +523,7 @@ export const BedHarvestPanel: React.FC<BedHarvestPanelProps> = ({
           </div>
 
           <div className="rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/50 p-2">
-            <div className="text-[10px] font-semibold uppercase text-[var(--kulv-text-muted,#5F675A)]">
+            <div className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)]">
               {language === 'en' ? 'Harvests' : 'Koristusi'}
             </div>
             <div className="text-base font-bold font-mono tabular-nums text-[var(--kulv-text,#2A2E24)]">

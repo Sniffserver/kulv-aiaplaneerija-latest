@@ -502,6 +502,8 @@ describe('KÜLV UX, Usability, Accessibility & Honesty Verification', () => {
       );
 
       expect(screen.getByText(/Peenarde loend/i)).toBeInTheDocument();
+      expect(screen.getByTestId('yard_list_artwork_bed_1')).toBeInTheDocument();
+      expect(screen.getByTestId('yard_list_crop_preview_bed_1')).toBeInTheDocument();
 
       // Open bed
       fireEvent.click(screen.getByTestId('yard_list_open_bed_bed_1'));

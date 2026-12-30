@@ -159,9 +159,9 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
     }
   };
 
-  const btnNeutral = `min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING}`;
+  const btnNeutral = `min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING}`;
 
-  const btnSubtle = `min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING}`;
+  const btnSubtle = `min-h-[44px] px-2.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING}`;
 
   return (
     <div
@@ -180,14 +180,14 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               data-testid="yard_undo_btn"
               title={`${t('action_undo')} (Ctrl+Z)`}
               aria-label={t('action_undo')}
-              className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] 2xl:w-auto 2xl:px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
                 canUndo
                   ? 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] cursor-pointer'
                   : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] opacity-45 cursor-not-allowed'
               }`}
             >
               <Undo2 size={15} aria-hidden="true" />
-              <span className="hidden sm:inline">{t('action_undo')}</span>
+              <span className="hidden 2xl:inline">{t('action_undo')}</span>
             </button>
 
             <button
@@ -197,14 +197,14 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               data-testid="yard_redo_btn"
               title={`${t('action_redo')} (Ctrl+Y)`}
               aria-label={t('action_redo')}
-              className={`min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] 2xl:w-auto 2xl:px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
                 canRedo
                   ? 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)] cursor-pointer'
                   : 'bg-transparent text-[var(--kulv-text-muted,#5F675A)] opacity-45 cursor-not-allowed'
               }`}
             >
               <Redo2 size={15} aria-hidden="true" />
-              <span className="hidden md:inline">{t('action_redo')}</span>
+              <span className="hidden 2xl:inline">{t('action_redo')}</span>
             </button>
           </div>
 
@@ -222,7 +222,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               data-testid="tool_select_btn"
               aria-pressed={toolMode === 'select'}
               title={t('action_select_tool')}
-              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
+              className={`min-h-[44px] px-2.5 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
                 toolMode === 'select'
                   ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] font-bold'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
@@ -247,7 +247,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
                     ? 'Draw custom bed shape point-by-point'
                     : 'Joonista vabakujuline peenar punkt-punkti haaval'
                 }
-                className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
+                className={`min-h-[44px] px-2.5 rounded-lg border inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
                   toolMode === 'polygon'
                     ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)] font-bold'
                     : 'border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text,#2A2E24)] font-semibold hover:bg-[var(--kulv-surface-muted,#EFE6D4)]'
@@ -358,7 +358,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
                   {zoomPercentage}%
                 </span>
               )}
-              <span className={zoomPercentage !== undefined ? 'hidden sm:inline' : undefined}>
+              <span className={zoomPercentage !== undefined ? 'hidden 2xl:inline' : undefined}>
                 {t('action_fit_view')}
               </span>
             </button>
@@ -388,7 +388,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
                     ? 'Lock beds to prevent accidental dragging while scrolling'
                     : 'Lukusta peenrad, et kerimine neid kogemata ei nihutaks'
               }
-              className={`min-h-[44px] px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] 2xl:w-auto 2xl:px-2.5 rounded-lg border inline-flex items-center justify-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
                 bedsLocked
                   ? 'border-[var(--kulv-accent-strong,#8F3E14)] bg-[var(--kulv-accent-soft,#F3D8C2)] text-[var(--kulv-accent-strong,#8F3E14)] dark:text-[var(--kulv-accent,#E59B6E)]'
                   : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)]'
@@ -399,7 +399,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               ) : (
                 <Unlock size={15} aria-hidden="true" />
               )}
-              <span>
+              <span className="hidden 2xl:inline">
                 {bedsLocked
                   ? isEn
                     ? 'Locked'
@@ -417,7 +417,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
             data-testid="yard_tools_drawer_toggle"
             aria-expanded={showToolsTray}
             aria-controls="yard-tools-secondary-tray"
-            className={`min-h-[44px] px-3.5 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
+            className={`min-h-[44px] px-2.5 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 kulv-spring-press ${FOCUS_RING} ${
               showToolsTray || activeOverlayCount > 0
                 ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)]'
                 : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-border-hover,#8FA47E)]'
@@ -511,7 +511,7 @@ export const YardPlanToolbar: React.FC<YardPlanToolbarProps> = ({
               value={solarSeasonId}
               onChange={(e) => onChangeSolarSeason(e.target.value as SolarSeasonPresetId)}
               data-testid="solar_season_select"
-              className={`min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] px-2.5 py-2 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer ${FOCUS_RING}`}
+              className={`min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] px-2.5 py-2 text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer ${FOCUS_RING}`}
             >
               {SOLAR_SEASON_PRESETS.map((s) => (
                 <option key={s.id} value={s.id}>

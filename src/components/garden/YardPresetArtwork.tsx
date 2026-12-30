@@ -294,6 +294,7 @@ export interface YardPresetArtworkProps extends YardArtworkResolutionInput {
   className?: string;
   fallbackEmoji?: string;
   decorative?: boolean;
+  loading?: 'lazy' | 'eager';
   'data-testid'?: string;
 }
 
@@ -326,6 +327,7 @@ export const YardPresetArtwork: React.FC<YardPresetArtworkProps> = ({
   size = 'md',
   className = '',
   decorative = true,
+  loading = 'lazy',
   'data-testid': testId
 }) => {
   const [hasError, setHasError] = useState(false);
@@ -382,7 +384,7 @@ export const YardPresetArtwork: React.FC<YardPresetArtworkProps> = ({
       data-artwork-variant={resolvedVariant}
       width={640}
       height={480}
-      loading="lazy"
+      loading={loading}
       decoding="async"
       draggable={false}
       referrerPolicy="no-referrer"

@@ -59,6 +59,8 @@ interface GardenCanvasScreenProps {
   onAskAdvisor?: (opts: { initialPrompt: string; focusBedId?: string }) => void;
   sampleGardenMode?: boolean;
   onExitSampleGarden?: () => void;
+  /** Hides the local header Add Bed button when a parent top bar already provides it. */
+  hideHeaderAddBed?: boolean;
 }
 
 export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
@@ -70,7 +72,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
   rotationFocusRequest,
   bedPlantFocusRequest,
   onAskAdvisor,
-  sampleGardenMode = false
+  sampleGardenMode = false,
+  hideHeaderAddBed = false
 }) => {
   const {
     beds,
@@ -318,7 +321,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setPlannerMode('yard')}
-                className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
               >
                 <ArrowLeft size={14} aria-hidden="true" />
                 <span>{isEn ? 'Back to Yard Plan' : 'Tagasi aiaplaanile'}</span>
@@ -336,7 +339,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               }}
               data-testid="planner_mode_bed_btn"
               aria-expanded={isBedDrawerOpen}
-              className="min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kulv-surface,#FFFDF8)]"
+              className="min-h-[44px] px-4 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kulv-surface,#FFFDF8)]"
             >
               <Grid size={15} className="shrink-0" aria-hidden="true" />
               <span className="truncate max-w-[200px] sm:max-w-[260px]">
@@ -345,25 +348,27 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                     ? `Design: ${activeCanvasBed.name}`
                     : `Kujunda: ${activeCanvasBed.name}`
                   : isEn
-                    ? 'Bed Detail Grid'
-                    : 'Peenra detailvaade'}
+                    ? 'Bed Designer'
+                    : 'Peenra kujundaja'}
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={onOpenAddBed}
-              data-testid="garden_header_add_bed_btn"
-              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
-            >
-              <Plus size={15} aria-hidden="true" />
-              <span>{isEn ? 'New Bed' : 'Uus peenar'}</span>
-            </button>
+            {!hideHeaderAddBed && (
+              <button
+                type="button"
+                onClick={onOpenAddBed}
+                data-testid="garden_header_add_bed_btn"
+                className="min-h-[44px] px-3.5 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              >
+                <Plus size={15} aria-hidden="true" />
+                <span>{isEn ? 'Add Bed' : 'Lisa peenar'}</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => (onOpenBinder ? onOpenBinder() : window.print())}
-              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="min-h-[44px] px-3 rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] hover:bg-[var(--kulv-surface-muted,#EFE6D4)]/60 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-[var(--kulv-primary,#4F6B45)] transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <Printer size={15} aria-hidden="true" />
               <span>{isEn ? 'Print Binder' : 'Prindi aiamapp'}</span>
@@ -440,9 +445,9 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
           role={lastBedResizeImpact.outOfBoundsPlantings.length > 0 ? 'alert' : 'status'}
           aria-live="polite"
           data-testid="bed_resize_impact_banner"
-          className={`kulv-organic-enter rounded-2xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+          className={`kulv-organic-enter rounded-xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
             lastBedResizeImpact.outOfBoundsPlantings.length > 0
-              ? 'border-[var(--kulv-warning,#B8761B)]/60 bg-[var(--kulv-warning-bg,#FEF3C7)]/75 text-[var(--kulv-text,#2A2E24)]'
+              ? 'border-[var(--kulv-warning,#B8761B)]/60 bg-[var(--kulv-accent-soft,#F3D8C2)]/65 dark:bg-[var(--kulv-surface-muted,#2E2A22)] text-[var(--kulv-text,#2A2E24)]'
               : 'border-[var(--kulv-primary,#4F6B45)]/45 bg-[var(--kulv-primary-soft,#E2ECE3)]/75 text-[var(--kulv-text,#2A2E24)]'
           }`}
         >
@@ -491,7 +496,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
                 type="button"
                 data-testid="bed_resize_view_layout_btn"
                 onClick={() => handleOpenBedDetail(lastBedResizeImpact.bedId)}
-                className="min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold cursor-pointer whitespace-nowrap transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kulv-surface,#FFFDF8)]"
+                className="min-h-[44px] px-4 rounded-lg border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold cursor-pointer whitespace-nowrap transition-colors kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kulv-surface,#FFFDF8)]"
               >
                 {isEn ? 'Inspect layout' : 'Vaata paigutust'}
               </button>
@@ -501,7 +506,7 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
               data-testid="bed_resize_dismiss_btn"
               onClick={dismissBedResizeImpact}
               aria-label={isEn ? 'Dismiss resize notice' : 'Sulge mõõtude muutmise teade'}
-              className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+              className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text-muted,#5F675A)] hover:text-[var(--kulv-text,#2A2E24)] inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             >
               <X size={16} aria-hidden="true" />
             </button>

@@ -12,7 +12,7 @@ import {
   Home,
   Sprout,
   Shovel,
-  Sparkles,
+  CheckCircle2,
   AlertTriangle,
   ChevronDown,
   ChevronUp,
@@ -412,7 +412,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
             {liveFeedback.status === 'incompatible' ? (
               <AlertTriangle size={12} className="shrink-0" aria-hidden="true" />
             ) : (
-              <Sparkles size={12} className="shrink-0" aria-hidden="true" />
+              <CheckCircle2 size={12} className="shrink-0" aria-hidden="true" />
             )}
             <span className="truncate">{liveFeedback.label}</span>
           </div>
@@ -559,6 +559,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                     enclosureType={preset.bedData?.features?.greenhouseTunnel?.enclosureType}
                     fallbackEmoji={preset.icon}
                     size="sm"
+                    loading="eager"
                     data-testid={`compact_artwork_${preset.id}`}
                   />
                   <div className="flex flex-col leading-tight cursor-grab min-w-0">
@@ -576,7 +577,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                   data-testid={`preset_add_${preset.id}`}
                   title={language === 'en' ? `Add to garden: ${title}` : `Lisa aeda: ${title}`}
                   aria-label={language === 'en' ? `Add ${title}` : `Lisa ${title}`}
-                  className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-md border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-button-text,#FFFFFF)] flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
+                  className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-primary-soft,#E2ECE3)] text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] hover:bg-[var(--kulv-primary,#4F6B45)] hover:text-[var(--kulv-button-text,#FFFFFF)] flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
                 >
                   <Plus size={16} aria-hidden="true" />
                 </button>
@@ -681,7 +682,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                         : 'bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)] border-[var(--kulv-border,#C9BFA9)] hover:border-[var(--kulv-border-hover,#8FA47E)]'
                     }`}
                   >
-                    <Sparkles size={14} aria-hidden="true" />
+                    <CheckCircle2 size={14} aria-hidden="true" />
                     <span>
                       {language === 'en'
                         ? `Companion matches (${contextLabel})`
@@ -753,7 +754,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
               <>
                 {bedPresetsSection.length > 0 && (
                   <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
+                    <div className="flex items-center justify-between text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                       <span>{language === 'en' ? 'Beds & Greenhouse' : 'Peenrad ja kasvuhooned'}</span>
                       <span className="font-mono tabular-nums">{bedPresetsSection.length}</span>
                     </div>
@@ -765,7 +766,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
 
                 {plantPresetsSection.length > 0 && (
                   <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--kulv-text-muted,#5F675A)]">
+                    <div className="flex items-center justify-between text-xs font-semibold text-[var(--kulv-text-muted,#5F675A)]">
                       <span>{language === 'en' ? 'Plants, Trees & Companions' : 'Taimed, puud ja kaaslased'}</span>
                       <span className="font-mono tabular-nums">{plantPresetsSection.length}</span>
                     </div>
@@ -785,7 +786,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
           {/* Footer Guidance */}
           <div className="border-t border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] px-3 py-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)] flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <Sparkles size={12} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              <Info size={12} className="text-[var(--kulv-primary,#4F6B45)] dark:text-[var(--kulv-primary,#A7C080)] shrink-0" aria-hidden="true" />
               <span>
                 {language === 'en'
                   ? 'Click "+" or drag onto the 2D yard plan. Dimensions are in meters.'
