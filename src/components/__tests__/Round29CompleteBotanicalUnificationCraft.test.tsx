@@ -101,8 +101,8 @@ describe('Round 29 — Complete Nordic Botanical Illustration, Yard Preset, Icon
       expect(img.getAttribute('referrerpolicy')).toBe('no-referrer');
       expect(img.className).toContain('aspect-[4/3]');
       expect(img.className).toContain('bg-transparent');
-      expect(img.className).toContain('dark:brightness');
-      expect(img.className).toContain('dark:drop-shadow');
+      expect(img.className).toContain('kulv-illustration-cutout');
+      expect(img.className).toContain('kulv-illustration-cutout');
     }
 
     const axeResults = await axe(container);

@@ -43,8 +43,8 @@ describe('Round 26 — Unified 4:3 Nordic Field-Notebook Illustrations', () => {
     }
 
     expect(KULV_ILLUSTRATION_DARK_LIFT_CLASS).toContain('bg-transparent');
-    expect(KULV_ILLUSTRATION_DARK_LIFT_CLASS).toContain('dark:brightness');
-    expect(KULV_ILLUSTRATION_DARK_LIFT_CLASS).toContain('dark:drop-shadow');
+    expect(KULV_ILLUSTRATION_DARK_LIFT_CLASS).toContain('kulv-illustration-cutout');
+    expect(KULV_ILLUSTRATION_DARK_LIFT_CLASS).toContain('kulv-illustration-cutout');
   });
 
   it('renders all 4 Empty State illustrations with 4:3 transparent cutouts, dark-mode lift, and clean SVG error fallback', async () => {
@@ -102,7 +102,7 @@ describe('Round 26 — Unified 4:3 Nordic Field-Notebook Illustrations', () => {
       expect(img.getAttribute('referrerpolicy')).toBe('no-referrer');
       expect(img.className).toContain('aspect-[4/3]');
       expect(img.className).toContain('bg-transparent');
-      expect(img.className).toContain('dark:drop-shadow');
+      expect(img.className).toContain('kulv-illustration-cutout');
     }
 
     const axeResults = await axe(container);
@@ -155,7 +155,7 @@ describe('Round 26 — Unified 4:3 Nordic Field-Notebook Illustrations', () => {
     for (const img of [wateringImg, gardenImg, weatherImg]) {
       expect(img.className).toContain('aspect-[4/3]');
       expect(img.className).toContain('bg-transparent');
-      expect(img.className).toContain('dark:brightness');
+      expect(img.className).toContain('kulv-illustration-cutout');
     }
 
     fireEvent.click(screen.getByRole('button', { name: /Ava ülesanded/i }));

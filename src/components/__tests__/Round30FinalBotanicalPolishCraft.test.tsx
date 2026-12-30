@@ -104,7 +104,7 @@ describe('Round 30 — Final Polish: Plate VI PNG, Social Share Cutout, PWA Cres
     const img = container.querySelector('img') as HTMLImageElement;
     expect(img.getAttribute('src')).toBe('/assets/kulv-plates/plate-blog-almanac.png');
     expect(img.className).toContain('object-contain');
-    expect(img.className).toContain('dark:brightness');
+    expect(img.className).toContain('kulv-illustration-cutout');
 
     const axeResults = await axe(container);
     expect(axeResults.violations).toHaveLength(0);

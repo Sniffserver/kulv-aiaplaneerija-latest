@@ -14,7 +14,19 @@ export default defineConfig({
       'firestore.rules.test.ts',
       'firestore.rules.emulator.test.ts'
     ],
-    exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
+    exclude: [
+      'e2e/**',
+      'node_modules/**',
+      'dist/**',
+      // The Firestore emulator suite needs FIRESTORE_EMULATOR_HOST and deliberately
+      // fails in CI without it. It has its own CI job (npm run test:rules:emulator
+      // under firebase emulators:exec), so leave it out of the plain npm test /
+      // test:coverage runs unless the emulator is available.
+      ...(process.env.FIRESTORE_EMULATOR_HOST ||
+      process.env.npm_lifecycle_event === 'test:rules:emulator'
+        ? []
+        : ['firestore.rules.emulator.test.ts'])
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov', 'json-summary'],

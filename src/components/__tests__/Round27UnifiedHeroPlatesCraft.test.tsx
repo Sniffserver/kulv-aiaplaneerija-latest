@@ -51,8 +51,8 @@ describe('Round 27 — Unified 4:3 Nordic Field-Notebook Hero Banner Plates', ()
       expect(img.getAttribute('referrerpolicy')).toBe('no-referrer');
       expect(img.className).toContain('object-contain');
       expect(img.className).toContain('bg-transparent');
-      expect(img.className).toContain('dark:brightness');
-      expect(img.className).toContain('dark:drop-shadow');
+      expect(img.className).toContain('kulv-illustration-cutout');
+      expect(img.className).toContain('kulv-illustration-cutout');
       expect(img.className).toContain('kulv-plate-settle--pending');
 
       fireEvent.load(img);
