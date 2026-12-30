@@ -361,7 +361,7 @@ export const YardPresetArtwork: React.FC<YardPresetArtworkProps> = ({
           viewBox="0 0 48 36"
           role="presentation"
           aria-hidden="true"
-          className="w-full h-full dark:brightness-[1.12] dark:contrast-[1.04]"
+          className="w-full h-full kulv-illustration-cutout"
           strokeLinecap="round"
           strokeLinejoin="round"
         >

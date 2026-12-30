@@ -166,8 +166,8 @@
     const paletteThemeColors: Record<string, { light: string; dark: string }> = {
       meadow: { light: '#F7F1E8', dark: '#131914' },
       kulv: { light: '#F7F1E8', dark: '#131914' },
-      gruvbox: { light: '#FBF1C7', dark: '#282828' },
-      catppuccin: { light: '#EFF1F5', dark: '#1E1E2E' }
+      gruvbox: { light: '#FBF1C7', dark: '#24211E' },
+      catppuccin: { light: '#EFF1F5', dark: '#211F2A' }
     };
 
     const themeColor = document.querySelector('meta[name="theme-color"]');

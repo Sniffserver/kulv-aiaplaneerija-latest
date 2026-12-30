@@ -44,7 +44,7 @@ export interface KulvIllustrationAsset {
  * resting on deep dark loam (#191F18 / #212920) surfaces—no boxed backdrop.
  */
 export const KULV_ILLUSTRATION_DARK_LIFT_CLASS =
-  'bg-transparent dark:brightness-[1.12] dark:contrast-[1.04] dark:drop-shadow-[0_3px_10px_rgba(0,0,0,0.45)]';
+  'bg-transparent kulv-illustration-cutout';
 
 /**
  * Identifies unified transparent field-notebook cutout assets so shared image frames

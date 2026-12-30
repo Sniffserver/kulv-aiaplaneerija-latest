@@ -137,6 +137,8 @@
   --kulv-yard-border: #557159;
   --kulv-yard-grid: rgba(167, 192, 128, 0.14);
   --kulv-yard-grid-major: rgba(167, 192, 128, 0.26);
+  --kulv-illustration-filter: brightness(1.03) contrast(0.98) sepia(0.08) saturate(0.95);
+  --kulv-illustration-shadow: drop-shadow(0 3px 10px rgba(8, 12, 8, 0.42));
   --kulv-primary: #a7c080;
   --kulv-primary-hover: #b8d49a;
   --kulv-primary-strong: #c5e0a5;
@@ -210,6 +212,11 @@
   --kulv-border: #93856d;
   --kulv-border-control: #7a6d58;
   --kulv-border-hover: #92831d;
+  --kulv-yard-ground: #f1ebd2;
+  --kulv-yard-ground-alt: #e7dfc2;
+  --kulv-yard-border: #7c7557;
+  --kulv-yard-grid: rgba(122, 109, 88, 0.22);
+  --kulv-yard-grid-major: rgba(102, 92, 84, 0.4);
   --kulv-primary: #5d590a;
   --kulv-primary-hover: #4a4708;
   --kulv-primary-strong: #3d3a06;
@@ -241,44 +248,53 @@
 }
 
 .dark[data-palette='gruvbox'] {
-  --kulv-bg: #282828;
-  --kulv-surface: #32302f;
-  --kulv-surface-muted: #3c3836;
-  --kulv-workspace: #282828;
-  --kulv-text: #ebdbb2;
-  --kulv-text-muted: #d5c4a1;
-  --kulv-text-subtle: #bdae93;
-  --kulv-border: #8b8074;
-  --kulv-border-control: #928374;
-  --kulv-border-hover: #b8bb26;
-  --kulv-primary: #b8bb26;
-  --kulv-primary-hover: #d79921;
-  --kulv-primary-strong: #d5d85a;
-  --kulv-primary-soft: #3e3d26;
-  --kulv-button-text: #282828;
+  /* Warm hearth-charcoal bark palette harmonized with botanical illustrations */
+  --kulv-bg: #24211e;
+  --kulv-surface: #2e2a26;
+  --kulv-surface-muted: #39342f;
+  --kulv-surface-elevated: #433d36;
+  --kulv-workspace: #262320;
+  --kulv-text: #efe3c6;
+  --kulv-text-muted: #d6c6a5;
+  --kulv-text-subtle: #bfb093;
+  --kulv-border: #5d544a;
+  --kulv-border-control: #7a6f62;
+  --kulv-border-hover: #a9b452;
+  --kulv-yard-ground: #2d3124;
+  --kulv-yard-ground-alt: #25291e;
+  --kulv-yard-border: #63684c;
+  --kulv-yard-grid: rgba(214, 198, 165, 0.12);
+  --kulv-yard-grid-major: rgba(214, 198, 165, 0.24);
+  --kulv-illustration-filter: brightness(1.03) contrast(0.97) sepia(0.14) saturate(0.94);
+  --kulv-illustration-shadow: drop-shadow(0 3px 10px rgba(14, 10, 6, 0.44));
+  --kulv-primary: #a9b452;
+  --kulv-primary-hover: #bcc668;
+  --kulv-primary-strong: #cdd683;
+  --kulv-primary-soft: #393a24;
+  --kulv-button-text: #1f1c19;
   --kulv-danger-button-text: #1d1b1a;
-  --kulv-focus: #fabd2f;
-  --kulv-accent: #fe8019;
-  --kulv-accent-strong: #fabd2f;
-  --kulv-accent-soft: #504028;
-  --kulv-success: #b8bb26;
-  --kulv-warning: #fabd2f;
-  --kulv-warning-bg: #44351c;
-  --kulv-warning-text: #f8df9f;
-  --kulv-danger: #fb4934;
-  --kulv-danger-text: #ffb4ab;
-  --kulv-info: #83a598;
-  --kulv-info-bg: #223539;
-  --kulv-info-text: #83a598;
-  --kulv-chart-1: #fb4934;
-  --kulv-chart-2: #b8bb26;
-  --kulv-chart-3: #fe8019;
-  --kulv-chart-4: #fabd2f;
+  --kulv-focus: #e6b85c;
+  --kulv-accent: #e89150;
+  --kulv-accent-strong: #f0be6e;
+  --kulv-accent-soft: #483825;
+  --kulv-success: #a9b452;
+  --kulv-warning: #e6b85c;
+  --kulv-warning-bg: #40321b;
+  --kulv-warning-text: #f6dfa0;
+  --kulv-danger: #ee7d6b;
+  --kulv-danger-text: #ffbcb2;
+  --kulv-info: #8eb0a2;
+  --kulv-info-bg: #233334;
+  --kulv-info-text: #9cc0b2;
+  --kulv-chart-1: #ee7d6b;
+  --kulv-chart-2: #a9b452;
+  --kulv-chart-3: #e89150;
+  --kulv-chart-4: #e6b85c;
   --kulv-chart-5: #8ec07c;
-  --kulv-chart-6: #83a598;
-  --kulv-chart-frost: #ff8e80;
-  --kulv-chart-grid: rgba(213, 196, 161, 0.22);
-  --kulv-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --kulv-chart-6: #8eb0a2;
+  --kulv-chart-frost: #ff9c8e;
+  --kulv-chart-grid: rgba(214, 198, 165, 0.2);
+  --kulv-shadow-card: 0 1px 3px rgb(0 0 0 / 0.38), 0 4px 12px rgb(12 9 6 / 0.28);
 }
 
 /* Catppuccin Latte (light) and Mocha (dark). */
@@ -293,6 +309,11 @@
   --kulv-border: #7b8091;
   --kulv-border-control: #686d7d;
   --kulv-border-hover: #1e66f5;
+  --kulv-yard-ground: #eaf0ec;
+  --kulv-yard-ground-alt: #dfe7e4;
+  --kulv-yard-border: #6f7c78;
+  --kulv-yard-grid: rgba(104, 109, 125, 0.18);
+  --kulv-yard-grid-major: rgba(82, 85, 109, 0.34);
   --kulv-primary: #1755cb;
   --kulv-primary-hover: #1346ab;
   --kulv-primary-strong: #1346ab;
@@ -324,44 +345,53 @@
 }
 
 .dark[data-palette='catppuccin'] {
-  --kulv-bg: #1e1e2e;
-  --kulv-surface: #313244;
-  --kulv-surface-muted: #45475a;
-  --kulv-workspace: #181825;
-  --kulv-text: #cdd6f4;
-  --kulv-text-muted: #bac2de;
-  --kulv-text-subtle: #b6bdd6;
-  --kulv-border: #797d94;
-  --kulv-border-control: #8c91ab;
-  --kulv-border-hover: #a6e3a1;
-  --kulv-primary: #a6e3a1;
-  --kulv-primary-hover: #b4f0af;
-  --kulv-primary-strong: #c8f2c4;
-  --kulv-primary-soft: #263834;
-  --kulv-button-text: #1e1e2e;
-  --kulv-danger-button-text: #1e1e2e;
-  --kulv-focus: #a6e3a1;
-  --kulv-accent: #fab387;
-  --kulv-accent-strong: #f0b58e;
-  --kulv-accent-soft: #503b3d;
-  --kulv-success: #a6e3a1;
-  --kulv-warning: #f9e2af;
-  --kulv-warning-bg: #3e3523;
-  --kulv-warning-text: #f9e2af;
-  --kulv-danger: #f38ba8;
-  --kulv-danger-text: #ffc4c4;
-  --kulv-info: #89dceb;
-  --kulv-info-bg: #1f3344;
-  --kulv-info-text: #89dceb;
-  --kulv-chart-1: #f38ba8;
-  --kulv-chart-2: #a6e3a1;
-  --kulv-chart-3: #fab387;
-  --kulv-chart-4: #f9e2af;
-  --kulv-chart-5: #89b4fa;
-  --kulv-chart-6: #89dceb;
-  --kulv-chart-frost: #f38ba8;
-  --kulv-chart-grid: rgba(186, 194, 222, 0.2);
-  --kulv-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  /* Softened warm dusk Mocha palette harmonized with earthy botanical illustrations */
+  --kulv-bg: #211f2a;
+  --kulv-surface: #2b2936;
+  --kulv-surface-muted: #363344;
+  --kulv-surface-elevated: #403c50;
+  --kulv-workspace: #1d1b26;
+  --kulv-text: #ece6e1;
+  --kulv-text-muted: #cfc8d2;
+  --kulv-text-subtle: #b3abb8;
+  --kulv-border: #565268;
+  --kulv-border-control: #726d86;
+  --kulv-border-hover: #94c49c;
+  --kulv-yard-ground: #282e2e;
+  --kulv-yard-ground-alt: #222729;
+  --kulv-yard-border: #556463;
+  --kulv-yard-grid: rgba(207, 200, 210, 0.11);
+  --kulv-yard-grid-major: rgba(148, 196, 156, 0.22);
+  --kulv-illustration-filter: brightness(1.03) contrast(0.96) sepia(0.11) saturate(0.9);
+  --kulv-illustration-shadow: drop-shadow(0 3px 10px rgba(10, 8, 16, 0.44));
+  --kulv-primary: #94c49c;
+  --kulv-primary-hover: #a7d2ae;
+  --kulv-primary-strong: #bce0c2;
+  --kulv-primary-soft: #283730;
+  --kulv-button-text: #1d1b26;
+  --kulv-danger-button-text: #1d1b26;
+  --kulv-focus: #a7d2ae;
+  --kulv-accent: #f2b38a;
+  --kulv-accent-strong: #f6c4a0;
+  --kulv-accent-soft: #483736;
+  --kulv-success: #94c49c;
+  --kulv-warning: #f1d39b;
+  --kulv-warning-bg: #3b3224;
+  --kulv-warning-text: #f6dfb2;
+  --kulv-danger: #ee97ab;
+  --kulv-danger-text: #ffc6d1;
+  --kulv-info: #93d0dc;
+  --kulv-info-bg: #20313d;
+  --kulv-info-text: #a2d8e2;
+  --kulv-chart-1: #ee97ab;
+  --kulv-chart-2: #94c49c;
+  --kulv-chart-3: #f2b38a;
+  --kulv-chart-4: #f1d39b;
+  --kulv-chart-5: #9ab8ec;
+  --kulv-chart-6: #93d0dc;
+  --kulv-chart-frost: #f39ab0;
+  --kulv-chart-grid: rgba(207, 200, 210, 0.18);
+  --kulv-shadow-card: 0 1px 3px rgb(0 0 0 / 0.36), 0 4px 12px rgb(10 8 18 / 0.28);
 }
 
 /* Päevakas aed (Meadow): soe kreem paber, pehme rohe ja päikeseline oranž */
@@ -1568,13 +1598,22 @@
   mix-blend-mode: soft-light;
 }
 
-/* Warm optical harmony for cream-ground watercolor plates in dark mode */
+/* Warm optical harmony for transparent cutouts and cream-ground plates in dark mode */
+.kulv-illustration-cutout {
+  filter: none;
+}
+
+.dark .kulv-illustration-cutout {
+  filter: var(--kulv-illustration-filter, brightness(1.03) contrast(0.98) sepia(0.08) saturate(0.95))
+    var(--kulv-illustration-shadow, drop-shadow(0 3px 10px rgba(8, 12, 8, 0.42)));
+}
+
 .kulv-botanical-vignette__img {
   transition: transform 320ms var(--kulv-ease-spring-gentle), opacity 240ms var(--kulv-ease-organic-reveal);
 }
 
 .dark .kulv-botanical-vignette__img {
-  filter: brightness(0.84) contrast(1.06) saturate(0.94);
+  filter: brightness(0.84) contrast(1.02) sepia(0.08) saturate(0.92);
 }
 
 /* Gentle meditative botanical breeze sway */
