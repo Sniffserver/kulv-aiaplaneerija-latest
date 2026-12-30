@@ -131,3 +131,38 @@ export async function openSettingsModal(page: Page): Promise<void> {
   await expect(page.getByTestId('mobile_more_sheet')).toBeVisible();
   await page.getByTestId('more_action_settings').click();
 }
+
+/**
+ * Opens the HomeScreen progressive-disclosure "More" drawer (if collapsed)
+ * and selects the requested tab.
+ */
+export async function openHomeMoreDrawerTab(
+  page: Page,
+  tab: 'overview' | 'season' | 'tools' | 'automation'
+): Promise<void> {
+  const toggle = page.getByTestId('home_more_drawer_toggle');
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  }
+  const tabBtn = page.getByTestId(`home_more_tab_${tab}`);
+  await expect(tabBtn).toBeVisible();
+  if ((await tabBtn.getAttribute('aria-selected')) !== 'true') {
+    await tabBtn.click();
+    await expect(tabBtn).toHaveAttribute('aria-selected', 'true');
+  }
+}
+
+/**
+ * Expands the PlantsCatalogScreen secondary views switcher (if collapsed)
+ * so Companion Matrix and Nordic Guilds tabs are visible.
+ */
+export async function expandPlantsSecondaryViews(page: Page): Promise<void> {
+  const toggle = page.getByTestId('plants_secondary_views_toggle');
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  }
+}

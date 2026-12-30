@@ -1,6 +1,11 @@
 import { test, expect, Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { bypassFirstVisitLanding, navigateToScreen as navigateToTab } from './helpers';
+import {
+  bypassFirstVisitLanding,
+  expandPlantsSecondaryViews,
+  navigateToScreen as navigateToTab,
+  openHomeMoreDrawerTab
+} from './helpers';
 
 const MOCK_OPEN_METEO_RESPONSE = {
   current: {
@@ -35,6 +40,15 @@ const MOCK_OPEN_METEO_RESPONSE = {
 };
 
 async function assertNoCriticalOrSeriousViolations(page: Page, viewLabel: string) {
+  await page.evaluate(async () => {
+    const finite = document
+      .getAnimations()
+      .filter((a) => a.effect?.getTiming().iterations !== Infinity);
+    await Promise.race([
+      Promise.all(finite.map((a) => a.finished.catch(() => {}))),
+      new Promise((resolve) => setTimeout(resolve, 400))
+    ]);
+  });
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
     .analyze();
@@ -114,6 +128,7 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await assertAllVisibleImagesLoaded(page, 'home');
     await assertNoCriticalOrSeriousViolations(page, 'home');
 
+    await openHomeMoreDrawerTab(page, 'tools');
     await page.getByTestId('home_deep_dive_tab_climate').click();
     const frostCalBtn = page.getByTestId('frost_toggle_calibrator_btn');
     await expect(frostCalBtn).toBeVisible();
@@ -159,10 +174,12 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await expect(page.locator('#plant-filter-sun')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'plants-advanced-filters');
 
+    await expandPlantsSecondaryViews(page);
     await page.getByTestId('plants_tab_companion_matrix').click();
     await expect(page.getByTestId('companion_matrix_explorer')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'plants-companion-matrix');
 
+    await expandPlantsSecondaryViews(page);
     await page.getByTestId('plants_tab_nordic_guilds').click();
     await expect(page.getByTestId('nordic_guilds_explorer')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'plants-nordic-guilds');
@@ -225,6 +242,7 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await assertAllVisibleImagesLoaded(page, 'home-dark');
     await assertNoCriticalOrSeriousViolations(page, 'home-dark');
 
+    await openHomeMoreDrawerTab(page, 'tools');
     await page.getByTestId('home_deep_dive_tab_climate').click();
     const frostCalBtnDark = page.getByTestId('frost_toggle_calibrator_btn');
     await expect(frostCalBtnDark).toBeVisible();
@@ -257,10 +275,12 @@ test.describe('KÜLV Accessibility Audit (axe-core WCAG 2.1 AA)', () => {
     await expect(page.getByTestId('plant_search_field')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'plants-dark');
 
+    await expandPlantsSecondaryViews(page);
     await page.getByTestId('plants_tab_companion_matrix').click();
     await expect(page.getByTestId('companion_matrix_explorer')).toBeVisible();
     await assertNoCriticalOrSeriousViolations(page, 'plants-companion-matrix-dark');
 
+    await expandPlantsSecondaryViews(page);
     await page.getByTestId('plants_tab_nordic_guilds').click();
     await expect(page.getByTestId('nordic_guilds_explorer')).toBeVisible();
     await assertAllVisibleImagesLoaded(page, 'plants-nordic-guilds-dark');
