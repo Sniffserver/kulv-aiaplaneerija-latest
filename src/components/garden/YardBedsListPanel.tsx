@@ -146,8 +146,8 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
       className="min-w-0 rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] flex flex-col overflow-hidden"
     >
       {/* Compact Header */}
-      <div className="px-3 py-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/80 flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
+      <div className="px-3 py-2.5 border-b border-[var(--kulv-border,#C9BFA9)]/80 flex items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
           <h2
             id="yard-beds-list-heading"
             className="font-serif-display m-0 text-base font-bold text-[var(--kulv-text,#2A2E24)] leading-tight"
@@ -162,26 +162,16 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {!isSampleMode && (
+          {!isSampleMode && beds.length === 0 && (
             <button
               type="button"
               data-testid="yard_list_add_bed_btn"
               onClick={onOpenAddBed}
-              className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press ${FOCUS_RING} ${
-                beds.length === 0
-                  ? 'border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)]'
-                  : 'lg:hidden border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)]'
-              }`}
+              className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] ${FOCUS_RING}`}
             >
               <Plus size={15} aria-hidden="true" />
               <span>
-                {beds.length === 0
-                  ? isEn
-                    ? 'Create first bed'
-                    : 'Loo esimene peenar'
-                  : isEn
-                    ? 'Add Bed'
-                    : 'Lisa peenar'}
+                {isEn ? 'Create first bed' : 'Loo esimene peenar'}
               </span>
             </button>
           )}
@@ -432,7 +422,7 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
                         onClick={() => onRequestDeleteBed(bed)}
                         title={isEn ? `Delete ${bed.name}` : `Kustuta ${bed.name}`}
                         aria-label={isEn ? `Delete ${bed.name}` : `Kustuta ${bed.name}`}
-                        className={`w-11 h-11 min-h-[44px] min-w-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] hover:border-[var(--kulv-danger,#B85C33)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/40 text-xs font-semibold inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
+                        className={`w-11 h-11 min-h-[44px] min-w-[44px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-transparent text-[var(--kulv-danger-text,#8C1D18)] dark:text-[#F09A8E] hover:border-[var(--kulv-danger,#B85C33)] hover:bg-[var(--kulv-accent-soft,#F3D8C2)]/40 text-xs font-semibold inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors kulv-spring-press ${FOCUS_RING}`}
                       >
                         <Trash2 size={15} aria-hidden="true" />
                         <span className="sr-only">

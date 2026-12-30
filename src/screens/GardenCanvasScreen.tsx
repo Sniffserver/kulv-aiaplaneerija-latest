@@ -399,9 +399,8 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
           >
             <Map size={15} aria-hidden="true" />
             <span>
-              {isEn
-                ? `2D Layout (${yardPlan.widthM} m × ${yardPlan.lengthM} m)`
-                : `2D plaan (${yardPlan.widthM} m × ${yardPlan.lengthM} m)`}
+              {isEn ? '2D Layout' : '2D plaan'}
+              <span className="hidden sm:inline">{` (${yardPlan.widthM} m × ${yardPlan.lengthM} m)`}</span>
             </span>
           </button>
 
@@ -419,7 +418,9 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
           >
             <ClipboardList size={15} aria-hidden="true" />
             <span>
-              {isEn ? `Beds & Tracker (${displayedBeds.length})` : `Peenrad ja ülevaade (${displayedBeds.length})`}
+              {isEn ? 'Beds' : 'Peenrad'}
+              <span className="hidden sm:inline">{isEn ? ' & Tracker' : ' ja ülevaade'}</span>
+              {` (${displayedBeds.length})`}
             </span>
           </button>
 
@@ -436,7 +437,10 @@ export const GardenCanvasScreen: React.FC<GardenCanvasScreenProps> = ({
             }`}
           >
             <Calendar size={15} aria-hidden="true" />
-            <span>{isEn ? 'Crop Rotation & Timeline' : 'Külvikord ja ajajoon'}</span>
+            <span>
+              {isEn ? 'Rotation' : 'Külvikord'}
+              <span className="hidden sm:inline">{isEn ? ' & Timeline' : ' ja ajajoon'}</span>
+            </span>
           </button>
         </div>
       </header>
