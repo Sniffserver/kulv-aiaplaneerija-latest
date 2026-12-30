@@ -157,7 +157,7 @@ export const RotationDesktopTable: React.FC<RotationDesktopTableProps> = ({
                             type="button"
                             data-testid={`rotation_past_cell_${bedAudit.bedId}_${yr}`}
                             onClick={() => onOpenHistoryEditor(bedAudit.bedId, yr)}
-                            className="w-full text-left p-2 -m-2 rounded-lg bg-transparent border border-transparent hover:border-[var(--kulv-border,#C9BFA9)] hover:bg-[var(--kulv-surface,#FFFDF8)] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+                            className="w-full min-h-[44px] text-left px-2.5 py-2 -mx-1 rounded-lg bg-transparent border border-transparent hover:border-[var(--kulv-border,#C9BFA9)] hover:bg-[var(--kulv-surface,#FFFDF8)] inline-flex items-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
                           >
                             {hasCrops && cell ? (
                               <div className="space-y-0.5">
@@ -173,7 +173,7 @@ export const RotationDesktopTable: React.FC<RotationDesktopTableProps> = ({
                                 </div>
                               </div>
                             ) : (
-                              <span className="text-xs text-[var(--kulv-text-muted,#5F675A)]">
+                              <span className="text-xs font-medium text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
                                 + {isEn ? 'Log' : 'Lisa'}
                               </span>
                             )}

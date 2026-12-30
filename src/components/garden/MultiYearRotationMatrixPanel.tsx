@@ -541,7 +541,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
             })}
           </div>
 
-          <div className="relative w-full md:w-64">
+          <div className="relative w-full md:w-72">
             <Search
               size={15}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--kulv-text-muted,#5F675A)] pointer-events-none"
@@ -553,7 +553,7 @@ export const MultiYearRotationMatrixPanel: React.FC<MultiYearRotationMatrixPanel
               onChange={(e) => setSearchQuery(e.target.value)}
               data-testid="rotation_search_input"
               aria-label={isEn ? 'Search beds or crops' : 'Otsi peenraid või taimi'}
-              placeholder={isEn ? 'Search bed, crop, family...' : 'Otsi peenart, taime või rühma...'}
+              placeholder={isEn ? 'Search bed or crop...' : 'Otsi peenart või taime...'}
               className="w-full min-h-[44px] pl-9 pr-11 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-bg,#FAF6ED)] text-base sm:text-sm text-[var(--kulv-text,#2A2E24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
             />
             {searchQuery && (
