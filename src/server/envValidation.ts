@@ -386,6 +386,18 @@ export function logServerEnvValidation(
     );
   }
   for (const issue of result.errors) {
+    if (!result.isProduction) {
+      logger.warn(
+        JSON.stringify({
+          timestamp,
+          level: 'warn',
+          type: 'env_validation_warning',
+          variable: issue.variable,
+          message: `${issue.message} (Using safe development fallback.)`
+        })
+      );
+      continue;
+    }
     logger.error(
       JSON.stringify({
         timestamp,

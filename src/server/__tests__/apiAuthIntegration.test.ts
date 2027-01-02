@@ -232,6 +232,36 @@ describe('Startup environment variable validation', () => {
       errSpy.mockRestore();
     }
   });
+
+  it('logs malformed env vars as warnings in development and errors in production', () => {
+    const devResult = validateServerEnv({
+      NODE_ENV: 'development',
+      TRUST_PROXY_HOPS: 'f',
+      BILLING_SUPPORT_EMAIL: 'x'
+    });
+    expect(devResult.ok).toBe(false);
+
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      logServerEnvValidation(devResult);
+      expect(errSpy).not.toHaveBeenCalled();
+      expect(warnSpy).toHaveBeenCalled();
+
+      warnSpy.mockClear();
+      errSpy.mockClear();
+
+      const prodResult = validateServerEnv({
+        NODE_ENV: 'production',
+        TRUST_PROXY_HOPS: 'f'
+      });
+      logServerEnvValidation(prodResult);
+      expect(errSpy).toHaveBeenCalled();
+    } finally {
+      warnSpy.mockRestore();
+      errSpy.mockRestore();
+    }
+  });
 });
 
 describe('API endpoint & authentication integration tests', () => {

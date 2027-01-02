@@ -173,7 +173,15 @@ export function getAllowedOrigins(): Set<string> {
   const configuredOrigins = (process.env.CORS_ORIGINS ?? '')
     .split(',')
     .map((origin) => origin.trim())
-    .filter(Boolean);
+    .filter((origin) => {
+      if (!origin || origin === '*') return false;
+      try {
+        const parsed = new URL(origin);
+        return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.origin === origin;
+      } catch {
+        return false;
+      }
+    });
 
   const origins = new Set(configuredOrigins);
 
