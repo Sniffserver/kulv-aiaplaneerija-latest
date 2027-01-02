@@ -153,6 +153,51 @@ export function hasGrowthStageAdvanced(prevStage: GrowthStageId, nextStage: Grow
   return getStageIndex(nextStage) > getStageIndex(prevStage);
 }
 
+export interface GrowthStageLegendItem {
+  stage: GrowthStageId;
+  stageIndex: 0 | 1 | 2 | 3;
+  ringColor: string;
+  petalColor: string;
+  hasBloom: boolean;
+  labelEt: string;
+  labelEn: string;
+}
+
+const ORDERED_STAGE_IDS: readonly GrowthStageId[] = [
+  'germinating',
+  'vegetative',
+  'flowering',
+  'harvest_ready'
+] as const;
+
+export const GROWTH_STAGE_LEGEND: readonly GrowthStageLegendItem[] = ORDERED_STAGE_IDS.map((stage) => {
+  const s = STAGE_STYLE[stage];
+  return {
+    stage,
+    stageIndex: s.stageIndex,
+    ringColor: s.ringColor,
+    petalColor: s.petalColor,
+    hasBloom: stage === 'flowering' || stage === 'harvest_ready',
+    labelEt: s.labelEt,
+    labelEn: s.labelEn
+  };
+});
+
+export function summarizeGrowthStages(
+  infos: Iterable<{ stage: GrowthStageId }>
+): Record<GrowthStageId, number> {
+  const counts: Record<GrowthStageId, number> = {
+    germinating: 0,
+    vegetative: 0,
+    flowering: 0,
+    harvest_ready: 0
+  };
+  for (const info of infos) {
+    counts[info.stage] += 1;
+  }
+  return counts;
+}
+
 export function computeGrowthStageTransitions(
   previousMap: ReadonlyMap<string, { plantId: string; stage: GrowthStageId }>,
   nextMap: ReadonlyMap<string, { plantId: string; stage: GrowthStageId }>

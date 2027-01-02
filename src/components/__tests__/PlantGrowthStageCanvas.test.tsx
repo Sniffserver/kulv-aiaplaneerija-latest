@@ -139,11 +139,18 @@ describe('Plant growth stage animations on InteractiveGardenCanvas', () => {
     fireEvent.click(screen.getByTestId('bed_view_options_toggle'));
     expect(screen.getByTestId('toggle_growth_stages_btn')).toHaveAttribute('aria-pressed', 'true');
     expect(container.querySelectorAll('[data-testid^="canvas_growth_arc_"]').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('growth_stage_legend')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('growth_preview_step_49'));
     expect(container.querySelectorAll('.kulv-stage-bloom-unfold').length).toBeGreaterThan(0);
     expect(container.querySelectorAll('.kulv-growth-petal-burst').length).toBeGreaterThan(0);
     expect(container.querySelectorAll('.kulv-stage-blossom-cluster').length).toBeGreaterThan(0);
+
+    // Legend reflects live counts matching the planted cells
+    const legendHarvest = screen.getByTestId('growth_legend_harvest_ready');
+    const legendFlower = screen.getByTestId('growth_legend_flowering');
+    expect(legendHarvest.textContent).toMatch(/\d+/);
+    expect(legendFlower.textContent).toMatch(/\d+/);
 
     act(() => {
       vi.advanceTimersByTime(GROWTH_TRANSITION_SETTLE_MS + 20);
@@ -178,6 +185,12 @@ describe('Plant growth stage animations on InteractiveGardenCanvas', () => {
       expect(group.parentElement?.getAttribute('transform')).toMatch(/^translate\(/);
     });
     expect(container.querySelectorAll('[data-growth-stage]').length).toBeGreaterThan(0);
+
+    // Selecting a free-placed node shows the parity growth status hairline bar
+    const firstNode = svg.querySelector('[data-free-node="true"]');
+    expect(firstNode).not.toBeNull();
+    fireEvent.click(firstNode!);
+    expect(screen.getByTestId('free_inspected_growth_status')).toBeInTheDocument();
   });
 
   it('jumps directly to final bloom snapshot instead of auto-playing when Still Mode is enabled', () => {

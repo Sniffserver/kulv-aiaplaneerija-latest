@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GROWTH_STAGE_LEGEND,
   computeGrowthStageTransitions,
   computePlantGrowthStage,
   hasGrowthStageAdvanced,
   resolveGrowthStageId,
+  summarizeGrowthStages,
   type GrowthStageId
 } from './plantGrowthStage';
 
@@ -111,5 +113,31 @@ describe('plantGrowthStage', () => {
     expect(transitions.get('cell-2')).toBe('sprout');
     expect(transitions.has('cell-3')).toBe(false);
     expect(transitions.get('cell-4')).toBe('sprout');
+  });
+
+  it('exposes ordered legend metadata and summarizes plant counts per stage', () => {
+    expect(GROWTH_STAGE_LEGEND.map((item) => item.stage)).toEqual([
+      'germinating',
+      'vegetative',
+      'flowering',
+      'harvest_ready'
+    ]);
+    expect(GROWTH_STAGE_LEGEND.filter((item) => item.hasBloom).map((i) => i.stage)).toEqual([
+      'flowering',
+      'harvest_ready'
+    ]);
+
+    const counts = summarizeGrowthStages([
+      { stage: 'germinating' },
+      { stage: 'flowering' },
+      { stage: 'flowering' },
+      { stage: 'harvest_ready' }
+    ]);
+    expect(counts).toEqual({
+      germinating: 1,
+      vegetative: 0,
+      flowering: 2,
+      harvest_ready: 1
+    });
   });
 });

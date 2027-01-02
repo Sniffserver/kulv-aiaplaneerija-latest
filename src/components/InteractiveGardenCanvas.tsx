@@ -91,7 +91,9 @@ import { BotanicalPlantIcon } from './icons/BotanicalPlantIcon';
 import { getLocalizedPlantName, resolvePlantDisplayName } from '../logic/plantDisplayName';
 import {
   GROWTH_PREVIEW_STEPS,
+  GROWTH_STAGE_LEGEND,
   computePlantGrowthStage,
+  summarizeGrowthStages,
   type GrowthStageId,
   type PlantGrowthStageInfo
 } from '../logic/plantGrowthStage';
@@ -753,7 +755,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
       compactById.set(planting.id, { plantId: planting.plantId, stage: info.stage });
     }
 
-    return { infoById, compactById };
+    return { infoById, compactById, counts: summarizeGrowthStages(infoById.values()) };
   }, [visiblePlantings, allPlantsById, growthPreviewDays, language]);
 
   // Detect newly planted sprouts & forward stage bloom transitions with per-planting timeout tracking
@@ -1158,65 +1160,115 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
             </button>
           </div>
 
-          {/* Progressive-disclosure Season Growth Preview Scrubber */}
+          {/* Progressive-disclosure Season Growth Preview Scrubber + Quiet Stage Legend */}
           {showGrowthStages && visiblePlantings.length > 0 && (
             <div
               data-testid="growth_stage_preview_controls"
-              className="flex items-center gap-2 flex-wrap pt-1.5 border-t border-[var(--kulv-border,#C9BFA9)]/45"
+              className="flex flex-col gap-1.5 pt-1.5 border-t border-[var(--kulv-border,#C9BFA9)]/45"
             >
-              <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
-                {language === 'en' ? 'Growth preview:' : 'Kasvu eelvaade:'}
-              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
+                  {language === 'en' ? 'Growth preview:' : 'Kasvu eelvaade:'}
+                </span>
+                <div
+                  role="group"
+                  aria-label={language === 'en' ? 'Season growth stage preview' : 'Hooaja kasvufaasi eelvaade'}
+                  className="inline-flex items-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-0.5"
+                >
+                  {GROWTH_PREVIEW_STEPS.map((step) => {
+                    const active = growthPreviewDays === step.dayOffset;
+                    return (
+                      <button
+                        key={step.dayOffset}
+                        type="button"
+                        aria-pressed={active}
+                        data-testid={`growth_preview_step_${step.dayOffset}`}
+                        onClick={() => {
+                          setIsPreviewingGrowth(false);
+                          setGrowthPreviewDays(step.dayOffset);
+                        }}
+                        className={`px-2.5 min-h-[36px] rounded-md text-[11px] font-bold font-mono tabular-nums whitespace-nowrap border-none cursor-pointer transition-colors kulv-spring-press ${
+                          active
+                            ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                            : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                        }`}
+                      >
+                        {language === 'en' ? step.labelEn : step.labelEt}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  data-testid="growth_preview_play_btn"
+                  aria-pressed={isPreviewingGrowth}
+                  onClick={handleToggleGrowthPreview}
+                  className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap cursor-pointer transition-colors kulv-spring-press"
+                >
+                  {isPreviewingGrowth ? (
+                    <Square size={11} aria-hidden="true" />
+                  ) : (
+                    <Play size={11} aria-hidden="true" />
+                  )}
+                  <span>
+                    {isPreviewingGrowth
+                      ? language === 'en'
+                        ? 'Stop'
+                        : 'Peata'
+                      : language === 'en'
+                        ? 'Watch bloom'
+                        : 'Vaata õitsemist'}
+                  </span>
+                </button>
+              </div>
+
               <div
-                role="group"
-                aria-label={language === 'en' ? 'Season growth stage preview' : 'Hooaja kasvufaasi eelvaade'}
-                className="inline-flex items-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-0.5"
+                data-testid="growth_stage_legend"
+                className="flex items-center gap-x-3 gap-y-1 flex-wrap text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
               >
-                {GROWTH_PREVIEW_STEPS.map((step) => {
-                  const active = growthPreviewDays === step.dayOffset;
+                {GROWTH_STAGE_LEGEND.map((item) => {
+                  const count = growthSnapshot.counts[item.stage];
+                  const active = count > 0;
                   return (
-                    <button
-                      key={step.dayOffset}
-                      type="button"
-                      aria-pressed={active}
-                      data-testid={`growth_preview_step_${step.dayOffset}`}
-                      onClick={() => {
-                        setIsPreviewingGrowth(false);
-                        setGrowthPreviewDays(step.dayOffset);
-                      }}
-                      className={`px-2.5 min-h-[36px] rounded-md text-[11px] font-bold font-mono tabular-nums whitespace-nowrap border-none cursor-pointer transition-colors kulv-spring-press ${
-                        active
-                          ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                          : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                    <span
+                      key={item.stage}
+                      data-testid={`growth_legend_${item.stage}`}
+                      className={`inline-flex items-center gap-1.5 whitespace-nowrap ${
+                        active ? 'text-[var(--kulv-text,#2A2E24)] font-medium' : 'opacity-55'
                       }`}
                     >
-                      {language === 'en' ? step.labelEn : step.labelEt}
-                    </button>
+                      <span
+                        aria-hidden="true"
+                        className="inline-block w-2 h-2 rounded-full shrink-0"
+                        style={{
+                          backgroundColor: item.hasBloom ? item.petalColor : item.ringColor,
+                          boxShadow: `0 0 0 1.5px ${item.ringColor}`
+                        }}
+                      />
+                      <span>{language === 'en' ? item.labelEn : item.labelEt}</span>
+                      <span className="font-mono tabular-nums text-[10px] opacity-80">{count}</span>
+                    </span>
                   );
                 })}
               </div>
-              <button
-                type="button"
-                data-testid="growth_preview_play_btn"
-                aria-pressed={isPreviewingGrowth}
-                onClick={handleToggleGrowthPreview}
-                className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap cursor-pointer transition-colors kulv-spring-press"
-              >
-                {isPreviewingGrowth ? (
-                  <Square size={11} aria-hidden="true" />
-                ) : (
-                  <Play size={11} aria-hidden="true" />
-                )}
-                <span>
-                  {isPreviewingGrowth
+
+              <span role="status" aria-live="polite" className="sr-only">
+                {(() => {
+                  const activeStep = GROWTH_PREVIEW_STEPS.find((s) => s.dayOffset === growthPreviewDays);
+                  const stepLabel = activeStep
                     ? language === 'en'
-                      ? 'Stop'
-                      : 'Peata'
-                    : language === 'en'
-                      ? 'Watch bloom'
-                      : 'Vaata õitsemist'}
-                </span>
-              </button>
+                      ? activeStep.labelEn
+                      : activeStep.labelEt
+                    : `+${growthPreviewDays}d`;
+                  const parts = GROWTH_STAGE_LEGEND
+                    .filter((item) => growthSnapshot.counts[item.stage] > 0)
+                    .map(
+                      (item) =>
+                        `${language === 'en' ? item.labelEn : item.labelEt}: ${growthSnapshot.counts[item.stage]}`
+                    );
+                  return parts.length > 0 ? `${stepLabel} — ${parts.join(', ')}` : '';
+                })()}
+              </span>
             </div>
           )}
         </div>
@@ -2109,9 +2161,9 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                                     className="inline-block w-14 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]/55 overflow-hidden"
                                   >
                                     <span
-                                      className="block h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none"
+                                      className="block w-full h-full rounded-full origin-left transition-transform duration-300 motion-reduce:transition-none"
                                       style={{
-                                        width: `${inspectedGrowth.pct}%`,
+                                        transform: `scaleX(${Math.max(0, Math.min(1, inspectedGrowth.pct / 100))})`,
                                         backgroundColor: inspectedGrowth.ringColor
                                       }}
                                     />

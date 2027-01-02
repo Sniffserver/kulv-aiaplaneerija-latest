@@ -999,10 +999,35 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
               <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
                 x {inspectedNode.xCm} cm · y {inspectedNode.yCm} cm ·{' '}
                 {language === 'en' ? 'Spacing' : 'Vahe'} {inspectedNode.spacingCm} cm (r={inspectedNode.radiusCm} cm)
-                {nodeGrowthSnapshot.infoById.get(inspectedNode.planting.id)
-                  ? ` · ${nodeGrowthSnapshot.infoById.get(inspectedNode.planting.id)!.badgeLabel}`
-                  : ''}
               </div>
+              {(() => {
+                const growthInfo = nodeGrowthSnapshot.infoById.get(inspectedNode.planting.id);
+                if (!growthInfo) return null;
+                return (
+                  <div
+                    data-testid="free_inspected_growth_status"
+                    className="mt-1 flex items-center gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
+                  >
+                    <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">
+                      {growthInfo.stageName}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums">{growthInfo.pct}%</span>
+                    <span
+                      aria-hidden="true"
+                      className="inline-block w-14 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]/55 overflow-hidden"
+                    >
+                      <span
+                        className="block w-full h-full rounded-full origin-left transition-transform duration-300 motion-reduce:transition-none"
+                        style={{
+                          transform: `scaleX(${Math.max(0, Math.min(1, growthInfo.pct / 100))})`,
+                          backgroundColor: growthInfo.ringColor
+                        }}
+                      />
+                    </span>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
