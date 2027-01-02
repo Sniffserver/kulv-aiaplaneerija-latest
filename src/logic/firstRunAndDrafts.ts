@@ -1,4 +1,5 @@
 import type { GardenBed, Task } from '../types';
+import { formatLocaleNumber } from '../i18n/localeFormat';
 
 export const BED_CREATION_DRAFT_KEY = 'kulv_bed_creation_draft_v1';
 
@@ -34,8 +35,7 @@ export function parseEstonianDecimal(raw: string): number | null {
 export function formatEstonianDecimal(value: number, language: 'et' | 'en' = 'et'): string {
   if (!Number.isFinite(value)) return language === 'en' ? '1.0' : '1,0';
   const rounded = Math.round(value * 100) / 100;
-  const str = String(rounded);
-  return language === 'en' ? str : str.replace('.', ',');
+  return formatLocaleNumber(rounded, language);
 }
 
 export function loadBedDraft(): BedCreationDraft | null {

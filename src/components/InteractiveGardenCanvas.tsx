@@ -83,29 +83,23 @@ import {
   GitBranch,
   SlidersHorizontal,
   Undo2,
-  ArrowLeftRight,
-  Play,
-  Square
+  ArrowLeftRight
 } from 'lucide-react';
 import { BotanicalPlantIcon } from './icons/BotanicalPlantIcon';
 import { getLocalizedPlantName, resolvePlantDisplayName } from '../logic/plantDisplayName';
-import {
-  GROWTH_PREVIEW_STEPS,
-  GROWTH_STAGE_LEGEND,
-  computePlantGrowthStage,
-  summarizeGrowthStages,
-  type GrowthStageId,
-  type PlantGrowthStageInfo
-} from '../logic/plantGrowthStage';
+import { GROWTH_PREVIEW_STEPS } from '../logic/plantGrowthStage';
 import {
   isReducedMotionPreferred,
-  useGrowthStageTransitions
+  useGrowthStageTransitions,
+  usePlantGrowthSnapshot
 } from '../hooks/useGrowthStageTransitions';
 import {
   PlantBlossomCorner,
   PlantGrowthBloomBurst,
-  PlantGrowthProgressArc
+  PlantGrowthProgressArc,
+  PlantGrowthStatusBar
 } from './garden/PlantGrowthStageVisual';
+import { GrowthStagePreviewControls } from './garden/bed-designer/GrowthStagePreviewControls';
 
 type DesignerMode = 'layout' | 'construction' | 'growing';
 type DesignerTab = 'layout' | 'geometry' | 'arrange' | 'agronomy' | 'harvest';
@@ -214,9 +208,17 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     Boolean(plantingGuides.moundCrownPath) ||
     plantingGuides.perennialRootRadiusCm !== null ||
     plantingGuides.hasNonRectangularShape;
+  const allPlantsById = useMemo(() => {
+    const map = new Map<string, Plant>();
+    for (const p of allPlants) {
+      map.set(p.id, p);
+    }
+    return map;
+  }, [allPlants]);
+
   const [selectedPlant, setSelectedPlant] = useState<Plant | null>(() => {
     if (initialPlantId) {
-      const matched = allPlants.find((p) => p.id === initialPlantId);
+      const matched = allPlantsById.get(initialPlantId);
       if (matched) return matched;
     }
     return allPlants[0] || null;
@@ -226,7 +228,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
 
   useEffect(() => {
     if (!initialPlantId) return;
-    const matched = allPlants.find((p) => p.id === initialPlantId);
+    const matched = allPlantsById.get(initialPlantId);
     if (matched) {
       setSelectedPlant(matched);
       setSelectedVarietyName(initialVarietyName || null);
@@ -234,7 +236,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
       setDesignerMode('layout');
       setActiveTab('layout');
     }
-  }, [initialPlantId, initialVarietyName, initialSeedPacketId, allPlants]);
+  }, [initialPlantId, initialVarietyName, initialSeedPacketId, allPlantsById]);
 
   const handleSelectDockPlant = (plant: Plant) => {
     setSelectedPlant(plant);
@@ -320,16 +322,41 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     [visiblePlantings]
   );
 
+  const plantingsById = useMemo(() => {
+    const map = new Map<string, BedPlantingCell>();
+    for (const p of visiblePlantings) {
+      map.set(p.id, p);
+    }
+    return map;
+  }, [visiblePlantings]);
+
+  const plantingsByCoord = useMemo(() => {
+    const map = new Map<string, BedPlantingCell>();
+    for (const p of visiblePlantings) {
+      map.set(`${p.gridX}:${p.gridY}`, p);
+    }
+    return map;
+  }, [visiblePlantings]);
+
+  const perCellCountByPlantId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const plantId of bedPlantIds) {
+      const spec = allPlantsById.get(plantId);
+      map.set(plantId, spec ? calculateBedCapacity(bed, spec).gridBlock.plantsPerCell : 1);
+    }
+    return map;
+  }, [bed, bedPlantIds, allPlantsById]);
+
   const inspectedFocusPlant = useMemo(() => {
     if (inspectingCell) {
-      return allPlants.find((p) => p.id === inspectingCell.planting.plantId) || null;
+      return allPlantsById.get(inspectingCell.planting.plantId) || null;
     }
     if (inspectingFreeId) {
-      const node = visiblePlantings.find((p) => p.id === inspectingFreeId);
-      if (node) return allPlants.find((p) => p.id === node.plantId) || null;
+      const node = plantingsById.get(inspectingFreeId);
+      if (node) return allPlantsById.get(node.plantId) || null;
     }
     return null;
-  }, [inspectingCell, inspectingFreeId, visiblePlantings, allPlants]);
+  }, [inspectingCell, inspectingFreeId, plantingsById, allPlantsById]);
 
   const quickViewFocusPlant = inspectedFocusPlant || selectedPlant;
   const quickViewFocusCompanions = useMemo(() => {
@@ -351,16 +378,14 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
 
   const gridSpotlightNodeIds = useMemo(() => {
     if (hoveredCell) {
-      const hoveredPlanting = visiblePlantings.find(
-        (p) => p.gridX === hoveredCell.x && p.gridY === hoveredCell.y
-      );
+      const hoveredPlanting = plantingsByCoord.get(`${hoveredCell.x}:${hoveredCell.y}`);
       if (hoveredPlanting) return [hoveredPlanting.id];
     }
     if (inspectingCell) {
       return [inspectingCell.planting.id];
     }
     return [];
-  }, [hoveredCell, inspectingCell, visiblePlantings]);
+  }, [hoveredCell, inspectingCell, plantingsByCoord]);
 
   const activeHoveredGridEdge = useMemo(() => {
     if (!linksOverlayActive || !hoveredGridEdge) return null;
@@ -450,11 +475,27 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     }
   };
 
-  const evaluateGridCell = (c: number, r: number) => {
-    const cx = (c + 0.5) * spacingAnalysis.dimensions.cellWidthCm;
-    const cy = (r + 0.5) * spacingAnalysis.dimensions.cellHeightCm;
-    return evaluateBedCmPlacement(bed, cx, cy);
-  };
+  const gridCellEvaluations = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof evaluateBedCmPlacement>>();
+    const { cellWidthCm, cellHeightCm } = spacingAnalysis.dimensions;
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        map.set(
+          `${c}:${r}`,
+          evaluateBedCmPlacement(bed, (c + 0.5) * cellWidthCm, (r + 0.5) * cellHeightCm)
+        );
+      }
+    }
+    return map;
+  }, [bed, rows, cols, spacingAnalysis.dimensions]);
+
+  const evaluateGridCell = (c: number, r: number) =>
+    gridCellEvaluations.get(`${c}:${r}`) ??
+    evaluateBedCmPlacement(
+      bed,
+      (c + 0.5) * spacingAnalysis.dimensions.cellWidthCm,
+      (r + 0.5) * spacingAnalysis.dimensions.cellHeightCm
+    );
 
   const handleDragOver = (e: React.DragEvent, x: number, y: number) => {
     if (!evaluateGridCell(x, y).inside) return;
@@ -471,7 +512,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     setHoveredCell(null);
     if (!evaluateGridCell(x, y).inside) return;
     const plantId = e.dataTransfer.getData('text/plain');
-    const plant = allPlants.find((p) => p.id === plantId) || selectedPlant;
+    const plant = allPlantsById.get(plantId) || selectedPlant;
     if (plant) {
       captureUndoSnapshot();
       const meta = selectedPlant?.id === plant.id ? activePlantingMeta : undefined;
@@ -483,7 +524,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   const handleCellClick = (x: number, y: number) => {
     if (!evaluateGridCell(x, y).inside) return;
     setActiveCellCoords({ x, y });
-    const planted = visiblePlantings.find((p) => p.gridX === x && p.gridY === y);
+    const planted = plantingsByCoord.get(`${x}:${y}`);
     const isNarrowViewport = typeof window !== 'undefined' && window.innerWidth < 768;
     if (planted) {
       setInspectingCell({ x, y, planting: planted });
@@ -518,7 +559,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
       return;
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
-      const planted = visiblePlantings.find((p) => p.gridX === x && p.gridY === y);
+      const planted = plantingsByCoord.get(`${x}:${y}`);
       if (planted) {
         captureUndoSnapshot();
         onRemoveFromCell(bed.id, x, y, writeWave);
@@ -729,34 +770,12 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     handleSelectToolTab
   );
 
-  const allPlantsById = useMemo(() => {
-    const map = new Map<string, Plant>();
-    for (const p of allPlants) {
-      map.set(p.id, p);
-    }
-    return map;
-  }, [allPlants]);
-
-  const growthSnapshot = useMemo(() => {
-    const nowMs = Date.now();
-    const infoById = new Map<string, PlantGrowthStageInfo>();
-    const compactById = new Map<string, { plantId: string; stage: GrowthStageId }>();
-
-    for (const planting of visiblePlantings) {
-      const plantMeta = allPlantsById.get(planting.plantId);
-      const info = computePlantGrowthStage({
-        dateAdded: planting.dateAdded,
-        daysToMaturity: plantMeta?.daysToMaturity,
-        nowMs,
-        dayOffset: growthPreviewDays,
-        language
-      });
-      infoById.set(planting.id, info);
-      compactById.set(planting.id, { plantId: planting.plantId, stage: info.stage });
-    }
-
-    return { infoById, compactById, counts: summarizeGrowthStages(infoById.values()) };
-  }, [visiblePlantings, allPlantsById, growthPreviewDays, language]);
+  const growthSnapshot = usePlantGrowthSnapshot(
+    visiblePlantings,
+    allPlantsById,
+    growthPreviewDays,
+    language
+  );
 
   // Detect newly planted sprouts & forward stage bloom transitions with per-planting timeout tracking
   const activeGrowthTransitions = useGrowthStageTransitions(
@@ -1162,114 +1181,17 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
 
           {/* Progressive-disclosure Season Growth Preview Scrubber + Quiet Stage Legend */}
           {showGrowthStages && visiblePlantings.length > 0 && (
-            <div
-              data-testid="growth_stage_preview_controls"
-              className="flex flex-col gap-1.5 pt-1.5 border-t border-[var(--kulv-border,#C9BFA9)]/45"
-            >
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
-                  {language === 'en' ? 'Growth preview:' : 'Kasvu eelvaade:'}
-                </span>
-                <div
-                  role="group"
-                  aria-label={language === 'en' ? 'Season growth stage preview' : 'Hooaja kasvufaasi eelvaade'}
-                  className="inline-flex items-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-0.5"
-                >
-                  {GROWTH_PREVIEW_STEPS.map((step) => {
-                    const active = growthPreviewDays === step.dayOffset;
-                    return (
-                      <button
-                        key={step.dayOffset}
-                        type="button"
-                        aria-pressed={active}
-                        data-testid={`growth_preview_step_${step.dayOffset}`}
-                        onClick={() => {
-                          setIsPreviewingGrowth(false);
-                          setGrowthPreviewDays(step.dayOffset);
-                        }}
-                        className={`px-2.5 min-h-[36px] rounded-md text-[11px] font-bold font-mono tabular-nums whitespace-nowrap border-none cursor-pointer transition-colors kulv-spring-press ${
-                          active
-                            ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
-                            : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
-                        }`}
-                      >
-                        {language === 'en' ? step.labelEn : step.labelEt}
-                      </button>
-                    );
-                  })}
-                </div>
-                <button
-                  type="button"
-                  data-testid="growth_preview_play_btn"
-                  aria-pressed={isPreviewingGrowth}
-                  onClick={handleToggleGrowthPreview}
-                  className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap cursor-pointer transition-colors kulv-spring-press"
-                >
-                  {isPreviewingGrowth ? (
-                    <Square size={11} aria-hidden="true" />
-                  ) : (
-                    <Play size={11} aria-hidden="true" />
-                  )}
-                  <span>
-                    {isPreviewingGrowth
-                      ? language === 'en'
-                        ? 'Stop'
-                        : 'Peata'
-                      : language === 'en'
-                        ? 'Watch bloom'
-                        : 'Vaata õitsemist'}
-                  </span>
-                </button>
-              </div>
-
-              <div
-                data-testid="growth_stage_legend"
-                className="flex items-center gap-x-3 gap-y-1 flex-wrap text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
-              >
-                {GROWTH_STAGE_LEGEND.map((item) => {
-                  const count = growthSnapshot.counts[item.stage];
-                  const active = count > 0;
-                  return (
-                    <span
-                      key={item.stage}
-                      data-testid={`growth_legend_${item.stage}`}
-                      className={`inline-flex items-center gap-1.5 whitespace-nowrap ${
-                        active ? 'text-[var(--kulv-text,#2A2E24)] font-medium' : 'opacity-55'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="inline-block w-2 h-2 rounded-full shrink-0"
-                        style={{
-                          backgroundColor: item.hasBloom ? item.petalColor : item.ringColor,
-                          boxShadow: `0 0 0 1.5px ${item.ringColor}`
-                        }}
-                      />
-                      <span>{language === 'en' ? item.labelEn : item.labelEt}</span>
-                      <span className="font-mono tabular-nums text-[10px] opacity-80">{count}</span>
-                    </span>
-                  );
-                })}
-              </div>
-
-              <span role="status" aria-live="polite" className="sr-only">
-                {(() => {
-                  const activeStep = GROWTH_PREVIEW_STEPS.find((s) => s.dayOffset === growthPreviewDays);
-                  const stepLabel = activeStep
-                    ? language === 'en'
-                      ? activeStep.labelEn
-                      : activeStep.labelEt
-                    : `+${growthPreviewDays}d`;
-                  const parts = GROWTH_STAGE_LEGEND
-                    .filter((item) => growthSnapshot.counts[item.stage] > 0)
-                    .map(
-                      (item) =>
-                        `${language === 'en' ? item.labelEn : item.labelEt}: ${growthSnapshot.counts[item.stage]}`
-                    );
-                  return parts.length > 0 ? `${stepLabel} — ${parts.join(', ')}` : '';
-                })()}
-              </span>
-            </div>
+            <GrowthStagePreviewControls
+              language={language}
+              growthPreviewDays={growthPreviewDays}
+              isPreviewingGrowth={isPreviewingGrowth}
+              stageCounts={growthSnapshot.counts}
+              onSelectDayOffset={(dayOffset) => {
+                setIsPreviewingGrowth(false);
+                setGrowthPreviewDays(dayOffset);
+              }}
+              onTogglePlay={handleToggleGrowthPreview}
+            />
           )}
         </div>
 
@@ -1629,17 +1551,17 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                       const cellEval = evaluateGridCell(c, r);
                       const isUsableCell = cellEval.inside;
                       const planted = isUsableCell
-                        ? visiblePlantings.find((p) => p.gridX === c && p.gridY === r)
+                        ? plantingsByCoord.get(`${c}:${r}`)
                         : undefined;
                       const isHovered = isUsableCell && hoveredCell?.x === c && hoveredCell?.y === r;
                       const isInspected = isUsableCell && inspectingCell?.x === c && inspectingCell?.y === r;
                       const nodeSpacing = planted ? spacingByPlantingId.get(planted.id) : undefined;
-                      const plantedSpec = planted ? allPlants.find((p) => p.id === planted.plantId) : undefined;
-                      const perCellCount = plantedSpec ? calculateBedCapacity(bed, plantedSpec).gridBlock.plantsPerCell : 1;
+                      const perCellCount = planted ? (perCellCountByPlantId.get(planted.plantId) ?? 1) : 1;
 
-                      const cellSynergy = planted
-                        ? CompanionEngine.getPlantedCellSynergy(planted, visiblePlantings, allPlants)
-                        : null;
+                      const cellSynergy =
+                        heatmapActive && planted
+                          ? CompanionEngine.getPlantedCellSynergy(planted, visiblePlantings, allPlants)
+                          : null;
 
                       if (!isUsableCell) {
                         const isHole = cellEval.reason === 'hole';
@@ -2106,7 +2028,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 className="w-full max-w-[480px] rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] p-3 flex flex-col gap-2.5"
               >
                 {(() => {
-                  const plantInfo = allPlants.find((p) => p.id === inspectingCell.planting.plantId);
+                  const plantInfo = allPlantsById.get(inspectingCell.planting.plantId);
                   const inspectedPlantLabel = resolvePlantDisplayName(
                     inspectingCell.planting.plantId,
                     inspectingCell.planting.plantName,
@@ -2147,28 +2069,12 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                               const inspectedGrowth = growthSnapshot.infoById.get(inspectingCell.planting.id);
                               if (!inspectedGrowth) return null;
                               return (
-                                <div
-                                  data-testid="inspected_cell_growth_status"
-                                  className="mt-1 flex items-center gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
-                                >
-                                  <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">
-                                    {inspectedGrowth.stageName}
-                                  </span>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="font-mono tabular-nums">{inspectedGrowth.pct}%</span>
-                                  <span
-                                    aria-hidden="true"
-                                    className="inline-block w-14 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]/55 overflow-hidden"
-                                  >
-                                    <span
-                                      className="block w-full h-full rounded-full origin-left transition-transform duration-300 motion-reduce:transition-none"
-                                      style={{
-                                        transform: `scaleX(${Math.max(0, Math.min(1, inspectedGrowth.pct / 100))})`,
-                                        backgroundColor: inspectedGrowth.ringColor
-                                      }}
-                                    />
-                                  </span>
-                                </div>
+                                <PlantGrowthStatusBar
+                                  stageName={inspectedGrowth.stageName}
+                                  pct={inspectedGrowth.pct}
+                                  ringColor={inspectedGrowth.ringColor}
+                                  testId="inspected_cell_growth_status"
+                                />
                               );
                             })()}
                           </div>

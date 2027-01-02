@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   computeGrowthStageTransitions,
+  computePlantGrowthStage,
+  summarizeGrowthStages,
   type GrowthStageId,
-  type GrowthTransitionKind
+  type GrowthTransitionKind,
+  type PlantGrowthStageInfo
 } from '../logic/plantGrowthStage';
 
 export interface ActiveGrowthTransition {
@@ -13,6 +16,54 @@ export interface ActiveGrowthTransition {
 export interface CompactGrowthEntry {
   plantId: string;
   stage: GrowthStageId;
+}
+
+export interface GrowthPlantingItem {
+  id: string;
+  plantId: string;
+  dateAdded?: string | null;
+}
+
+export interface PlantGrowthSnapshot {
+  infoById: Map<string, PlantGrowthStageInfo>;
+  compactById: Map<string, CompactGrowthEntry>;
+  counts: Record<GrowthStageId, number>;
+}
+
+/**
+ * Computes memoized botanical growth stage metadata, compact transition keys,
+ * and per-stage counts for a list of plantings in either Grid or Free mode.
+ */
+export function usePlantGrowthSnapshot(
+  plantings: readonly GrowthPlantingItem[],
+  plantsById: ReadonlyMap<string, { daysToMaturity?: number }>,
+  dayOffset: number,
+  language: 'et' | 'en'
+): PlantGrowthSnapshot {
+  return useMemo(() => {
+    const nowMs = Date.now();
+    const infoById = new Map<string, PlantGrowthStageInfo>();
+    const compactById = new Map<string, CompactGrowthEntry>();
+
+    for (const planting of plantings) {
+      const plantMeta = plantsById.get(planting.plantId);
+      const info = computePlantGrowthStage({
+        dateAdded: planting.dateAdded,
+        daysToMaturity: plantMeta?.daysToMaturity,
+        nowMs,
+        dayOffset,
+        language
+      });
+      infoById.set(planting.id, info);
+      compactById.set(planting.id, { plantId: planting.plantId, stage: info.stage });
+    }
+
+    return {
+      infoById,
+      compactById,
+      counts: summarizeGrowthStages(infoById.values())
+    };
+  }, [plantings, plantsById, dayOffset, language]);
 }
 
 /**

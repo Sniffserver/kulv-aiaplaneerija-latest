@@ -20,15 +20,14 @@ import { Compass, AlertTriangle, Trash2, Move, Ban } from 'lucide-react';
 import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 import { resolvePlantDisplayName } from '../../../logic/plantDisplayName';
 import {
-  computePlantGrowthStage,
-  type GrowthStageId,
-  type PlantGrowthStageInfo
-} from '../../../logic/plantGrowthStage';
-import { useGrowthStageTransitions } from '../../../hooks/useGrowthStageTransitions';
+  useGrowthStageTransitions,
+  usePlantGrowthSnapshot
+} from '../../../hooks/useGrowthStageTransitions';
 import {
   PlantBlossomCorner,
   PlantGrowthBloomBurst,
-  PlantGrowthProgressArc
+  PlantGrowthProgressArc,
+  PlantGrowthStatusBar
 } from '../PlantGrowthStageVisual';
 
 interface FreePlacementBedCanvasProps {
@@ -106,26 +105,25 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
     return map;
   }, [allPlants]);
 
-  const nodeGrowthSnapshot = useMemo(() => {
-    const nowMs = Date.now();
-    const infoById = new Map<string, PlantGrowthStageInfo>();
-    const compactById = new Map<string, { plantId: string; stage: GrowthStageId }>();
-
+  const nodesById = useMemo(() => {
+    const map = new Map<string, SpacingNode>();
     for (const node of spacingAnalysis.nodes) {
-      const plantMeta = plantsById.get(node.planting.plantId);
-      const info = computePlantGrowthStage({
-        dateAdded: node.planting.dateAdded,
-        daysToMaturity: plantMeta?.daysToMaturity,
-        nowMs,
-        dayOffset: growthDayOffset,
-        language
-      });
-      infoById.set(node.planting.id, info);
-      compactById.set(node.planting.id, { plantId: node.planting.plantId, stage: info.stage });
+      map.set(node.planting.id, node);
     }
+    return map;
+  }, [spacingAnalysis.nodes]);
 
-    return { infoById, compactById };
-  }, [spacingAnalysis.nodes, plantsById, growthDayOffset, language]);
+  const plantingItems = useMemo(
+    () => spacingAnalysis.nodes.map((node) => node.planting),
+    [spacingAnalysis.nodes]
+  );
+
+  const nodeGrowthSnapshot = usePlantGrowthSnapshot(
+    plantingItems,
+    plantsById,
+    growthDayOffset,
+    language
+  );
 
   const activeTransitions = useGrowthStageTransitions(
     nodeGrowthSnapshot.compactById,
@@ -316,7 +314,7 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
     onSelectPlanting(node.planting);
   };
 
-  const inspectedNode = spacingAnalysis.nodes.find((n) => n.planting.id === inspectingPlantingId) || null;
+  const inspectedNode = inspectingPlantingId ? (nodesById.get(inspectingPlantingId) || null) : null;
 
   // Compute subtle 50cm reference ticks
   const verticalTicks: number[] = [];
@@ -674,8 +672,8 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
           {/* Overlap warning connectors */}
           {showSpacingRings &&
             spacingAnalysis.overlaps.map((ov) => {
-              const a = spacingAnalysis.nodes.find((n) => n.planting.id === ov.idA);
-              const b = spacingAnalysis.nodes.find((n) => n.planting.id === ov.idB);
+              const a = nodesById.get(ov.idA);
+              const b = nodesById.get(ov.idB);
               if (!a || !b) return null;
               return (
                 <line
@@ -1004,28 +1002,12 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
                 const growthInfo = nodeGrowthSnapshot.infoById.get(inspectedNode.planting.id);
                 if (!growthInfo) return null;
                 return (
-                  <div
-                    data-testid="free_inspected_growth_status"
-                    className="mt-1 flex items-center gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
-                  >
-                    <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">
-                      {growthInfo.stageName}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums">{growthInfo.pct}%</span>
-                    <span
-                      aria-hidden="true"
-                      className="inline-block w-14 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]/55 overflow-hidden"
-                    >
-                      <span
-                        className="block w-full h-full rounded-full origin-left transition-transform duration-300 motion-reduce:transition-none"
-                        style={{
-                          transform: `scaleX(${Math.max(0, Math.min(1, growthInfo.pct / 100))})`,
-                          backgroundColor: growthInfo.ringColor
-                        }}
-                      />
-                    </span>
-                  </div>
+                  <PlantGrowthStatusBar
+                    stageName={growthInfo.stageName}
+                    pct={growthInfo.pct}
+                    ringColor={growthInfo.ringColor}
+                    testId="free_inspected_growth_status"
+                  />
                 );
               })()}
             </div>

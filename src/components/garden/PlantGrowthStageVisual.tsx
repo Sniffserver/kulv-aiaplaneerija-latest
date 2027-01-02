@@ -248,3 +248,47 @@ export const PlantBlossomCorner: React.FC<PlantBlossomCornerProps> = React.memo(
 });
 
 PlantBlossomCorner.displayName = 'PlantBlossomCorner';
+
+export interface PlantGrowthStatusBarProps {
+  stageName: string;
+  pct: number;
+  ringColor: string;
+  testId?: string;
+}
+
+/**
+ * Unboxed inline growth status readout with a compositor-only scaleX hairline bar.
+ * Shared across Grid cell inspector and Free placement quick inspector.
+ */
+export const PlantGrowthStatusBar: React.FC<PlantGrowthStatusBarProps> = React.memo(({
+  stageName,
+  pct,
+  ringColor,
+  testId
+}) => {
+  const safeScale = Math.max(0, Math.min(1, pct / 100));
+  return (
+    <div
+      data-testid={testId}
+      className="mt-1 flex items-center gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
+    >
+      <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">{stageName}</span>
+      <span aria-hidden="true">·</span>
+      <span className="font-mono tabular-nums">{pct}%</span>
+      <span
+        aria-hidden="true"
+        className="inline-block w-14 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]/55 overflow-hidden"
+      >
+        <span
+          className="block w-full h-full rounded-full origin-left transition-transform duration-300 motion-reduce:transition-none"
+          style={{
+            transform: `scaleX(${safeScale})`,
+            backgroundColor: ringColor
+          }}
+        />
+      </span>
+    </div>
+  );
+});
+
+PlantGrowthStatusBar.displayName = 'PlantGrowthStatusBar';

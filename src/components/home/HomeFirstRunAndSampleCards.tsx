@@ -6,6 +6,7 @@ import {
 } from '../../logic/firstRunAndDrafts';
 import type { EstonianCountyProfile } from '../../logic/estonianRegions';
 import type { StarterGardenPresetId } from '../../logic/starterGardenPresets';
+import { formatLocaleNumber } from '../../i18n/localeFormat';
 import { HomeQuickSetupCard } from '../onboarding/HomeQuickSetupCard';
 
 export interface HomeFirstRunAndSampleCardsProps {
@@ -158,8 +159,8 @@ export const HomeFirstRunAndSampleCards: React.FC<HomeFirstRunAndSampleCardsProp
                   {bed.name}
                 </div>
                 <div className="text-xs font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
-                  {bed.width.toFixed(1).replace('.', isEn ? '.' : ',')} m ×{' '}
-                  {bed.length.toFixed(1).replace('.', isEn ? '.' : ',')} m ·{' '}
+                  {formatLocaleNumber(bed.width, langCode, 1)} m ×{' '}
+                  {formatLocaleNumber(bed.length, langCode, 1)} m ·{' '}
                   {bed.plantings.map((p) => p.plantName).join(', ')}
                 </div>
               </div>
