@@ -1651,6 +1651,7 @@
 
 .kulv-bloom-ring {
   animation: kulv-bloom-ring-expand 580ms var(--kulv-ease-organic-reveal) forwards;
+  will-change: transform, opacity;
 }
 
 @keyframes kulv-bloom-petal-drift {
@@ -1669,6 +1670,86 @@
 
 .kulv-bloom-petal {
   animation: kulv-bloom-petal-drift 640ms var(--kulv-ease-organic-reveal) forwards;
+  will-change: transform, opacity;
+}
+
+/* Subtle spring growth stage scaling & botanical unfurl on interactive garden canvas */
+.kulv-plant-stage-icon {
+  transform: scale(var(--kulv-growth-scale, 1));
+  transform-origin: center bottom;
+  transition: transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes kulv-spring-sprout {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.54) translateY(4px) rotate(-5deg);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(calc(var(--kulv-growth-scale, 1) * 1.1)) translateY(-1.5px) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(var(--kulv-growth-scale, 1)) translateY(0px) rotate(0deg);
+  }
+}
+
+.kulv-spring-sprout {
+  transform-origin: center bottom;
+  animation: kulv-spring-sprout 560ms var(--kulv-ease-spring-gentle) both;
+  will-change: transform, opacity;
+}
+
+@keyframes kulv-stage-bloom-unfold {
+  0% {
+    transform: scale(calc(var(--kulv-growth-scale, 1) * 0.88));
+  }
+  48% {
+    transform: scale(calc(var(--kulv-growth-scale, 1) * 1.14));
+  }
+  100% {
+    transform: scale(var(--kulv-growth-scale, 1));
+  }
+}
+
+.kulv-stage-bloom-unfold {
+  transform-origin: center bottom;
+  animation: kulv-stage-bloom-unfold 580ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform;
+}
+
+.kulv-stage-arc-progress {
+  transition:
+    stroke-dashoffset 600ms var(--kulv-ease-organic-reveal),
+    stroke 420ms ease-out;
+}
+
+@keyframes kulv-blossom-unfurl {
+  0% {
+    opacity: 0;
+    transform: scale(0.28) rotate(-22deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12) rotate(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.kulv-stage-blossom-cluster {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kulv-blossom-unfurl 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (hover: hover) {
+  .kulv-soil-cell:hover .kulv-plant-stage-icon {
+    transform: scale(calc(var(--kulv-growth-scale, 1) * 1.06)) translateY(-1px);
+  }
 }
 
 /* Soft sunlit progress sheen on daily completion bar */
@@ -1958,6 +2039,11 @@ html[data-calm-focus='true'] .kulv-botanical-ornament {
     .kulv-bloom-ring,
     .kulv-bloom-petal,
     .kulv-check-bloom,
+    .kulv-spring-sprout,
+    .kulv-stage-bloom-unfold,
+    .kulv-stage-blossom-cluster,
+    .kulv-growth-petal-burst,
+    .kulv-stage-arc-progress,
     .kulv-progress-sheen,
     .kulv-weather-sun,
     .kulv-weather-rain,
@@ -1968,6 +2054,9 @@ html[data-calm-focus='true'] .kulv-botanical-ornament {
   ) {
     animation: none !important;
     transform: none !important;
+  }
+  .kulv-plant-stage-icon {
+    transition: none !important;
   }
 }
 
@@ -1995,6 +2084,11 @@ html[data-reduced-motion='true'] :is(
   .kulv-bloom-ring,
   .kulv-bloom-petal,
   .kulv-check-bloom,
+  .kulv-spring-sprout,
+  .kulv-stage-bloom-unfold,
+  .kulv-stage-blossom-cluster,
+  .kulv-growth-petal-burst,
+  .kulv-stage-arc-progress,
   .kulv-progress-sheen,
   .kulv-weather-sun,
   .kulv-weather-rain,
@@ -2005,6 +2099,10 @@ html[data-reduced-motion='true'] :is(
 ) {
   animation: none !important;
   transform: none !important;
+}
+
+html[data-reduced-motion='true'] .kulv-plant-stage-icon {
+  transition: none !important;
 }
 
 /* Easy Read Mode: gentle 8% typography scale, airy line-height & calm reading width */

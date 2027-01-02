@@ -83,10 +83,27 @@ import {
   GitBranch,
   SlidersHorizontal,
   Undo2,
-  ArrowLeftRight
+  ArrowLeftRight,
+  Play,
+  Square
 } from 'lucide-react';
 import { BotanicalPlantIcon } from './icons/BotanicalPlantIcon';
 import { getLocalizedPlantName, resolvePlantDisplayName } from '../logic/plantDisplayName';
+import {
+  GROWTH_PREVIEW_STEPS,
+  computePlantGrowthStage,
+  type GrowthStageId,
+  type PlantGrowthStageInfo
+} from '../logic/plantGrowthStage';
+import {
+  isReducedMotionPreferred,
+  useGrowthStageTransitions
+} from '../hooks/useGrowthStageTransitions';
+import {
+  PlantBlossomCorner,
+  PlantGrowthBloomBurst,
+  PlantGrowthProgressArc
+} from './garden/PlantGrowthStageVisual';
 
 type DesignerMode = 'layout' | 'construction' | 'growing';
 type DesignerTab = 'layout' | 'geometry' | 'arrange' | 'agronomy' | 'harvest';
@@ -175,6 +192,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     setInspectingCell(null);
     setInspectingFreeId(null);
     setWaveActionNotice(null);
+    setGrowthPreviewDays(0);
+    setIsPreviewingGrowth(false);
   }, [bed.id]);
 
   // Collapse secondary view options whenever Calm Focus Mode turns on
@@ -248,6 +267,9 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
   const [hoveredGridEdge, setHoveredGridEdge] = useState<CompanionConnectionEdge | null>(null);
   const [showSpacingRings, setShowSpacingRings] = useState(true);
   const [showStructureGuides, setShowStructureGuides] = useState(true);
+  const [showGrowthStages, setShowGrowthStages] = useState(true);
+  const [growthPreviewDays, setGrowthPreviewDays] = useState(0);
+  const [isPreviewingGrowth, setIsPreviewingGrowth] = useState(false);
   const [showDesktopGrowthChart, setShowDesktopGrowthChart] = useState(false);
   const [showHarmonyDrawer, setShowHarmonyDrawer] = useState(false);
   const [showCompanionQuickView, setShowCompanionQuickView] = useState(false);
@@ -705,11 +727,89 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
     handleSelectToolTab
   );
 
+  const allPlantsById = useMemo(() => {
+    const map = new Map<string, Plant>();
+    for (const p of allPlants) {
+      map.set(p.id, p);
+    }
+    return map;
+  }, [allPlants]);
+
+  const growthSnapshot = useMemo(() => {
+    const nowMs = Date.now();
+    const infoById = new Map<string, PlantGrowthStageInfo>();
+    const compactById = new Map<string, { plantId: string; stage: GrowthStageId }>();
+
+    for (const planting of visiblePlantings) {
+      const plantMeta = allPlantsById.get(planting.plantId);
+      const info = computePlantGrowthStage({
+        dateAdded: planting.dateAdded,
+        daysToMaturity: plantMeta?.daysToMaturity,
+        nowMs,
+        dayOffset: growthPreviewDays,
+        language
+      });
+      infoById.set(planting.id, info);
+      compactById.set(planting.id, { plantId: planting.plantId, stage: info.stage });
+    }
+
+    return { infoById, compactById };
+  }, [visiblePlantings, allPlantsById, growthPreviewDays, language]);
+
+  // Detect newly planted sprouts & forward stage bloom transitions with per-planting timeout tracking
+  const activeGrowthTransitions = useGrowthStageTransitions(
+    growthSnapshot.compactById,
+    showGrowthStages,
+    bed.id
+  );
+
+  // Play-once gentle season growth preview stepper inside View Options
+  useEffect(() => {
+    if (!isPreviewingGrowth) return;
+
+    if (isReducedMotionPreferred()) {
+      setGrowthPreviewDays(GROWTH_PREVIEW_STEPS[GROWTH_PREVIEW_STEPS.length - 1].dayOffset);
+      setIsPreviewingGrowth(false);
+      return;
+    }
+
+    const currentIdx = GROWTH_PREVIEW_STEPS.findIndex((s) => s.dayOffset === growthPreviewDays);
+    if (currentIdx >= GROWTH_PREVIEW_STEPS.length - 1) {
+      const settleTimer = window.setTimeout(() => {
+        setIsPreviewingGrowth(false);
+      }, 950);
+      return () => window.clearTimeout(settleTimer);
+    }
+
+    const stepTimer = window.setTimeout(() => {
+      const nextStep = GROWTH_PREVIEW_STEPS[Math.max(0, currentIdx + 1)];
+      setGrowthPreviewDays(nextStep.dayOffset);
+    }, 950);
+
+    return () => window.clearTimeout(stepTimer);
+  }, [isPreviewingGrowth, growthPreviewDays]);
+
+  const handleToggleGrowthPreview = () => {
+    if (isPreviewingGrowth) {
+      setIsPreviewingGrowth(false);
+      return;
+    }
+    setShowGrowthStages(true);
+    if (isReducedMotionPreferred()) {
+      setGrowthPreviewDays(GROWTH_PREVIEW_STEPS[GROWTH_PREVIEW_STEPS.length - 1].dayOffset);
+      setIsPreviewingGrowth(false);
+      return;
+    }
+    setGrowthPreviewDays(0);
+    setIsPreviewingGrowth(true);
+  };
+
   const activeViewOverlayCount =
     (activeMode === 'free' ? 1 : 0) +
     (showCompanionLinks ? 1 : 0) +
     (heatmapActive ? 1 : 0) +
-    (showHarmonyDrawer ? 1 : 0);
+    (showHarmonyDrawer ? 1 : 0) +
+    (growthPreviewDays > 0 ? 1 : 0);
 
   return (
     <div
@@ -1031,7 +1131,94 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
               <Flame size={13} aria-hidden="true" />
               <span>{language === 'en' ? 'Synergy Map' : 'Sünergia kaart'}</span>
             </button>
+
+            {/* Botanical Growth Stages Overlay Toggle */}
+            <button
+              type="button"
+              aria-pressed={showGrowthStages}
+              onClick={() => {
+                setShowGrowthStages((prev) => {
+                  const next = !prev;
+                  if (!next) {
+                    setIsPreviewingGrowth(false);
+                    setGrowthPreviewDays(0);
+                  }
+                  return next;
+                });
+              }}
+              data-testid="toggle_growth_stages_btn"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors kulv-spring-press ${
+                showGrowthStages
+                  ? 'border-[var(--kulv-primary,#4F6B45)] bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                  : 'border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] text-[var(--kulv-text,#2A2E24)]'
+              }`}
+            >
+              <Sprout size={13} aria-hidden="true" />
+              <span>{language === 'en' ? 'Growth Stages' : 'Kasvufaasid'}</span>
+            </button>
           </div>
+
+          {/* Progressive-disclosure Season Growth Preview Scrubber */}
+          {showGrowthStages && visiblePlantings.length > 0 && (
+            <div
+              data-testid="growth_stage_preview_controls"
+              className="flex items-center gap-2 flex-wrap pt-1.5 border-t border-[var(--kulv-border,#C9BFA9)]/45"
+            >
+              <span className="text-[11px] font-semibold text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
+                {language === 'en' ? 'Growth preview:' : 'Kasvu eelvaade:'}
+              </span>
+              <div
+                role="group"
+                aria-label={language === 'en' ? 'Season growth stage preview' : 'Hooaja kasvufaasi eelvaade'}
+                className="inline-flex items-center rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)] p-0.5"
+              >
+                {GROWTH_PREVIEW_STEPS.map((step) => {
+                  const active = growthPreviewDays === step.dayOffset;
+                  return (
+                    <button
+                      key={step.dayOffset}
+                      type="button"
+                      aria-pressed={active}
+                      data-testid={`growth_preview_step_${step.dayOffset}`}
+                      onClick={() => {
+                        setIsPreviewingGrowth(false);
+                        setGrowthPreviewDays(step.dayOffset);
+                      }}
+                      className={`px-2.5 min-h-[36px] rounded-md text-[11px] font-bold font-mono tabular-nums whitespace-nowrap border-none cursor-pointer transition-colors kulv-spring-press ${
+                        active
+                          ? 'bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)]'
+                          : 'bg-transparent text-[var(--kulv-text,#2A2E24)]'
+                      }`}
+                    >
+                      {language === 'en' ? step.labelEn : step.labelEt}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                data-testid="growth_preview_play_btn"
+                aria-pressed={isPreviewingGrowth}
+                onClick={handleToggleGrowthPreview}
+                className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] hover:border-[var(--kulv-primary,#4F6B45)] text-[11px] font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap cursor-pointer transition-colors kulv-spring-press"
+              >
+                {isPreviewingGrowth ? (
+                  <Square size={11} aria-hidden="true" />
+                ) : (
+                  <Play size={11} aria-hidden="true" />
+                )}
+                <span>
+                  {isPreviewingGrowth
+                    ? language === 'en'
+                      ? 'Stop'
+                      : 'Peata'
+                    : language === 'en'
+                      ? 'Watch bloom'
+                      : 'Vaata õitsemist'}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Collision warning banner when switching Free -> Grid if plants share cells */}
@@ -1312,6 +1499,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
             spacingAnalysis={spacingAnalysis}
             showSpacingRings={showSpacingRings}
             showStructureGuides={showStructureGuides}
+            showGrowthStages={showGrowthStages}
+            growthDayOffset={growthPreviewDays}
             heatmapActive={heatmapActive}
             showCompanionLinks={linksOverlayActive}
             northAngleDeg={yardPlan.northAngleDeg || 0}
@@ -1562,6 +1751,10 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                       const plantedDisplayName = planted
                         ? resolvePlantDisplayName(planted.plantId, planted.plantName, allPlants, language)
                         : '';
+                      const plantedGrowth = planted ? growthSnapshot.infoById.get(planted.id) : undefined;
+                      const plantedTransition = planted
+                        ? activeGrowthTransitions.get(planted.id)
+                        : undefined;
 
                       return (
                         <div
@@ -1591,8 +1784,8 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                             }
                             aria-label={
                               language === 'en'
-                                ? `Row ${r + 1}, column ${c + 1}: ${planted ? `${plantedDisplayName}${planted.varietyName ? ` (${planted.varietyName})` : ''}` : 'Empty soil, ready for planting'}`
-                                : `Rida ${r + 1}, veerg ${c + 1}: ${planted ? `${plantedDisplayName}${planted.varietyName ? ` (${planted.varietyName})` : ''}` : 'Tühi muld, valmis istutamiseks'}`
+                                ? `Row ${r + 1}, column ${c + 1}: ${planted ? `${plantedDisplayName}${planted.varietyName ? ` (${planted.varietyName})` : ''}${plantedGrowth ? `, ${plantedGrowth.badgeLabel}` : ''}` : 'Empty soil, ready for planting'}`
+                                : `Rida ${r + 1}, veerg ${c + 1}: ${planted ? `${plantedDisplayName}${planted.varietyName ? ` (${planted.varietyName})` : ''}${plantedGrowth ? `, ${plantedGrowth.badgeLabel}` : ''}` : 'Tühi muld, valmis istutamiseks'}`
                             }
                             onClick={() => handleCellClick(c, r)}
                             onKeyDown={(e) => handleKeyDown(e, c, r)}
@@ -1638,9 +1831,62 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                                   />
                                 )}
 
+                                {/* Subtle radial growth progress ring & blossom corner */}
+                                {showGrowthStages && plantedGrowth && (
+                                  <>
+                                    <span
+                                      aria-hidden="true"
+                                      data-testid={`canvas_growth_arc_${c}_${r}`}
+                                      data-growth-stage={plantedGrowth.stage}
+                                      className="pointer-events-none absolute inset-0 flex items-center justify-center z-0"
+                                      style={{ transform: 'translateY(-6px)' }}
+                                    >
+                                      <PlantGrowthProgressArc
+                                        pct={plantedGrowth.pct}
+                                        color={plantedGrowth.ringColor}
+                                        trackColor={plantedGrowth.ringTrackColor}
+                                        size={38}
+                                        strokeWidth={2}
+                                      />
+                                    </span>
+                                    <PlantBlossomCorner
+                                      stage={plantedGrowth.stage}
+                                      petalColor={plantedGrowth.petalColor}
+                                      accentColor={plantedGrowth.ringColor}
+                                    />
+                                  </>
+                                )}
+
+                                {/* Single-shot botanical bloom burst on plant / stage advance */}
+                                {showGrowthStages && plantedGrowth && plantedTransition && (
+                                  <PlantGrowthBloomBurst
+                                    key={`${planted.id}-${plantedTransition.seq}`}
+                                    variant={plantedTransition.kind}
+                                    ringColor={plantedGrowth.ringColor}
+                                    petalColor={plantedGrowth.petalColor}
+                                    size={44}
+                                  />
+                                )}
+
                                 <span
-                                  key={planted.plantId}
-                                  className="kulv-check-bloom inline-flex items-center justify-center relative z-[1]"
+                                  key={`${planted.id}-${planted.plantId}`}
+                                  data-growth-stage={showGrowthStages && plantedGrowth ? plantedGrowth.stage : undefined}
+                                  className={`inline-flex items-center justify-center relative z-[1] ${
+                                    showGrowthStages && plantedGrowth
+                                      ? `kulv-plant-stage-icon ${
+                                          plantedTransition?.kind === 'sprout'
+                                            ? 'kulv-spring-sprout'
+                                            : plantedTransition
+                                              ? 'kulv-stage-bloom-unfold'
+                                              : ''
+                                        }`
+                                      : 'kulv-check-bloom'
+                                  }`}
+                                  style={
+                                    showGrowthStages && plantedGrowth
+                                      ? ({ '--kulv-growth-scale': String(plantedGrowth.scale) } as React.CSSProperties)
+                                      : undefined
+                                  }
                                 >
                                   <BotanicalPlantIcon
                                     plantId={planted.plantId}
@@ -1845,6 +2091,34 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                                 ? ` · ${language === 'en' ? 'Seed Vault' : 'Seemnevarust'}`
                                 : ''}
                             </div>
+                            {(() => {
+                              const inspectedGrowth = growthSnapshot.infoById.get(inspectingCell.planting.id);
+                              if (!inspectedGrowth) return null;
+                              return (
+                                <div
+                                  data-testid="inspected_cell_growth_status"
+                                  className="mt-1 flex items-center gap-2 text-[11px] text-[var(--kulv-text-muted,#5F675A)]"
+                                >
+                                  <span className="font-semibold text-[var(--kulv-text,#2A2E24)]">
+                                    {inspectedGrowth.stageName}
+                                  </span>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="font-mono tabular-nums">{inspectedGrowth.pct}%</span>
+                                  <span
+                                    aria-hidden="true"
+                                    className="inline-block w-14 h-1 rounded-full bg-[var(--kulv-border,#C9BFA9)]/55 overflow-hidden"
+                                  >
+                                    <span
+                                      className="block h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none"
+                                      style={{
+                                        width: `${inspectedGrowth.pct}%`,
+                                        backgroundColor: inspectedGrowth.ringColor
+                                      }}
+                                    />
+                                  </span>
+                                </div>
+                              );
+                            })()}
                           </div>
                         </div>
 

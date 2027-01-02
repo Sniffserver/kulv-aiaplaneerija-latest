@@ -8,6 +8,7 @@ import { EstonianFrostEngine } from '../../logic/estonianFrostEngine';
 import { GddEngine } from '../../logic/gddEngine';
 import { MicroclimateEngine, MicroclimateProfile } from '../../logic/microclimateEngine';
 import { getProvenanceAssumption, getProvenanceLabel } from '../../logic/nordicProvenance';
+import { formatLocaleNumber } from '../../i18n/localeFormat';
 
 export interface NordicClimatePanelProps {
   settings?: AppSettings;
@@ -461,8 +462,8 @@ export const NordicClimatePanel: React.FC<NordicClimatePanelProps> = ({
             <span data-testid="microclimate_status_text" className="font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
               {isCalibrated
                 ? isEn
-                  ? `${safeProfile.averageNightOffset >= 0 ? '+' : ''}${safeProfile.averageNightOffset.toFixed(1)}°C (${safeProfile.samplesCount} measured)`
-                  : `${safeProfile.averageNightOffset >= 0 ? '+' : ''}${safeProfile.averageNightOffset.toFixed(1).replace('.', ',')} °C (${safeProfile.samplesCount} ${safeProfile.samplesCount === 1 ? 'mõõdetud lugem' : 'mõõdetud lugemit'})`
+                  ? `${safeProfile.averageNightOffset >= 0 ? '+' : ''}${formatLocaleNumber(safeProfile.averageNightOffset, 'en', 1)}°C (${safeProfile.samplesCount} measured)`
+                  : `${safeProfile.averageNightOffset >= 0 ? '+' : ''}${formatLocaleNumber(safeProfile.averageNightOffset, 'et', 1)} °C (${safeProfile.samplesCount} ${safeProfile.samplesCount === 1 ? 'mõõdetud lugem' : 'mõõdetud lugemit'})`
                 : isEn
                   ? 'Uncalibrated default (0.0°C) — log a thermometer reading to calibrate'
                   : 'Kalibreerimata (0,0 °C) — lisa termomeetri mõõtmine täpsemaks öökülmahinnanguks'}

@@ -19,6 +19,17 @@ import {
 import { Compass, AlertTriangle, Trash2, Move, Ban } from 'lucide-react';
 import { BotanicalPlantIcon } from '../../icons/BotanicalPlantIcon';
 import { resolvePlantDisplayName } from '../../../logic/plantDisplayName';
+import {
+  computePlantGrowthStage,
+  type GrowthStageId,
+  type PlantGrowthStageInfo
+} from '../../../logic/plantGrowthStage';
+import { useGrowthStageTransitions } from '../../../hooks/useGrowthStageTransitions';
+import {
+  PlantBlossomCorner,
+  PlantGrowthBloomBurst,
+  PlantGrowthProgressArc
+} from '../PlantGrowthStageVisual';
 
 interface FreePlacementBedCanvasProps {
   bed: GardenBed;
@@ -27,6 +38,8 @@ interface FreePlacementBedCanvasProps {
   spacingAnalysis: BedSpacingAnalysis;
   showSpacingRings: boolean;
   showStructureGuides?: boolean;
+  showGrowthStages?: boolean;
+  growthDayOffset?: number;
   heatmapActive: boolean;
   showCompanionLinks?: boolean;
   northAngleDeg: number;
@@ -46,6 +59,8 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
   spacingAnalysis,
   showSpacingRings,
   showStructureGuides = true,
+  showGrowthStages = true,
+  growthDayOffset = 0,
   heatmapActive,
   showCompanionLinks,
   northAngleDeg,
@@ -82,6 +97,41 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
   const [hoveredEdge, setHoveredEdge] = useState<CompanionConnectionEdge | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<CompanionConnectionEdge | null>(null);
   const [boundaryNotice, setBoundaryNotice] = useState<string | null>(null);
+
+  const plantsById = useMemo(() => {
+    const map = new Map<string, Plant>();
+    for (const plant of allPlants) {
+      map.set(plant.id, plant);
+    }
+    return map;
+  }, [allPlants]);
+
+  const nodeGrowthSnapshot = useMemo(() => {
+    const nowMs = Date.now();
+    const infoById = new Map<string, PlantGrowthStageInfo>();
+    const compactById = new Map<string, { plantId: string; stage: GrowthStageId }>();
+
+    for (const node of spacingAnalysis.nodes) {
+      const plantMeta = plantsById.get(node.planting.plantId);
+      const info = computePlantGrowthStage({
+        dateAdded: node.planting.dateAdded,
+        daysToMaturity: plantMeta?.daysToMaturity,
+        nowMs,
+        dayOffset: growthDayOffset,
+        language
+      });
+      infoById.set(node.planting.id, info);
+      compactById.set(node.planting.id, { plantId: node.planting.plantId, stage: info.stage });
+    }
+
+    return { infoById, compactById };
+  }, [spacingAnalysis.nodes, plantsById, growthDayOffset, language]);
+
+  const activeTransitions = useGrowthStageTransitions(
+    nodeGrowthSnapshot.compactById,
+    showGrowthStages,
+    bed.id
+  );
 
   const linksVisible = showCompanionLinks ?? heatmapActive;
 
@@ -764,12 +814,15 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
               allPlants,
               language
             );
+            const growthInfo = nodeGrowthSnapshot.infoById.get(node.planting.id);
+            const transition = activeTransitions.get(node.planting.id);
 
             return (
               <g
                 key={node.planting.id}
                 data-free-node="true"
                 data-testid={`free_plant_node_${node.planting.id}`}
+                data-growth-stage={showGrowthStages && growthInfo ? growthInfo.stage : undefined}
                 transform={`translate(${cx}, ${cy})`}
                 className="cursor-grab active:cursor-grabbing"
                 onPointerDown={(e) => handleNodePointerDown(e, node)}
@@ -777,7 +830,9 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
                 onMouseEnter={() => setHoveredNodeId(node.planting.id)}
                 onMouseLeave={() => setHoveredNodeId((prev) => (prev === node.planting.id ? null : prev))}
               >
-                <title>{`${displayPlantName} (${node.spacingCm} cm)`}</title>
+                <title>
+                  {`${displayPlantName} (${node.spacingCm} cm)${growthInfo ? ` · ${growthInfo.badgeLabel}` : ''}`}
+                </title>
                 <circle
                   r={markerR}
                   fill={isSelected ? '#FFF8ED' : node.isCrowded ? '#FEF2F2' : '#FFFDF8'}
@@ -792,15 +847,71 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
                   }
                   strokeWidth={isSelected ? Math.max(1.8, markerR * 0.22) : Math.max(1.3, markerR * 0.15)}
                 />
-                <BotanicalPlantIcon
-                  plantId={node.planting.plantId}
-                  plantName={displayPlantName}
-                  x={-iconSize / 2}
-                  y={-iconSize / 2}
-                  size={iconSize}
-                  pointerEvents="none"
-                  className="dark:brightness-100"
-                />
+                {showGrowthStages && growthInfo && (
+                  <PlantGrowthProgressArc
+                    pct={growthInfo.pct}
+                    color={growthInfo.ringColor}
+                    trackColor={growthInfo.ringTrackColor}
+                    size={markerR * 2.18}
+                    strokeWidth={Math.max(1.1, markerR * 0.12)}
+                    centerX={0}
+                    centerY={0}
+                    asSvgElement={false}
+                  />
+                )}
+                {showGrowthStages && growthInfo && transition && (
+                  <PlantGrowthBloomBurst
+                    key={`${node.planting.id}-${transition.seq}`}
+                    variant={transition.kind}
+                    ringColor={growthInfo.ringColor}
+                    petalColor={growthInfo.petalColor}
+                    size={markerR * 2.6}
+                    asSvgElement
+                  />
+                )}
+                <g
+                  className={
+                    showGrowthStages && growthInfo
+                      ? `kulv-plant-stage-icon ${
+                          transition?.kind === 'sprout'
+                            ? 'kulv-spring-sprout'
+                            : transition
+                              ? 'kulv-stage-bloom-unfold'
+                              : ''
+                        }`
+                      : undefined
+                  }
+                  style={
+                    showGrowthStages && growthInfo
+                      ? ({
+                          transformBox: 'fill-box',
+                          transformOrigin: 'center',
+                          '--kulv-growth-scale': String(growthInfo.scale)
+                        } as React.CSSProperties)
+                      : undefined
+                  }
+                >
+                  <BotanicalPlantIcon
+                    plantId={node.planting.plantId}
+                    plantName={displayPlantName}
+                    x={-iconSize / 2}
+                    y={-iconSize / 2}
+                    size={iconSize}
+                    pointerEvents="none"
+                    className="dark:brightness-100"
+                  />
+                </g>
+                {showGrowthStages && growthInfo && (
+                  <PlantBlossomCorner
+                    stage={growthInfo.stage}
+                    petalColor={growthInfo.petalColor}
+                    accentColor={growthInfo.ringColor}
+                    asSvgElement
+                    offsetX={markerR * 0.72}
+                    offsetY={-markerR * 0.72}
+                    scale={Math.max(0.65, markerR / 11)}
+                  />
+                )}
                 <text
                   y={markerR + Math.max(5.5, markerR * 0.72)}
                   textAnchor="middle"
@@ -888,6 +999,9 @@ export const FreePlacementBedCanvas: React.FC<FreePlacementBedCanvasProps> = ({
               <div className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)]">
                 x {inspectedNode.xCm} cm · y {inspectedNode.yCm} cm ·{' '}
                 {language === 'en' ? 'Spacing' : 'Vahe'} {inspectedNode.spacingCm} cm (r={inspectedNode.radiusCm} cm)
+                {nodeGrowthSnapshot.infoById.get(inspectedNode.planting.id)
+                  ? ` · ${nodeGrowthSnapshot.infoById.get(inspectedNode.planting.id)!.badgeLabel}`
+                  : ''}
               </div>
             </div>
           </div>

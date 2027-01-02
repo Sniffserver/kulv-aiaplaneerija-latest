@@ -1,3 +1,5 @@
+import { formatEtDecimal } from '../i18n/estonianGrammar';
+
 export type DataProvenanceKind =
   | 'measured'
   | 'forecast'
@@ -100,7 +102,7 @@ export const NORDIC_PROVENANCE = {
   microclimateCalibration(samplesCount: number, offsetC: number): DataProvenance {
     if (samplesCount > 0) {
       const sign = offsetC > 0 ? '+' : '';
-      const formattedEt = `${sign}${offsetC.toFixed(1).replace('.', ',')} °C`;
+      const formattedEt = `${sign}${formatEtDecimal(offsetC, 1)} °C`;
       const formattedEn = `${sign}${offsetC.toFixed(1)} °C`;
       const etCount = `${samplesCount} ${samplesCount === 1 ? 'lugem' : 'lugemit'}`;
       const enCount = `${samplesCount} ${samplesCount === 1 ? 'reading' : 'readings'}`;

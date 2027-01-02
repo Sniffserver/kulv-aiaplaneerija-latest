@@ -1,6 +1,7 @@
 import { DailyForecastItem, WeatherInfo } from '../types';
 import { SolarEngine, TALLINN_DEFAULT_LAT } from './solarEngine';
 import { DataProvenance, NORDIC_PROVENANCE } from './nordicProvenance';
+import { formatEtDecimal } from '../i18n/estonianGrammar';
 
 export interface MicroclimateSample {
   id: string;
@@ -121,15 +122,15 @@ export class MicroclimateEngine {
     } else if (avgOffset <= -1.8) {
       terrainClassification = 'frost_pocket';
       name = 'Külmalohk (kõrgendatud öökülmaoht)';
-      description = `Mõõdetud ööd on keskmiselt ${Math.abs(avgOffset).toFixed(1).replace('.', ',')} °C külmemad kui piirkonna prognoos. Külmalohus koguneb jahe õhk maapinnale.`;
+      description = `Mõõdetud ööd on keskmiselt ${formatEtDecimal(Math.abs(avgOffset), 1)} °C külmemad kui piirkonna prognoos. Külmalohus koguneb jahe õhk maapinnale.`;
     } else if (avgOffset >= 3.0) {
       terrainClassification = 'greenhouse';
       name = 'Soojapuhver / kasvuhoone';
-      description = `Kaitstud mikrokliima: mõõdetud ööd püsivad keskmiselt +${avgOffset.toFixed(1).replace('.', ',')} °C soojemad kui avamaal.`;
+      description = `Kaitstud mikrokliima: mõõdetud ööd püsivad keskmiselt +${formatEtDecimal(avgOffset, 1)} °C soojemad kui avamaal.`;
     } else if (avgOffset >= 1.2) {
       terrainClassification = 'sheltered';
       name = 'Tuulevarjuline / lõunanõlv';
-      description = `Soodne mikrokliima: mõõdetud ööd on keskmiselt +${avgOffset.toFixed(1).replace('.', ',')} °C soojemad kui prognoosis.`;
+      description = `Soodne mikrokliima: mõõdetud ööd on keskmiselt +${formatEtDecimal(avgOffset, 1)} °C soojemad kui prognoosis.`;
     }
 
     return {

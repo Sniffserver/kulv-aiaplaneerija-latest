@@ -1335,7 +1335,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
                     onQuickAddToBed={onPlantInBed}
                     onQuickAddToVault={handleQuickAddToVault}
                     onQuickAddToShoppingList={handleQuickAddToShoppingList}
-                    onClick={() => onSelectPlant(plant)}
+                    onSelect={onSelectPlant}
                   />
                 );
               })}

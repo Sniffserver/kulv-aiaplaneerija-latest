@@ -7,10 +7,12 @@ import { DEFAULT_GARDEN_TIMEZONE, getTodayPartsInTimeZone } from '../logic/dateT
 import { formatShortPlantSowingWindow } from '../logic/seasonalActivityEngine';
 import { BotanicalPlantIcon } from './icons/BotanicalPlantIcon';
 import { formatEtCount } from '../i18n/estonianGrammar';
+import { computePlantGrowthStage } from '../logic/plantGrowthStage';
 
 interface PlantCardProps {
   plant: Plant;
-  onClick: () => void;
+  onClick?: () => void;
+  onSelect?: (plant: Plant) => void;
   sowingWindowLabel?: string;
   isSowOrPlantNow?: boolean;
   usablePackets?: number;
@@ -26,6 +28,7 @@ interface PlantCardProps {
 export const PlantCard: React.FC<PlantCardProps> = React.memo(({
   plant,
   onClick,
+  onSelect,
   sowingWindowLabel,
   isSowOrPlantNow = false,
   usablePackets = 0,
@@ -44,6 +47,14 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({
   const isEn = language === 'en';
 
   const primaryName = isEn && plant.nameEn ? plant.nameEn : plant.name;
+
+  const handleCardClick = React.useCallback(() => {
+    if (onSelect) {
+      onSelect(plant);
+    } else {
+      onClick?.();
+    }
+  }, [onSelect, onClick, plant]);
 
   const plantedInfo = React.useMemo(() => {
     const cells: Array<{ dateAdded: string }> = [];
@@ -88,22 +99,20 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({
     const dates = plantedInfo.cells
       .map((p) => new Date(p.dateAdded).getTime())
       .filter((t) => !isNaN(t));
-    const latestDate = dates.length > 0 ? Math.max(...dates) : Date.now();
-    const elapsedDays = Math.max(1, Math.floor((Date.now() - latestDate) / (1000 * 60 * 60 * 24)));
-    const pct = Math.min(100, Math.max(8, Math.round((elapsedDays / daysToMaturity) * 100)));
-
-    let stageName = isEn ? 'Germinating' : 'Idanemine';
-    if (pct >= 85) stageName = isEn ? 'Harvest Ready' : 'Koristusküps';
-    else if (pct >= 60) stageName = isEn ? 'Flowering' : 'Õitsemine';
-    else if (pct >= 25) stageName = isEn ? 'Vegetative' : 'Lehekasv';
+    const latestDateMs = dates.length > 0 ? Math.max(...dates) : Date.now();
+    const computed = computePlantGrowthStage({
+      dateAdded: new Date(latestDateMs).toISOString(),
+      daysToMaturity,
+      language
+    });
 
     return {
       isPlanted: true,
-      pct,
-      stageName,
-      badgeLabel: `${stageName} (${pct}%)`
+      pct: computed.pct,
+      stageName: computed.stageName,
+      badgeLabel: computed.badgeLabel
     };
-  }, [plant.daysToMaturity, plantedInfo, isEn]);
+  }, [plant.daysToMaturity, plantedInfo, language]);
 
   const contextSummary = React.useMemo(() => {
     if (plantedInfo.count > 0) {
@@ -262,7 +271,7 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({
     return (
       <button
         type="button"
-        onClick={onClick}
+        onClick={handleCardClick}
         data-testid={`plant_card_${plant.id}`}
         className={`kulv-plant-card kulv-spring-card kulv-spring-press items-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] ${
           growthInfo.isPlanted
@@ -290,7 +299,7 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({
     >
       <button
         type="button"
-        onClick={onClick}
+        onClick={handleCardClick}
         data-testid={`plant_card_${plant.id}`}
         className="kulv-plant-card kulv-spring-card w-full border-0 rounded-none bg-transparent items-start flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
         aria-label={

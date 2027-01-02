@@ -3,6 +3,7 @@
  * Communicates with server-authoritative /api/billing/* routes (never handles gateway secrets).
  */
 
+import { formatLocaleNumber } from '../i18n/localeFormat';
 import type {
   BillingCatalogResponse,
   BillingReadinessResponse,
@@ -143,11 +144,8 @@ export const DEFAULT_BILLING_CATALOG: BillingCatalogResponse = {
 };
 
 export function formatEurCents(cents: number, language: 'et' | 'en'): string {
-  const euros = (cents / 100).toFixed(2);
-  if (language === 'en') {
-    return `€${euros}`;
-  }
-  return `${euros.replace('.', ',')} €`;
+  const formatted = formatLocaleNumber(cents / 100, language, 2);
+  return language === 'en' ? `€${formatted}` : `${formatted} €`;
 }
 
 let cachedCatalog: BillingCatalogResponse | null = null;

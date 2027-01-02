@@ -21,6 +21,7 @@ import {
 } from '../../../logic/estonianStoreShoppingEngine';
 import type { EstonianStorePreference } from '../../../types';
 import { formatEtCount } from '../../../i18n/estonianGrammar';
+import { formatLocaleNumber } from '../../../i18n/localeFormat';
 
 export interface EstonianStoreBasketsViewProps {
   plan: EstonianStoreShoppingPlan;
@@ -35,8 +36,8 @@ export interface EstonianStoreBasketsViewProps {
 }
 
 function formatEur(value: number, language: 'et' | 'en'): string {
-  const fixed = value.toFixed(2);
-  return language === 'en' ? `€${fixed}` : `${fixed.replace('.', ',')} €`;
+  const formatted = formatLocaleNumber(value, language, 2);
+  return language === 'en' ? `€${formatted}` : `${formatted} €`;
 }
 
 export const EstonianStoreBasketsView: React.FC<EstonianStoreBasketsViewProps> = ({
