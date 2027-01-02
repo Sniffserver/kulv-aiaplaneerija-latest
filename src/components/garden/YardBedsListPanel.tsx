@@ -162,19 +162,6 @@ export const YardBedsListPanel: React.FC<YardBedsListPanelProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {!isSampleMode && beds.length === 0 && (
-            <button
-              type="button"
-              data-testid="yard_list_add_bed_btn"
-              onClick={onOpenAddBed}
-              className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors kulv-spring-press border-none bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] ${FOCUS_RING}`}
-            >
-              <Plus size={15} aria-hidden="true" />
-              <span>
-                {isEn ? 'Create first bed' : 'Loo esimene peenar'}
-              </span>
-            </button>
-          )}
           <button
             type="button"
             data-testid="yard_list_mobile_toggle_btn"

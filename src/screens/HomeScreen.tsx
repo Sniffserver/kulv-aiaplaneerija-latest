@@ -133,6 +133,7 @@ interface HomeScreenProps {
   onExitSampleGarden?: () => void;
   bedDraftRevision?: number;
   onBedDraftChanged?: () => void;
+  hideHeaderAddTaskButton?: boolean;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -165,7 +166,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onEnterSampleGarden,
   onExitSampleGarden,
   bedDraftRevision = 0,
-  onBedDraftChanged
+  onBedDraftChanged,
+  hideHeaderAddTaskButton = false
 }) => {
   const {
     weather,
@@ -1415,6 +1417,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         onOpenClimateDrawer={() => openDeepDiveTab('climate')}
         showHeroPlate={false}
         hideLocation={true}
+        hideAddTaskButton={hideHeaderAddTaskButton}
       />
 
       {/* BLOCK 1: Unified 15-Second Morning Garden Briefing & Scan Strip */}
@@ -1615,6 +1618,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           existingBedCount={(beds || []).length}
           appliedPresetNotice={appliedPresetNotice}
           onOpenGardenAfterPreset={onNavigateToGarden}
+          defaultCollapsed={onboardingProgress.completedCount >= 1}
         />
       )}
 

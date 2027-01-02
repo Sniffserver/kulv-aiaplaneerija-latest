@@ -553,11 +553,11 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
         </div>
       </div>
 
-      {/* Compact 2-Row Grid of All Bed Types (keeps 2D garden canvas immediately above the fold) */}
+      {/* Compact 1-Row Strip of Bed Types (keeps 2D garden canvas prominently above the fold) */}
       {!isCollapsed && !isCatalogExpanded && (
         <div
           data-testid="dock_compact_strip"
-          className="px-3 py-2.5 grid grid-rows-2 grid-flow-col auto-cols-[max-content] gap-2 overflow-x-auto bg-[var(--kulv-surface,#FFFDF8)]"
+          className="px-2.5 py-2 flex items-center gap-2 overflow-x-auto bg-[var(--kulv-surface,#FFFDF8)]"
         >
           {quickAddBedPresets.map((preset) => {
             const title = getPresetTitle(preset, language);
@@ -569,7 +569,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                 onDragStart={(e) => onDragStartPreset && onDragStartPreset(e, preset)}
                 data-testid={`preset_card_${preset.id}`}
                 title={title}
-                className="inline-flex items-center justify-between gap-2.5 pl-2 pr-1 py-1 min-w-[196px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55 hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 transition-colors"
+                className="inline-flex items-center justify-between gap-2 pl-2 pr-1 py-1 min-w-[184px] rounded-lg border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface-muted,#EFE6D4)]/55 hover:border-[var(--kulv-primary,#4F6B45)] shrink-0 transition-colors"
               >
                 <div className="flex items-center gap-2 shrink-0">
                   <YardPresetArtwork
@@ -591,7 +591,7 @@ export const YardObjectDock: React.FC<YardObjectDockProps> = ({
                     <span className="text-xs font-bold text-[var(--kulv-text,#2A2E24)] whitespace-nowrap">
                       {compactLabel}
                     </span>
-                    <span className="text-[10px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
+                    <span className="text-[11px] font-mono tabular-nums text-[var(--kulv-text-muted,#5F675A)] whitespace-nowrap">
                       {formatDimensionsM(preset.defaultWidth, preset.defaultLength, language)}
                     </span>
                   </div>

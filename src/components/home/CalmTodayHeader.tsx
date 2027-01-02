@@ -20,6 +20,7 @@ export interface CalmTodayHeaderProps {
   onOpenClimateDrawer: () => void;
   showHeroPlate?: boolean;
   hideLocation?: boolean;
+  hideAddTaskButton?: boolean;
 }
 
 export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
@@ -38,7 +39,8 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
   onOpenFieldMode,
   onOpenClimateDrawer,
   showHeroPlate = true,
-  hideLocation = false
+  hideLocation = false,
+  hideAddTaskButton = false
 }) => {
   const isEn = language === 'en';
   const totalTasks = activeTaskCount + completedTaskCount;
@@ -85,14 +87,16 @@ export const CalmTodayHeader: React.FC<CalmTodayHeaderProps> = ({
 
   const actionButtons = (
     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
-      <button
-        type="button"
-        onClick={onOpenAddTask}
-        className="kulv-spring-press flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[var(--kulv-primary-hover,#3D5636)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] cursor-pointer whitespace-nowrap shrink-0"
-      >
-        <Plus size={16} aria-hidden="true" />
-        <span>{isEn ? 'Add Task' : 'Lisa aiatöö'}</span>
-      </button>
+      {!hideAddTaskButton && (
+        <button
+          type="button"
+          onClick={onOpenAddTask}
+          className="kulv-spring-press flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[var(--kulv-primary-hover,#3D5636)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] cursor-pointer whitespace-nowrap shrink-0"
+        >
+          <Plus size={16} aria-hidden="true" />
+          <span>{isEn ? 'Add Task' : 'Lisa aiatöö'}</span>
+        </button>
+      )}
 
       {onOpenQuickHarvest && (
         <button

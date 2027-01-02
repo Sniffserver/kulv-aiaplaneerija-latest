@@ -917,17 +917,17 @@ export const BlogScreen: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col gap-3.5 sm:gap-5 p-3 sm:p-6 max-w-7xl mx-auto w-full">
+    <div className="flex flex-col gap-3 sm:gap-4 p-3 sm:p-5 max-w-7xl mx-auto w-full">
       {/* Modern Botanical Herbarium Editorial Masthead */}
-      <header className="p-3.5 sm:p-6 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-3 sm:gap-4 kulv-organic-enter">
+      <header className="p-3 sm:p-4 rounded-2xl kulv-herbarium-surface border border-[var(--kulv-border,#C9BFA9)] flex flex-col gap-2.5 sm:gap-3 kulv-organic-enter">
         <div
-          className={`grid grid-cols-1 gap-3.5 sm:gap-5 ${
+          className={`grid grid-cols-1 gap-3 sm:gap-4 ${
             comfortPrefs.calmFocusMode ? '' : 'lg:grid-cols-12 lg:items-center'
           }`}
         >
           <div
-            className={`min-w-0 flex flex-col gap-2.5 sm:gap-3 ${
-              comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-8'
+            className={`min-w-0 flex flex-col gap-1.5 sm:gap-2 ${
+              comfortPrefs.calmFocusMode ? 'w-full' : 'lg:col-span-9'
             }`}
           >
             <div className="flex items-center gap-2 text-xs text-[var(--kulv-text-muted,#5F675A)] flex-wrap">
@@ -945,10 +945,10 @@ export const BlogScreen: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2.5">
-              <BookOpen size={24} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
+              <BookOpen size={22} className="text-[var(--kulv-primary,#4F6B45)] shrink-0" aria-hidden="true" />
               <h1
                 data-testid="blog_screen_title"
-                className="font-serif-display m-0 text-2xl sm:text-3xl font-bold text-[var(--kulv-text,#2A2E24)] text-balance"
+                className="font-serif-display m-0 text-xl sm:text-2xl font-bold text-[var(--kulv-text,#2A2E24)] text-balance"
               >
                 {language === 'en'
                   ? 'Nordic Agro-Science Blog & Folk Wisdom'
@@ -956,7 +956,7 @@ export const BlogScreen: React.FC = () => {
               </h1>
             </div>
 
-            <p className="m-0 text-sm text-[var(--kulv-text-muted,#5F675A)] max-w-prose leading-relaxed">
+            <p className="m-0 text-xs sm:text-[13px] text-[var(--kulv-text-muted,#5F675A)] max-w-prose leading-relaxed">
               {language === 'en'
                 ? 'Illustrated Nordic gardening guides, soil biology, companion planting, and practical bed tricks for Zones 4–6 — alongside clearly labeled Estonian Folk Wisdom.'
                 : 'Teaduspõhised aiandusartiklid, mullabioloogia uuringud, seltsilistaimed ja praktilised nipid Põhjamaade ning Eesti kliimasse (tsoonid 4–6) — koos selgelt märgistatud Eesti rahvatarkusega.'}
@@ -964,13 +964,13 @@ export const BlogScreen: React.FC = () => {
           </div>
 
           {!comfortPrefs.calmFocusMode && (
-            <div className="lg:col-span-4 w-full">
+            <div className="hidden lg:flex lg:col-span-3 w-full justify-end">
               <HerbariumPlateFrame
                 plateId="blogAlmanac"
                 language={language}
                 priority="high"
                 testId="blog_herbarium_banner_plate"
-                className="w-full"
+                className="w-full max-w-[230px]"
               />
             </div>
           )}
@@ -978,11 +978,11 @@ export const BlogScreen: React.FC = () => {
       </header>
 
       {/* Category Filter Bar & Search */}
-      <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
+      <div className="flex flex-col md:flex-row gap-2.5 md:items-center md:justify-between">
         <div
           role="group"
           aria-label={language === 'en' ? 'Filter articles by topic' : 'Filtreeri artikleid teema järgi'}
-          className="flex gap-1.5 items-center overflow-x-auto sm:flex-wrap pb-1 sm:pb-0 -mx-1 px-1"
+          className="flex gap-1.5 items-center overflow-x-auto pb-1 md:pb-0 -mx-1 px-1 min-w-0 flex-1"
         >
           {categories.map((cat) => {
             const isSelected = selectedCategory === cat.id;

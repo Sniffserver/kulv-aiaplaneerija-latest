@@ -260,9 +260,9 @@ describe('Round 25 — Yard Planner HUD, Toolbar, Dock, Inspectors & Transparent
       />
     );
 
-    // Compact 2-row quick-add grid renders all 14 bed types with 14 distinct transparent botanical artworks
+    // Compact 1-row quick-add strip renders all 14 bed types with 14 distinct transparent botanical artworks
     const compactStrip = screen.getByTestId('dock_compact_strip');
-    expect(compactStrip.className).toContain('grid-rows-2');
+    expect(compactStrip.className).toContain('overflow-x-auto');
     const compactImages = compactStrip.querySelectorAll('img[data-artwork-variant]');
     expect(compactImages.length).toBe(14);
     const uniqueVariants = new Set(

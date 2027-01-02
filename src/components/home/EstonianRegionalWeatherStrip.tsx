@@ -361,11 +361,11 @@ export const EstonianRegionalWeatherStrip: React.FC<EstonianRegionalWeatherStrip
               aria-label={isEn ? 'Select Estonian county' : 'Vali Eesti maakond'}
               value={activeCounty}
               onChange={handleCountySelectChange}
-              className="w-full md:w-auto min-h-[44px] pl-8 pr-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-base sm:text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1"
+              className="w-full md:w-auto min-h-[44px] pl-8 pr-3 py-2 rounded-xl border border-[var(--kulv-border-control,#8C826E)] bg-[var(--kulv-surface,#FFFDF8)] text-sm sm:text-xs font-semibold text-[var(--kulv-text,#2A2E24)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-1"
             >
               {ESTONIAN_COUNTY_LIST.map((profile) => (
                 <option key={profile.county} value={profile.county}>
-                  {profile.county} ({profile.center})
+                  {profile.county}
                 </option>
               ))}
             </select>

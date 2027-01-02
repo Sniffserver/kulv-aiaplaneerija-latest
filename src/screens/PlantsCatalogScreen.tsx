@@ -79,6 +79,7 @@ interface PlantsCatalogScreenProps {
   onSelectPlant: (plant: Plant) => void;
   onOpenAddCustomPlant: () => void;
   onPlantInBed?: (plant: Plant) => void;
+  hidePrimaryAddButton?: boolean;
 }
 
 type PlantsScreenMode = 'catalog' | 'vault' | 'matrix' | 'guilds';
@@ -100,7 +101,8 @@ const vaultViabilityToneClass = (status: SeedViabilityStatus): string => {
 export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
   onSelectPlant,
   onOpenAddCustomPlant,
-  onPlantInBed
+  onPlantInBed,
+  hidePrimaryAddButton = false
 }) => {
   const { plants, beds, settings, language } = useGarden();
   const seedPackets = useSeedInventoryStore((s) => s.packets);
@@ -606,7 +608,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
                   <Plus size={16} aria-hidden="true" />
                   <span>{language === 'en' ? 'Add seed packet' : 'Lisa seemnepakk'}</span>
                 </button>
-              ) : (
+              ) : !hidePrimaryAddButton ? (
                 <button
                   type="button"
                   onClick={onOpenAddCustomPlant}
@@ -616,7 +618,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
                   <Plus size={16} aria-hidden="true" />
                   <span>{language === 'en' ? 'Add Plant' : 'Lisa taim'}</span>
                 </button>
-              )}
+              ) : null}
 
               {/* Primary Mode Switcher: Catalog | Seed Vault + compact More switcher for Matrix & Guilds */}
               <div
@@ -985,12 +987,11 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
               })}
             </div>
 
-            {/* Category Selector Row (collapsed on phones until Filters is opened) */}
-            <div
-              className={`${
-                showAdvancedFilters ? 'flex' : 'hidden sm:flex'
-              } items-center gap-1.5 overflow-x-auto snap-x snap-mandatory pb-0.5`}
-            >
+            {/* Category Selector Row (collapsed behind Filters toggle by default for calmer scanning) */}
+            {showAdvancedFilters && (
+              <div
+                className="flex items-center gap-1.5 overflow-x-auto snap-x snap-mandatory pb-0.5"
+              >
               {categories.map((cat) => {
                 const isSelected = selectedCategory === cat.id;
                 const count = categoryCounts[cat.id as keyof typeof categoryCounts] ?? 0;
@@ -1012,7 +1013,8 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
                   </button>
                 );
               })}
-            </div>
+              </div>
+            )}
 
             {/* Advanced Faceted Filters Drawer */}
             {showAdvancedFilters && (

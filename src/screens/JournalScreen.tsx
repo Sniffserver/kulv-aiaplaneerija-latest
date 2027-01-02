@@ -69,6 +69,7 @@ interface JournalScreenProps {
   onOpenFieldMode?: () => void;
   clinicFocusRequest?: { nonce: number; bedId?: string | null; plantId?: string | null } | null;
   onOpenPricing?: () => void;
+  hidePrimaryAddButton?: boolean;
 }
 
 export const JournalScreen: React.FC<JournalScreenProps> = ({
@@ -76,7 +77,8 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
   onOpenQuickHarvest,
   onOpenFieldMode,
   clinicFocusRequest,
-  onOpenPricing
+  onOpenPricing,
+  hidePrimaryAddButton = false
 }) => {
   const {
     journal,
@@ -358,15 +360,17 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={onOpenAddEntry}
-                data-testid="fab_add_journal"
-                className="kulv-spring-press min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)]"
-              >
-                <Plus size={16} aria-hidden="true" />
-                <span>{isEn ? 'New Entry' : 'Uus sissekanne'}</span>
-              </button>
+              {!hidePrimaryAddButton && (
+                <button
+                  type="button"
+                  onClick={onOpenAddEntry}
+                  data-testid="fab_add_journal"
+                  className="kulv-spring-press min-h-[44px] px-4 rounded-xl border-none bg-[var(--kulv-primary,#4F6B45)] text-[var(--kulv-button-text,#FFFFFF)] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[var(--kulv-primary-hover,#3D5636)]"
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  <span>{isEn ? 'New Entry' : 'Uus sissekanne'}</span>
+                </button>
+              )}
 
               <button
                 type="button"

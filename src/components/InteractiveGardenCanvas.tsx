@@ -1143,7 +1143,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
         {/* Calm 1-Line Orientation Strip for Active Mode / Tool */}
         <div
           data-testid="bed_designer_step_helper"
-          className="text-[10.5px] text-[var(--kulv-text-muted,#5F675A)] pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/45 leading-snug"
+          className="text-[11px] text-[var(--kulv-text-muted,#5F675A)] pt-1 border-t border-[var(--kulv-border,#C9BFA9)]/45 leading-snug"
         >
           {designerMode === 'construction'
             ? language === 'en'
@@ -1357,10 +1357,10 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
 
             <div className="flex items-center w-full max-w-[480px] gap-2">
               <div
-                className="text-[10px] font-bold text-[var(--kulv-text-muted,#5F675A)]"
+                className="text-[11px] font-bold text-[var(--kulv-text-muted,#5F675A)]"
                 style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
               >
-                ↕ {bed.width} m
+                ↕ {language === 'en' ? bed.width : String(bed.width).replace('.', ',')} m
               </div>
 
               <div className="relative flex-1 min-w-0 overflow-x-auto pb-1">
@@ -1650,7 +1650,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                                 </span>
                                 <span
                                   style={{
-                                    fontSize: '10px',
+                                    fontSize: '11px',
                                     fontWeight: 700,
                                     color: '#FFFDF8',
                                     marginTop: '2px',
@@ -1669,7 +1669,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                                   <span
                                     data-testid={`canvas_cell_variety_${c}_${r}`}
                                     style={{
-                                      fontSize: '9px',
+                                      fontSize: '10px',
                                       fontWeight: 600,
                                       color: '#F5EFE6',
                                       maxWidth: '92%',
@@ -1687,7 +1687,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                                     <span
                                       className="kulv-tabular"
                                       style={{
-                                        fontSize: '9px',
+                                        fontSize: '10px',
                                         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                                         fontWeight: 600,
                                         color: '#F5EFE6',
@@ -1706,7 +1706,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                                       position: 'absolute',
                                       top: '2px',
                                       left: '2px',
-                                      fontSize: '9px',
+                                      fontSize: '10px',
                                       fontWeight: 800,
                                       color: '#FFFFFF',
                                       backgroundColor:
@@ -1723,28 +1723,17 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                                 )}
                               </>
                             ) : (
-                              <>
-                                <span
-                                  style={{
-                                    color: '#FFFDF8',
-                                    fontSize: '13px',
-                                    fontWeight: 700,
-                                    lineHeight: 1.1
-                                  }}
-                                >
-                                  {isHovered ? (language === 'en' ? 'Plant' : 'Istuta') : '+'}
-                                </span>
-                                <span
-                                  style={{
-                                    fontSize: '9px',
-                                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                    fontWeight: 600,
-                                    color: '#F5EFE6'
-                                  }}
-                                >
-                                  50cm
-                                </span>
-                              </>
+                              <span
+                                style={{
+                                  color: '#F5EFE6',
+                                  fontSize: isHovered ? '11px' : '15px',
+                                  fontWeight: 700,
+                                  lineHeight: 1.1,
+                                  opacity: isHovered ? 1 : 0.72
+                                }}
+                              >
+                                {isHovered ? (language === 'en' ? 'Plant' : 'Istuta') : '+'}
+                              </span>
                             )}
                           </button>
                         </div>
@@ -1803,7 +1792,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                     {language === 'en' ? 'conflict' : 'konflikt'}
                   </span>
                 </div>
-                <span className="text-[10.5px]">
+                <span className="text-[11px]">
                   {language === 'en'
                     ? 'Tap or hover curve or plant to inspect'
                     : 'Puuduta või osuta joonele või taimele'}

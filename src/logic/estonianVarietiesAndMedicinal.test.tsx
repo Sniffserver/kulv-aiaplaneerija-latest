@@ -181,6 +181,9 @@ describe('Estonian Variety Registry, Greenhouse Crops & Medicinal Herbs', () => 
       </GardenProvider>
     );
 
+    // Open category filters (collapsed by default for calmer scanning)
+    fireEvent.click(screen.getByTestId('toggle_advanced_filters'));
+
     // Greenhouse filter shows Baklažaan & Jalapeno
     fireEvent.click(screen.getByTestId('plant_category_greenhouse'));
     expect(screen.getByText(/Baklažaan/i)).toBeTruthy();

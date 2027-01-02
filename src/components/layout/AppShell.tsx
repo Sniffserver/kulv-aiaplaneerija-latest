@@ -1209,6 +1209,7 @@ export const AppShell: React.FC = () => {
                   onExitSampleGarden={() => setSampleGardenMode(false)}
                   bedDraftRevision={bedDraftRevision}
                   onBedDraftChanged={() => setBedDraftRevision((n) => n + 1)}
+                  hideHeaderAddTaskButton
                 />
               )}
 
@@ -1236,6 +1237,7 @@ export const AppShell: React.FC = () => {
                   onSelectPlant={(plant) => setSelectedPlantDetail(plant)}
                   onOpenAddCustomPlant={() => setShowAddPlant(true)}
                   onPlantInBed={(plant) => openPlantInBed(plant)}
+                  hidePrimaryAddButton
                 />
               )}
 
@@ -1257,6 +1259,7 @@ export const AppShell: React.FC = () => {
                   onOpenFieldMode={() => openFieldMode('photo')}
                   clinicFocusRequest={journalClinicFocusRequest}
                   onOpenPricing={() => openPublicView('pricing')}
+                  hidePrimaryAddButton
                 />
               )}
 
@@ -1286,14 +1289,13 @@ export const AppShell: React.FC = () => {
                   ? `Ava põllurežiim (${openFieldTaskCount} ootel tööd)`
                   : 'Ava põllurežiim'
             }
-            className="md:hidden fixed right-3.5 bottom-[calc(64px+env(safe-area-inset-bottom,0px))] z-[105] min-h-[48px] min-w-[48px] px-3.5 rounded-full border border-white/20 bg-[var(--kulv-primary,#4F6B45)] hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] shadow-[0_6px_18px_rgba(24,38,24,0.32)] inline-flex items-center justify-center gap-2 text-xs font-bold tracking-[0.01em] cursor-pointer kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
+            className="md:hidden fixed right-3 bottom-[calc(70px+env(safe-area-inset-bottom,0px))] z-[105] w-12 h-12 min-h-[48px] min-w-[48px] p-0 rounded-full border border-white/25 bg-[var(--kulv-primary,#4F6B45)]/95 hover:bg-[var(--kulv-primary-hover,#3D5636)] text-[var(--kulv-button-text,#FFFFFF)] shadow-[0_6px_16px_rgba(24,38,24,0.28)] inline-flex items-center justify-center cursor-pointer kulv-spring-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)] focus-visible:ring-offset-2"
           >
-            <Compass size={18} aria-hidden="true" />
-            <span>{isEn ? 'Field' : 'Põllul'}</span>
+            <Compass size={20} aria-hidden="true" />
             {openFieldTaskCount > 0 && (
               <span
                 aria-hidden="true"
-                className="min-w-[20px] h-[20px] px-1 rounded-full bg-white/22 text-[11px] font-mono font-bold tabular-nums inline-flex items-center justify-center"
+                className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full bg-[var(--kulv-accent-strong,#8F3E14)] text-white text-[11px] font-mono font-bold tabular-nums inline-flex items-center justify-center shadow-sm"
               >
                 {openFieldTaskCount > 9 ? '9+' : openFieldTaskCount}
               </span>

@@ -54,6 +54,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     >
       {mobileTabs.map((tab, idx) => {
         const active = currentScreen === tab.id && !showMoreSheet;
+        const shortLabel = tab.id === 'garden' ? (isEn ? 'Garden' : 'Aed') : tab.label;
         return (
           <button
             key={tab.id}
@@ -74,11 +75,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           >
             {tab.icon}
             <span
-              className={`truncate max-w-[64px] text-center text-[10px] leading-[1.15] ${
+              className={`truncate max-w-[68px] text-center text-[11px] leading-[1.15] ${
                 active ? 'font-bold' : 'font-medium'
               }`}
             >
-              {tab.label}
+              {shortLabel}
             </span>
           </button>
         );
@@ -103,7 +104,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       >
         <MoreHorizontal size={18} aria-hidden="true" />
         <span
-          className={`truncate max-w-[64px] text-center text-[10px] leading-[1.15] ${
+          className={`truncate max-w-[68px] text-center text-[11px] leading-[1.15] ${
             isMoreActive ? 'font-bold' : 'font-medium'
           }`}
         >

@@ -28,6 +28,7 @@ export interface HomeOnboardingChecklistProps {
   existingBedCount?: number;
   appliedPresetNotice?: string | null;
   onOpenGardenAfterPreset?: () => void;
+  defaultCollapsed?: boolean;
 }
 
 export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = ({
@@ -40,9 +41,11 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
   onApplyStarterPreset,
   existingBedCount = 0,
   appliedPresetNotice = null,
-  onOpenGardenAfterPreset
+  onOpenGardenAfterPreset,
+  defaultCollapsed = false
 }) => {
   const isEn = language === 'en';
+  const [isBodyOpen, setIsBodyOpen] = useState<boolean>(() => !defaultCollapsed);
   const [showPresets, setShowPresets] = useState<boolean>(
     () => existingBedCount === 0 || Boolean(appliedPresetNotice)
   );
@@ -57,7 +60,7 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
       className="overflow-hidden rounded-2xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] shadow-xs flex flex-col"
     >
       {/* Archival Vellum Header Strip */}
-      <div className="kulv-herbarium-surface px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[var(--kulv-border,#C9BFA9)] flex flex-wrap items-start justify-between gap-3">
+      <div className={`kulv-herbarium-surface px-4 sm:px-5 py-3 sm:py-3.5 ${isBodyOpen ? 'border-b border-[var(--kulv-border,#C9BFA9)]' : ''} flex flex-wrap items-start justify-between gap-3`}>
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <div aria-hidden="true" className="kulv-icon-tile shrink-0">
             <Sprout size={20} />
@@ -109,6 +112,17 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
 
           <button
             type="button"
+            onClick={() => setIsBodyOpen((prev) => !prev)}
+            data-testid="onboarding_body_toggle_btn"
+            aria-expanded={isBodyOpen}
+            className="kulv-spring-press min-h-[44px] px-3 rounded-xl border border-[var(--kulv-border,#C9BFA9)] bg-[var(--kulv-surface,#FFFDF8)] text-[var(--kulv-text,#2A2E24)] hover:border-[var(--kulv-primary,#4F6B45)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kulv-focus,#4F6B45)]"
+          >
+            <span>{isBodyOpen ? (isEn ? 'Hide' : 'Peida') : isEn ? 'Show' : 'Näita'}</span>
+            {isBodyOpen ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
+          </button>
+
+          <button
+            type="button"
             onClick={onDismiss}
             data-testid="onboarding_dismiss_btn"
             aria-label={isEn ? 'Dismiss getting started checklist' : 'Sulge alustamise meelespea'}
@@ -119,6 +133,7 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
         </div>
       </div>
 
+      {isBodyOpen && (
       <div className="p-4 sm:p-5 flex flex-col gap-3.5">
         {/* Calm flat progress track */}
         <div
@@ -335,6 +350,7 @@ export const HomeOnboardingChecklist: React.FC<HomeOnboardingChecklistProps> = (
           </div>
         )}
       </div>
+      )}
     </section>
   );
 };

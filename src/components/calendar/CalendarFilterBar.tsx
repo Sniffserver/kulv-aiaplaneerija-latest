@@ -91,20 +91,30 @@ export const CalendarFilterBar: React.FC<CalendarFilterBarProps> = ({
             </span>
           </div>
           <p className="m-0 text-xs text-[var(--kulv-text-muted,#5F675A)] tabular-nums">
-            <span>
-              {isEn ? 'Indoor start' : 'Ettekülv'}{' '}
-              <strong className="font-mono text-[var(--kulv-text,#2A2E24)]">{monthlySummary.indoorCount}</strong>
-            </span>
-            <span aria-hidden="true"> · </span>
-            <span>
-              {isEn ? 'Outdoor / greenhouse' : 'Istutus / otsekülv'}{' '}
-              <strong className="font-mono text-[var(--kulv-text,#2A2E24)]">{monthlySummary.outdoorCount}</strong>
-            </span>
-            <span aria-hidden="true"> · </span>
-            <span>
-              {isEn ? 'Harvest' : 'Saak'}{' '}
-              <strong className="font-mono text-[var(--kulv-text,#2A2E24)]">{monthlySummary.harvestCount}</strong>
-            </span>
+            {monthlySummary.totalActiveCount === 0 ? (
+              <span data-testid="calendar_quiet_season_note">
+                {isEn
+                  ? 'Quiet rest season — indoor sowing picks up in February.'
+                  : 'Praegu on rahulik puhkeaeg — järgmine ettekülv algab veebruaris.'}
+              </span>
+            ) : (
+              <>
+                <span>
+                  {isEn ? 'Indoor start' : 'Ettekülv'}{' '}
+                  <strong className="font-mono text-[var(--kulv-text,#2A2E24)]">{monthlySummary.indoorCount}</strong>
+                </span>
+                <span aria-hidden="true"> · </span>
+                <span>
+                  {isEn ? 'Outdoor / greenhouse' : 'Istutus / otsekülv'}{' '}
+                  <strong className="font-mono text-[var(--kulv-text,#2A2E24)]">{monthlySummary.outdoorCount}</strong>
+                </span>
+                <span aria-hidden="true"> · </span>
+                <span>
+                  {isEn ? 'Harvest' : 'Saak'}{' '}
+                  <strong className="font-mono text-[var(--kulv-text,#2A2E24)]">{monthlySummary.harvestCount}</strong>
+                </span>
+              </>
+            )}
           </p>
         </div>
 

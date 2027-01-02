@@ -44,7 +44,6 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({
   const isEn = language === 'en';
 
   const primaryName = isEn && plant.nameEn ? plant.nameEn : plant.name;
-  const secondaryName = isEn && plant.nameEn ? plant.name : plant.nameEn;
 
   const plantedInfo = React.useMemo(() => {
     const cells: Array<{ dateAdded: string }> = [];
@@ -156,9 +155,6 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({
         <span className="kulv-plant-card__name flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
           <span className="min-w-0 break-words leading-snug">
             {primaryName}
-            {secondaryName && (
-              <span className="kulv-plant-card__secondary"> ({secondaryName})</span>
-            )}
           </span>
           {growthInfo.isPlanted ? (
             <span
@@ -180,7 +176,6 @@ export const PlantCard: React.FC<PlantCardProps> = React.memo(({
 
         <span className="kulv-plant-card__meta">
           {plant.family}
-          {plant.scientificName && ` · ${plant.scientificName}`}
         </span>
 
         <span className="kulv-plant-card__meta tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
