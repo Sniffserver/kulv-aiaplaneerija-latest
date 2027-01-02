@@ -982,7 +982,7 @@ export const BlogScreen: React.FC = () => {
         <div
           role="group"
           aria-label={language === 'en' ? 'Filter articles by topic' : 'Filtreeri artikleid teema järgi'}
-          className="flex gap-1.5 items-center overflow-x-auto pb-1 md:pb-0 -mx-1 px-1 min-w-0 flex-1"
+          className="flex gap-1.5 items-center overflow-x-auto pb-1 md:pb-0 -mx-1 px-1 pr-6 min-w-0 flex-1 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]"
         >
           {categories.map((cat) => {
             const isSelected = selectedCategory === cat.id;

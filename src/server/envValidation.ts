@@ -1,6 +1,7 @@
 import { isIP } from 'node:net';
 import { z } from 'zod';
 import { parseServiceAccountJson } from './firebaseAdmin.ts';
+import { isValidHttpUrl, parseConfiguredCorsOrigins } from './originUtils.ts';
 
 export type EnvValidationSeverity = 'error' | 'warning';
 
@@ -116,18 +117,6 @@ function detectProduction(env: NodeJS.ProcessEnv): boolean {
   return Boolean(getTrimmed(env, 'K_SERVICE') || getTrimmed(env, 'K_REVISION'));
 }
 
-function isValidHttpUrl(raw: string): URL | null {
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return null;
-    }
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Validates all known server environment variables at startup without ever
  * exposing or logging raw secret values.
@@ -216,23 +205,13 @@ export function validateServerEnv(
 
   const corsRaw = getTrimmed(env, 'CORS_ORIGINS');
   if (corsRaw) {
-    const origins = corsRaw
-      .split(',')
-      .map((entry) => entry.trim())
-      .filter(Boolean);
-    for (const origin of origins) {
-      if (origin === '*') {
-        addError('CORS_ORIGINS', 'Wildcard "*" is not allowed; specify explicit origins.');
-        break;
-      }
-      const parsed = isValidHttpUrl(origin);
-      if (!parsed || parsed.origin !== origin) {
-        addError('CORS_ORIGINS', 'Contains an invalid origin; use exact scheme://host[:port] entries.');
-        break;
-      }
-      if (prod && parsed.protocol !== 'https:') {
-        addWarning('CORS_ORIGINS', 'Contains a non-HTTPS origin in production.');
-      }
+    const parsedCors = parseConfiguredCorsOrigins(corsRaw);
+    if (parsedCors.hasWildcard) {
+      addError('CORS_ORIGINS', 'Wildcard "*" is not allowed; specify explicit origins.');
+    } else if (parsedCors.invalidEntries.length > 0) {
+      addError('CORS_ORIGINS', 'Contains an invalid origin; use exact scheme://host[:port] entries.');
+    } else if (prod && parsedCors.origins.some((origin) => origin.protocol !== 'https:')) {
+      addWarning('CORS_ORIGINS', 'Contains a non-HTTPS origin in production.');
     }
   } else if (prod) {
     addWarning('CORS_ORIGINS', 'Not set in production; cross-origin browser requests will be blocked.');

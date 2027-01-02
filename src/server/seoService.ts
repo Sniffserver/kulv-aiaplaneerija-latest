@@ -5,6 +5,8 @@
  * for social crawlers, and generates dynamic robots.txt and sitemap.xml.
  */
 
+import { isTrustedPublicHostname as isTrustedHostname } from './originUtils.ts';
+
 export interface SeoOriginRequestLike {
   headers?: {
     host?: string;
@@ -40,36 +42,8 @@ export interface ResolvePublicOriginOptions {
   trustForwardedHeaders?: boolean;
 }
 
-function getAllowedCorsHostnames(env: NodeJS.ProcessEnv): Set<string> {
-  const hosts = new Set<string>();
-  const raw = env.CORS_ORIGINS?.trim();
-  if (!raw) return hosts;
-  for (const entry of raw.split(',')) {
-    const trimmed = entry.trim();
-    if (!trimmed) continue;
-    try {
-      const parsed = new URL(trimmed);
-      if (parsed.hostname) {
-        hosts.add(parsed.hostname.toLowerCase());
-      }
-    } catch {
-      // Ignore malformed CORS_ORIGINS entries
-    }
-  }
-  return hosts;
-}
-
 export function isTrustedPublicHostname(hostname: string, env: NodeJS.ProcessEnv): boolean {
-  const normalized = hostname.toLowerCase();
-  if (
-    normalized === 'localhost' ||
-    normalized === '127.0.0.1' ||
-    normalized === 'kulv.ee' ||
-    normalized.endsWith('.kulv.ee')
-  ) {
-    return true;
-  }
-  return getAllowedCorsHostnames(env).has(normalized);
+  return isTrustedHostname(hostname, env);
 }
 
 export function resolvePublicOrigin(

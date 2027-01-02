@@ -87,6 +87,7 @@ import {
   logServerEnvValidation,
   validateServerEnv
 } from './src/server/envValidation.ts';
+import { getAllowedCorsOrigins } from './src/server/originUtils.ts';
 
 export const WEATHER_CACHE_TTL_MS = 5 * 60 * 1000;
 export const WEATHER_STALE_TTL_MS = 60 * 60 * 1000;
@@ -170,20 +171,7 @@ const developmentOrigins = new Set([
 ]);
 
 export function getAllowedOrigins(): Set<string> {
-  const configuredOrigins = (process.env.CORS_ORIGINS ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter((origin) => {
-      if (!origin || origin === '*') return false;
-      try {
-        const parsed = new URL(origin);
-        return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.origin === origin;
-      } catch {
-        return false;
-      }
-    });
-
-  const origins = new Set(configuredOrigins);
+  const origins = new Set(getAllowedCorsOrigins(process.env.CORS_ORIGINS));
 
   const production = isProduction();
 

@@ -4,6 +4,7 @@ import { BoundarySegmentSnapResult } from '../../../logic/cadastralSnapping';
 import { SnapGuideState } from '../../../logic/planner/gridSnapping';
 import { computePolygonArea } from '../../../lib/validation/yardPlanSchema';
 import { computePolylinePerimeter, getOuterPolygonPoints, resolveBedGeometry } from '../../../logic/bedGeometryEngine';
+import { formatLocaleNumber } from '../../../i18n/localeFormat';
 
 export interface YardInteractionOverlayLayerProps {
   toolMode: 'select' | 'polygon' | 'polyline';
@@ -390,10 +391,7 @@ export const YardInteractionOverlayLayer: React.FC<YardInteractionOverlayLayerPr
           const midY = (y1 + y2) / 2;
           const isComfortable = clearanceGuide.gapM >= 0.6;
           const strokeColor = isComfortable ? 'var(--kulv-primary, #4F6B45)' : '#B8761B';
-          const formatted =
-            language === 'en'
-              ? `${clearanceGuide.gapM.toFixed(1)} m`
-              : `${clearanceGuide.gapM.toFixed(1).replace('.', ',')} m`;
+          const formatted = `${formatLocaleNumber(clearanceGuide.gapM, language, 1)} m`;
           const badgeW = 42;
           const badgeH = 16;
           return (

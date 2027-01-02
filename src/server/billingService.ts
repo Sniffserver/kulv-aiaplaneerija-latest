@@ -28,6 +28,7 @@ import {
   type BillingOrderStore,
   type StoredOrderRecord
 } from './orderStore.ts';
+import { isTrustedPublicHostname } from './originUtils.ts';
 import { normalizeEstonianCounty } from '../logic/estonianRegions.ts';
 
 export const ESTONIAN_VAT_RATE_PERCENT = 24;
@@ -467,38 +468,7 @@ export interface BillingServiceConfig {
 }
 
 function isTrustedBillingHostname(hostname: string, env: NodeJS.ProcessEnv): boolean {
-  const normalized = hostname.toLowerCase();
-  if (
-    normalized === 'localhost' ||
-    normalized === '127.0.0.1' ||
-    normalized === 'kulv.ee' ||
-    normalized.endsWith('.kulv.ee')
-  ) {
-    return true;
-  }
-  const configuredAppUrl = env.APP_URL?.trim();
-  if (configuredAppUrl) {
-    try {
-      if (new URL(configuredAppUrl).hostname.toLowerCase() === normalized) {
-        return true;
-      }
-    } catch {
-      // Ignore malformed APP_URL
-    }
-  }
-  const rawCors = env.CORS_ORIGINS?.trim();
-  if (!rawCors) return false;
-  for (const entry of rawCors.split(',')) {
-    try {
-      const parsed = new URL(entry.trim());
-      if (parsed.hostname.toLowerCase() === normalized) {
-        return true;
-      }
-    } catch {
-      // Ignore malformed CORS_ORIGINS entries
-    }
-  }
-  return false;
+  return isTrustedPublicHostname(hostname, env, { includeAppUrl: true });
 }
 
 export function resolveSafePublicBaseUrl(env: NodeJS.ProcessEnv, fallbackHostHeader?: string): string {

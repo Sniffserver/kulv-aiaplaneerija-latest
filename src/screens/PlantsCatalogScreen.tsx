@@ -115,6 +115,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
   const selectedYear = useCropRotationStore((s) => s.selectedYear);
   const comfortPrefs = useComfortPreferences();
   const [recentVaultIds, setRecentVaultIds] = useState<string[]>([]);
+  const recentVaultIdSet = useMemo(() => new Set(recentVaultIds), [recentVaultIds]);
   const [quickToast, setQuickToast] = useState<string | null>(null);
 
   const [screenMode, setScreenMode] = useState<PlantsScreenMode>('catalog');
@@ -1330,7 +1331,7 @@ export const PlantsCatalogScreen: React.FC<PlantsCatalogScreenProps> = ({
                     expiringSoonPackets={meta?.expiringSoonPackets ?? 0}
                     expiredPackets={meta?.expiredPackets ?? 0}
                     inShoppingList={meta?.inShoppingList ?? false}
-                    justAddedToVault={recentVaultIds.includes(plant.id)}
+                    justAddedToVault={recentVaultIdSet.has(plant.id)}
                     onQuickAddToBed={onPlantInBed}
                     onQuickAddToVault={handleQuickAddToVault}
                     onQuickAddToShoppingList={handleQuickAddToShoppingList}

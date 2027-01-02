@@ -22,6 +22,7 @@ import { useGarden } from '../context/GardenContext';
 import { useCropRotationStore } from '../stores/cropRotationStore';
 import { useSeedInventoryStore } from '../stores/seedInventoryStore';
 import { getUsableVaultPacketsForPlant } from '../logic/seedToBedLinker';
+import { formatLocaleNumber } from '../i18n/localeFormat';
 import { MobileCellSheet } from './MobileCellSheet';
 import { FreePlacementBedCanvas } from './garden/bed-designer/FreePlacementBedCanvas';
 import { CompanionConnectionOverlay } from './garden/CompanionConnectionOverlay';
@@ -1360,7 +1361,7 @@ export const InteractiveGardenCanvas: React.FC<InteractiveGardenCanvasProps> = (
                 className="text-[11px] font-bold text-[var(--kulv-text-muted,#5F675A)]"
                 style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
               >
-                ↕ {language === 'en' ? bed.width : String(bed.width).replace('.', ',')} m
+                ↕ {formatLocaleNumber(bed.width, language)} m
               </div>
 
               <div className="relative flex-1 min-w-0 overflow-x-auto pb-1">

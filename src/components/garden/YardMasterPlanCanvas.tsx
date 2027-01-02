@@ -12,6 +12,7 @@ import { Cloud, CloudSun, Sun } from 'lucide-react';
 import { BotanicalPlantIcon } from '../icons/BotanicalPlantIcon';
 import { getBedGridDimensions } from '../../logic/bedGridMetrics';
 import { formatEstonianDecimal } from '../../logic/firstRunAndDrafts';
+import { formatLocaleNumber } from '../../i18n/localeFormat';
 
 const SoilRecipesDialog = lazyWithRetry(() =>
   import('../dialogs/SoilRecipesDialog').then((m) => ({ default: m.SoilRecipesDialog }))
@@ -1196,8 +1197,8 @@ export const YardMasterPlanCanvas: React.FC<YardMasterPlanCanvasProps> = ({
               className="pointer-events-none absolute bottom-3 left-3 z-20 px-3 py-1.5 rounded-lg border border-[var(--kulv-primary,#4F6B45)]/50 bg-[var(--kulv-surface,#FFFDF8)]/95 text-[11px] font-mono tabular-nums font-semibold text-[var(--kulv-primary-strong,#243D2B)] dark:text-[var(--kulv-primary,#A7C080)] shadow-sm"
             >
               {language === 'en'
-                ? `Drop here · ${drag.dropPreviewWorldPos.x.toFixed(1)} m, ${drag.dropPreviewWorldPos.y.toFixed(1)} m`
-                : `Aseta siia · ${drag.dropPreviewWorldPos.x.toFixed(1).replace('.', ',')} m, ${drag.dropPreviewWorldPos.y.toFixed(1).replace('.', ',')} m`}
+                ? `Drop here · ${formatLocaleNumber(drag.dropPreviewWorldPos.x, language, 1)} m, ${formatLocaleNumber(drag.dropPreviewWorldPos.y, language, 1)} m`
+                : `Aseta siia · ${formatLocaleNumber(drag.dropPreviewWorldPos.x, language, 1)} m, ${formatLocaleNumber(drag.dropPreviewWorldPos.y, language, 1)} m`}
             </div>
           )}
 
